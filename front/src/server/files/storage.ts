@@ -4,11 +4,23 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { BlobNotFoundError, del, get, head, put } from '@vercel/blob';
+
 /* Хранилище загруженных файлов ✳ (29.11.2026, MIGRATION.md) — замена `FileSystemStorage` Django:
    аватары, снимки сборной, файлы рапортов. В базе лежит имя относительно корня (`avatars/x.jpg`), как
-   у `FileField`, и наружу файл отдаётся по `/media/<имя>`. Корень — `MEDIA_ROOT`; пока Django жив,
-   локально он указывает на `back/media`, чтобы обе стороны видели одни файлы. Облачное хранилище для
-   прода — шаг переключения (MIGRATION.md, шаг 9). */
+   у `FileField`, и наружу файл отдаётся по `/media/<имя>`. Где лежат байты — два места ✳ (29.11.2026):
+   - на Vercel (есть `BLOB_READ_WRITE_TOKEN`) — закрытое хранилище Vercel Blob `tt-tournament-media`: у функций
+     нет постоянного диска. Хранилище закрытое: файл отдаёт только своя ручка (`/media` — аватары и снимки,
+     файлы рапортов — с проверкой прав), прямых ссылок наружу нет;
+   - локально и в тестах — папка `MEDIA_ROOT` (по умолчанию `media/` рядом с приложением).
+   Имя файла в базе одно и то же, поэтому смена места хранения записей не трогает. */
+
+const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+
+const blobExists = (name: string) => head(name).then(() => true, (e) => {
+  if (e instanceof BlobNotFoundError) return false;
+  throw e;
+});
 
 const root = () => path.resolve(process.env.MEDIA_ROOT || path.join(process.cwd(), 'media'));
 
@@ -26,7 +38,8 @@ const exists = (p: string) => stat(p).then(() => true, () => false);
 /** Имя без пути и опасных знаков — как `get_valid_name` Django. */
 export function validName(name: string): string {
   const base = path.basename(name.split('\\').join('/')).trim().replace(/ /g, '_');
-  return base.replace(/[^-\w.]/gu, '') || 'file';
+  // `\w` Python в Юникоде — любые буквы и цифры (кириллица тоже); в JS `\w` только ASCII, поэтому классы явно.
+  return base.replace(/[^-\p{L}\p{N}\p{M}_.]/gu, '') || 'file';
 }
 
 /** Сохранить под каталогом `dir`; занято — к имени добавляется `_<7 знаков>`, как у Django. */
@@ -35,8 +48,13 @@ export async function save(dir: string, filename: string, data: Uint8Array): Pro
   const ext = path.extname(clean);
   const stem = clean.slice(0, clean.length - ext.length);
   let name = `${dir}/${clean}`;
-  while (await exists(inside(name)!)) {
+  const taken = (n: string) => (useBlob() ? blobExists(n) : exists(inside(n)!));
+  while (await taken(name)) {
     name = `${dir}/${stem}_${randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 7)}${ext}`;
+  }
+  if (useBlob()) {
+    await put(name, Buffer.from(data), { access: 'private', addRandomSuffix: false });
+    return name;
   }
   const full = inside(name)!;
   await mkdir(path.dirname(full), { recursive: true });
@@ -44,7 +62,25 @@ export async function save(dir: string, filename: string, data: Uint8Array): Pro
   return name;
 }
 
+/** Записать под точным именем, заменяя прежнее (служебные файлы — кеш озвучки). */
+export async function writeExact(name: string, data: Uint8Array) {
+  if (!inside(name)) throw new Error(`Имя вне хранилища: ${name}`);
+  if (useBlob()) {
+    await put(name, Buffer.from(data), { access: 'private', addRandomSuffix: false, allowOverwrite: true });
+    return;
+  }
+  const full = inside(name)!;
+  await mkdir(path.dirname(full), { recursive: true });
+  await writeFile(full, data);
+}
+
 export async function read(name: string): Promise<Uint8Array | null> {
+  if (useBlob()) {
+    if (!inside(name)) return null;
+    const got = await get(name, { access: 'private' });
+    if (!got || got.statusCode !== 200 || !got.stream) return null;
+    return new Uint8Array(await new Response(got.stream).arrayBuffer());
+  }
   const full = inside(name);
   if (!full) return null;
   try {
@@ -55,6 +91,10 @@ export async function read(name: string): Promise<Uint8Array | null> {
 }
 
 export async function remove(name: string | null) {
+  if (useBlob()) {
+    if (name && inside(name)) await del(name).catch(() => undefined);
+    return;
+  }
   const full = name ? inside(name) : null;
   if (full) await unlink(full).catch(() => undefined);
 }

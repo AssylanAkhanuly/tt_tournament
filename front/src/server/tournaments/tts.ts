@@ -1,12 +1,10 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 
 import { db } from '../db/client';
 import { withLogin } from '../auth/session';
-import { mediaPath } from '../files/storage';
+import { read, writeExact } from '../files/storage';
 import { json, notFound, readData } from '../http/drf';
 import { pyInt } from '../http/py';
 import { canManage } from './core';
@@ -14,7 +12,7 @@ import { tournamentRow } from './wire';
 
 /* Объявление стола голосом ✳ (перенос ElevenLabsVoicesView и TableCallTTSView — 29.11.2026): «Иванов и
    Петров, стол 3.» через ElevenLabs. Ключ — `ELABS_KEY` в окружении; готовые файлы кешируются в
-   `MEDIA_ROOT/tts_cache` по хэшу текста, голоса и модели — одна фраза не оплачивается дважды. */
+   хранилище файлов (`tts_cache/`, на Vercel — Blob) по хэшу текста, голоса и модели — одна фраза не оплачивается дважды. */
 
 const apiKey = () => (process.env.ELABS_KEY ?? '').trim();
 const modelId = () => (process.env.ELABS_MODEL_ID ?? '').trim() || 'eleven_flash_v2_5';
@@ -113,12 +111,9 @@ export const tableCallRoute = withLogin(async (request, ctx: PkCtx, user) => {
   }
   const model = modelId();
   const text = `${p1} и ${p2}, стол ${table}.`;
-  const file = mediaPath(`tts_cache/${cacheKey(model, text, voice)}.mp3`)!;
-  try {
-    return audio(Uint8Array.from(await readFile(file)).buffer, 'HIT');
-  } catch {
-    // нет в кеше — запросить
-  }
+  const file = `tts_cache/${cacheKey(model, text, voice)}.mp3`;
+  const cached = await read(file).catch(() => null);
+  if (cached) return audio(Uint8Array.from(cached).buffer, 'HIT');
   let bytes: ArrayBuffer;
   try {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_128`, {
@@ -136,8 +131,7 @@ export const tableCallRoute = withLogin(async (request, ctx: PkCtx, user) => {
     return upstreamError(null);
   }
   try {
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, new Uint8Array(bytes));
+    await writeExact(file, new Uint8Array(bytes));
   } catch {
     // кеш не записался (файловая система только для чтения) — звук всё равно отдаём
   }
