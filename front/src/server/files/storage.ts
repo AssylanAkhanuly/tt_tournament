@@ -12,12 +12,18 @@ import { BlobNotFoundError, del, get, head, put } from '@vercel/blob';
    - на Vercel (есть `BLOB_READ_WRITE_TOKEN`) — закрытое хранилище Vercel Blob `tt-tournament-media`: у функций
      нет постоянного диска. Хранилище закрытое: файл отдаёт только своя ручка (`/media` — аватары и снимки,
      файлы рапортов — с проверкой прав), прямых ссылок наружу нет;
-   - локально и в тестах — папка `MEDIA_ROOT` (по умолчанию `media/` рядом с приложением).
-   Имя файла в базе одно и то же, поэтому смена места хранения записей не трогает. */
+   - локально и в тестах — папка `MEDIA_ROOT` (по умолчанию `media/` рядом с приложением), даже если токен
+     хранилища попал в окружение (`vercel env pull`): иначе проверки писали бы в боевое хранилище.
+   Имя файла в базе одно и то же, поэтому смена места хранения записей не трогает.
+   Превью (`stage`) пишет в то же хранилище, но в свою папку `preview/` ✳ (30.11.2026): у превью своя база —
+   копия прода, и без папки удаление файла на превью стёрло бы файл прода с тем же именем. */
 
-const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN && process.env.VERCEL_ENV);
 
-const blobExists = (name: string) => head(name).then(() => true, (e) => {
+/** Путь в хранилище: у прода — само имя, у остальных окружений Vercel — под папкой окружения. */
+const blobPath = (name: string) => (process.env.VERCEL_ENV === 'production' ? name : `${process.env.VERCEL_ENV}/${name}`);
+
+const blobExists = (name: string) => head(blobPath(name)).then(() => true, (e) => {
   if (e instanceof BlobNotFoundError) return false;
   throw e;
 });
@@ -53,7 +59,7 @@ export async function save(dir: string, filename: string, data: Uint8Array): Pro
     name = `${dir}/${stem}_${randomBytes(6).toString('base64url').replace(/[-_]/g, 'x').slice(0, 7)}${ext}`;
   }
   if (useBlob()) {
-    await put(name, Buffer.from(data), { access: 'private', addRandomSuffix: false });
+    await put(blobPath(name), Buffer.from(data), { access: 'private', addRandomSuffix: false });
     return name;
   }
   const full = inside(name)!;
@@ -66,7 +72,7 @@ export async function save(dir: string, filename: string, data: Uint8Array): Pro
 export async function writeExact(name: string, data: Uint8Array) {
   if (!inside(name)) throw new Error(`Имя вне хранилища: ${name}`);
   if (useBlob()) {
-    await put(name, Buffer.from(data), { access: 'private', addRandomSuffix: false, allowOverwrite: true });
+    await put(blobPath(name), Buffer.from(data), { access: 'private', addRandomSuffix: false, allowOverwrite: true });
     return;
   }
   const full = inside(name)!;
@@ -77,7 +83,7 @@ export async function writeExact(name: string, data: Uint8Array) {
 export async function read(name: string): Promise<Uint8Array | null> {
   if (useBlob()) {
     if (!inside(name)) return null;
-    const got = await get(name, { access: 'private' });
+    const got = await get(blobPath(name), { access: 'private' });
     if (!got || got.statusCode !== 200 || !got.stream) return null;
     return new Uint8Array(await new Response(got.stream).arrayBuffer());
   }
@@ -92,7 +98,7 @@ export async function read(name: string): Promise<Uint8Array | null> {
 
 export async function remove(name: string | null) {
   if (useBlob()) {
-    if (name && inside(name)) await del(name).catch(() => undefined);
+    if (name && inside(name)) await del(blobPath(name)).catch(() => undefined);
     return;
   }
   const full = name ? inside(name) : null;

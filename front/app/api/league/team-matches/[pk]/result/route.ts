@@ -1,5 +1,4 @@
-import { ported } from '@/server/http/forward';
 import { matchResultRoute } from '@/server/league/routes';
 
 export const dynamic = 'force-dynamic';
-export const POST = ported(matchResultRoute);
+export const POST = matchResultRoute;

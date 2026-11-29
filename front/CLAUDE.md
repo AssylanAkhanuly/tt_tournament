@@ -49,10 +49,10 @@
   CSS-грид), поэтому вид реестров не поменялся.
 - **Мультиязычность — i18next + react-i18next** (RU/KK/EN). Ресурсы —
   `src/shared/i18n/locales/{ru,kk,en}/*.json`.
-- **API** — переезжает с Django на сервер Next ✳ (29.11.2026, [MIGRATION.md](../MIGRATION.md)):
-  перенесённые ручки — `app/api/…` по тем же адресам, правила — `src/server/<модуль>/` (Drizzle
-  поверх той же базы Postgres), остальное `next.config.ts` отдаёт Django запасными правилами
-  (`fallback`). JWT в httpOnly-куках первой стороны. Тесты сервера — `npm run test:server`
+- **API — сервер Next** ✳ (29.11.2026; Django удалён 30.11.2026, [MIGRATION.md](../MIGRATION.md)):
+  ручки — `app/api/…` (адреса прежние, со слешем на конце), правила — `src/server/<модуль>/` (Drizzle
+  поверх Postgres; прод — Neon, превью — своя копия). Без `DATABASE_URL` сервер не работает — пересылки
+  в Django больше нет. JWT в httpOnly-куках первой стороны. Тесты сервера — `npm run test:server`
   (живой Postgres, `npm run db:start`).
 
 ## Команды

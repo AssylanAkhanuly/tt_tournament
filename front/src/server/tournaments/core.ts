@@ -11,7 +11,6 @@ import {
 import { hasRole, notAuthenticated, withLogin, withUser, type User } from '../auth/session';
 import { bool, choice, date, datetime, fields, int, nullable, present, text, uuid, decimal } from '../http/fields';
 import { isUuid, json, localDateOf, noContent, notFound, readData, type FieldErrors } from '../http/drf';
-import { forward } from '../http/forward';
 import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, seeded, type Tournament } from './admission';
 import { freshTournament } from './model';
 import { cleanPlace, directory } from './places';
@@ -105,11 +104,11 @@ export const myRoute = withLogin(async (request, _ctx, user) => {
   return json(await serializeTournaments(x, rows, request, user));
 });
 
-/** GET /api/tournaments/<pk>/ — открыто всем. Не UUID — это соседний адрес из одного слова
- *  (`score-log/`, `my-table/`): пока он не перенесён, запрос уходит Django. */
+/** GET /api/tournaments/<pk>/ — открыто всем. Не UUID — адреса такого турнира нет (соседние адреса из
+ *  одного слова — `score-log/`, `my-table/` — свои маршруты). */
 export const detailRoute = withUser<PkCtx>(async (request, { params }, user) => {
   const { pk } = await params;
-  if (!isUuid(pk)) return forward(request);
+  if (!isUuid(pk)) return notFound();
   const t = await tournamentRow(db(), pk);
   return t ? json(await serializeTournament(db(), t, request, user)) : notFound();
 });

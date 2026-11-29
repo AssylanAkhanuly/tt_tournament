@@ -1,5 +1,4 @@
-import { ported } from '@/server/http/forward';
 import { cardRoute } from '@/server/rating/routes';
 
 export const dynamic = 'force-dynamic';
-export const GET = ported(cardRoute);
+export const GET = cardRoute;
