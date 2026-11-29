@@ -1,0 +1,483 @@
+import 'server-only';
+
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+
+import type { Exec } from '../db/client';
+import {
+  notificationsNotification as notes, ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches,
+  tournamentsGroupparticipant as groupParts, tournamentsMatch as matches, tournamentsTournament as tournaments,
+  tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables,
+  usersUser,
+} from '../db/schema';
+import { nowMicro } from '../http/drf';
+import type { Tournament } from './admission';
+
+/* Движок сеток ✳ (перенос back/tournaments/bracket.py — 29.11.2026, ENGINE.md): олимпийская система,
+   сетка «за все места» (лестница RTTF), группы змейкой по рейтингу, плей-офф из групп, продвижение
+   победителя и проигравшего, отмена результата. Логика та же, строка в строку; матчи читаются из базы
+   заново там, где Python брал их запросом, — иначе устаревшая копия затёрла бы соседнюю правку. */
+
+export type MatchRow = typeof matches.$inferSelect;
+type MatchInsert = typeof matches.$inferInsert;
+
+export const PENDING = 'pending';
+export const IN_PROGRESS = 'in_progress';
+export const SCORE_PROPOSED = 'score_proposed';
+export const FINISHED = 'finished';
+
+/** Порядок посевов по позициям сетки: 8 → [1, 8, 4, 5, 2, 7, 3, 6]. */
+export function standardSeedOrder(size: number): number[] {
+  let order = [1, 2];
+  while (order.length < size) {
+    const target = order.length * 2 + 1;
+    order = order.flatMap((s) => [s, target - s]);
+  }
+  return order;
+}
+
+export const blankMatch = (fields: Partial<MatchInsert> & Pick<MatchInsert, 'tournamentId' | 'roundNumber' | 'matchNumber'>): MatchInsert => ({
+  score1: null, score2: null, status: PENDING, player1Id: null, player2Id: null, winnerId: null, tableNumber: null,
+  isConsolation: false, loserNextId: null, loserNextSlot: null, winnerNextId: null, winnerNextSlot: null, placeHi: null, placeLo: null,
+  isWalkover: false, proposedAt: null, proposedById: null, proposedScore1: null, proposedScore2: null, proposedWinnerId: null,
+  ...fields,
+});
+
+/** Записать матч целиком (как `save()` Django). */
+export async function saveMatch(x: Exec, m: MatchRow): Promise<MatchRow> {
+  const { id, ...rest } = m;
+  const [saved] = await x.update(matches).set(rest).where(eq(matches.id, id)).returning();
+  return saved;
+}
+
+export const fetchMatch = async (x: Exec, id: number | null | undefined) =>
+  id === null || id === undefined ? null : ((await x.select().from(matches).where(eq(matches.id, id)))[0] ?? null);
+
+// ── Уведомления ──────────────────────────────────────────────────────
+
+/** Матч готов (получил стол / начался): уведомление обоим игрокам. Никогда не роняет запрос. */
+export async function notifyMatchReady(
+  x: Exec,
+  match: { id: number; player1Id: string | null; player2Id: string | null; tableNumber: number | null },
+  kind: 'bracket' | 'group',
+  tournamentId: string,
+) {
+  try {
+    const ids = [match.player1Id, match.player2Id].filter((v): v is string => !!v);
+    if (!ids.length) return;
+    const people = new Map((await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u.name]));
+    for (const player of ids) {
+      const opponent = match.player1Id === player ? match.player2Id : match.player1Id;
+      const oppName = (opponent && people.get(opponent)) || 'соперник';
+      const table = match.tableNumber;
+      const exists = await x.select({ id: notes.id }).from(notes).where(and(
+        eq(notes.userId, player), eq(notes.matchKind, kind), eq(notes.matchId, match.id),
+        table === null ? isNull(notes.tableNumber) : eq(notes.tableNumber, table),
+      )).limit(1);
+      if (exists.length) continue;
+      await x.insert(notes).values({
+        userId: player, matchKind: kind, matchId: match.id, tableNumber: table, type: 'match_ready', title: 'Ваш матч начинается',
+        body: table ? `Стол ${table}: вы против ${oppName}` : `Вы против ${oppName}`, tournamentId, isRead: false, createdAt: nowMicro(),
+      });
+    }
+  } catch {
+    // как у Django: уведомление не должно ронять переход матча
+  }
+}
+
+// ── Столы ────────────────────────────────────────────────────────────
+
+/** Свободный стол с наименьшим номером — матчу сетки; столов нет — ничего. */
+export async function autoAssignTable(x: Exec, match: MatchRow): Promise<MatchRow> {
+  const active = await x.select().from(tables).where(and(eq(tables.tournamentId, match.tournamentId), eq(tables.isActive, true))).orderBy(asc(tables.number));
+  if (!active.length) return match;
+  const used = new Set((await x.select({ n: matches.tableNumber }).from(matches).where(and(
+    eq(matches.tournamentId, match.tournamentId), inArray(matches.status, [IN_PROGRESS, SCORE_PROPOSED]), ne(matches.id, match.id), isNotNull(matches.tableNumber),
+  ))).map((r) => r.n));
+  for (const t of active) {
+    if (!used.has(t.number)) {
+      const [saved] = await x.update(matches).set({ tableNumber: t.number }).where(eq(matches.id, match.id)).returning();
+      await notifyMatchReady(x, saved, 'bracket', match.tournamentId);
+      return saved;
+    }
+  }
+  return match;
+}
+
+// ── Олимпийская система ──────────────────────────────────────────────
+
+export async function generateBracket(x: Exec, t: Tournament) {
+  const parts = await x.select().from(participants).where(eq(participants.tournamentId, t.id)).orderBy(asc(participants.joinedAt), asc(participants.id));
+  const n = parts.length;
+  if (n < 2) throw new Error('Нужно минимум 2 участника для начала турнира.');
+  await x.delete(matches).where(eq(matches.tournamentId, t.id));
+  const rounds = Math.ceil(Math.log2(n));
+  const size = 2 ** rounds;
+  const players: (string | null)[] = [...parts.map((p) => p.userId), ...Array(size - n).fill(null)];
+  const map = new Map<string, MatchRow>();
+  for (let r = 1; r <= rounds; r++) {
+    for (let m = 1; m <= size / 2 ** r; m++) {
+      const [rec] = await x.insert(matches).values(blankMatch({ tournamentId: t.id, roundNumber: r, matchNumber: m })).returning();
+      map.set(`${r}:${m}`, rec);
+    }
+  }
+  const filled = new Set<string>();
+  const setSlot = async (r: number, m: number, slot: number, value: string | null): Promise<void> => {
+    let rec = map.get(`${r}:${m}`)!;
+    if (slot === 1) rec.player1Id = value; else rec.player2Id = value;
+    rec = await saveMatch(x, rec);
+    map.set(`${r}:${m}`, rec);
+    filled.add(`${r}:${m}:${slot}`);
+    if (!filled.has(`${r}:${m}:${3 - slot}`)) return;
+    const [p1, p2] = [rec.player1Id, rec.player2Id];
+    const up = async (winner: string | null) => { if (r < rounds) await setSlot(r + 1, Math.ceil(m / 2), m % 2 === 1 ? 1 : 2, winner); };
+    if (p1 === null && p2 === null) {
+      rec.status = FINISHED; map.set(`${r}:${m}`, await saveMatch(x, rec)); await up(null);
+    } else if (p1 === null || p2 === null) {
+      rec.winnerId = p1 ?? p2; rec.status = FINISHED; map.set(`${r}:${m}`, await saveMatch(x, rec)); await up(rec.winnerId);
+    } else {
+      rec.status = IN_PROGRESS; rec = await saveMatch(x, rec); map.set(`${r}:${m}`, await autoAssignTable(x, rec));
+    }
+  };
+  for (let m = 1; m <= size / 2; m++) {
+    await setSlot(1, m, 1, players[(m - 1) * 2]);
+    await setSlot(1, m, 2, players[(m - 1) * 2 + 1]);
+  }
+}
+
+// ── Сетка «за все места» (лестница RTTF) ────────────────────────────
+
+class Node {
+  p: (string | null)[] = [null, null];
+  wNext: [Node, number] | null = null;
+  lNext: [Node, number] | null = null;
+  wPlace: number | null = null;
+  lPlace: number | null = null;
+  constructor(public idx: number) {}
+}
+type Out = [Node, 'W' | 'L'];
+type Input = string | null | Out;
+
+const isOut = (v: Input): v is Out => Array.isArray(v);
+
+function buildLadder(inputs: Input[], lo: number, nodes: Node[]): void {
+  const mk = () => { const nd = new Node(nodes.length); nodes.push(nd); return nd; };
+  const out = ([src, kind]: Out, dst: Node, slot: number) => { if (kind === 'W') src.wNext = [dst, slot]; else src.lNext = [dst, slot]; };
+  const place = ([src, kind]: Out, pl: number) => { if (kind === 'W') src.wPlace = pl; else src.lPlace = pl; };
+  const feed = (node: Node, slot: number, inp: Input) => { if (isOut(inp)) out(inp, node, slot); else node.p[slot] = inp; };
+
+  const m = inputs.length;
+  if (m === 1) { place(inputs[0] as Out, lo); return; }
+  if (m === 2) {
+    const dm = mk();
+    feed(dm, 0, inputs[0]); feed(dm, 1, inputs[1]);
+    dm.wPlace = lo; dm.lPlace = lo + 1;
+    return;
+  }
+  const j = Math.round(Math.log2(m));
+  const wb: Node[][] = [];
+  for (let r = 1; r <= j; r++) wb.push(Array.from({ length: m / 2 ** r }, () => mk()));
+  for (let i = 0; i < m / 2; i++) { feed(wb[0][i], 0, inputs[2 * i]); feed(wb[0][i], 1, inputs[2 * i + 1]); }
+  for (let r = 2; r <= j; r++) {
+    for (let i = 0; i < m / 2 ** r; i++) {
+      out([wb[r - 2][2 * i], 'W'], wb[r - 1][i], 0);
+      out([wb[r - 2][2 * i + 1], 'W'], wb[r - 1][i], 1);
+    }
+  }
+  const final = wb[j - 1][0];
+  final.wPlace = lo; final.lPlace = lo + 1;
+
+  let bandHi = lo + m - 1;
+  const drop = (louts: Out[]) => {
+    const s = louts.length;
+    const blo = bandHi - s + 1;
+    if (s === 1) place(louts[0], blo); else buildLadder(louts, blo, nodes);
+    bandHi = blo - 1;
+  };
+  const minor = (pool: Out[]) => {
+    const wins: Out[] = [], lous: Out[] = [], mats: Node[] = [];
+    for (let i = 0; i < pool.length / 2; i++) {
+      const dm = mk();
+      out(pool[2 * i], dm, 0); out(pool[2 * i + 1], dm, 1);
+      wins.push([dm, 'W']); lous.push([dm, 'L']); mats.push(dm);
+    }
+    return { wins, lous, mats };
+  };
+  let pool: Out[] = Array.from({ length: m / 2 }, (_, i) => [wb[0][i], 'L'] as Out);
+  let wbRound = 1;
+  for (;;) {
+    const { wins, lous, mats } = minor(pool);
+    if (mats.length === 1) { mats[0].wPlace = lo + 2; mats[0].lPlace = lo + 3; break; }
+    drop(lous); pool = wins;
+    wbRound += 1;
+    const wbl: Out[] = Array.from({ length: m / 2 ** wbRound }, (_, i) => [wb[wbRound - 1][i], 'L'] as Out);
+    const nwins: Out[] = [], nlous: Out[] = [];
+    for (let i = 0; i < pool.length; i++) {
+      const dm = mk();
+      out(pool[i], dm, 0); out(wbl[i], dm, 1);
+      nwins.push([dm, 'W']); nlous.push([dm, 'L']);
+    }
+    drop(nlous); pool = nwins;
+  }
+}
+
+/** Сетка «за все места»: основная сетка и лестница утешения, разыгрываются все места. Игроки — в порядке посева. */
+export async function generateAllPlacesBracket(x: Exec, t: Tournament, players: string[]) {
+  const n = players.length;
+  if (n < 2) throw new Error('Нужно минимум 2 участника для плей-офф.');
+  await x.delete(matches).where(eq(matches.tournamentId, t.id));
+  const size = 2 ** Math.ceil(Math.log2(n));
+  const padded = standardSeedOrder(size).map((s) => (s - 1 < n ? players[s - 1] : null));
+  const nodes: Node[] = [];
+  buildLadder(padded, 1, nodes);
+
+  const pmin = new Map<number, number>();
+  const pmax = new Map<number, number>();
+  const range = (nd: Node): [number, number] => {
+    if (pmin.has(nd.idx)) return [pmin.get(nd.idx)!, pmax.get(nd.idx)!];
+    pmin.set(nd.idx, 1); pmax.set(nd.idx, size);
+    const outRange = (pl: number | null, nxt: [Node, number] | null): [number, number] => (pl !== null ? [pl, pl] : range(nxt![0]));
+    const [wa, wb2] = outRange(nd.wPlace, nd.wNext);
+    const [la, lb] = outRange(nd.lPlace, nd.lNext);
+    pmin.set(nd.idx, Math.min(wa, la)); pmax.set(nd.idx, Math.max(wb2, lb));
+    return [pmin.get(nd.idx)!, pmax.get(nd.idx)!];
+  };
+  for (const nd of nodes) range(nd);
+
+  const feeders = new Map<number, Node[]>();
+  for (const nd of nodes) {
+    if (nd.wNext) feeders.set(nd.wNext[0].idx, [...(feeders.get(nd.wNext[0].idx) ?? []), nd]);
+    if (nd.lNext) feeders.set(nd.lNext[0].idx, [...(feeders.get(nd.lNext[0].idx) ?? []), nd]);
+  }
+  const col = new Map<number, number>();
+  const colOf = (nd: Node): number => {
+    if (col.has(nd.idx)) return col.get(nd.idx)!;
+    col.set(nd.idx, 1);
+    const fs = feeders.get(nd.idx) ?? [];
+    col.set(nd.idx, fs.length ? Math.max(...fs.map(colOf)) + 1 : 1);
+    return col.get(nd.idx)!;
+  };
+  for (const nd of nodes) colOf(nd);
+
+  const ordered = [...nodes].sort((a, b) => col.get(a.idx)! - col.get(b.idx)! || a.idx - b.idx);
+  const byIdx = new Map<number, MatchRow>();
+  let num = 0;
+  for (const nd of ordered) {
+    num += 1;
+    const [m] = await x.insert(matches).values(blankMatch({
+      tournamentId: t.id, roundNumber: col.get(nd.idx)!, matchNumber: num, isConsolation: pmin.get(nd.idx)! > 2,
+      placeLo: pmin.get(nd.idx)!, placeHi: pmax.get(nd.idx)!, player1Id: nd.p[0], player2Id: nd.p[1],
+    })).returning();
+    byIdx.set(nd.idx, m);
+  }
+  for (const nd of nodes) {
+    const m = byIdx.get(nd.idx)!;
+    if (nd.wNext) { m.winnerNextId = byIdx.get(nd.wNext[0].idx)!.id; m.winnerNextSlot = nd.wNext[1] + 1; }
+    if (nd.lNext) { m.loserNextId = byIdx.get(nd.lNext[0].idx)!.id; m.loserNextSlot = nd.lNext[1] + 1; }
+    if (nd.wNext || nd.lNext) {
+      await x.update(matches).set({ winnerNextId: m.winnerNextId, winnerNextSlot: m.winnerNextSlot, loserNextId: m.loserNextId, loserNextSlot: m.loserNextSlot }).where(eq(matches.id, m.id));
+    }
+  }
+
+  const all = [...byIdx.values()];
+  const slotFeeder = new Map<string, [MatchRow, 'W' | 'L']>();
+  for (const s of all) {
+    if (s.winnerNextId) slotFeeder.set(`${s.winnerNextId}:${s.winnerNextSlot}`, [s, 'W']);
+    if (s.loserNextId) slotFeeder.set(`${s.loserNextId}:${s.loserNextSlot}`, [s, 'L']);
+  }
+  const permEmpty = (m: MatchRow, slot: number) => {
+    if ((slot === 1 ? m.player1Id : m.player2Id) !== null) return false;
+    const fdr = slotFeeder.get(`${m.id}:${slot}`);
+    return !fdr || fdr[0].status === FINISHED;
+  };
+  for (const m of [...all].sort((a, b) => a.roundNumber - b.roundNumber || a.matchNumber - b.matchNumber)) {
+    for (const slot of [1, 2]) {
+      if ((slot === 1 ? m.player1Id : m.player2Id) !== null) continue;
+      const fdr = slotFeeder.get(`${m.id}:${slot}`);
+      if (fdr && fdr[1] === 'W' && fdr[0].status === FINISHED && fdr[0].winnerId) {
+        if (slot === 1) m.player1Id = fdr[0].winnerId; else m.player2Id = fdr[0].winnerId;
+      }
+    }
+    const [e1, e2] = [m.player1Id === null, m.player2Id === null];
+    const [pe1, pe2] = [permEmpty(m, 1), permEmpty(m, 2)];
+    if (e1 && e2) m.status = pe1 && pe2 ? FINISHED : PENDING;
+    else if ((e1 && !pe1) || (e2 && !pe2)) m.status = PENDING;
+    else if (e1) { m.winnerId = m.player2Id; m.status = FINISHED; }
+    else if (e2) { m.winnerId = m.player1Id; m.status = FINISHED; }
+    else m.status = IN_PROGRESS;
+    Object.assign(m, await saveMatch(x, m));
+    if (m.status === IN_PROGRESS) Object.assign(m, await autoAssignTable(x, m));
+  }
+}
+
+// ── Группы ───────────────────────────────────────────────────────────
+
+/** Участники по рейтингу (у кого карточки нет — в конце), при равенстве — по времени записи. */
+export async function byRating(x: Exec, tournamentId: string, only?: (typeof participants.$inferSelect)[]) {
+  const rows = await x.select({ p: participants, value: profiles.value }).from(participants)
+    .leftJoin(profiles, eq(profiles.userId, participants.userId))
+    .where(eq(participants.tournamentId, tournamentId))
+    .orderBy(sql`${profiles.value} DESC NULLS LAST`, asc(participants.joinedAt), asc(participants.id));
+  const allow = only ? new Set(only.map((p) => p.id)) : null;
+  return rows.filter((r) => !allow || allow.has(r.p.id)).map((r) => r.p);
+}
+
+export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+export async function insertGroupMatch(x: Exec, fields: Partial<typeof groupMatches.$inferInsert> & Pick<typeof groupMatches.$inferInsert, 'groupId' | 'matchNumber' | 'player1Id' | 'player2Id'>) {
+  await x.insert(groupMatches).values({
+    score1: null, score2: null, status: PENDING, winnerId: null, tableNumber: null, isWalkover: false, proposedAt: null, proposedById: null,
+    proposedScore1: null, proposedScore2: null, proposedWinnerId: null, refereeId: null, roundNumber: null, scheduledAt: null, games: [],
+    resultAt: null, resultById: null, ...fields,
+  });
+}
+
+/** Группы змейкой по рейтингу, внутри — каждый с каждым; отмеченные неявкой — сразу неявкой; турнир идёт. */
+export async function generateGroupBracket(x: Exec, t: Tournament) {
+  await x.delete(groups).where(eq(groups.tournamentId, t.id));
+  const parts = await byRating(x, t.id);
+  const n = parts.length;
+  if (n < 2) throw new Error('Нужно минимум 2 участника для начала турнира.');
+  const size = Math.max(2, t.groupSize);
+  const count = Math.floor((n + size - 1) / size);
+  const split: (typeof parts)[] = Array.from({ length: count }, () => []);
+  parts.forEach((p, seed) => {
+    const row = Math.floor(seed / count);
+    const pos = seed % count;
+    split[row % 2 === 0 ? pos : count - 1 - pos].push(p);
+  });
+  for (let idx = 0; idx < split.length; idx++) {
+    const [g] = await x.insert(groups).values({ tournamentId: t.id, name: LETTERS[idx % LETTERS.length], order: idx }).returning();
+    const members = split[idx];
+    if (members.length) await x.insert(groupParts).values(members.map((p, seed) => ({ groupId: g.id, userId: p.userId, seed, points: 0, wins: 0, losses: 0, diff: 0 })));
+    let number = 1;
+    for (let i = 0; i < members.length; i++) {
+      for (let j = i + 1; j < members.length; j++) {
+        await insertGroupMatch(x, { groupId: g.id, matchNumber: number, player1Id: members[i].userId, player2Id: members[j].userId });
+        number += 1;
+      }
+    }
+  }
+  const { applyAbsence } = await import('./standings');
+  const absent = await x.select({ u: participants.userId }).from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.isAbsent, true)));
+  for (const { u } of absent) await applyAbsence(x, t, u, true);
+  await x.update(tournaments).set({ status: 'in_progress' }).where(eq(tournaments.id, t.id));
+}
+
+/** Плей-офф из групп: все игроки по местам, группы «снаружи внутрь» (A, D, B, C), сетка «за все места». */
+export async function generatePlayoffFromGroups(x: Exec, t: Tournament, advanceCount?: number) {
+  const gs = await x.select().from(groups).where(eq(groups.tournamentId, t.id)).orderBy(asc(groups.order), asc(groups.id));
+  if (!gs.length) throw new Error('Нет групп для генерации плей-офф.');
+  const membersOf = async (gid: number) =>
+    x.select().from(groupParts).where(eq(groupParts.groupId, gid)).orderBy(desc(groupParts.points), desc(groupParts.wins), desc(groupParts.diff), asc(groupParts.id));
+  const tables = await Promise.all(gs.map((g) => membersOf(g.id)));
+  const advance = advanceCount ?? Math.max(...tables.map((m) => m.length));
+  const order: number[] = [];
+  let lo = 0, hi = gs.length - 1;
+  while (lo <= hi) { order.push(lo); if (lo !== hi) order.push(hi); lo += 1; hi -= 1; }
+  const pool: string[] = [];
+  for (let pos = 0; pos < advance; pos++) for (const gi of order) if (tables[gi].length > pos) pool.push(tables[gi][pos].userId);
+  if (pool.length < 2) throw new Error('Недостаточно игроков для плей-офф.');
+  await generateAllPlacesBracket(x, t, pool);
+}
+
+// ── Продвижение и отмена ─────────────────────────────────────────────
+
+async function slotFeederLive(x: Exec, match: MatchRow, slot: number) {
+  const [f] = await x.select().from(matches).where(and(
+    or(and(eq(matches.winnerNextId, match.id), eq(matches.winnerNextSlot, slot)), and(eq(matches.loserNextId, match.id), eq(matches.loserNextSlot, slot))),
+    ne(matches.id, match.id),
+  )).orderBy(asc(matches.id)).limit(1);
+  return f ?? null;
+}
+
+async function permEmptyLive(x: Exec, nxt: MatchRow, slot: number) {
+  if ((slot === 1 ? nxt.player1Id : nxt.player2Id) !== null) return false;
+  const feeder = await slotFeederLive(x, nxt, slot);
+  return feeder === null || feeder.status === FINISHED;
+}
+
+/** Пересмотреть матч после того, как закончился один из питающих: начат, проход (bye), пустой или ждёт. */
+async function resolveAfterFill(x: Exec, nxt: MatchRow): Promise<void> {
+  if (nxt.status === FINISHED) return;
+  const [p1, p2] = [nxt.player1Id, nxt.player2Id];
+  if (p1 !== null && p2 !== null) {
+    if (nxt.status !== IN_PROGRESS) {
+      nxt.status = IN_PROGRESS;
+      await autoAssignTable(x, await saveMatch(x, nxt));
+    } else await saveMatch(x, nxt);
+    return;
+  }
+  const [pe1, pe2] = [await permEmptyLive(x, nxt, 1), await permEmptyLive(x, nxt, 2)];
+  const [e1, e2] = [p1 === null, p2 === null];
+  if (e1 && e2) {
+    if (pe1 && pe2) {
+      nxt.status = FINISHED;
+      await advanceWinnerAndLoser(x, await saveMatch(x, nxt), null, null);
+    } else await saveMatch(x, nxt);
+    return;
+  }
+  if ((e1 && !pe1) || (e2 && !pe2)) { await saveMatch(x, nxt); return; }
+  const bye = e1 ? p2 : p1;
+  nxt.winnerId = bye;
+  nxt.status = FINISHED;
+  await advanceWinnerAndLoser(x, await saveMatch(x, nxt), bye, null);
+}
+
+/** Сыгран матч: победитель — в `winner_next`, проигравший — в `loser_next`; цели пересматриваются всегда. */
+export async function advanceWinnerAndLoser(x: Exec, match: MatchRow, winner: string | null, loser: string | null): Promise<void> {
+  let nxt: MatchRow | null = null;
+  let slot = 1;
+  if (match.winnerNextId) {
+    nxt = await fetchMatch(x, match.winnerNextId);
+    slot = match.winnerNextSlot ?? 1;
+  } else if (match.placeLo === null) {
+    slot = match.matchNumber % 2 === 1 ? 1 : 2;
+    [nxt] = await x.select().from(matches).where(and(
+      eq(matches.tournamentId, match.tournamentId), eq(matches.roundNumber, match.roundNumber + 1), eq(matches.matchNumber, Math.ceil(match.matchNumber / 2)),
+    )).limit(1);
+    nxt = nxt ?? null;
+  }
+  if (nxt) {
+    if (winner) { if (slot === 1) nxt.player1Id = winner; else nxt.player2Id = winner; }
+    await resolveAfterFill(x, nxt);
+  }
+  if (match.loserNextId) {
+    const lm = await fetchMatch(x, match.loserNextId);
+    if (lm) {
+      if (loser) { if (match.loserNextSlot === 1) lm.player1Id = loser; else lm.player2Id = loser; }
+      await resolveAfterFill(x, lm);
+    }
+  }
+}
+
+/** Отменить сыгранный матч: счёт и победитель прочь, продвинутые игроки — назад; неявки ниже — каскадом. */
+export async function resetMatch(x: Exec, matchIn: MatchRow, cascade = false): Promise<void> {
+  const match = (await fetchMatch(x, matchIn.id))!;
+  if (match.status !== FINISHED || match.score1 === null || match.score2 === null) throw new Error('Этот матч не сыгран — отменять нечего.');
+  const winner = match.winnerId;
+  const loser = match.winnerId === match.player2Id ? match.player1Id : match.player2Id;
+  const routes: [number | null, number | null, string | null][] = [[match.winnerNextId, match.winnerNextSlot, winner], [match.loserNextId, match.loserNextSlot, loser]];
+  for (const [nid] of routes) {
+    if (!nid) continue;
+    const nxt = await fetchMatch(x, nid);
+    if (nxt && nxt.status === FINISHED && nxt.score1 !== null) {
+      if (nxt.isWalkover) await resetMatch(x, nxt, true);
+      else throw new Error('Сначала отмените результат следующего матча.');
+    }
+  }
+  for (const [nid, slot, who] of routes) {
+    if (!nid || who === null) continue;
+    const nxt = await fetchMatch(x, nid);
+    if (!nxt) continue;
+    if (slot === 1 && nxt.player1Id === who) nxt.player1Id = null;
+    else if (slot === 2 && nxt.player2Id === who) nxt.player2Id = null;
+    if (nxt.status !== PENDING) { nxt.status = PENDING; nxt.tableNumber = null; }
+    await saveMatch(x, nxt);
+  }
+  Object.assign(match, {
+    winnerId: null, score1: null, score2: null, status: IN_PROGRESS, isWalkover: false, proposedScore1: null, proposedScore2: null,
+    proposedWinnerId: null, proposedById: null, proposedAt: null,
+  });
+  const saved = await saveMatch(x, match);
+  if (!cascade) await autoAssignTable(x, saved);
+}

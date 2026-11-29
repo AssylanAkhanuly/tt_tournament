@@ -1,0 +1,290 @@
+import 'server-only';
+
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
+
+import { db, type Exec } from '../db/client';
+import {
+  nationalNationalteammember as nationalMembers, ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches,
+  tournamentsScorelog as scoreLog, tournamentsTournament as tournaments, tournamentsTournamentgroup as groups, usersUser,
+} from '../db/schema';
+import { denied, withLogin, type User } from '../auth/session';
+import { fileUrl } from '../files/storage';
+import { isoPy, isUuid, json, notFound, nowMicro, readData } from '../http/drf';
+import { pyInt } from '../http/py';
+import type { Tournament } from './admission';
+import { canRun } from './authority';
+import { FINISHED, IN_PROGRESS, PENDING } from './bracket';
+import { recomputeGroupStandings } from './standings';
+
+/* Счёт матча судьёй стола ✳ (перенос back/tournaments/scoring.py — 29.11.2026; flows/09 Э9.2–Э9.5). Судья,
+   которого расписание посадило на матч группы, ведёт его по партиям: партия сразу видна, по набранным
+   партиям — «Подтвердить результат», дальше правит только держатель полномочий главного судьи. Партия —
+   до 11, при 10 : 10 — до разрыва в два (TZ.md §6.1). Очки идущей партии живут на телефоне судьи. */
+
+export class ScoringError extends Error {}
+export class ScoringDenied extends ScoringError {}
+
+type GroupMatch = typeof groupMatches.$inferSelect;
+type Game = [number, number];
+type Loaded = { m: GroupMatch; g: typeof groups.$inferSelect; t: Tournament };
+
+/** Счёт одной партии по правилам. */
+export function validGame(a: number, b: number) {
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return false;
+  const [hi, lo] = [Math.max(a, b), Math.min(a, b)];
+  if (hi === 11) return lo <= 9;
+  return hi > 11 && hi - lo === 2;
+}
+
+/** Сколько партий взял каждый. */
+export function tally(games: Game[]): [number, number] {
+  const s1 = games.filter(([a, b]) => a > b).length;
+  return [s1, games.length - s1];
+}
+
+const decided = (s1: number, s2: number, n: number) => s1 === n || s2 === n;
+
+function cleanTotal(score1: unknown, score2: unknown, n: number): [number, number] {
+  let s1: number, s2: number;
+  try { [s1, s2] = [pyInt(score1), pyInt(score2)]; } catch { throw new ScoringError('Счёт — целые числа.'); }
+  if (s1 < 0 || s2 < 0 || Math.max(s1, s2) !== n || Math.min(s1, s2) >= n) throw new ScoringError(`Матч до ${n} побед: у победителя ${n}, у проигравшего меньше.`);
+  return [s1, s2];
+}
+
+/** Партии целиком: каждая по правилам, лишних после решённого матча нет; `finished` — матч обязан быть решён. */
+export function cleanGames(games: unknown, n: number, finished = true): Game[] {
+  const out: Game[] = [];
+  let [s1, s2] = [0, 0];
+  for (const g of Array.isArray(games) ? games : []) {
+    let a: number, b: number;
+    try {
+      if (!Array.isArray(g) || g.length < 2) throw new Error();
+      [a, b] = [pyInt(g[0]), pyInt(g[1])];
+    } catch {
+      throw new ScoringError('Партия — два числа.');
+    }
+    if (decided(s1, s2, n)) throw new ScoringError('Матч уже решён — лишняя партия.');
+    if (!validGame(a, b)) throw new ScoringError(`Партия ${a} : ${b} не по правилам: до 11, при 10 : 10 — до разрыва в два.`);
+    out.push([a, b]);
+    [s1, s2] = tally(out);
+  }
+  if (finished && out.length && !decided(s1, s2, n)) throw new ScoringError(`Матч до ${n} побед — не доигран.`);
+  return out;
+}
+
+const gamesOf = (m: GroupMatch): Game[] => (Array.isArray(m.games) ? (m.games as Game[]) : []);
+const isTableReferee = (m: GroupMatch, user: User | null) => !!user && m.refereeId === user.id;
+
+function checkLive(t: Tournament) {
+  if (t.scheduleStatus !== 'final') throw new ScoringError('Расписание ещё не отправлено.');
+  if (t.status === 'finished') throw new ScoringError('Турнир завершён — счёт не меняется.');
+}
+
+function checkReferee({ m, t }: Loaded, user: User) {
+  if (!isTableReferee(m, user)) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
+  checkLive(t);
+  if (m.status === FINISHED) throw new ScoringError('Результат подтверждён — правит только главный судья.');
+}
+
+const save = (x: Exec, m: GroupMatch, values: Partial<GroupMatch>) => x.update(groupMatches).set(values).where(eq(groupMatches.id, m.id));
+
+async function log(x: Exec, { m, g, t }: Loaded, user: User) {
+  const [fresh] = await x.select().from(groupMatches).where(eq(groupMatches.id, m.id));
+  const ids = [fresh.player1Id, fresh.player2Id, fresh.winnerId].filter((v): v is string => !!v);
+  const names = new Map((await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u.name]));
+  await x.insert(scoreLog).values({
+    tournamentId: t.id, enteredById: user.id, enteredByName: user.name || '', kind: 'group', matchLabel: `${g.name} · М${fresh.matchNumber}`,
+    player1Name: names.get(fresh.player1Id) ?? '', player2Name: names.get(fresh.player2Id) ?? '', score1: fresh.score1, score2: fresh.score2,
+    winnerName: fresh.winnerId ? names.get(fresh.winnerId) ?? '' : '', action: 'score', createdAt: nowMicro(),
+  });
+}
+
+/** «Старт матча»: матч идёт. */
+async function start(x: Exec, l: Loaded, user: User) {
+  checkReferee(l, user);
+  if (l.m.status === PENDING) await save(x, l.m, { status: IN_PROGRESS, score1: 0, score2: 0 });
+}
+
+/** «Записать партию»: счёт партии сразу виден, счёт матча — из партий. */
+async function recordGame(x: Exec, l: Loaded, user: User, aIn: unknown, bIn: unknown) {
+  checkReferee(l, user);
+  let a: number, b: number;
+  try { [a, b] = [pyInt(aIn), pyInt(bIn)]; } catch { throw new ScoringError('Счёт партии — два числа.'); }
+  const games = [...gamesOf(l.m)];
+  if (decided(...tally(games), l.t.gamesToWin)) throw new ScoringError('Матч уже решён — подтвердите результат.');
+  if (!validGame(a, b)) throw new ScoringError(`Партия ${a} : ${b} не по правилам: до 11, при 10 : 10 — до разрыва в два.`);
+  games.push([a, b]);
+  const [s1, s2] = tally(games);
+  await save(x, l.m, { games, score1: s1, score2: s2, status: IN_PROGRESS });
+}
+
+/** Счёт партии по номеру (переключиться на сыгранную и поправить); вся цепочка — снова по правилам. */
+async function setGame(x: Exec, l: Loaded, user: User, index: unknown, a: unknown, b: unknown) {
+  checkReferee(l, user);
+  const raw: unknown[] = [...gamesOf(l.m)];
+  let i: number;
+  try { i = pyInt(index); } catch { throw new ScoringError('Номер партии — число.'); }
+  if (i < 0 || i > raw.length) throw new ScoringError('Такой партии нет.');
+  if (i === raw.length) raw.push([a, b]); else raw[i] = [a, b];
+  const games = cleanGames(raw, l.t.gamesToWin, false);
+  const [s1, s2] = tally(games);
+  await save(x, l.m, { games, score1: s1, score2: s2, status: IN_PROGRESS });
+}
+
+/** Снять последнюю записанную партию — пока результат не подтверждён. */
+async function undoGame(x: Exec, l: Loaded, user: User) {
+  checkReferee(l, user);
+  const games = [...gamesOf(l.m)];
+  if (!games.length) throw new ScoringError('Партий нет.');
+  games.pop();
+  const [s1, s2] = tally(games);
+  await save(x, l.m, { games, score1: s1, score2: s2 });
+}
+
+async function finishMatch(x: Exec, { m }: Loaded, user: User, s1: number, s2: number, games: Game[]) {
+  await save(x, m, { games, score1: s1, score2: s2, winnerId: s1 > s2 ? m.player1Id : m.player2Id, status: FINISHED, resultById: user.id, resultAt: nowMicro() });
+  await recomputeGroupStandings(x, m.groupId);
+}
+
+/** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. */
+async function submitResult(x: Exec, l: Loaded, user: User, score1: unknown, score2: unknown) {
+  checkReferee(l, user);
+  const n = l.t.gamesToWin;
+  const games = [...gamesOf(l.m)];
+  let s1: number, s2: number;
+  if (games.length) {
+    [s1, s2] = tally(games);
+    if (!decided(s1, s2, n)) throw new ScoringError(`Матч до ${n} побед, сейчас ${s1} : ${s2}.`);
+  } else [s1, s2] = cleanTotal(score1, score2, n);
+  await finishMatch(x, l, user, s1, s2, games);
+  await log(x, l, user);
+}
+
+/** Правка подтверждённого результата — держатель полномочий главного судьи. */
+async function correct(x: Exec, l: Loaded, user: User, games: unknown, score1: unknown, score2: unknown) {
+  if (!(await canRun(x, l.t, user))) throw new ScoringDenied('Подтверждённый результат правит тот, у кого полномочия главного судьи.');
+  checkLive(l.t);
+  if (l.m.status !== FINISHED || l.m.isWalkover) throw new ScoringError('Править можно только подтверждённый результат.');
+  const n = l.t.gamesToWin;
+  const clean = cleanGames(games, n);
+  const [s1, s2] = clean.length ? tally(clean) : cleanTotal(score1, score2, n);
+  await finishMatch(x, l, user, s1, s2, clean);
+  await log(x, l, user);
+}
+
+// ── Вид для экрана ───────────────────────────────────────────────────
+
+type Extras = Map<string, { region?: string; sex?: string; figure?: string | null }>;
+
+/** Регион и пол — из рейтинговой карточки, фигура — из профиля сборной. */
+export async function peopleExtras(x: Exec, ids: string[]): Promise<Extras> {
+  const out: Extras = new Map();
+  if (!ids.length) return out;
+  for (const p of await x.select({ u: profiles.userId, region: profiles.region, sex: profiles.sex }).from(profiles).where(inArray(profiles.userId, ids))) {
+    out.set(p.u, { region: p.region, sex: p.sex });
+  }
+  for (const m of await x.select({ u: nationalMembers.userId, figure: nationalMembers.figure }).from(nationalMembers)
+    .where(and(inArray(nationalMembers.userId, ids), ne(nationalMembers.figure, ''))).orderBy(asc(nationalMembers.id))) {
+    out.set(m.u, { ...(out.get(m.u) ?? {}), figure: fileUrl(m.figure) });
+  }
+  return out;
+}
+
+function personOf(u: typeof usersUser.$inferSelect | undefined, extras: Extras) {
+  if (!u) return null;
+  const e = extras.get(u.id) ?? {};
+  return { id: u.id, name: u.name, avatar: fileUrl(u.avatar), region: e.region ?? '', sex: e.sex ?? '', figure: e.figure ?? null };
+}
+
+export async function serialize(x: Exec, { m, g, t }: Loaded, user: User, extrasIn?: Extras) {
+  const extras = extrasIn ?? (await peopleExtras(x, [m.player1Id, m.player2Id]));
+  const ids = [m.player1Id, m.player2Id, m.resultById].filter((v): v is string => !!v);
+  const users = new Map((await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]));
+  const finished = m.status === FINISHED;
+  const live = t.scheduleStatus === 'final' && t.status !== 'finished';
+  return {
+    id: m.id,
+    tournament: { id: t.id, name: t.name },
+    group: g.name,
+    round: m.roundNumber,
+    table: m.tableNumber,
+    scheduled_at: isoPy(m.scheduledAt),
+    status: m.status,
+    games_to_win: t.gamesToWin,
+    player1: personOf(users.get(m.player1Id), extras),
+    player2: personOf(users.get(m.player2Id), extras),
+    games: m.games ?? [],
+    score1: m.score1,
+    score2: m.score2,
+    winner_id: m.winnerId,
+    is_walkover: m.isWalkover,
+    result_by: m.resultById ? users.get(m.resultById)?.name ?? '' : '',
+    result_at: isoPy(m.resultAt),
+    can_score: live && !finished && isTableReferee(m, user),
+    can_correct: live && finished && !m.isWalkover && (await canRun(x, t, user)),
+  };
+}
+
+async function load(x: Exec, pk: string, matchId: string, lock = false): Promise<Loaded | null> {
+  if (!isUuid(pk) || !/^\d+$/.test(matchId)) return null;
+  const q = x.select({ m: groupMatches, g: groups, t: tournaments }).from(groupMatches)
+    .innerJoin(groups, eq(groups.id, groupMatches.groupId)).innerJoin(tournaments, eq(tournaments.id, groups.tournamentId))
+    .where(and(eq(groupMatches.id, Number(matchId)), eq(groups.tournamentId, pk)));
+  const [row] = lock ? await q.for('update', { of: groupMatches }) : await q;
+  return row ?? null;
+}
+
+// ── Ручки ────────────────────────────────────────────────────────────
+
+/** GET /api/tournaments/my-table/ — матчи групп, на которые судью посадили, в идущих турнирах. */
+export const myTableRoute = withLogin(async (_request, _ctx, user) => {
+  const x = db();
+  const rows = await x.select({ m: groupMatches, g: groups, t: tournaments }).from(groupMatches)
+    .innerJoin(groups, eq(groups.id, groupMatches.groupId)).innerJoin(tournaments, eq(tournaments.id, groups.tournamentId))
+    .where(and(eq(groupMatches.refereeId, user.id), eq(tournaments.scheduleStatus, 'final'), ne(tournaments.status, 'finished')))
+    .orderBy(asc(groupMatches.scheduledAt), asc(groupMatches.tableNumber), asc(groupMatches.matchNumber), asc(groupMatches.id));
+  const extras = await peopleExtras(x, [...new Set(rows.flatMap((r) => [r.m.player1Id, r.m.player2Id]))]);
+  const out = [];
+  for (const r of rows) out.push(await serialize(x, r, user, extras));
+  return json({ matches: out });
+});
+
+type Ctx = { params: Promise<{ pk: string; matchId: string }> };
+
+/** GET /api/tournaments/<pk>/group-matches/<id>/scoring/ — матч со счётом по партиям (любому вошедшему). */
+export const scoringRoute = withLogin(async (_request, ctx: Ctx, user) => {
+  const { pk, matchId } = await ctx.params;
+  const x = db();
+  const l = await load(x, pk, matchId);
+  return l ? json(await serialize(x, l, user)) : notFound();
+});
+
+class UnknownAction extends Error {}
+
+/** POST … {action: start | game | set_game | undo | submit | correct, …}. */
+export const scoringPostRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const { pk, matchId } = await ctx.params;
+  const x = db();
+  if (!(await load(x, pk, matchId))) return notFound();
+  const d = await readData(request);
+  try {
+    await x.transaction(async (tx) => {
+      const l = (await load(tx, pk, matchId, true))!;
+      switch (d.action) {
+        case 'start': return start(tx, l, user);
+        case 'game': return recordGame(tx, l, user, d.a, d.b);
+        case 'set_game': return setGame(tx, l, user, d.index, d.a, d.b);
+        case 'undo': return undoGame(tx, l, user);
+        case 'submit': return submitResult(tx, l, user, d.score1, d.score2);
+        case 'correct': return correct(tx, l, user, d.games, d.score1, d.score2);
+        default: throw new UnknownAction();
+      }
+    });
+  } catch (e) {
+    if (e instanceof UnknownAction) return json({ detail: 'Неизвестное действие.' }, { status: 400 });
+    if (e instanceof ScoringDenied) return denied(user, e.message);
+    if (e instanceof ScoringError) return json({ detail: e.message }, { status: 400 });
+    throw e;
+  }
+  return json(await serialize(x, (await load(x, pk, matchId))!, user));
+});
