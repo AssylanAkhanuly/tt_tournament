@@ -1,0 +1,510 @@
+import 'server-only';
+
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
+
+import { db, type Exec } from '../db/client';
+import {
+  clubsClub, clubsClubadmin, leagueLeaguedivision as divisions, leagueLeaguerules as rulesTable, leagueLeagueseason as seasons, leagueLeaguetour as tours,
+  leagueTeam as teams, leagueTeammatch as teamMatches, leagueTeammember as members, ratingRatingprofile as profiles, usersUser,
+} from '../db/schema';
+import { denied, isGskChairman, withLogin, withUser, type User } from '../auth/session';
+import { isoPy, json, noContent, notFound, readData } from '../http/drf';
+import { pyInt } from '../http/py';
+import * as engine from './engine';
+import * as schedule from './schedule';
+import * as s from './services';
+
+/* Ручки Евразийской лиги ✳ (перенос back/league/views.py — 29.11.2026; LEAGUE.md) — только переводят
+   `services.ts` и `schedule.ts` в HTTP. Формы ответов — те же, что у Django. */
+
+type Ctx = { params: Promise<{ pk: string }> };
+type UserCtx = { params: Promise<{ pk: string; userId: string }> };
+
+const refused = (e: s.LeagueError) => json({ detail: e.detail }, { status: e.status });
+
+/** Работа с переводом отказа правил в ответ; запись — в транзакции. */
+async function run(work: (x: Exec) => Promise<Response>): Promise<Response> {
+  try {
+    return await db().transaction(work);
+  } catch (e) {
+    if (e instanceof s.LeagueError) return refused(e);
+    throw e;
+  }
+}
+
+// ── Формы ответов ────────────────────────────────────────────────────
+
+const RULE_FIELDS = [
+  ['order', 'order'], ['players', 'players'], ['wins_needed', 'winsNeeded'], ['games_to_win', 'gamesToWin'], ['points_win', 'pointsWin'],
+  ['points_loss', 'pointsLoss'], ['points_no_show', 'pointsNoShow'], ['promote', 'promote'], ['relegate', 'relegate'], ['squad_max', 'squadMax'],
+] as const;
+
+const rulesData = (r: s.RulesRow) => Object.fromEntries(RULE_FIELDS.map(([wire, key]) => [wire, r[key]]));
+
+const divisionData = (d: s.Division, season: s.Season) => ({
+  id: d.id, season: season.year, season_id: season.id, season_name: season.name, season_closed: season.closed, gender: d.gender, name: d.name, level: d.level,
+});
+
+/** Сводка для календаря: дата — первый тур, окончание — последний, города по порядку туров, ход встреч. */
+function calendar(tourRows: s.Tour[], ms: s.TeamMatch[]) {
+  const dates = tourRows.map((t) => t.startsOn).filter((v): v is string => !!v).sort();
+  const cities: string[] = [];
+  const byDate = [...tourRows].sort((a, b) => (a.startsOn ?? '9999-12-31').localeCompare(b.startsOn ?? '9999-12-31') || a.number - b.number);
+  for (const t of byDate) if (t.city && !cities.includes(t.city)) cities.push(t.city);
+  return {
+    tours: tourRows.length, starts_on: dates[0] ?? null, ends_on: dates.at(-1) ?? null, cities,
+    matches: ms.length, finished: ms.filter((m) => m.status === 'finished').length,
+  };
+}
+
+const toursOf = (x: Exec, divisionIds: string[]) =>
+  divisionIds.length ? x.select().from(tours).where(inArray(tours.divisionId, divisionIds)).orderBy(asc(tours.number), asc(tours.id)) : Promise.resolve([] as s.Tour[]);
+const matchesOfTours = (x: Exec, tourIds: string[]) =>
+  tourIds.length ? x.select().from(teamMatches).where(inArray(teamMatches.tourId, tourIds)).orderBy(asc(teamMatches.id)) : Promise.resolve([] as s.TeamMatch[]);
+
+/** Лиги сезона по умолчанию Django: розыгрыш, уровень. */
+const divisionsOf = (x: Exec, seasonIds: string[]) =>
+  seasonIds.length ? x.select().from(divisions).where(inArray(divisions.seasonId, seasonIds)).orderBy(asc(divisions.gender), asc(divisions.level), asc(divisions.id)) : Promise.resolve([] as s.Division[]);
+
+async function divisionRow(x: Exec, d: s.Division, season: s.Season) {
+  const tr = await toursOf(x, [d.id]);
+  const [{ n }] = await x.select({ n: count() }).from(teams).where(eq(teams.divisionId, d.id));
+  return { ...divisionData(d, season), teams: n, ...calendar(tr, await matchesOfTours(x, tr.map((t) => t.id))) };
+}
+
+async function seasonRow(x: Exec, season: s.Season) {
+  const ds = await divisionsOf(x, [season.id]);
+  const ids = ds.map((d) => d.id);
+  const ts = ids.length ? await x.select({ status: teams.status }).from(teams).where(inArray(teams.divisionId, ids)) : [];
+  const tr = await toursOf(x, ids);
+  return {
+    id: season.id, year: season.year, name: season.name, closed: season.closed,
+    registration: { open: season.registrationOpen, until: season.registrationUntil, active: s.registrationActive(season) },
+    leagues: ds.length,
+    teams: ts.filter((t) => t.status === s.ACCEPTED).length,
+    pending: ts.filter((t) => t.status === s.SUBMITTED).length,
+    ...calendar(tr, await matchesOfTours(x, tr.map((t) => t.id))),
+  };
+}
+
+async function teamData(x: Exec, t: s.Team, clubName?: string) {
+  const name = clubName ?? (await x.select({ name: clubsClub.name }).from(clubsClub).where(eq(clubsClub.id, t.clubId)))[0]?.name;
+  const [{ n }] = await x.select({ n: count() }).from(members).where(eq(members.teamId, t.id));
+  return { status: t.status, decision_comment: t.decisionComment, id: t.id, name: t.name, club_id: t.clubId, club_name: name, members_count: n };
+}
+
+async function people(x: Exec, userIds: string[]) {
+  if (!userIds.length) return [];
+  const rows = await x.select({ u: usersUser, card: profiles }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id)).where(inArray(usersUser.id, userIds));
+  const byId = new Map(rows.map((r) => [r.u.id, r]));
+  return userIds.map((id) => byId.get(id)!).filter(Boolean).map(({ u, card }) => ({ id: u.id, name: u.name, region: card ? card.region : '', rating: card ? card.value : null }));
+}
+
+async function matchData(x: Exec, ms: s.TeamMatch[]) {
+  const teamIds = [...new Set(ms.flatMap((m) => [m.teamAId, m.teamBId]))];
+  const names = new Map(teamIds.length ? (await x.select({ id: teams.id, name: teams.name }).from(teams).where(inArray(teams.id, teamIds))).map((t) => [t.id, t.name]) : []);
+  const refIds = [...new Set(ms.map((m) => m.refereeId).filter((v): v is string => !!v))];
+  const refs = new Map(refIds.length ? (await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, refIds))).map((u) => [u.id, u.name]) : []);
+  return ms.map((m) => ({
+    id: m.id, tour_id: m.tourId, status: m.status,
+    team_a: { id: m.teamAId, name: names.get(m.teamAId) }, team_b: { id: m.teamBId, name: names.get(m.teamBId) },
+    rubbers_a: m.rubbersA, rubbers_b: m.rubbersB, winner: m.winner, no_show: m.noShow, rubbers: m.rubbers, lineup_a: m.lineupA, lineup_b: m.lineupB,
+    round_number: m.roundNumber, table: m.table, scheduled_at: isoPy(m.scheduledAt),
+    referee: m.refereeId ? { id: m.refereeId, name: refs.get(m.refereeId) } : null,
+  }));
+}
+
+async function participantMatch(x: Exec, ms: s.TeamMatch[]) {
+  const base = await matchData(x, ms);
+  const tourIds = [...new Set(ms.map((m) => m.tourId))];
+  const ctx = new Map(tourIds.length ? (await x.select({ t: tours, d: divisions, season: seasons }).from(tours).innerJoin(divisions, eq(divisions.id, tours.divisionId))
+    .innerJoin(seasons, eq(seasons.id, divisions.seasonId)).where(inArray(tours.id, tourIds))).map((r) => [r.t.id, r]) : []);
+  return base.map((m, i) => {
+    const c = ctx.get(ms[i].tourId)!;
+    return { ...m, tour: { id: c.t.id, number: c.t.number, city: c.t.city }, division: { id: c.d.id, name: c.d.name }, season_name: c.season.name };
+  });
+}
+
+// ── Правила ──────────────────────────────────────────────────────────
+
+/** GET /api/league/rules/ — открыто всем. */
+export const rulesRoute = withUser(async () => json(rulesData(await s.activeRules(db()))));
+
+/** PATCH /api/league/rules/ — председатель ГСК; правила проверяются как `full_clean` и разбор порядка встреч. */
+export const rulesPatchRoute = withUser(async (request, _ctx, user) => {
+  if (!(await isGskChairman(user))) return denied(user);
+  const x = db();
+  const current = await s.activeRules(x);
+  const data = await readData(request);
+  const next: s.RulesRow = { ...current };
+  try {
+    for (const [wire, key] of RULE_FIELDS) {
+      if (!(wire in data)) continue;
+      if (key === 'order') {
+        const v = data[wire];
+        if (typeof v !== 'string' || !v.trim() || [...v].length > 80) throw new Error('order');
+        next.order = v;
+      } else {
+        const n = pyInt(data[wire]);
+        if (n < 0 || n > 32767) throw new Error(key);
+        (next as Record<string, unknown>)[key] = n;
+      }
+    }
+    engine.rubberOrder(next);
+  } catch {
+    return json({ detail: 'Правила не сходятся: проверьте порядок встреч и числа.' }, { status: 400 });
+  }
+  const { id, ...values } = next;
+  const [saved] = await x.update(rulesTable).set(values).where(eq(rulesTable.id, id)).returning();
+  return json(rulesData(saved));
+});
+
+// ── Сезоны и лиги ────────────────────────────────────────────────────
+
+const allSeasons = (x: Exec) => x.select().from(seasons).orderBy(desc(seasons.year), desc(seasons.createdAt), desc(seasons.id));
+
+/** GET /api/league/seasons/ */
+export const seasonsRoute = withUser(async () => {
+  const x = db();
+  const out = [];
+  for (const season of await allSeasons(x)) out.push(await seasonRow(x, season));
+  return json(out);
+});
+
+/** POST /api/league/seasons/ */
+export const seasonCreateRoute = withLogin(async (request, _ctx, user) => {
+  const d = await readData(request);
+  return run(async (x) => json(await seasonRow(x, await s.createSeason(x, d.year, d.name ?? '', d.registration_until || null, user)), { status: 201 }));
+});
+
+/** GET /api/league/seasons/<id>/ — сезон, лиги с турами и состоянием, команды всех лиг. */
+export const seasonRoute = withUser(async (_request, ctx: Ctx) => {
+  const x = db();
+  const season = await s.seasonOf(x, (await ctx.params).pk);
+  if (!season) return notFound();
+  const ds = await divisionsOf(x, [season.id]);
+  const divisionsOut = [];
+  for (const d of ds) {
+    const tr = await toursOf(x, [d.id]);
+    const ms = await matchesOfTours(x, tr.map((t) => t.id));
+    divisionsOut.push({
+      ...(await divisionRow(x, d, season)),
+      tour_list: tr.map((t) => {
+        const [state, problem] = s.tourState(t, ms.filter((m) => m.tourId === t.id));
+        return { id: t.id, number: t.number, city: t.city, starts_on: t.startsOn, state, problem };
+      }),
+    });
+  }
+  const ids = ds.map((d) => d.id);
+  const teamRows = ids.length ? await x.select({ t: teams, club: clubsClub.name, d: divisions, by: usersUser.name }).from(teams)
+    .innerJoin(clubsClub, eq(clubsClub.id, teams.clubId)).innerJoin(divisions, eq(divisions.id, teams.divisionId))
+    .leftJoin(usersUser, eq(usersUser.id, teams.submittedById)).where(inArray(teams.divisionId, ids))
+    .orderBy(asc(divisions.gender), asc(divisions.level), asc(teams.name), asc(teams.id)) : [];
+  const counts = new Map(ids.length ? (await x.select({ team: members.teamId, n: count() }).from(members).innerJoin(teams, eq(teams.id, members.teamId))
+    .where(inArray(teams.divisionId, ids)).groupBy(members.teamId)).map((r) => [r.team, r.n]) : []);
+  return json({
+    ...(await seasonRow(x, season)),
+    divisions: divisionsOut,
+    team_list: teamRows.map(({ t, club, d, by }) => ({
+      id: t.id, name: t.name, club_name: club, division_id: t.divisionId, division_name: d.name, gender: d.gender, members: counts.get(t.id) ?? 0,
+      status: t.status, decision_comment: t.decisionComment, submitted_by: by ?? '',
+    })),
+  });
+});
+
+/** PATCH /api/league/seasons/<id>/ */
+export const seasonPatchRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const season = await s.seasonOf(db(), (await ctx.params).pk);
+  if (!season) return notFound();
+  const d = await readData(request);
+  return run(async (x) => json(await seasonRow(x, await s.updateSeason(x, season, d, user))));
+});
+
+/** GET /api/league/divisions/?season=<год> */
+export const divisionsRoute = withUser(async (request) => {
+  const x = db();
+  const yearParam = new URL(request.url).searchParams.get('season');
+  const rows = await x.select({ d: divisions, season: seasons }).from(divisions).innerJoin(seasons, eq(seasons.id, divisions.seasonId))
+    .where(yearParam ? (/^\d+$/.test(yearParam) ? eq(seasons.year, Number(yearParam)) : eq(seasons.year, -1)) : undefined)
+    .orderBy(desc(seasons.year), asc(divisions.gender), asc(divisions.level), asc(divisions.id));
+  const out = [];
+  for (const { d, season } of rows) out.push(await divisionRow(x, d, season));
+  return json(out);
+});
+
+/** POST /api/league/divisions/ {season_id, gender, name, level} */
+export const divisionCreateRoute = withLogin(async (request, _ctx, user) => {
+  const data = await readData(request);
+  const season = typeof data.season_id === 'string' ? await s.seasonOf(db(), data.season_id) : null;
+  if (!season) return notFound();
+  return run(async (x) => json(divisionData(await s.createDivision(x, season, data.gender, data.name ?? '', data.level, user), season), { status: 201 }));
+});
+
+async function divisionContext(x: Exec, id: string) {
+  if (!/^[0-9a-f-]{32,36}$/i.test(id)) return null;
+  const [row] = await x.select({ d: divisions, season: seasons }).from(divisions).innerJoin(seasons, eq(seasons.id, divisions.seasonId)).where(eq(divisions.id, id));
+  return row ?? null;
+}
+
+/** GET /api/league/divisions/<id>/ — лига: команды, туры, таблица. */
+export const divisionRoute = withUser(async (_request, ctx: Ctx) => {
+  const x = db();
+  const c = await divisionContext(x, (await ctx.params).pk);
+  if (!c) return notFound();
+  const teamRows = await x.select({ t: teams, club: clubsClub.name }).from(teams).innerJoin(clubsClub, eq(clubsClub.id, teams.clubId))
+    .where(eq(teams.divisionId, c.d.id)).orderBy(asc(teams.createdAt), asc(teams.id));
+  const name = new Map(teamRows.map(({ t }) => [t.id, t.name]));
+  const tr = await toursOf(x, [c.d.id]);
+  const ms = await matchesOfTours(x, tr.map((t) => t.id));
+  const teamsOut = [];
+  for (const { t, club } of teamRows) teamsOut.push(await teamData(x, t, club));
+  return json({
+    ...divisionData(c.d, c.season),
+    teams: teamsOut,
+    tours: tr.map((t) => {
+      const mine = ms.filter((m) => m.tourId === t.id);
+      return { id: t.id, number: t.number, city: t.city, starts_on: t.startsOn, matches: mine.length, finished: mine.filter((m) => m.status === 'finished').length };
+    }),
+    table: (await s.table(x, c.d)).map((r) => ({
+      place: r.place, team_id: r.team, team: name.get(r.team), played: r.played, won: r.won, lost: r.lost, no_shows: r.noShows, points: r.points,
+      rubbers_for: r.rubbersFor, rubbers_against: r.rubbersAgainst, games_for: r.gamesFor, games_against: r.gamesAgainst,
+    })),
+  });
+});
+
+/** POST /api/league/divisions/<id>/teams/ {club_id, name} — заявить команду. */
+export const divisionTeamsRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const c = await divisionContext(db(), (await ctx.params).pk);
+  if (!c) return notFound();
+  const data = await readData(request);
+  const [club] = typeof data.club_id === 'string' && /^[0-9a-f-]{32,36}$/i.test(data.club_id) ? await db().select().from(clubsClub).where(eq(clubsClub.id, data.club_id)) : [];
+  if (!club) return notFound();
+  return run(async (x) => json(await teamData(x, await s.registerTeam(x, c.d, c.season, club, data.name ?? '', user), club.name), { status: 201 }));
+});
+
+/** POST /api/league/divisions/<id>/tours/ {number, city, starts_on} — тур с встречами по круговой. */
+export const divisionToursRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const c = await divisionContext(db(), (await ctx.params).pk);
+  if (!c) return notFound();
+  const data = await readData(request);
+  let number: number;
+  try { number = pyInt(data.number); } catch { return json({ detail: 'Номер тура — числом.' }, { status: 400 }); }
+  return run(async (x) => {
+    const tour = await s.createTour(x, c.d, c.season, number, data.city ?? '', data.starts_on || null, user);
+    const [{ n }] = await x.select({ n: count() }).from(teamMatches).where(eq(teamMatches.tourId, tour.id));
+    return json({ id: tour.id, number: tour.number, matches: n }, { status: 201 });
+  });
+});
+
+// ── Команды ──────────────────────────────────────────────────────────
+
+/** GET /api/league/teams/<id>/ — команда, состав, может ли смотрящий его менять. */
+export const teamRoute = withUser(async (_request, ctx: Ctx, user) => {
+  const x = db();
+  const c = await s.teamContext(x, (await ctx.params).pk);
+  if (!c) return notFound();
+  const ids = (await x.select({ u: members.userId }).from(members).where(eq(members.teamId, c.team.id)).orderBy(asc(members.id))).map((r) => r.u);
+  return json({
+    ...(await teamData(x, c.team, c.club.name)), division: divisionData(c.division, c.season), members: await people(x, ids),
+    can_edit: !!user && (await s.squadRefusal(x, c, user)) === null,
+  });
+});
+
+const teamAction = (work: (x: Exec, c: s.TeamContext, data: Record<string, unknown>, user: User) => Promise<s.Team>) =>
+  withLogin(async (request, ctx: Ctx, user) => {
+    const c = await s.teamContext(db(), (await ctx.params).pk);
+    if (!c) return notFound();
+    const data = await readData(request);
+    return run(async (x) => json(await teamData(x, await work(x, c, data, user), c.club.name)));
+  });
+
+/** POST /api/league/teams/<id>/decide/ {decision, comment} */
+export const teamDecideRoute = teamAction((x, c, d, user) => s.decideTeam(x, c, d.decision, d.comment ?? '', user));
+
+/** POST /api/league/teams/<id>/resubmit/ */
+export const teamResubmitRoute = teamAction((x, c, _d, user) => s.resubmitTeam(x, c, user));
+
+/** POST /api/league/teams/<id>/members/ {user_id} */
+export const teamMembersRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const c = await s.teamContext(db(), (await ctx.params).pk);
+  if (!c) return notFound();
+  const data = await readData(request);
+  const [target] = typeof data.user_id === 'string' && /^[0-9a-f-]{32,36}$/i.test(data.user_id) ? await db().select().from(usersUser).where(eq(usersUser.id, data.user_id)) : [];
+  if (!target) return notFound();
+  return run(async (x) => {
+    await s.addMember(x, c, target, user);
+    return json((await people(x, [target.id]))[0], { status: 201 });
+  });
+});
+
+/** DELETE /api/league/teams/<id>/members/<user_id>/ */
+export const teamMemberRoute = withLogin(async (_request, ctx: UserCtx, user) => {
+  const { pk, userId } = await ctx.params;
+  const c = await s.teamContext(db(), pk);
+  if (!c) return notFound();
+  return run(async (x) => {
+    await s.removeMember(x, c, userId, user);
+    return noContent();
+  });
+});
+
+/** GET /api/league/teams/<id>/candidates/?q= */
+export const teamCandidatesRoute = withLogin(async (request, ctx: Ctx) => {
+  const x = db();
+  const c = await s.teamContext(x, (await ctx.params).pk);
+  if (!c) return notFound();
+  const found = await s.memberCandidates(x, c, new URL(request.url).searchParams.get('q') ?? '');
+  return json(await people(x, found.map((u) => u.id)));
+});
+
+/** GET /api/league/my/ — кабинет администратора клуба: клубы, команды, расписание, открытые сезоны. */
+export const myRoute = withLogin(async (_request, _ctx, user) => {
+  const x = db();
+  const clubs = await x.select({ id: clubsClub.id, name: clubsClub.name }).from(clubsClub).innerJoin(clubsClubadmin, eq(clubsClubadmin.clubId, clubsClub.id))
+    .where(eq(clubsClubadmin.userId, user.id)).orderBy(asc(clubsClub.name), asc(clubsClub.id));
+  const clubIds = [...new Set(clubs.map((c) => c.id))];
+  const teamRows = clubIds.length ? await x.select({ team: teams, division: divisions, season: seasons, club: clubsClub }).from(teams)
+    .innerJoin(divisions, eq(divisions.id, teams.divisionId)).innerJoin(seasons, eq(seasons.id, divisions.seasonId)).innerJoin(clubsClub, eq(clubsClub.id, teams.clubId))
+    .where(inArray(teams.clubId, clubIds)).orderBy(desc(seasons.year), asc(teams.name), asc(teams.id)) : [];
+  const teamsOut = [];
+  for (const c of teamRows) {
+    const data = await teamData(x, c.team, c.club.name);
+    teamsOut.push({
+      ...data, members: data.members_count, season_id: c.season.id, season_name: c.season.name, division_id: c.division.id, division_name: c.division.name,
+      gender: c.division.gender, registration_active: s.registrationActive(c.season), can_edit: (await s.squadRefusal(x, c, user)) === null,
+      can_resubmit: c.team.status === s.REJECTED && s.registrationActive(c.season),
+    });
+  }
+  const sched = await schedule.participantMatches(x, user);
+  const openSeasons = (await allSeasons(x)).filter((season) => !season.closed && season.registrationOpen && s.registrationActive(season));
+  const seasonsOut = [];
+  for (const season of openSeasons) {
+    seasonsOut.push({
+      id: season.id, name: season.name, registration_until: season.registrationUntil,
+      divisions: (await divisionsOf(x, [season.id])).map((d) => ({ id: d.id, name: d.name, gender: d.gender, level: d.level })),
+    });
+  }
+  return json({
+    clubs: clubs.filter((c, i) => clubs.findIndex((o) => o.id === c.id) === i),
+    teams: teamsOut,
+    matches: await participantMatch(x, sched.matches),
+    judging: await participantMatch(x, sched.judging),
+    seasons: seasonsOut,
+  });
+});
+
+// ── Туры ─────────────────────────────────────────────────────────────
+
+/** GET /api/league/tours/<id>/ — тур, встречи, расписание. */
+export const tourRoute = withUser(async (_request, ctx: Ctx, user) => {
+  const x = db();
+  const c = await schedule.tourContext(x, (await ctx.params).pk);
+  if (!c) return notFound();
+  return json({
+    id: c.tour.id, number: c.tour.number, city: c.tour.city, starts_on: c.tour.startsOn, division: divisionData(c.division, c.season),
+    matches: await matchData(x, await matchesOfTours(x, [c.tour.id])), schedule: await schedule.snapshot(x, c, user),
+  });
+});
+
+const tourAction = (work: (x: Exec, c: schedule.TourContext, data: Record<string, unknown>, user: User) => Promise<void>) =>
+  withLogin(async (request, ctx: Ctx, user) => {
+    const c = await schedule.tourContext(db(), (await ctx.params).pk);
+    if (!c) return notFound();
+    const data = await readData(request);
+    return run(async (x) => {
+      await work(x, c, data, user);
+      return json(await schedule.snapshot(x, (await schedule.tourContext(x, c.tour.id))!, user));
+    });
+  });
+
+/** POST /api/league/tours/<id>/schedule/build/ {tables, match_minutes, days} */
+export const tourBuildRoute = tourAction((x, c, d, user) => schedule.build(x, c, { tables: d.tables, matchMinutes: d.match_minutes, days: d.days }, user));
+
+/** POST /api/league/tours/<id>/schedule/finalize/ */
+export const tourFinalizeRoute = tourAction((x, c, _d, user) => schedule.finalize(x, c, user));
+
+/** GET /api/league/tours/<id>/referees/ */
+export const tourRefereesRoute = withLogin(async (_request, ctx: Ctx) => {
+  const x = db();
+  const c = await schedule.tourContext(x, (await ctx.params).pk);
+  if (!c) return notFound();
+  return json((await schedule.tourRefereeUsers(x, c.tour.id)).map((u) => ({ id: u.id, name: u.name })));
+});
+
+/** POST /api/league/tours/<id>/referees/ {user_id} */
+export const tourRefereeAddRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const c = await schedule.tourContext(db(), (await ctx.params).pk);
+  if (!c) return notFound();
+  const data = await readData(request);
+  const [target] = typeof data.user_id === 'string' && /^[0-9a-f-]{32,36}$/i.test(data.user_id) ? await db().select().from(usersUser).where(eq(usersUser.id, data.user_id)) : [];
+  if (!target) return notFound();
+  return run(async (x) => {
+    await schedule.addReferee(x, c, target, user);
+    return json({ id: target.id, name: target.name }, { status: 201 });
+  });
+});
+
+/** DELETE /api/league/tours/<id>/referees/<user_id>/ */
+export const tourRefereeRemoveRoute = withLogin(async (_request, ctx: UserCtx, user) => {
+  const { pk, userId } = await ctx.params;
+  const c = await schedule.tourContext(db(), pk);
+  if (!c) return notFound();
+  return run(async (x) => {
+    await schedule.removeReferee(x, c, userId, user);
+    return noContent();
+  });
+});
+
+/** GET /api/league/tours/<id>/referees/candidates/?q= — федерации. */
+export const tourRefereeCandidatesRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const x = db();
+  const c = await schedule.tourContext(x, (await ctx.params).pk);
+  if (!c) return notFound();
+  if (!(await s.isLeagueStaff(user))) return json({ detail: 'Судей тура назначает федерация.' }, { status: 403 });
+  return json((await schedule.refereeCandidates(x, c, new URL(request.url).searchParams.get('q') ?? '')).map((u) => ({ id: u.id, name: u.name })));
+});
+
+// ── Командные встречи ────────────────────────────────────────────────
+
+/** PATCH /api/league/team-matches/<id>/schedule/ {table, scheduled_at, referee_id} */
+export const matchScheduleRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const m = await s.matchContext(db(), (await ctx.params).pk);
+  if (!m) return notFound();
+  const d = await readData(request);
+  return run(async (x) => {
+    const c = { tour: m.tour, division: m.division, season: m.season };
+    const saved = await schedule.editMatch(x, c, m.match, { table: d.table, scheduledAt: d.scheduled_at, refereeId: d.referee_id }, user);
+    return json((await matchData(x, [saved]))[0]);
+  });
+});
+
+/** GET /api/league/team-matches/<id>/ — встреча, составы, порядок встреч и правила. */
+export const matchRoute = withUser(async (_request, ctx: Ctx) => {
+  const x = db();
+  const m = await s.matchContext(x, (await ctx.params).pk);
+  if (!m) return notFound();
+  const squad = async (teamId: string) =>
+    people(x, (await x.select({ u: members.userId }).from(members).where(eq(members.teamId, teamId)).orderBy(asc(members.id))).map((r) => r.u));
+  const rules = await s.activeRules(x);
+  return json({
+    ...(await matchData(x, [m.match]))[0], squad_a: await squad(m.match.teamAId), squad_b: await squad(m.match.teamBId),
+    order: engine.rubberOrder(rules), rules: rulesData(rules),
+  });
+});
+
+/** POST /api/league/team-matches/<id>/result/ {lineup_a, lineup_b, rubbers} */
+export const matchResultRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const m = await s.matchContext(db(), (await ctx.params).pk);
+  if (!m) return notFound();
+  const d = await readData(request);
+  return run(async (x) => json((await matchData(x, [await s.recordResult(x, m, d.lineup_a, d.lineup_b, d.rubbers, user)]))[0]));
+});
+
+/** POST /api/league/team-matches/<id>/no-show/ {absent} */
+export const matchNoShowRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const m = await s.matchContext(db(), (await ctx.params).pk);
+  if (!m) return notFound();
+  const d = await readData(request);
+  return run(async (x) => json((await matchData(x, [await s.recordNoShow(x, m, d.absent ?? '', user)]))[0]));
+});
+

@@ -2,8 +2,10 @@
 
 Подсистема ✳ (19.11.2026, решение владельца продукта: строить на допущениях,
 не дожидаясь ответов федерации). Требования — [TZ.md](TZ.md) §4.10, открытые
-вопросы — [QUESTIONS.md](QUESTIONS.md) 11.1–11.8. Код — приложение
-`back/league/`.
+вопросы — [QUESTIONS.md](QUESTIONS.md) 11.1–11.8. Код — сервер Next,
+`front/src/server/league/` ✳ (29.11.2026, перенос с Django один в один, [MIGRATION.md](MIGRATION.md));
+прежняя реализация — `back/league/`, до удаления Django. Имена файлов ниже — общие для обеих:
+`engine.ts`, `services.ts`, `schedule.ts`, ручки — `routes.ts`, тесты рядом (перенос `back/league/tests`).
 
 ## Зачем отдельная ветка
 

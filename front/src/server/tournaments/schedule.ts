@@ -225,7 +225,7 @@ export function tournamentDays(t: Tournament): PlayDay[] {
 }
 
 /** Дни с экрана → запись: дата, часы ЧЧ:ММ, конец позже начала, без повторов, по порядку дат. */
-function cleanDays(days: unknown): PlayDay[] {
+export function cleanDays(days: unknown): PlayDay[] {
   if (!Array.isArray(days) || !days.length) throw new ScheduleError('Нужен хотя бы один игровой день.');
   const out: PlayDay[] = [];
   for (const d of days) {
@@ -293,7 +293,7 @@ export async function move(x: Exec, t: Tournament, userId: unknown, groupId: unk
   await recall(x, t);
 }
 
-function parseWhen(value: unknown): string {
+export function parseWhen(value: unknown): string {
   const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2})(?::?(\d{2})(?::?(\d{2})(?:[.,](\d{1,6}))?)?)?)?(Z|[+-]\d{2}(?::?\d{2})?)?$/.exec(pyStr(value));
   if (!m || !parseDate(m[1])) throw new ScheduleError('Время — дата и время.');
   const time = `${m[2] ?? '00'}:${m[3] ?? '00'}:${m[4] ?? '00'}${m[5] ? `.${m[5]}` : ''}`;
