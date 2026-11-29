@@ -56,3 +56,29 @@ export async function readJson(request: Request): Promise<{ ok: true; data: unkn
     return { ok: false, response: json({ detail: `JSON parse error - ${(error as Error).message}` }, { status: 400 }) };
   }
 }
+
+/** Тело запроса как `request.data` DRF: JSON или форма; пустое или битое тело — пустой объект. */
+export async function readData(request: Request): Promise<Record<string, unknown>> {
+  const type = request.headers.get('content-type') ?? '';
+  try {
+    if (type.includes('application/json')) {
+      const text = await request.text();
+      const data = text ? JSON.parse(text) : {};
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    }
+    if (type.includes('form')) return Object.fromEntries((await request.formData()).entries());
+  } catch {
+    return {};
+  }
+  return {};
+}
+
+/** `get_object_or_404` под DRF. */
+export const notFound = () => json({ detail: 'Не найдено.' }, { status: 404 });
+
+export const noContent = () => new Response(null, { status: 204 });
+
+export const isUuid = (v: string) => /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(v);
+
+/** Целое из адреса (`<int:…>`), иначе `null`. */
+export const intParam = (v: string) => (/^\d+$/.test(v) ? Number(v) : null);

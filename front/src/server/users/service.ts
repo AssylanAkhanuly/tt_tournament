@@ -1,0 +1,98 @@
+import 'server-only';
+
+import { asc, eq, inArray } from 'drizzle-orm';
+
+import { db } from '../db/client';
+import { clubsClubadmin, ratingRatingprofile, tournamentsTournament, usersRole, usersUser } from '../db/schema';
+import { fileUrl } from '../files/storage';
+import type { User } from '../auth/session';
+
+/* Учётки ✳ (29.11.2026, перенос back/users — MIGRATION.md): ответ `UserSerializer` и профиль человека. */
+
+export const ROLE_LABELS: Record<string, string> = {
+  gsk_chairman: 'Председатель Главной судейской коллегии',
+  federation_admin: 'Администратор федерации',
+  player: 'Спортсмен',
+  referee: 'Судья',
+  chief_referee: 'Главный судья соревнований',
+  deputy_chief_referee: 'Заместитель главного судьи',
+  chief_secretary: 'Главный секретарь соревнований',
+  competition_doctor: 'Врач соревнований',
+  regional_head_coach: 'Старший тренер региона',
+  national_head_coach: 'Главный тренер национальной команды',
+  national_doctor: 'Врач сборной',
+  national_consultant: 'Тренер-консультант',
+  national_team_coach: 'Тренер сборной',
+  national_psychologist: 'Психолог сборной',
+  personal_coach: 'Личный тренер',
+  club_admin: 'Администратор клуба',
+};
+
+export const roleLabel = (kind: string) => ROLE_LABELS[kind] ?? kind;
+
+export async function rolesOf(userIds: string[]) {
+  if (!userIds.length) return new Map<string, (typeof usersRole.$inferSelect)[]>();
+  const rows = await db().select().from(usersRole).where(inArray(usersRole.userId, userIds))
+    .orderBy(asc(usersRole.createdAt), asc(usersRole.id));
+  const by = new Map<string, (typeof usersRole.$inferSelect)[]>();
+  for (const r of rows) by.set(r.userId, [...(by.get(r.userId) ?? []), r]);
+  return by;
+}
+
+/** `UserSerializer` для нескольких учёток разом — три запроса на всех, а не по три на каждого. */
+export async function serializeUsers(users: User[], request?: Request) {
+  const ids = users.map((u) => u.id);
+  if (!ids.length) return [];
+  const [roles, profiles, clubs] = await Promise.all([
+    rolesOf(ids),
+    db().select({ userId: ratingRatingprofile.userId, value: ratingRatingprofile.value }).from(ratingRatingprofile)
+      .where(inArray(ratingRatingprofile.userId, ids)),
+    db().select({ userId: clubsClubadmin.userId, clubId: clubsClubadmin.clubId }).from(clubsClubadmin)
+      .where(inArray(clubsClubadmin.userId, ids)).orderBy(asc(clubsClubadmin.id)),
+  ]);
+  const rating = new Map(profiles.map((p) => [p.userId, p.value]));
+  return users.map((u) => ({
+    id: u.id,
+    phone: u.phone,
+    name: u.name,
+    email: u.email,
+    rating: rating.get(u.id) ?? null,
+    is_staff: u.isStaff,
+    roles: (roles.get(u.id) ?? []).map((r) => ({ kind: r.kind, label: roleLabel(r.kind), scope: r.scope, scope_id: r.scopeId })),
+    club_ids_admin: clubs.filter((c) => c.userId === u.id).map((c) => String(c.clubId)),
+    avatar: fileUrl(u.avatar, request),
+  }));
+}
+
+export const serializeUser = async (user: User, request?: Request) => (await serializeUsers([user], request))[0];
+
+export async function userById(id: string): Promise<User | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+  const [u] = await db().select().from(usersUser).where(eq(usersUser.id, id));
+  return u ?? null;
+}
+
+/** Профиль человека (`PersonView`): телефон — только настоящий номер, служебные метки учёток по почте
+ *  («feder-1a2b…») номером не являются. */
+export async function person(user: User) {
+  const roles = (await rolesOf([user.id])).get(user.id) ?? [];
+  const ids = roles.filter((r) => r.scope === 'tournament' && r.scopeId).map((r) => r.scopeId!);
+  const names = new Map(
+    ids.length
+      ? (await db().select({ id: tournamentsTournament.id, name: tournamentsTournament.name }).from(tournamentsTournament)
+          .where(inArray(tournamentsTournament.id, ids))).map((t) => [t.id, t.name])
+      : [],
+  );
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: /^\+?\d/.test(user.phone) ? user.phone : null,
+    roles: roles.map((r) => ({
+      kind: r.kind,
+      label: roleLabel(r.kind),
+      scope: r.scope,
+      tournament: r.scope === 'tournament' ? { id: r.scopeId, name: names.get(r.scopeId!) ?? '' } : null,
+    })),
+  };
+}
