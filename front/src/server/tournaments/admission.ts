@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, count, eq, gte, inArray, isNull, lte, ne, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, lte, ne, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
@@ -273,13 +273,3 @@ export async function withdraw(x: Exec, t: Tournament, by: User, athleteId: stri
 
 /** Условия допуска заморожены: заявки уже есть или турнир начат. */
 export const locked = async (x: Exec, t: Tournament) => t.status !== 'open' || (await countParticipants(x, t.id)) > 0;
-
-/** Кандидаты заявителя, отобранные условиями турнира (для экрана заявки). */
-export async function candidatesFor(x: Exec, t: Tournament, by: User, key: string, q: string) {
-  const a = await permit(x, t, by, key);
-  const base = await a.candidates(x, by);
-  const where = [...(await eligibleWhere(x, t)), ...(base ? [base] : [])];
-  const rows = await x.select({ u: usersUser, p: profiles }).from(usersUser).innerJoin(profiles, eq(profiles.userId, usersUser.id))
-    .where(and(...where)).orderBy(asc(usersUser.name), asc(usersUser.id));
-  return { a, rows, q };
-}
