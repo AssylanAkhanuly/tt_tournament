@@ -6,7 +6,7 @@
 // a shared packages/api the moment the duplication actually costs something.
 
 export const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ?? "https://back-production-d8c8.up.railway.app";
+  process.env.EXPO_PUBLIC_API_URL ?? "https://tt-tournament-one.vercel.app";
 
 export type Tournament = {
   id: string;
