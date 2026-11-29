@@ -17,15 +17,16 @@ export async function forward(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const headers = new Headers(request.headers);
   for (const name of HOP) headers.delete(name);
-  const init: RequestInit & { duplex?: 'half' } = {
+  const init: RequestInit = {
     method: request.method,
     headers,
     redirect: 'manual',
     signal: request.signal,
   };
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    init.body = request.body;
-    init.duplex = 'half';
+    // Тело — целиком, а не потоком: поток уходит без Content-Length («chunked»), а WSGI-сервер Django
+    // такое тело не читает — POST доходил пустым (вход отвечал «Неверная почта или пароль»).
+    init.body = await request.arrayBuffer();
   }
   const upstream = await fetch(BACKEND + url.pathname + url.search, init);
   const out = new Headers(upstream.headers);
