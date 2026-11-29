@@ -1,0 +1,111 @@
+import 'server-only';
+
+import { count, eq, inArray } from 'drizzle-orm';
+
+import type { Exec } from '../db/client';
+import {
+  clubsClub, ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants,
+  tournamentsTournamenttemplate as templates, usersUser,
+} from '../db/schema';
+import type { User } from '../auth/session';
+import { isoDateTime } from '../http/drf';
+import { serializeUsers } from '../users/service';
+import { actingKinds, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
+
+/* Форма турнира в ответах — как `TournamentSerializer` и `ParticipantSerializer` ✳ (перенос
+   back/tournaments/serializers.py, 29.11.2026). Счётчики и «записан ли я» — одним запросом на список. */
+
+export async function serializeTournaments(x: Exec, rows: Tournament[], request: Request, user: User | null) {
+  if (!rows.length) return [];
+  const ids = rows.map((t) => t.id);
+  const [counts, creators, clubs, tpls, mine, acting] = await Promise.all([
+    x.select({ id: participants.tournamentId, n: count() }).from(participants).where(inArray(participants.tournamentId, ids)).groupBy(participants.tournamentId),
+    x.select().from(usersUser).where(inArray(usersUser.id, [...new Set(rows.map((t) => t.createdById))])),
+    x.select({ id: clubsClub.id, name: clubsClub.name }).from(clubsClub).where(inArray(clubsClub.id, rows.map((t) => t.clubId).filter((c): c is string => !!c).concat(['00000000-0000-0000-0000-000000000000']))),
+    x.select().from(templates).where(inArray(templates.id, rows.map((t) => t.templateId).filter((v): v is number => v !== null).concat([-1]))),
+    user ? x.select({ id: participants.tournamentId }).from(participants).where(eq(participants.userId, user.id)) : Promise.resolve([]),
+    actingKinds(x, user),
+  ]);
+  const n = new Map(counts.map((c) => [c.id, c.n]));
+  const creator = new Map((await serializeUsers(creators, request)).map((u) => [u.id, u]));
+  const club = new Map(clubs.map((c) => [c.id, c.name]));
+  const tpl = new Map(tpls.map((t) => [t.id, t]));
+  const joined = new Set(mine.map((m) => m.id));
+  return rows.map((t) => {
+    const participantCount = n.get(t.id) ?? 0;
+    const template = t.templateId !== null ? tpl.get(t.templateId) : undefined;
+    return {
+      id: t.id,
+      name: t.name,
+      description: t.description,
+      join_token: t.joinToken,
+      created_by: creator.get(t.createdById) ?? null,
+      created_at: isoDateTime(t.createdAt),
+      starts_at: isoDateTime(t.startsAt),
+      participant_count: participantCount,
+      status: t.status,
+      club_id: t.clubId,
+      club_name: t.clubId ? club.get(t.clubId) ?? null : null,
+      format: t.format,
+      group_size: t.groupSize,
+      is_registered: joined.has(t.id),
+      referee_recruitment_open: t.refereeRecruitmentOpen,
+      referee_recruitment_until: t.refereeRecruitmentUntil,
+      referee_recruitment_active: refereesOpen(t),
+      player_recruitment_open: t.playerRecruitmentOpen,
+      player_recruitment_until: t.playerRecruitmentUntil,
+      player_recruitment_active: playersOpen(t),
+      ends_at: t.endsAt,
+      region: t.region,
+      city: t.city,
+      venue: t.venue,
+      age_min: t.ageMin,
+      age_max: t.ageMax,
+      level: t.level,
+      games_to_win: t.gamesToWin,
+      is_rating: t.isRating,
+      template: template ? { code: template.code, name: template.name } : null,
+      category: t.category,
+      applicant_kinds: kindsOf(t),
+      participant_limit: t.participantLimit,
+      region_quota: t.regionQuota,
+      can_apply_as: kindsOf(t).filter((k) => acting.includes(k)),
+      admission_locked: t.status !== 'open' || participantCount > 0,
+      sex: t.sex,
+      rating_min: t.ratingMin,
+      rating_max: t.ratingMax,
+    };
+  });
+}
+
+export const serializeTournament = async (x: Exec, t: Tournament, request: Request, user: User | null) =>
+  (await serializeTournaments(x, [t], request, user))[0];
+
+type ParticipantRow = typeof participants.$inferSelect;
+
+/** `ParticipantSerializer`: учётка, отсутствие, рейтинг до/изменение, кем заявлен, карточка для обзора. */
+export async function serializeParticipants(x: Exec, rows: ParticipantRow[], request?: Request) {
+  if (!rows.length) return [];
+  const users = await x.select().from(usersUser).where(inArray(usersUser.id, rows.map((p) => p.userId)));
+  const ser = new Map((await serializeUsers(users, request)).map((u) => [u.id, u]));
+  const profs = new Map((await x.select().from(profiles).where(inArray(profiles.userId, rows.map((p) => p.userId)))).map((p) => [p.userId, p]));
+  return rows.map((p) => {
+    const prof = profs.get(p.userId);
+    return {
+      id: p.id,
+      user: ser.get(p.userId),
+      joined_at: isoDateTime(p.joinedAt),
+      is_absent: p.isAbsent,
+      rating_before: p.ratingBefore,
+      rating_change: p.ratingChange,
+      entered_as: p.enteredAs,
+      profile: prof ? { region: prof.region, sex: prof.sex, birth_year: prof.birthYear } : null,
+    };
+  });
+}
+
+export const tournamentRow = async (x: Exec, id: string): Promise<Tournament | null> => {
+  if (!/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(id)) return null;
+  const [t] = await x.select().from(tournaments).where(eq(tournaments.id, id));
+  return t ?? null;
+};

@@ -12,6 +12,7 @@
     "test:server": "vitest run --config vitest.server.config.mts",
     "db:start": "\"C:/Program Files/PostgreSQL/18/bin/pg_ctl\" -D C:/apps/tt_pgdata -o \"-p 5434 -c listen_addresses=127.0.0.1\" -l C:/apps/tt_pgdata/server.log start",
     "db:pull": "drizzle-kit pull",
+    "db:migrate": "node scripts/db-migrate.mjs",
     "test:e2e": "playwright test",
     "kit:css": "tailwindcss -i src/shared/kit/tailwind.storybook.css -o src/shared/kit/tailwind.css"
   },

@@ -1,0 +1,239 @@
+import 'server-only';
+
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+
+import { db, type Exec } from '../db/client';
+import {
+  clubsClub, clubsClubadmin, clubsClubtable, tournamentsMatch, tournamentsTournament as tournaments,
+  tournamentsTournamentgroup, tournamentsTournamentparticipant as participants, tournamentsTournamenttable, tournamentsTournamenttemplate as templates,
+  usersRole,
+} from '../db/schema';
+import { hasRole, notAuthenticated, withLogin, withUser, type User } from '../auth/session';
+import { bool, choice, date, datetime, fields, int, nullable, present, text, uuid, decimal } from '../http/fields';
+import { isUuid, json, localDateOf, noContent, notFound, readData, type FieldErrors } from '../http/drf';
+import { forward } from '../http/forward';
+import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, seeded, type Tournament } from './admission';
+import { freshTournament } from './model';
+import { cleanPlace, directory } from './places';
+import { isChief } from './roles';
+import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
+
+/* Турнир: список, заведение, сведения, удаление; справочники ✳ (перенос back/tournaments/views.py и
+   serializers.py — 29.11.2026). Права — как у Django: заводят staff, администратор клуба своего клуба,
+   председатель ГСК и администратор федерации; сведения правит ещё главный судья своего турнира. */
+
+type PkCtx = { params: Promise<{ pk: string }> };
+
+const isClubAdmin = async (x: Exec, user: User, clubId: string | null) =>
+  !!clubId && (await x.select({ id: clubsClubadmin.id }).from(clubsClubadmin).where(and(eq(clubsClubadmin.clubId, clubId), eq(clubsClubadmin.userId, user.id))).limit(1)).length > 0;
+
+/** staff или администратор клуба турнира. */
+export const canManage = async (x: Exec, user: User | null, t: Tournament) => !!user && (user.isStaff || (await isClubAdmin(x, user, t.clubId)));
+
+async function canCreate(x: Exec, user: User, clubId: string | null) {
+  if (user.isStaff || (await hasRole(user, 'gsk_chairman', 'federation_admin'))) return true;
+  return isClubAdmin(x, user, clubId);
+}
+
+/** GET /api/tournaments/?club_id= — все турниры, новые первыми. */
+export const listRoute = withUser(async (request, _ctx, user) => {
+  const clubId = new URL(request.url).searchParams.get('club_id');
+  const x = db();
+  const rows = await x.select().from(tournaments)
+    .where(clubId ? eq(tournaments.clubId, /^[0-9a-f-]{36}$/i.test(clubId) ? clubId : '00000000-0000-0000-0000-000000000000') : undefined)
+    .orderBy(desc(tournaments.createdAt), desc(tournaments.id));
+  return json(await serializeTournaments(x, rows, request, user));
+});
+
+const FORMATS = ['single_elimination', 'group_playoff', 'manual'];
+
+/** POST /api/tournaments/ — новый турнир; вид соревнования засевает условия допуска. */
+export const createRoute = withUser(async (request, _ctx, user) => {
+  if (!user) return notAuthenticated();
+  const x = db();
+  const data = await readData(request);
+  const clubRaw = data.club_id;
+  const [club] = typeof clubRaw === 'string' && /^[0-9a-f-]{36}$/i.test(clubRaw)
+    ? await x.select().from(clubsClub).where(eq(clubsClub.id, clubRaw)) : [];
+  if (!(await canCreate(x, user, club?.id ?? null))) return json({ detail: 'Только администраторы клуба могут создавать турниры.' }, { status: 403 });
+
+  const v = fields<{ name: string; description?: string; starts_at?: string | null; ends_at?: string | null; club_id?: string | null; format?: string; group_size?: number; template?: string }>(
+    { description: '', ...data },
+    {
+      name: text(200), description: text(1_000_000),
+      ...present({ starts_at: nullable(datetime), ends_at: nullable(date), club_id: nullable(uuid), format: choice(FORMATS), group_size: int(0, 2147483647), template: text(1_000_000) }, data),
+    },
+  );
+  if (!v.ok) return json(v.errors, { status: 400 });
+  if (!v.value.name) return json({ name: ['Это поле не может быть пустым.'] }, { status: 400 });
+  let seed = {};
+  if (v.value.template) {
+    try {
+      seed = seeded(await findTemplate(x, v.value.template));
+    } catch (e) {
+      if (e instanceof AdmissionError) return json({ template: [e.detail] }, { status: 400 });
+      throw e;
+    }
+  }
+  const startsAt = v.value.starts_at ?? null;
+  const endsAt = v.value.ends_at ?? null;
+  if (startsAt && endsAt && endsAt < localDateOf(startsAt)!) return json({ ends_at: ['Окончание — не раньше начала.'] }, { status: 400 });
+  if (v.value.club_id && !club) return json({ club_id: ['Клуб не найден.'] }, { status: 400 });
+
+  const t = await x.transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    const [created] = await tx.insert(tournaments).values(freshTournament({
+      name: v.value.name, description: v.value.description ?? '', startsAt, endsAt, clubId: club?.id ?? null, createdById: user.id,
+      ...(v.value.format ? { format: v.value.format } : {}), ...(v.value.group_size !== undefined ? { groupSize: v.value.group_size } : {}),
+      ...seed,
+    })).returning();
+    // Столы турнира — из столов клуба.
+    if (created.clubId) {
+      const tables = await tx.select().from(clubsClubtable).where(and(eq(clubsClubtable.clubId, created.clubId), eq(clubsClubtable.isActive, true))).orderBy(asc(clubsClubtable.number));
+      if (tables.length) await tx.insert(tournamentsTournamenttable).values(tables.map((ct) => ({ tournamentId: created.id, number: ct.number, name: ct.name, isActive: true })));
+    }
+    return created;
+  });
+  return json(await serializeTournament(x, t, request, user), { status: 201 });
+});
+
+/** GET /api/tournaments/my/ — турниры, где я участник. */
+export const myRoute = withLogin(async (request, _ctx, user) => {
+  const x = db();
+  const ids = (await x.select({ id: participants.tournamentId }).from(participants).where(eq(participants.userId, user.id))).map((r) => r.id);
+  const rows = ids.length ? await x.select().from(tournaments).where(inArray(tournaments.id, ids)).orderBy(desc(tournaments.createdAt), desc(tournaments.id)) : [];
+  return json(await serializeTournaments(x, rows, request, user));
+});
+
+/** GET /api/tournaments/<pk>/ — открыто всем. Не UUID — это соседний адрес из одного слова
+ *  (`score-log/`, `my-table/`): пока он не перенесён, запрос уходит Django. */
+export const detailRoute = withUser<PkCtx>(async (request, { params }, user) => {
+  const { pk } = await params;
+  if (!isUuid(pk)) return forward(request);
+  const t = await tournamentRow(db(), pk);
+  return t ? json(await serializeTournament(db(), t, request, user)) : notFound();
+});
+
+const ADMISSION_FIELDS = ['applicant_kinds', 'participant_limit', 'region_quota', 'sex', 'rating_min', 'rating_max'] as const;
+const CAMEL: Record<string, keyof Tournament> = {
+  name: 'name', description: 'description', starts_at: 'startsAt', ends_at: 'endsAt', region: 'region', city: 'city', venue: 'venue',
+  age_min: 'ageMin', age_max: 'ageMax', format: 'format', group_size: 'groupSize', games_to_win: 'gamesToWin', level: 'level', is_rating: 'isRating',
+  applicant_kinds: 'applicantKinds', participant_limit: 'participantLimit', region_quota: 'regionQuota', sex: 'sex', rating_min: 'ratingMin', rating_max: 'ratingMax',
+};
+
+const hasStarted = async (x: Exec, t: Tournament) =>
+  t.status !== 'open' ||
+  (await x.select({ id: tournamentsMatch.id }).from(tournamentsMatch).where(eq(tournamentsMatch.tournamentId, t.id)).limit(1)).length > 0 ||
+  (await x.select({ id: tournamentsTournamentgroup.id }).from(tournamentsTournamentgroup).where(eq(tournamentsTournamentgroup.tournamentId, t.id)).limit(1)).length > 0;
+
+/** PATCH /api/tournaments/<pk>/update/ — сведения (`TournamentUpdateSerializer`, частично). */
+export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) => {
+  const x = db();
+  const t = await tournamentRow(x, (await params).pk);
+  if (!t) return notFound();
+  if (!((await canManage(x, user, t)) || (await hasRole(user, 'gsk_chairman', 'federation_admin')) || (await isChief(x, t.id, user)))) {
+    return json({ detail: 'Нет прав.' }, { status: 403 });
+  }
+  const data = await readData(request);
+  const ageCheck = nullable(int(0, 32767));
+  const spec = present({
+    name: text(200), description: text(1_000_000), starts_at: nullable(datetime), ends_at: nullable(date), region: text(120), city: text(120),
+    venue: text(200), age_min: ageCheck, age_max: ageCheck, format: choice(FORMATS), group_size: int(0, 2147483647),
+    games_to_win: int(0, 32767), level: choice(['top', 'republic', 'region', 'amateur']), is_rating: bool,
+    applicant_kinds: (v: unknown) => ({ ok: true as const, value: v }), participant_limit: nullable(int(0, 2147483647)),
+    region_quota: nullable(int(0, 32767)), sex: choice(['', 'm', 'f']), rating_min: nullable(decimal(6, 2)), rating_max: nullable(decimal(6, 2)),
+    template: (v: unknown) => (v === null ? { ok: false as const, error: 'Это поле не может быть пустым.' } : { ok: true as const, value: String(v).trim() }),
+  }, data);
+  const v = fields<Record<string, unknown>>(data, spec as never);
+  if (!v.ok) return json(v.errors, { status: 400 });
+  const a = v.value;
+  const errors: FieldErrors = {};
+
+  // Проверки отдельных полей (`validate_<поле>`).
+  let template: typeof templates.$inferSelect | null | undefined;
+  if ('template' in a) {
+    if (!a.template) template = null;
+    else {
+      try { template = await findTemplate(x, a.template as string); } catch (e) {
+        if (e instanceof AdmissionError) errors.template = [e.detail]; else throw e;
+      }
+    }
+  }
+  if ('applicant_kinds' in a) {
+    try { a.applicant_kinds = cleanKinds(a.applicant_kinds); } catch (e) {
+      if (e instanceof AdmissionError) errors.applicant_kinds = [e.detail]; else throw e;
+    }
+  }
+  if ('participant_limit' in a && a.participant_limit !== null && (a.participant_limit as number) < 1) errors.participant_limit = ['Предел — хотя бы один участник.'];
+  if ('region_quota' in a && a.region_quota !== null && (a.region_quota as number) < 1) errors.region_quota = ['Квота — хотя бы один спортсмен.'];
+  for (const f of ['age_min', 'age_max']) {
+    if (f in a && a[f] !== null && !((a[f] as number) >= 1 && (a[f] as number) <= 99)) errors[f] = ['Возраст — от 1 до 99 лет.'];
+  }
+  if ('games_to_win' in a && ![2, 3, 4, 5].includes(a.games_to_win as number)) errors.games_to_win = ['Матч — до 2, 3, 4 или 5 побед.'];
+  if ('group_size' in a && (a.group_size as number) < 2) errors.group_size = ['В группе — хотя бы двое.'];
+  if ('format' in a && a.format !== t.format) {
+    if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];
+    else if (await hasStarted(x, t)) errors.format = ['Турнир уже начат — формат не меняется.'];
+  }
+  if (Object.keys(errors).length) return json(errors, { status: 400 });
+
+  // Общие проверки (`validate`) — по значениям после правки.
+  const value = <K extends string>(k: K) => (k in a ? a[k] : (t as unknown as Record<string, unknown>)[CAMEL[k]]);
+  const starts = value('starts_at') as string | null;
+  const ends = value('ends_at') as string | null;
+  if (starts && ends && ends < localDateOf(starts)!) return json({ ends_at: ['Окончание — не раньше начала.'] }, { status: 400 });
+  const lo = value('age_min') as number | null;
+  const hi = value('age_max') as number | null;
+  if (lo !== null && hi !== null && lo > hi) return json({ age_max: ['Возраст «до» — не меньше «от».'] }, { status: 400 });
+  const rlo = value('rating_min') as string | null;
+  const rhi = value('rating_max') as string | null;
+  if (rlo !== null && rhi !== null && Number(rlo) > Number(rhi)) return json({ rating_max: ['Ценз «до» — не меньше «от».'] }, { status: 400 });
+  // Регион и город — по справочнику; проверяется только изменённое.
+  if ('region' in a || 'city' in a) {
+    const region = 'region' in a ? (a.region as string) : '';
+    const city = 'city' in a ? (a.city as string) : t.city;
+    if (!(city === t.city && region === t.region)) {
+      const place = cleanPlace(region, city);
+      if (!place) return json({ city: ['Город и регион — из справочника.'] }, { status: 400 });
+      [a.region, a.city] = place;
+    }
+  }
+  // Условия допуска заморожены первой заявкой.
+  const changed: string[] = ADMISSION_FIELDS.filter((f) => f in a && JSON.stringify(a[f]) !== JSON.stringify((t as unknown as Record<string, unknown>)[CAMEL[f]]));
+  if ('template' in a && (template?.id ?? null) !== t.templateId) changed.push('template');
+  if (changed.length && (await locked(x, t))) return json({ [changed[0]]: [LOCKED] }, { status: 400 });
+
+  const set: Partial<typeof tournaments.$inferInsert> = {};
+  // Вид — засев только при смене: «Сведения» шлют его и без правки.
+  if ('template' in a && (template?.id ?? null) !== t.templateId) Object.assign(set, template ? seeded(template) : { templateId: null, category: '' });
+  for (const [k, val] of Object.entries(a)) if (k !== 'template') (set as Record<string, unknown>)[CAMEL[k]] = val;
+  const [saved] = Object.keys(set).length ? await x.update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning() : [t];
+  return json(await serializeTournament(x, saved, request, user));
+});
+
+/** DELETE /api/tournaments/<pk>/update/ — staff или администратор клуба; роли области турнира уходят тоже. */
+export const deleteRoute = withLogin<PkCtx>(async (_request, { params }, user) => {
+  const x = db();
+  const t = await tournamentRow(x, (await params).pk);
+  if (!t) return notFound();
+  if (!(await canManage(x, user, t))) return json({ detail: 'Нет прав.' }, { status: 403 });
+  await x.transaction(async (tx) => {
+    await tx.delete(tournaments).where(eq(tournaments.id, t.id));
+    // У роли нет внешнего ключа на турнир (`scope_id`) — снимаем сами (как signals.py).
+    await tx.delete(usersRole).where(and(eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, t.id)));
+  });
+  return noContent();
+});
+
+/** GET places/ — справочник регионов и городов. */
+export const placesRoute = () => json(directory());
+
+/** GET templates/ — виды соревнований для «Нового турнира» (без командных). */
+export const templatesRoute = async () => {
+  const rows = await db().select().from(templates).where(eq(templates.isTeam, false)).orderBy(asc(templates.order), asc(templates.id));
+  return json(rows.map((t) => ({ code: t.code, name: t.name, category: t.category })));
+};
+
+/** GET applicants/ — виды заявителей из реестра. */
+export const applicantsRoute = () => json(REGISTRY.map((a) => ({ key: a.key, label: a.label })));
+

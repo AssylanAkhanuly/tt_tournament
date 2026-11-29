@@ -33,9 +33,11 @@ const pad = (n: number, w = 2) => String(Math.abs(n)).padStart(w, '0');
 /** Строка `timestamptz` из Postgres («2026-11-29 15:40:00.123456+00») → ISO DRF в поясе проекта. */
 export function isoDateTime(value: string | null, timeZone = PROJECT_TZ): string | null {
   if (value === null) return null;
-  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?([+-]\d{2})(?::?(\d{2}))?$/.exec(value);
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(?:(Z)|([+-]\d{2})(?::?(\d{2}))?)$/.exec(value);
   if (!m) throw new Error(`Unexpected timestamp: ${value}`);
-  const [, day, time, frac = '', oh, om = '00'] = m;
+  const [, day, time, frac = '', zulu, ohRaw, omRaw] = m;
+  const oh = zulu ? '+00' : ohRaw;
+  const om = zulu ? '00' : omRaw ?? '00';
   const date = new Date(`${day}T${time}${oh}:${om}`);
   const micro = (frac + '000000').slice(0, 6);
   const off = offsetMinutes(date, timeZone);
@@ -111,4 +113,10 @@ export function nowMicro(): string {
   const ms = Math.floor(micro / 1000);
   const extra = String(micro % 1000).padStart(3, '0');
   return new Date(ms).toISOString().replace('Z', `${extra}Z`);
+}
+
+/** Метка времени как `datetime.isoformat()` Python у значения из базы (UTC, «+00:00»): так её
+ *  отдавали ручки, собиравшие ответ руками, а не сериализатором. */
+export function isoPy(value: string | null): string | null {
+  return value ? isoDateTime(value, 'UTC') : null;
 }

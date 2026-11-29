@@ -80,3 +80,38 @@ export const decimal = (maxDigits: number, places: number, min?: number): Check<
   if (min !== undefined && Number(value) < min) return { ok: false, error: `Убедитесь, что это значение больше либо равно ${min}.` };
   return { ok: true, value };
 };
+
+/** Поле, принимающее `null` (`allow_null=True`). */
+export const nullable = <T>(check: Check<T>): Check<T | null> => (v) => (v === null ? { ok: true, value: null } : check(v));
+
+/** `DateField`: «ГГГГ-ММ-ДД» настоящего дня. */
+export const date: Check<string> = (v) => {
+  const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim()) : null;
+  if (m) {
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]) return { ok: true, value: (v as string).trim() };
+  }
+  return { ok: false, error: 'Неправильный формат date. Используйте один из этих форматов: YYYY-MM-DD.' };
+};
+
+/** `DateTimeField`: ISO 8601; без пояса — время проекта (Asia/Almaty, +05:00). На выходе — UTC ISO. */
+export const datetime: Check<string> = (v) => {
+  const m = typeof v === 'string'
+    ? /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:?\d{2})?$/.exec(v.trim())
+    : null;
+  if (m) {
+    const zone = m[5] ? (m[5] === 'Z' ? 'Z' : m[5].length === 5 ? `${m[5].slice(0, 3)}:${m[5].slice(3)}` : m[5]) : '+05:00';
+    const d = new Date(`${m[1]}T${m[2]}${m[3] ?? ':00'}${zone}`);
+    if (!Number.isNaN(d.getTime())) return { ok: true, value: d.toISOString() };
+  }
+  return { ok: false, error: 'Неправильный формат datetime. Используйте один из этих форматов: YYYY-MM-DDThh:mm[:ss[.uuuuuu]][+HH:MM|-HH:MM|Z].' };
+};
+
+export const uuid: Check<string> = (v) =>
+  typeof v === 'string' && /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(v.trim())
+    ? { ok: true, value: v.trim().toLowerCase() }
+    : { ok: false, error: 'Введите правильный UUID.' };
+
+/** Только присланные поля спецификации (PATCH, `partial=True`). */
+export const present = <S extends Record<string, unknown>>(spec: S, data: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(spec).filter(([k]) => k in data)) as Partial<S>;
