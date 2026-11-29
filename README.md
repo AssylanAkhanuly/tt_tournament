@@ -4,48 +4,33 @@ The table-tennis **tournament** app — QR registration, groups, playoff bracket
 live standings and push notifications.
 
 Split out of the SpinCoach repos on 2026-07-13, code **and** infrastructure. `tt_back` /
-`tt_front` are now the AI stroke-analysis product; the two share no code, no repo, no Railway
-project, no Vercel project and no database.
+`tt_front` are now the AI stroke-analysis product; the two share no code, no repo, no Vercel
+project and no database.
 
 ```
-back/    Django + DRF + Postgres     <- tt_back  archive/main-tournament-2026-07-04  (47 commits)
-front/   Next.js (App Router)        <- tt_front archive/main-2026-07-04             (109 commits)
-mobile/  Expo (React Native, SDK 57) <- new
+front/   Next.js (App Router): the web app and its API server (app/api, Drizzle + Postgres)
+mobile/  Expo (React Native, SDK 57)
 ```
 
-Both histories are preserved in full — nothing was rewritten except nesting each project under
-its own subdirectory, so `git log --follow back/<file>` still reaches the first commit.
+The Django backend (`back/`) was ported to the Next server and deleted on 2026-11-30
+(`MIGRATION.md`); its history is still in git (`git log -- back/`).
 
 ## Live
 
 | | where | url |
 |---|---|---|
-| back | Railway project `tt_tournament`, service `back` | https://back-production-d8c8.up.railway.app |
-| db | Railway project `tt_tournament`, service `Postgres` | private; `DATABASE_URL` is a Railway reference |
-| front | Vercel project `tt-tournament`, root directory `front` | https://tt-tournament-one.vercel.app |
+| web + API | Vercel project `tt-tournament`, root directory `front`, functions in `fra1` | https://tt-tournament-one.vercel.app |
+| db (production) | Neon `tt-tournament-db` (Vercel Marketplace, fra1) | `DATABASE_URL` on Vercel |
+| db (preview, `stage`) | Neon `tt-tournament-db-preview`, a copy of production | `DATABASE_URL` on Vercel |
+| files | private Vercel Blob `tt-tournament-media` (previews under `preview/`) | served by `/media/…` |
 
-The database was migrated off the old shared Railway `stage` environment: 1,681 rows across
-18 tables (12 tournaments, 490 matches, 231 participants, 31 users), verified row-for-row.
-
-**Railway currently deploys from a source upload, not from GitHub**, because Railway's GitHub
-App is only granted access to `tt_back`. To turn on auto-deploy:
-<https://github.com/settings/installations> → Railway → Configure → add `tt_tournament`, then
-point the `back` service at this repo with **root directory `back`**. Until then:
-`cd back && railway up`.
-
-`back/railway.json` pins the **NIXPACKS** builder on purpose — Railway's default RAILPACK
-ignores `nixpacks.toml`, which skips `collectstatic` and serves an unstyled Django admin.
+The old Railway project `tt_tournament` (Django + Postgres) is no longer called by anything.
 
 ### Builds are path-filtered
 
-`mobile/` has no deployment — Expo ships binaries through EAS Build, not a web host. But a
-monorepo means every push would otherwise rebuild *everything*, so both web deploys are
-scoped to their own folder:
-
-- Railway: `watchPatterns = ["back/**"]`
-- Vercel: ignored-build-step `git diff --quiet HEAD^ HEAD -- .` (runs inside `front/`)
-
-A commit that only touches `mobile/` now redeploys nothing.
+`mobile/` has no deployment — Expo ships binaries through EAS Build, not a web host. The web
+deploy is scoped to its own folder: Vercel's ignored-build-step `git diff --quiet HEAD^ HEAD -- .`
+(runs inside `front/`). A commit that only touches `mobile/` redeploys nothing.
 
 ## mobile/ (Expo)
 
@@ -62,21 +47,18 @@ the duplication actually costs something.
 `EXPO_PUBLIC_API_URL` selects the backend (see `.env.example`); `api.ts` falls back to
 production if it is unset.
 
-**Not done yet: push notifications.** The Django `notifications` app is built on **web-push /
-VAPID**, which does not work in a native app — Expo uses Expo push tokens on top of FCM/APNs.
+**Not done yet: push notifications.** The backend's notifications are in-app only, and the old
+Django design was built on **web-push / VAPID**, which does not work in a native app — Expo uses Expo push tokens on top of FCM/APNs.
 A real mobile release needs a second notification channel in the backend.
 
 ## Layout
 
 | path | what |
 |---|---|
-| `back/tournaments` | tournaments, groups, playoff bracket generation, scoring |
-| `back/clubs` | clubs and membership |
-| `back/notifications` | web-push / VAPID notifications |
-| `back/users` | auth |
-| `front/app/(auth)` | login / register |
-| `front/app/dashboard` | organiser + player dashboards |
-| `front/app/join/[token]` | QR self-registration (dynamic route — bare `/join` is a 404 by design) |
+| `front/app/api` | API routes (thin), same addresses as the old Django API |
+| `front/src/server/<module>` | server rules: auth, rating, tournaments, league, national, scoreboard, files, commands |
+| `front/src/server/db/migrations` | SQL migrations (`npm run db:migrate`) |
+| `front/app`, `front/src/views` | pages and screens |
 
 ## Backup / restore
 
@@ -92,7 +74,7 @@ C:/apps/backups/tt_tournament/
 
 ```bash
 pg_restore --no-owner --no-privileges --clean --if-exists \
-  -d "$DATABASE_PUBLIC_URL" tt_tournament_20260714.dump
+  -d "$DATABASE_URL_UNPOOLED" tt_tournament_20260714.dump
 ```
 
 ## Local dev

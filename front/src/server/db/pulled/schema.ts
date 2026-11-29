@@ -1,109 +1,7 @@
-import { pgTable, bigint, varchar, timestamp, unique, integer, index, foreignKey, uuid, boolean, check, text, smallint, date, jsonb, numeric, uniqueIndex } from "drizzle-orm/pg-core"
+import { pgTable, index, unique, varchar, timestamp, boolean, uuid, foreignKey, check, bigint, integer, text, smallint, date, jsonb, numeric, uniqueIndex } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
-
-export const djangoMigrations = pgTable("django_migrations", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "django_migrations_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	app: varchar({ length: 255 }).notNull(),
-	name: varchar({ length: 255 }).notNull(),
-	applied: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
-});
-
-export const djangoContentType = pgTable("django_content_type", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "django_content_type_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	appLabel: varchar("app_label", { length: 100 }).notNull(),
-	model: varchar({ length: 100 }).notNull(),
-}, (table) => [
-	unique("django_content_type_app_label_model_76bd3d3b_uniq").on(table.appLabel, table.model),
-]);
-
-export const authPermission = pgTable("auth_permission", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "auth_permission_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	name: varchar({ length: 255 }).notNull(),
-	contentTypeId: integer("content_type_id").notNull(),
-	codename: varchar({ length: 100 }).notNull(),
-}, (table) => [
-	index("auth_permission_content_type_id_2f476e4b").using("btree", table.contentTypeId.asc().nullsLast().op("int4_ops")),
-	foreignKey({
-			columns: [table.contentTypeId],
-			foreignColumns: [djangoContentType.id],
-			name: "auth_permission_content_type_id_2f476e4b_fk_django_co"
-		}),
-	unique("auth_permission_content_type_id_codename_01ab375a_uniq").on(table.codename, table.contentTypeId),
-]);
-
-export const authGroup = pgTable("auth_group", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "auth_group_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	name: varchar({ length: 150 }).notNull(),
-}, (table) => [
-	index("auth_group_name_a6ea08ec_like").using("btree", table.name.asc().nullsLast().op("varchar_pattern_ops")),
-	unique("auth_group_name_key").on(table.name),
-]);
-
-export const authGroupPermissions = pgTable("auth_group_permissions", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "auth_group_permissions_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	groupId: integer("group_id").notNull(),
-	permissionId: integer("permission_id").notNull(),
-}, (table) => [
-	index("auth_group_permissions_group_id_b120cbf9").using("btree", table.groupId.asc().nullsLast().op("int4_ops")),
-	index("auth_group_permissions_permission_id_84c5c92e").using("btree", table.permissionId.asc().nullsLast().op("int4_ops")),
-	foreignKey({
-			columns: [table.permissionId],
-			foreignColumns: [authPermission.id],
-			name: "auth_group_permissio_permission_id_84c5c92e_fk_auth_perm"
-		}),
-	foreignKey({
-			columns: [table.groupId],
-			foreignColumns: [authGroup.id],
-			name: "auth_group_permissions_group_id_b120cbf9_fk_auth_group_id"
-		}),
-	unique("auth_group_permissions_group_id_permission_id_0cd325b0_uniq").on(table.groupId, table.permissionId),
-]);
-
-export const usersUserGroups = pgTable("users_user_groups", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "users_user_groups_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	userId: uuid("user_id").notNull(),
-	groupId: integer("group_id").notNull(),
-}, (table) => [
-	index("users_user_groups_group_id_9afc8d0e").using("btree", table.groupId.asc().nullsLast().op("int4_ops")),
-	index("users_user_groups_user_id_5f6f5a90").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-			columns: [table.groupId],
-			foreignColumns: [authGroup.id],
-			name: "users_user_groups_group_id_9afc8d0e_fk_auth_group_id"
-		}),
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [usersUser.id],
-			name: "users_user_groups_user_id_5f6f5a90_fk_users_user_id"
-		}),
-	unique("users_user_groups_user_id_group_id_b88eab82_uniq").on(table.groupId, table.userId),
-]);
-
-export const usersUserUserPermissions = pgTable("users_user_user_permissions", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "users_user_user_permissions_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	userId: uuid("user_id").notNull(),
-	permissionId: integer("permission_id").notNull(),
-}, (table) => [
-	index("users_user_user_permissions_permission_id_0b93982e").using("btree", table.permissionId.asc().nullsLast().op("int4_ops")),
-	index("users_user_user_permissions_user_id_20aca447").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-			columns: [table.permissionId],
-			foreignColumns: [authPermission.id],
-			name: "users_user_user_perm_permission_id_0b93982e_fk_auth_perm"
-		}),
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [usersUser.id],
-			name: "users_user_user_permissions_user_id_20aca447_fk_users_user_id"
-		}),
-	unique("users_user_user_permissions_user_id_permission_id_43338c45_uniq").on(table.permissionId, table.userId),
-]);
 
 export const usersUser = pgTable("users_user", {
 	password: varchar({ length: 128 }).notNull(),
@@ -120,33 +18,8 @@ export const usersUser = pgTable("users_user", {
 }, (table) => [
 	index("users_user_email_243f6e77_like").using("btree", table.email.asc().nullsLast().op("varchar_pattern_ops")),
 	index("users_user_phone_fe37f55c_like").using("btree", table.phone.asc().nullsLast().op("varchar_pattern_ops")),
-	unique("users_user_email_key").on(table.email),
 	unique("users_user_phone_key").on(table.phone),
-]);
-
-export const djangoAdminLog = pgTable("django_admin_log", {
-	id: integer().primaryKey().generatedByDefaultAsIdentity({ name: "django_admin_log_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
-	actionTime: timestamp("action_time", { withTimezone: true, mode: 'string' }).notNull(),
-	objectId: text("object_id"),
-	objectRepr: varchar("object_repr", { length: 200 }).notNull(),
-	actionFlag: smallint("action_flag").notNull(),
-	changeMessage: text("change_message").notNull(),
-	contentTypeId: integer("content_type_id"),
-	userId: uuid("user_id").notNull(),
-}, (table) => [
-	index("django_admin_log_content_type_id_c4bce8eb").using("btree", table.contentTypeId.asc().nullsLast().op("int4_ops")),
-	index("django_admin_log_user_id_c564eba6").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-			columns: [table.contentTypeId],
-			foreignColumns: [djangoContentType.id],
-			name: "django_admin_log_content_type_id_c4bce8eb_fk_django_co"
-		}),
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [usersUser.id],
-			name: "django_admin_log_user_id_c564eba6_fk_users_user_id"
-		}),
-	check("django_admin_log_action_flag_check", sql`action_flag >= 0`),
+	unique("users_user_email_key").on(table.email),
 ]);
 
 export const clubsClubtable = pgTable("clubs_clubtable", {
@@ -162,7 +35,7 @@ export const clubsClubtable = pgTable("clubs_clubtable", {
 			columns: [table.clubId],
 			foreignColumns: [clubsClub.id],
 			name: "clubs_clubtable_club_id_eb98c976_fk_clubs_club_id"
-		}),
+		}).onDelete("cascade"),
 	unique("clubs_clubtable_club_id_number_66fcbdc9_uniq").on(table.clubId, table.number),
 	check("clubs_clubtable_number_check", sql`number >= 0`),
 ]);
@@ -180,7 +53,7 @@ export const clubsClub = pgTable("clubs_club", {
 			columns: [table.createdById],
 			foreignColumns: [usersUser.id],
 			name: "clubs_club_created_by_id_6dbc9809_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
 ]);
 
 export const clubsClubadmin = pgTable("clubs_clubadmin", {
@@ -195,20 +68,20 @@ export const clubsClubadmin = pgTable("clubs_clubadmin", {
 	index("clubs_clubadmin_club_id_8b6596a9").using("btree", table.clubId.asc().nullsLast().op("uuid_ops")),
 	index("clubs_clubadmin_user_id_fc1e490e").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.addedById],
-			foreignColumns: [usersUser.id],
-			name: "clubs_clubadmin_added_by_id_cd7ffa21_fk_users_user_id"
-		}),
-	foreignKey({
 			columns: [table.clubId],
 			foreignColumns: [clubsClub.id],
 			name: "clubs_clubadmin_club_id_8b6596a9_fk_clubs_club_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "clubs_clubadmin_user_id_fc1e490e_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.addedById],
+			foreignColumns: [usersUser.id],
+			name: "clubs_clubadmin_added_by_id_cd7ffa21_fk_users_user_id"
+		}).onDelete("set null"),
 	unique("clubs_clubadmin_club_id_user_id_d75db461_uniq").on(table.clubId, table.userId),
 ]);
 
@@ -226,15 +99,15 @@ export const leagueLeaguerules = pgTable("league_leaguerules", {
 	relegate: smallint().notNull(),
 	squadMax: smallint("squad_max").notNull(),
 }, (table) => [
-	check("league_leaguerules_games_to_win_check", sql`games_to_win >= 0`),
 	check("league_leaguerules_players_check", sql`players >= 0`),
+	check("league_leaguerules_wins_needed_check", sql`wins_needed >= 0`),
+	check("league_leaguerules_games_to_win_check", sql`games_to_win >= 0`),
+	check("league_leaguerules_points_win_check", sql`points_win >= 0`),
 	check("league_leaguerules_points_loss_check", sql`points_loss >= 0`),
 	check("league_leaguerules_points_no_show_check", sql`points_no_show >= 0`),
-	check("league_leaguerules_points_win_check", sql`points_win >= 0`),
 	check("league_leaguerules_promote_check", sql`promote >= 0`),
 	check("league_leaguerules_relegate_check", sql`relegate >= 0`),
 	check("league_leaguerules_squad_max_check", sql`squad_max >= 0`),
-	check("league_leaguerules_wins_needed_check", sql`wins_needed >= 0`),
 ]);
 
 export const leagueLeaguedivision = pgTable("league_leaguedivision", {
@@ -270,7 +143,7 @@ export const leagueLeaguetour = pgTable("league_leaguetour", {
 			columns: [table.divisionId],
 			foreignColumns: [leagueLeaguedivision.id],
 			name: "league_leaguetour_division_id_e449f609_fk_league_le"
-		}),
+		}).onDelete("cascade"),
 	unique("league_leaguetour_division_id_number_b4554337_uniq").on(table.divisionId, table.number),
 	check("league_leaguetour_number_check", sql`number >= 0`),
 	check("league_leaguetour_schedule_match_minutes_check", sql`schedule_match_minutes >= 0`),
@@ -290,12 +163,12 @@ export const leagueTeammember = pgTable("league_teammember", {
 			columns: [table.teamId],
 			foreignColumns: [leagueTeam.id],
 			name: "league_teammember_team_id_3e1b799a_fk_league_team_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "league_teammember_user_id_ba14c3aa_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	unique("league_teammember_team_id_user_id_b4ec0229_uniq").on(table.teamId, table.userId),
 ]);
 
@@ -333,20 +206,20 @@ export const leagueTeam = pgTable("league_team", {
 			name: "league_team_club_id_38a96b35_fk_clubs_club_id"
 		}),
 	foreignKey({
-			columns: [table.decidedById],
-			foreignColumns: [usersUser.id],
-			name: "league_team_decided_by_id_841a646c_fk_users_user_id"
-		}),
-	foreignKey({
 			columns: [table.divisionId],
 			foreignColumns: [leagueLeaguedivision.id],
 			name: "league_team_division_id_cf569a5f_fk_league_leaguedivision_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.submittedById],
 			foreignColumns: [usersUser.id],
 			name: "league_team_submitted_by_id_3ac61e22_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.decidedById],
+			foreignColumns: [usersUser.id],
+			name: "league_team_decided_by_id_841a646c_fk_users_user_id"
+		}).onDelete("set null"),
 	unique("league_team_division_id_name_00ac9575_uniq").on(table.divisionId, table.name),
 ]);
 
@@ -377,33 +250,33 @@ export const leagueTeammatch = pgTable("league_teammatch", {
 	index("league_teammatch_team_b_id_47698620").using("btree", table.teamBId.asc().nullsLast().op("uuid_ops")),
 	index("league_teammatch_tour_id_a8d14996").using("btree", table.tourId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.enteredById],
-			foreignColumns: [usersUser.id],
-			name: "league_teammatch_entered_by_id_f2c3112c_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.refereeId],
-			foreignColumns: [usersUser.id],
-			name: "league_teammatch_referee_id_4ec0b988_fk_users_user_id"
-		}),
+			columns: [table.tourId],
+			foreignColumns: [leagueLeaguetour.id],
+			name: "league_teammatch_tour_id_a8d14996_fk_league_leaguetour_id"
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.teamAId],
 			foreignColumns: [leagueTeam.id],
 			name: "league_teammatch_team_a_id_e0644b05_fk_league_team_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.teamBId],
 			foreignColumns: [leagueTeam.id],
 			name: "league_teammatch_team_b_id_47698620_fk_league_team_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
-			columns: [table.tourId],
-			foreignColumns: [leagueLeaguetour.id],
-			name: "league_teammatch_tour_id_a8d14996_fk_league_leaguetour_id"
-		}),
-	check("league_teammatch_round_number_check", sql`round_number >= 0`),
+			columns: [table.enteredById],
+			foreignColumns: [usersUser.id],
+			name: "league_teammatch_entered_by_id_f2c3112c_fk_users_user_id"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.refereeId],
+			foreignColumns: [usersUser.id],
+			name: "league_teammatch_referee_id_4ec0b988_fk_users_user_id"
+		}).onDelete("set null"),
 	check("league_teammatch_rubbers_a_check", sql`rubbers_a >= 0`),
 	check("league_teammatch_rubbers_b_check", sql`rubbers_b >= 0`),
+	check("league_teammatch_round_number_check", sql`round_number >= 0`),
 	check("league_teammatch_table_check", sql`"table" >= 0`),
 ]);
 
@@ -419,12 +292,12 @@ export const leagueLeaguetourReferees = pgTable("league_leaguetour_referees", {
 			columns: [table.leaguetourId],
 			foreignColumns: [leagueLeaguetour.id],
 			name: "league_leaguetour_re_leaguetour_id_0d56b744_fk_league_le"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "league_leaguetour_referees_user_id_c9e3d15c_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	unique("league_leaguetour_referees_leaguetour_id_user_id_518173c7_uniq").on(table.leaguetourId, table.userId),
 ]);
 
@@ -441,7 +314,7 @@ export const tournamentsTournamenttable = pgTable("tournaments_tournamenttable",
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "tournaments_tourname_tournament_id_6f022941_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
 	unique("tournaments_tournamenttable_tournament_id_number_6898aba3_uniq").on(table.number, table.tournamentId),
 	check("tournaments_tournamenttable_number_check", sql`number >= 0`),
 ]);
@@ -458,7 +331,7 @@ export const tournamentsTournamentgroup = pgTable("tournaments_tournamentgroup",
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "tournaments_tourname_tournament_id_3512c99c_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
 	unique("tournaments_tournamentgroup_tournament_id_name_71473987_uniq").on(table.name, table.tournamentId),
 	check("tournaments_tournamentgroup_order_check", sql`"order" >= 0`),
 ]);
@@ -482,15 +355,15 @@ export const tournamentsScorelog = pgTable("tournaments_scorelog", {
 	index("tournaments_scorelog_entered_by_id_0cef0a7c").using("btree", table.enteredById.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_scorelog_tournament_id_0f78f41e").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.enteredById],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_scorelog_entered_by_id_0cef0a7c_fk_users_user_id"
-		}),
-	foreignKey({
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "tournaments_scorelog_tournament_id_0f78f41e_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.enteredById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_scorelog_entered_by_id_0cef0a7c_fk_users_user_id"
+		}).onDelete("set null"),
 ]);
 
 export const tournamentsGroupparticipant = pgTable("tournaments_groupparticipant", {
@@ -511,12 +384,12 @@ export const tournamentsGroupparticipant = pgTable("tournaments_groupparticipant
 			columns: [table.groupId],
 			foreignColumns: [tournamentsTournamentgroup.id],
 			name: "tournaments_grouppar_group_id_c11d996e_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_groupparticipant_user_id_7b5685b0_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	unique("tournaments_groupparticipant_group_id_user_id_4c233b0d_uniq").on(table.groupId, table.userId),
 	check("tournaments_groupparticipant_seed_check", sql`seed >= 0`),
 ]);
@@ -559,46 +432,46 @@ export const tournamentsGroupmatch = pgTable("tournaments_groupmatch", {
 			columns: [table.groupId],
 			foreignColumns: [tournamentsTournamentgroup.id],
 			name: "tournaments_groupmat_group_id_a07cfce6_fk_tournamen"
-		}),
-	foreignKey({
-			columns: [table.proposedWinnerId],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_groupmat_proposed_winner_id_a8fd7ace_fk_users_use"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.player1Id],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_groupmatch_player1_id_9bfbcbe0_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.player2Id],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_groupmatch_player2_id_414206d7_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.proposedById],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_groupmatch_proposed_by_id_784e502c_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.refereeId],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_groupmatch_referee_id_e5b02837_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.resultById],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_groupmatch_result_by_id_f85d50b1_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.winnerId],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_groupmatch_winner_id_c0009bc6_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.refereeId],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_groupmatch_referee_id_e5b02837_fk_users_user_id"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.proposedWinnerId],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_groupmat_proposed_winner_id_a8fd7ace_fk_users_use"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.proposedById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_groupmatch_proposed_by_id_784e502c_fk_users_user_id"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.resultById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_groupmatch_result_by_id_f85d50b1_fk_users_user_id"
+		}).onDelete("set null"),
 	unique("tournaments_groupmatch_group_id_match_number_8a1ecfec_uniq").on(table.groupId, table.matchNumber),
 	check("tournaments_groupmatch_match_number_check", sql`match_number >= 0`),
-	check("tournaments_groupmatch_round_number_check", sql`round_number >= 0`),
 	check("tournaments_groupmatch_table_number_check", sql`table_number >= 0`),
+	check("tournaments_groupmatch_round_number_check", sql`round_number >= 0`),
 ]);
 
 export const tournamentsMatch = pgTable("tournaments_match", {
@@ -639,57 +512,57 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 	index("tournaments_match_winner_id_ed61fef2").using("btree", table.winnerId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_match_winner_next_id_880a85aa").using("btree", table.winnerNextId.asc().nullsLast().op("int8_ops")),
 	foreignKey({
-			columns: [table.loserNextId],
-			foreignColumns: [table.id],
-			name: "tournaments_match_loser_next_id_87cb4a48_fk_tournamen"
-		}),
+			columns: [table.tournamentId],
+			foreignColumns: [tournamentsTournament.id],
+			name: "tournaments_match_tournament_id_443e00bf_fk_tournamen"
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.player1Id],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_match_player1_id_03c37d4d_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
 	foreignKey({
 			columns: [table.player2Id],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_match_player2_id_81f39a64_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.proposedById],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_match_proposed_by_id_35e63e38_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.proposedWinnerId],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_match_proposed_winner_id_d3b56cc9_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.tournamentId],
-			foreignColumns: [tournamentsTournament.id],
-			name: "tournaments_match_tournament_id_443e00bf_fk_tournamen"
-		}),
+		}).onDelete("set null"),
 	foreignKey({
 			columns: [table.winnerId],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_match_winner_id_ed61fef2_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
 	foreignKey({
 			columns: [table.winnerNextId],
 			foreignColumns: [table.id],
 			name: "tournaments_match_winner_next_id_880a85aa_fk_tournamen"
-		}),
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.loserNextId],
+			foreignColumns: [table.id],
+			name: "tournaments_match_loser_next_id_87cb4a48_fk_tournamen"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.proposedWinnerId],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_match_proposed_winner_id_d3b56cc9_fk_users_user_id"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.proposedById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_match_proposed_by_id_35e63e38_fk_users_user_id"
+		}).onDelete("set null"),
 	unique("tournaments_match_tournament_id_round_numb_ba673967_uniq").on(table.matchNumber, table.roundNumber, table.tournamentId),
-	check("tournaments_match_loser_next_slot_check", sql`loser_next_slot >= 0`),
+	check("tournaments_match_round_number_check", sql`round_number >= 0`),
 	check("tournaments_match_match_number_check", sql`match_number >= 0`),
+	check("tournaments_match_score1_check", sql`score1 >= 0`),
+	check("tournaments_match_score2_check", sql`score2 >= 0`),
+	check("tournaments_match_table_number_check", sql`table_number >= 0`),
+	check("tournaments_match_loser_next_slot_check", sql`loser_next_slot >= 0`),
+	check("tournaments_match_winner_next_slot_check", sql`winner_next_slot >= 0`),
 	check("tournaments_match_place_hi_check", sql`place_hi >= 0`),
 	check("tournaments_match_place_lo_check", sql`place_lo >= 0`),
 	check("tournaments_match_proposed_score1_check", sql`proposed_score1 >= 0`),
 	check("tournaments_match_proposed_score2_check", sql`proposed_score2 >= 0`),
-	check("tournaments_match_round_number_check", sql`round_number >= 0`),
-	check("tournaments_match_score1_check", sql`score1 >= 0`),
-	check("tournaments_match_score2_check", sql`score2 >= 0`),
-	check("tournaments_match_table_number_check", sql`table_number >= 0`),
-	check("tournaments_match_winner_next_slot_check", sql`winner_next_slot >= 0`),
 ]);
 
 export const tournamentsTournamentagecategory = pgTable("tournaments_tournamentagecategory", {
@@ -706,7 +579,7 @@ export const tournamentsTournamentagecategory = pgTable("tournaments_tournamenta
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "tournaments_tourname_tournament_id_50a9501c_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
 	check("tournaments_tournamentagecategory_order_check", sql`"order" >= 0`),
 ]);
 
@@ -737,14 +610,14 @@ export const ratingRatingprofile = pgTable("rating_ratingprofile", {
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "rating_ratingprofile_user_id_7a85509d_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	unique("rating_ratingprofile_user_id_key").on(table.userId),
-	check("rating_ratingprofile_birth_year_check", sql`birth_year >= 0`),
 	check("rating_ratingprofile_ittf_position_check", sql`ittf_position >= 0`),
-	check("rating_ratingprofile_losses_check", sql`losses >= 0`),
 	check("rating_ratingprofile_matches_played_check", sql`matches_played >= 0`),
-	check("rating_ratingprofile_no_shows_check", sql`no_shows >= 0`),
 	check("rating_ratingprofile_wins_check", sql`wins >= 0`),
+	check("rating_ratingprofile_losses_check", sql`losses >= 0`),
+	check("rating_ratingprofile_no_shows_check", sql`no_shows >= 0`),
+	check("rating_ratingprofile_birth_year_check", sql`birth_year >= 0`),
 ]);
 
 export const tournamentsRefereeapplication = pgTable("tournaments_refereeapplication", {
@@ -762,20 +635,20 @@ export const tournamentsRefereeapplication = pgTable("tournaments_refereeapplica
 	index("tournaments_refereeapplication_tournament_id_6684eb35").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_refereeapplication_user_id_150b8989").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.decidedById],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_refereea_decided_by_id_df098df8_fk_users_use"
-		}),
-	foreignKey({
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "tournaments_refereea_tournament_id_6684eb35_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_refereea_user_id_150b8989_fk_users_use"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.decidedById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_refereea_decided_by_id_df098df8_fk_users_use"
+		}).onDelete("set null"),
 	unique("tournaments_refereeappli_tournament_id_user_id_be1f8eac_uniq").on(table.tournamentId, table.userId),
 ]);
 
@@ -810,7 +683,7 @@ export const ratingRatingparams = pgTable("rating_ratingparams", {
 			columns: [table.updatedById],
 			foreignColumns: [usersUser.id],
 			name: "rating_ratingparams_updated_by_id_07babc55_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
 	check("rating_ratingparams_transition_matches_check", sql`transition_matches >= 0`),
 ]);
 
@@ -856,40 +729,40 @@ export const ratingRatingentry = pgTable("rating_ratingentry", {
 	index("rating_ratingentry_reverted_by_id_0a164c21").using("btree", table.revertedById.asc().nullsLast().op("uuid_ops")),
 	index("rating_ratingentry_tournament_id_51f7a27a").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.createdById],
-			foreignColumns: [usersUser.id],
-			name: "rating_ratingentry_created_by_id_73b4cc20_fk_users_user_id"
-		}),
-	foreignKey({
-			columns: [table.groupMatchId],
-			foreignColumns: [tournamentsGroupmatch.id],
-			name: "rating_ratingentry_group_match_id_c27c1bc0_fk_tournamen"
-		}),
-	foreignKey({
-			columns: [table.matchId],
-			foreignColumns: [tournamentsMatch.id],
-			name: "rating_ratingentry_match_id_a3caa01b_fk_tournaments_match_id"
-		}),
-	foreignKey({
-			columns: [table.opponentId],
-			foreignColumns: [usersUser.id],
-			name: "rating_ratingentry_opponent_id_c783736b_fk_users_user_id"
-		}),
-	foreignKey({
 			columns: [table.profileId],
 			foreignColumns: [ratingRatingprofile.id],
 			name: "rating_ratingentry_profile_id_48fb82c9_fk_rating_ra"
-		}),
-	foreignKey({
-			columns: [table.revertedById],
-			foreignColumns: [usersUser.id],
-			name: "rating_ratingentry_reverted_by_id_0a164c21_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "rating_ratingentry_tournament_id_51f7a27a_fk_tournamen"
-		}),
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.matchId],
+			foreignColumns: [tournamentsMatch.id],
+			name: "rating_ratingentry_match_id_a3caa01b_fk_tournaments_match_id"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.groupMatchId],
+			foreignColumns: [tournamentsGroupmatch.id],
+			name: "rating_ratingentry_group_match_id_c27c1bc0_fk_tournamen"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.opponentId],
+			foreignColumns: [usersUser.id],
+			name: "rating_ratingentry_opponent_id_c783736b_fk_users_user_id"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.createdById],
+			foreignColumns: [usersUser.id],
+			name: "rating_ratingentry_created_by_id_73b4cc20_fk_users_user_id"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.revertedById],
+			foreignColumns: [usersUser.id],
+			name: "rating_ratingentry_reverted_by_id_0a164c21_fk_users_user_id"
+		}).onDelete("set null"),
 ]);
 
 export const tournamentsTournamenttemplate = pgTable("tournaments_tournamenttemplate", {
@@ -906,9 +779,9 @@ export const tournamentsTournamenttemplate = pgTable("tournaments_tournamenttemp
 }, (table) => [
 	index("tournaments_tournamenttemplate_code_936b9d9b_like").using("btree", table.code.asc().nullsLast().op("varchar_pattern_ops")),
 	unique("tournaments_tournamenttemplate_code_key").on(table.code),
-	check("tournaments_tournamenttemplate_order_check", sql`"order" >= 0`),
 	check("tournaments_tournamenttemplate_participant_limit_check", sql`participant_limit >= 0`),
 	check("tournaments_tournamenttemplate_region_quota_check", sql`region_quota >= 0`),
+	check("tournaments_tournamenttemplate_order_check", sql`"order" >= 0`),
 ]);
 
 export const nationalNationalteammember = pgTable("national_nationalteammember", {
@@ -925,20 +798,20 @@ export const nationalNationalteammember = pgTable("national_nationalteammember",
 	index("national_nationalteammember_added_by_id_e6a648ac").using("btree", table.addedById.asc().nullsLast().op("uuid_ops")),
 	index("national_nationalteammember_personal_coach_id_de2b79e7").using("btree", table.personalCoachId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.addedById],
+			columns: [table.userId],
 			foreignColumns: [usersUser.id],
-			name: "national_nationaltea_added_by_id_e6a648ac_fk_users_use"
-		}),
+			name: "national_nationalteammember_user_id_944d70b0_fk_users_user_id"
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.personalCoachId],
 			foreignColumns: [usersUser.id],
 			name: "national_nationaltea_personal_coach_id_de2b79e7_fk_users_use"
-		}),
+		}).onDelete("set null"),
 	foreignKey({
-			columns: [table.userId],
+			columns: [table.addedById],
 			foreignColumns: [usersUser.id],
-			name: "national_nationalteammember_user_id_944d70b0_fk_users_user_id"
-		}),
+			name: "national_nationaltea_added_by_id_e6a648ac_fk_users_use"
+		}).onDelete("set null"),
 	unique("national_nationalteammember_user_id_key").on(table.userId),
 ]);
 
@@ -992,34 +865,34 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	index("tournaments_tournament_created_by_id_8e4f0604").using("btree", table.createdById.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournament_template_id_5282a13d").using("btree", table.templateId.asc().nullsLast().op("int8_ops")),
 	foreignKey({
-			columns: [table.authorityHolderId],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_tourname_authority_holder_id_a54c85ba_fk_users_use"
-		}),
-	foreignKey({
-			columns: [table.templateId],
-			foreignColumns: [tournamentsTournamenttemplate.id],
-			name: "tournaments_tourname_template_id_5282a13d_fk_tournamen"
-		}),
-	foreignKey({
 			columns: [table.clubId],
 			foreignColumns: [clubsClub.id],
 			name: "tournaments_tournament_club_id_de87b47a_fk_clubs_club_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.createdById],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_tournament_created_by_id_8e4f0604_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.authorityHolderId],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_tourname_authority_holder_id_a54c85ba_fk_users_use"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.templateId],
+			foreignColumns: [tournamentsTournamenttemplate.id],
+			name: "tournaments_tourname_template_id_5282a13d_fk_tournamen"
+		}).onDelete("set null"),
 	unique("tournaments_tournament_join_token_key").on(table.joinToken),
+	check("tournaments_tournament_group_size_check", sql`group_size >= 0`),
+	check("tournaments_tournament_games_to_win_check", sql`games_to_win >= 0`),
 	check("tournaments_tournament_age_max_check", sql`age_max >= 0`),
 	check("tournaments_tournament_age_min_check", sql`age_min >= 0`),
-	check("tournaments_tournament_games_to_win_check", sql`games_to_win >= 0`),
-	check("tournaments_tournament_group_size_check", sql`group_size >= 0`),
-	check("tournaments_tournament_participant_limit_check", sql`participant_limit >= 0`),
-	check("tournaments_tournament_region_quota_check", sql`region_quota >= 0`),
 	check("tournaments_tournament_schedule_match_minutes_check", sql`schedule_match_minutes >= 0`),
 	check("tournaments_tournament_schedule_tables_check", sql`schedule_tables >= 0`),
+	check("tournaments_tournament_participant_limit_check", sql`participant_limit >= 0`),
+	check("tournaments_tournament_region_quota_check", sql`region_quota >= 0`),
 ]);
 
 export const nationalMedicalrecord = pgTable("national_medicalrecord", {
@@ -1040,12 +913,12 @@ export const nationalMedicalrecord = pgTable("national_medicalrecord", {
 			columns: [table.memberId],
 			foreignColumns: [nationalNationalteammember.id],
 			name: "national_medicalreco_member_id_3aa43569_fk_national_"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.createdById],
 			foreignColumns: [usersUser.id],
 			name: "national_medicalrecord_created_by_id_da680a70_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
 ]);
 
 export const tournamentsTournamentparticipant = pgTable("tournaments_tournamentparticipant", {
@@ -1070,25 +943,25 @@ export const tournamentsTournamentparticipant = pgTable("tournaments_tournamentp
 	index("tournaments_tournamentparticipant_tournament_id_e2ea96f2").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournamentparticipant_user_id_8a916d0c").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.enteredById],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_tourname_entered_by_id_d2a29078_fk_users_use"
-		}),
-	foreignKey({
-			columns: [table.medicalById],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_tourname_medical_by_id_83104db5_fk_users_use"
-		}),
-	foreignKey({
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "tournaments_tourname_tournament_id_e2ea96f2_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_tourname_user_id_8a916d0c_fk_users_use"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.enteredById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_tourname_entered_by_id_d2a29078_fk_users_use"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.medicalById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_tourname_medical_by_id_83104db5_fk_users_use"
+		}).onDelete("set null"),
 	unique("tournaments_tournamentpa_tournament_id_user_id_4f4fd660_uniq").on(table.tournamentId, table.userId),
 	check("tournaments_tournamentparticipant_place_check", sql`place >= 0`),
 ]);
@@ -1108,15 +981,15 @@ export const nationalPlanitem = pgTable("national_planitem", {
 	index("national_planitem_event_id_7eff1434").using("btree", table.eventId.asc().nullsLast().op("uuid_ops")),
 	index("national_planitem_plan_id_705e18b8").using("btree", table.planId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.eventId],
-			foreignColumns: [nationalTrainingevent.id],
-			name: "national_planitem_event_id_7eff1434_fk_national_"
-		}),
-	foreignKey({
 			columns: [table.planId],
 			foreignColumns: [nationalTrainingplan.id],
 			name: "national_planitem_plan_id_705e18b8_fk_national_trainingplan_id"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.eventId],
+			foreignColumns: [nationalTrainingevent.id],
+			name: "national_planitem_event_id_7eff1434_fk_national_"
+		}).onDelete("set null"),
 ]);
 
 export const nationalTrainingplan = pgTable("national_trainingplan", {
@@ -1140,17 +1013,17 @@ export const nationalTrainingplan = pgTable("national_trainingplan", {
 			columns: [table.memberId],
 			foreignColumns: [nationalNationalteammember.id],
 			name: "national_trainingpla_member_id_6fbb63da_fk_national_"
-		}),
-	foreignKey({
-			columns: [table.createdById],
-			foreignColumns: [usersUser.id],
-			name: "national_trainingplan_created_by_id_c4046028_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.reviewedById],
 			foreignColumns: [usersUser.id],
 			name: "national_trainingplan_reviewed_by_id_3d629fdc_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.createdById],
+			foreignColumns: [usersUser.id],
+			name: "national_trainingplan_created_by_id_c4046028_fk_users_user_id"
+		}).onDelete("set null"),
 ]);
 
 export const nationalTrainingevent = pgTable("national_trainingevent", {
@@ -1171,12 +1044,12 @@ export const nationalTrainingevent = pgTable("national_trainingevent", {
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "national_trainingeve_tournament_id_609d97fa_fk_tournamen"
-		}),
+		}).onDelete("set null"),
 	foreignKey({
 			columns: [table.createdById],
 			foreignColumns: [usersUser.id],
 			name: "national_trainingevent_created_by_id_8ae6fbcb_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
 ]);
 
 export const nationalTravelreport = pgTable("national_travelreport", {
@@ -1193,14 +1066,14 @@ export const nationalTravelreport = pgTable("national_travelreport", {
 	index("national_travelreport_author_id_3f8eb1a2").using("btree", table.authorId.asc().nullsLast().op("uuid_ops")),
 	index("national_travelreport_event_id_e084afd3").using("btree", table.eventId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.eventId],
-			foreignColumns: [nationalTrainingevent.id],
-			name: "national_travelrepor_event_id_e084afd3_fk_national_"
-		}),
-	foreignKey({
 			columns: [table.authorId],
 			foreignColumns: [usersUser.id],
 			name: "national_travelreport_author_id_3f8eb1a2_fk_users_user_id"
+		}),
+	foreignKey({
+			columns: [table.eventId],
+			foreignColumns: [nationalTrainingevent.id],
+			name: "national_travelrepor_event_id_e084afd3_fk_national_"
 		}),
 ]);
 
@@ -1216,12 +1089,12 @@ export const nationalTravelreportAthletes = pgTable("national_travelreport_athle
 			columns: [table.travelreportId],
 			foreignColumns: [nationalTravelreport.id],
 			name: "national_travelrepor_travelreport_id_286909de_fk_national_"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "national_travelrepor_user_id_002006e2_fk_users_use"
-		}),
+		}).onDelete("cascade"),
 	unique("national_travelreport_at_travelreport_id_user_id_4cdc481a_uniq").on(table.travelreportId, table.userId),
 ]);
 
@@ -1236,15 +1109,15 @@ export const nationalSportrecord = pgTable("national_sportrecord", {
 	index("national_sportrecord_created_by_id_157240ec").using("btree", table.createdById.asc().nullsLast().op("uuid_ops")),
 	index("national_sportrecord_member_id_3c122857").using("btree", table.memberId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.createdById],
-			foreignColumns: [usersUser.id],
-			name: "national_sportrecord_created_by_id_157240ec_fk_users_user_id"
-		}),
-	foreignKey({
 			columns: [table.memberId],
 			foreignColumns: [nationalNationalteammember.id],
 			name: "national_sportrecord_member_id_3c122857_fk_national_"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.createdById],
+			foreignColumns: [usersUser.id],
+			name: "national_sportrecord_created_by_id_157240ec_fk_users_user_id"
+		}).onDelete("set null"),
 ]);
 
 export const nationalReportaction = pgTable("national_reportaction", {
@@ -1261,12 +1134,12 @@ export const nationalReportaction = pgTable("national_reportaction", {
 			columns: [table.reportId],
 			foreignColumns: [nationalTravelreport.id],
 			name: "national_reportactio_report_id_ad212955_fk_national_"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.byId],
 			foreignColumns: [usersUser.id],
 			name: "national_reportaction_by_id_bc43e38f_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
 ]);
 
 export const nationalUmoexam = pgTable("national_umoexam", {
@@ -1286,15 +1159,15 @@ export const nationalUmoexam = pgTable("national_umoexam", {
 	index("national_umoexam_created_by_id_13a4af7b").using("btree", table.createdById.asc().nullsLast().op("uuid_ops")),
 	index("national_umoexam_member_id_75e5541d").using("btree", table.memberId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.createdById],
-			foreignColumns: [usersUser.id],
-			name: "national_umoexam_created_by_id_13a4af7b_fk_users_user_id"
-		}),
-	foreignKey({
 			columns: [table.memberId],
 			foreignColumns: [nationalNationalteammember.id],
 			name: "national_umoexam_member_id_75e5541d_fk_national_"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.createdById],
+			foreignColumns: [usersUser.id],
+			name: "national_umoexam_created_by_id_13a4af7b_fk_users_user_id"
+		}).onDelete("set null"),
 ]);
 
 export const nationalUmovalue = pgTable("national_umovalue", {
@@ -1309,7 +1182,7 @@ export const nationalUmovalue = pgTable("national_umovalue", {
 			columns: [table.examId],
 			foreignColumns: [nationalUmoexam.id],
 			name: "national_umovalue_exam_id_ef6017a8_fk_national_umoexam_id"
-		}),
+		}).onDelete("cascade"),
 	unique("umo_value_once").on(table.code, table.examId),
 ]);
 
@@ -1357,15 +1230,15 @@ export const scoreboardScoreboard = pgTable("scoreboard_scoreboard", {
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "scoreboard_scoreboar_tournament_id_3cd2a2e2_fk_tournamen"
-		}),
+		}).onDelete("cascade"),
 	unique("scoreboard_scoreboard_key_key").on(table.key),
+	check("scoreboard_scoreboard_table_number_check", sql`table_number >= 0`),
+	check("scoreboard_scoreboard_rev_check", sql`rev >= 0`),
 	check("scoreboard_scoreboard_best_of_check", sql`best_of >= 0`),
 	check("scoreboard_scoreboard_left_games_check", sql`left_games >= 0`),
 	check("scoreboard_scoreboard_left_points_check", sql`left_points >= 0`),
-	check("scoreboard_scoreboard_rev_check", sql`rev >= 0`),
 	check("scoreboard_scoreboard_right_games_check", sql`right_games >= 0`),
 	check("scoreboard_scoreboard_right_points_check", sql`right_points >= 0`),
-	check("scoreboard_scoreboard_table_number_check", sql`table_number >= 0`),
 	check("scoreboard_scoreboard_team_left_check", sql`team_left >= 0`),
 	check("scoreboard_scoreboard_team_right_check", sql`team_right >= 0`),
 ]);
@@ -1388,24 +1261,15 @@ export const notificationsNotification = pgTable("notifications_notification", {
 	index("notifications_notification_tournament_id_d7059bc0").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
 	index("notifications_notification_user_id_b5e8c0ff").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.tournamentId],
-			foreignColumns: [tournamentsTournament.id],
-			name: "notifications_notifi_tournament_id_d7059bc0_fk_tournamen"
-		}),
-	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "notifications_notification_user_id_b5e8c0ff_fk_users_user_id"
-		}),
-]);
-
-export const djangoSession = pgTable("django_session", {
-	sessionKey: varchar("session_key", { length: 40 }).primaryKey().notNull(),
-	sessionData: text("session_data").notNull(),
-	expireDate: timestamp("expire_date", { withTimezone: true, mode: 'string' }).notNull(),
-}, (table) => [
-	index("django_session_expire_date_a5c62663").using("btree", table.expireDate.asc().nullsLast().op("timestamptz_ops")),
-	index("django_session_session_key_c0390e0f_like").using("btree", table.sessionKey.asc().nullsLast().op("varchar_pattern_ops")),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.tournamentId],
+			foreignColumns: [tournamentsTournament.id],
+			name: "notifications_notifi_tournament_id_d7059bc0_fk_tournamen"
+		}).onDelete("cascade"),
 ]);
 
 export const tournamentsAuthoritylog = pgTable("tournaments_authoritylog", {
@@ -1424,17 +1288,17 @@ export const tournamentsAuthoritylog = pgTable("tournaments_authoritylog", {
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
 			name: "tournaments_authorit_tournament_id_c5c1f84a_fk_tournamen"
-		}),
-	foreignKey({
-			columns: [table.byId],
-			foreignColumns: [usersUser.id],
-			name: "tournaments_authoritylog_by_id_182cdd50_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.holderId],
 			foreignColumns: [usersUser.id],
 			name: "tournaments_authoritylog_holder_id_3144edc3_fk_users_user_id"
-		}),
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.byId],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_authoritylog_by_id_182cdd50_fk_users_user_id"
+		}).onDelete("set null"),
 ]);
 
 export const usersRole = pgTable("users_role", {
@@ -1451,14 +1315,19 @@ export const usersRole = pgTable("users_role", {
 	index("users_role_granted_by_id_9db5f2f6").using("btree", table.grantedById.asc().nullsLast().op("uuid_ops")),
 	index("users_role_user_id_cbcc337e").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.grantedById],
-			foreignColumns: [usersUser.id],
-			name: "users_role_granted_by_id_9db5f2f6_fk_users_user_id"
-		}),
-	foreignKey({
 			columns: [table.userId],
 			foreignColumns: [usersUser.id],
 			name: "users_role_user_id_cbcc337e_fk_users_user_id"
-		}),
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.grantedById],
+			foreignColumns: [usersUser.id],
+			name: "users_role_granted_by_id_9db5f2f6_fk_users_user_id"
+		}).onDelete("set null"),
 	unique("users_role_user_id_kind_scope_scope_id_96f6f2ab_uniq").on(table.kind, table.scope, table.scopeId, table.userId),
 ]);
+
+export const nextMigrations = pgTable("next_migrations", {
+	name: text().primaryKey().notNull(),
+	appliedAt: timestamp("applied_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
