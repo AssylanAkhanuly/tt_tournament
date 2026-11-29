@@ -1,0 +1,51 @@
+import { eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+
+import { db } from '../db/client';
+import { ratingRatingprofile as profiles } from '../db/schema';
+import { getOrCreateProfile } from '../rating/services';
+import { withTestDatabase } from '../testing/db';
+import { RATING_TABLES, player, tournament } from '../testing/rating';
+import { landingData } from './landing';
+
+/* Главная сайта: что попадает в «Ближайшие», «Завершённые», лидеров рейтинга и цифры (SITE.md). */
+
+withTestDatabase(RATING_TABLES);
+
+const TODAY = '2026-12-10';
+
+async function athlete(name: string, sex: string, value: string, extra: Partial<typeof profiles.$inferInsert> = {}) {
+  const u = await player(name);
+  await getOrCreateProfile(db(), u.id, { sex, region: extra.region ?? 'Астана', birthYear: 2000 });
+  await db().update(profiles).set({ value, status: 'active', ...extra }).where(eq(profiles.userId, u.id));
+  return u;
+}
+
+describe('landing data', () => {
+  it('upcoming: not finished and not over yet, soonest first; recent: finished, latest first', async () => {
+    const owner = await player('Организатор');
+    await tournament(owner.id, { name: 'Прошлый открытый', status: 'open', startsAt: '2026-12-01T05:00:00Z', endsAt: '2026-12-02' });
+    await tournament(owner.id, { name: 'Идёт сейчас', status: 'in_progress', startsAt: '2026-12-09T05:00:00Z', endsAt: '2026-12-11' });
+    await tournament(owner.id, { name: 'Кубок', status: 'open', startsAt: '2026-12-20T05:00:00Z', endsAt: null });
+    await tournament(owner.id, { name: 'Чемпионат', status: 'open', startsAt: '2026-12-15T05:00:00Z', endsAt: '2026-12-17' });
+    await tournament(owner.id, { name: 'Осенний', status: 'finished', startsAt: '2026-10-01T05:00:00Z' });
+    await tournament(owner.id, { name: 'Ноябрьский', status: 'finished', startsAt: '2026-11-01T05:00:00Z' });
+    const d = await landingData(TODAY);
+    expect(d.upcoming.map((t) => t.name)).toEqual(['Идёт сейчас', 'Чемпионат', 'Кубок']);
+    expect(d.upcoming[1]).toMatchObject({ startsOn: '2026-12-15', endsOn: '2026-12-17' });
+    expect(d.recent.map((t) => t.name)).toEqual(['Ноябрьский', 'Осенний']);
+    expect(d.stats.tournaments).toBe(3);
+  });
+
+  it('leaders: by sex, highest first, without removed or inactive; names as on the list', async () => {
+    await athlete('Ахметов Ерлан Серикович', 'm', '30.50', { region: 'Алматы' });
+    await athlete('Иванов Пётр', 'm', '41.25');
+    await athlete('Удалённый Игрок', 'm', '99.00', { removedAt: new Date().toISOString() });
+    await athlete('Неактивный Игрок', 'm', '98.00', { status: 'inactive' });
+    await athlete('Сериккызы Айгерим', 'f', '25.00', { region: 'Шымкент' });
+    const d = await landingData(TODAY);
+    expect(d.leaders.men.map((l) => [l.name, l.value])).toEqual([['ИВАНОВ Пётр', 41.25], ['АХМЕТОВ Ерлан Серикович', 30.5]]);
+    expect(d.leaders.women.map((l) => l.name)).toEqual(['СЕРИККЫЗЫ Айгерим']);
+    expect(d.stats).toMatchObject({ athletes: 3, regions: 3 });
+  });
+});

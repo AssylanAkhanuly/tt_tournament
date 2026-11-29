@@ -100,11 +100,7 @@ test('разделы бокового меню переводят между э�
   await page.waitForURL((url) => url.pathname === '/gsk/calendar');
 });
 
-test('корень сайта ведёт на вход', async ({ page }) => {
-  await page.goto('/');
-  await page.waitForURL((url) => url.pathname === '/login');
-  await expect(page.getByLabel('Эл. почта')).toBeVisible();
-});
+/* Корень больше не ведёт на вход ✳ (30.11.2026): там главная сайта, вход — кнопкой в шапке (`e2e/landing.spec.ts`). */
 
 /* Выбор аккаунта ✳ (11.09.2026): вместо «Вы вошли как …» и «Продолжить» —
    карточка открытой сессии; клик по ней входит. */

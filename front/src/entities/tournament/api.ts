@@ -1,6 +1,6 @@
 /* Турниры — транспорт и модель. Единственное место, где фронт ходит в
    `/api/tournaments/` ✳ (28.10.2026). Запрос идёт на относительный путь — его
-   проксирует next.config.ts в Django. */
+   обслуживает сервер Next (`app/api/tournaments`). */
 
 import { useCallback, useEffect, useState } from 'react';
 
