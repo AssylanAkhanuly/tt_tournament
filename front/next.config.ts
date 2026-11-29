@@ -17,14 +17,22 @@ const nextConfig: NextConfig = {
   // rewrite proxies the request (otherwise POSTs 500 on the backend).
   skipTrailingSlashRedirect: true,
   async rewrites() {
-    return [
-      // Trailing slash is required by Django. Next's :path* capture drops it,
-      // so match the slash explicitly and re-add it on the destination.
-      { source: "/api/:path*/", destination: `${BACKEND}/api/:path*/` },
-      { source: "/api/:path*", destination: `${BACKEND}/api/:path*` },
-      // Загруженные снимки (аватар и фигура члена сборной, 22.11.2026) лежат у Django.
-      { source: "/media/:path*", destination: `${BACKEND}/media/:path*` },
-    ];
+    // `fallback`, а не простой список ✳ (29.11.2026, перенос на сервер Next — MIGRATION.md): простой
+    // список Next проверяет раньше динамических маршрутов (`app/api/scoreboard/[key]`), и Django
+    // перехватывал бы уже перенесённые ручки. Запасные правила срабатывают, только когда своего
+    // маршрута у Next нет, — непереехавшее по-прежнему уходит в Django.
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [
+        // Trailing slash is required by Django. Next's :path* capture drops it,
+        // so match the slash explicitly and re-add it on the destination.
+        { source: "/api/:path*/", destination: `${BACKEND}/api/:path*/` },
+        { source: "/api/:path*", destination: `${BACKEND}/api/:path*` },
+        // Загруженные снимки (аватар и фигура члена сборной, 22.11.2026) лежат у Django.
+        { source: "/media/:path*", destination: `${BACKEND}/media/:path*` },
+      ],
+    };
   },
   // Routes are English since 10.09.2026 (product owner's decision). The old
   // transliterated paths were already shared, so they redirect; the query
