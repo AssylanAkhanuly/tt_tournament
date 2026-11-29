@@ -1,0 +1,89 @@
+import 'server-only';
+
+import { and, eq, inArray, isNull } from 'drizzle-orm';
+
+import type { Exec } from '../db/client';
+import { notificationsNotification as notes, usersUser } from '../db/schema';
+import { nowMicro } from '../http/drf';
+
+/* Уведомления о матчах ✳ (перенос back/notifications/services.py — 29.11.2026): «ваш матч начинается»,
+   «подтвердите счёт», «счёт отклонён». Ни одно не роняет запрос: уведомление — побочное действие. */
+
+export type Kind = 'bracket' | 'group';
+type MatchLike = { id: number; player1Id: string | null; player2Id: string | null; tableNumber: number | null };
+
+const SCORE_TYPES = ['score_proposed', 'score_rejected'];
+
+async function names(x: Exec, ids: (string | null)[]) {
+  const want = ids.filter((v): v is string => !!v);
+  if (!want.length) return new Map<string, string>();
+  return new Map((await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, want))).map((u) => [u.id, u.name]));
+}
+
+/** Матч готов (получил стол / начался): уведомление обоим игрокам, без повторов на тот же стол. */
+export async function notifyMatchReady(x: Exec, match: MatchLike, kind: Kind, tournamentId: string) {
+  try {
+    const people = await names(x, [match.player1Id, match.player2Id]);
+    for (const player of [match.player1Id, match.player2Id]) {
+      if (!player) continue;
+      const opponent = match.player1Id === player ? match.player2Id : match.player1Id;
+      const oppName = (opponent && people.get(opponent)) || 'соперник';
+      const table = match.tableNumber;
+      const exists = await x.select({ id: notes.id }).from(notes).where(and(
+        eq(notes.userId, player), eq(notes.matchKind, kind), eq(notes.matchId, match.id),
+        table === null ? isNull(notes.tableNumber) : eq(notes.tableNumber, table),
+      )).limit(1);
+      if (exists.length) continue;
+      await x.insert(notes).values({
+        userId: player, matchKind: kind, matchId: match.id, tableNumber: table, type: 'match_ready', title: 'Ваш матч начинается',
+        body: table ? `Стол ${table}: вы против ${oppName}` : `Вы против ${oppName}`, tournamentId, isRead: false, createdAt: nowMicro(),
+      });
+    }
+  } catch {
+    // как у Django: уведомление не роняет переход матча
+  }
+}
+
+const score = (a: number | null, b: number | null) => `${a ?? 0}:${b ?? 0}`;
+
+async function replacePrompt(x: Exec, target: string, match: MatchLike, kind: Kind, tournamentId: string, type: string, title: string, body: string) {
+  await x.delete(notes).where(and(eq(notes.userId, target), eq(notes.matchKind, kind), eq(notes.matchId, match.id), inArray(notes.type, SCORE_TYPES)));
+  await x.insert(notes).values({
+    userId: target, type, title, body, tournamentId, matchKind: kind, matchId: match.id, tableNumber: match.tableNumber, isRead: false, createdAt: nowMicro(),
+  });
+}
+
+/** Сопернику: игрок ввёл счёт, его надо подтвердить. */
+export async function notifyScoreProposed(
+  x: Exec, match: MatchLike & { proposedScore1: number | null; proposedScore2: number | null }, kind: Kind, tournamentId: string, proposer: { id: string; name: string },
+) {
+  try {
+    const opponent = match.player1Id === proposer.id ? match.player2Id : match.player1Id;
+    if (!opponent) return;
+    await replacePrompt(x, opponent, match, kind, tournamentId, 'score_proposed', 'Подтвердите счёт',
+      `${proposer.name || 'Соперник'} ввёл счёт ${score(match.proposedScore1, match.proposedScore2)} — подтвердите или отклоните`);
+  } catch {
+    // не роняет запрос
+  }
+}
+
+/** Тому, кто ввёл счёт: соперник его отклонил. */
+export async function notifyScoreRejected(x: Exec, match: MatchLike, kind: Kind, tournamentId: string, rejecter: { id: string; name: string }) {
+  try {
+    const target = match.player1Id === rejecter.id ? match.player2Id : match.player1Id;
+    if (!target) return;
+    await replacePrompt(x, target, match, kind, tournamentId, 'score_rejected', 'Счёт отклонён',
+      `${rejecter.name || 'Соперник'} отклонил счёт — согласуйте результат заново`);
+  } catch {
+    // не роняет запрос
+  }
+}
+
+/** Убрать «подтвердите / отклонён» по матчу, когда он решён или сброшен. */
+export async function clearScoreNotifications(x: Exec, userId: string | null, kind: Kind, matchId: number) {
+  try {
+    await x.delete(notes).where(and(eq(notes.matchKind, kind), eq(notes.matchId, matchId), inArray(notes.type, SCORE_TYPES), userId ? eq(notes.userId, userId) : undefined));
+  } catch {
+    // не роняет запрос
+  }
+}

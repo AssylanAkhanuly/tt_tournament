@@ -18,6 +18,9 @@ function inside(name: string): string | null {
   return full.startsWith(root() + path.sep) ? full : null;
 }
 
+/** Полный путь файла под корнем (кеш, служебные файлы); выход за корень — `null`. */
+export const mediaPath = (name: string) => inside(name);
+
 const exists = (p: string) => stat(p).then(() => true, () => false);
 
 /** Имя без пути и опасных знаков — как `get_valid_name` Django. */

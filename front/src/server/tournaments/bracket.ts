@@ -4,13 +4,12 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'dri
 
 import type { Exec } from '../db/client';
 import {
-  notificationsNotification as notes, ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches,
+  ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches,
   tournamentsGroupparticipant as groupParts, tournamentsMatch as matches, tournamentsTournament as tournaments,
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables,
-  usersUser,
 } from '../db/schema';
-import { nowMicro } from '../http/drf';
 import type { Tournament } from './admission';
+import { notifyMatchReady } from './notify';
 
 /* Движок сеток ✳ (перенос back/tournaments/bracket.py — 29.11.2026, ENGINE.md): олимпийская система,
    сетка «за все места» (лестница RTTF), группы змейкой по рейтингу, плей-офф из групп, продвижение
@@ -51,38 +50,6 @@ export async function saveMatch(x: Exec, m: MatchRow): Promise<MatchRow> {
 
 export const fetchMatch = async (x: Exec, id: number | null | undefined) =>
   id === null || id === undefined ? null : ((await x.select().from(matches).where(eq(matches.id, id)))[0] ?? null);
-
-// ── Уведомления ──────────────────────────────────────────────────────
-
-/** Матч готов (получил стол / начался): уведомление обоим игрокам. Никогда не роняет запрос. */
-export async function notifyMatchReady(
-  x: Exec,
-  match: { id: number; player1Id: string | null; player2Id: string | null; tableNumber: number | null },
-  kind: 'bracket' | 'group',
-  tournamentId: string,
-) {
-  try {
-    const ids = [match.player1Id, match.player2Id].filter((v): v is string => !!v);
-    if (!ids.length) return;
-    const people = new Map((await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u.name]));
-    for (const player of ids) {
-      const opponent = match.player1Id === player ? match.player2Id : match.player1Id;
-      const oppName = (opponent && people.get(opponent)) || 'соперник';
-      const table = match.tableNumber;
-      const exists = await x.select({ id: notes.id }).from(notes).where(and(
-        eq(notes.userId, player), eq(notes.matchKind, kind), eq(notes.matchId, match.id),
-        table === null ? isNull(notes.tableNumber) : eq(notes.tableNumber, table),
-      )).limit(1);
-      if (exists.length) continue;
-      await x.insert(notes).values({
-        userId: player, matchKind: kind, matchId: match.id, tableNumber: table, type: 'match_ready', title: 'Ваш матч начинается',
-        body: table ? `Стол ${table}: вы против ${oppName}` : `Вы против ${oppName}`, tournamentId, isRead: false, createdAt: nowMicro(),
-      });
-    }
-  } catch {
-    // как у Django: уведомление не должно ронять переход матча
-  }
-}
 
 // ── Столы ────────────────────────────────────────────────────────────
 
