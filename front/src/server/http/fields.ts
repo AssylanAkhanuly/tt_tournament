@@ -62,3 +62,21 @@ export const nested = <T>(spec: Parameters<typeof fields>[1]) => (v: unknown) =>
   return r.ok ? r : { ok: false as const, errors: r.errors };
 };
 
+
+/** `DecimalField(max_digits, decimal_places)` DRF: число или строка, не больше знаков после запятой и
+ *  всего; на выходе — строка с ровно `places` знаками (как хранит Postgres). */
+export const decimal = (maxDigits: number, places: number, min?: number): Check<string> => (v) => {
+  if (v === null) return { ok: false, error: NOT_NULL };
+  const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim() : '';
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) || (typeof v === 'number' && !Number.isFinite(v))) return { ok: false, error: 'Требуется численное значение.' };
+  const neg = s.startsWith('-');
+  const [i, f = ''] = s.replace(/^[-+]/, '').split('.');
+  const frac = f.replace(/0+$/, '');
+  const int = i.replace(/^0+/, '');
+  if (frac.length > places) return { ok: false, error: `Убедитесь, что в числе не больше ${places} знаков после запятой.` };
+  if (int.length + frac.length > maxDigits) return { ok: false, error: `Убедитесь, что в числе не больше ${maxDigits} цифр.` };
+  if (int.length > maxDigits - places) return { ok: false, error: `Убедитесь, что в числе не больше ${maxDigits - places} цифр перед запятой.` };
+  const value = `${neg && /[1-9]/.test(int + frac) ? '-' : ''}${int || '0'}${places ? '.' + frac.padEnd(places, '0') : ''}`;
+  if (min !== undefined && Number(value) < min) return { ok: false, error: `Убедитесь, что это значение больше либо равно ${min}.` };
+  return { ok: true, value };
+};

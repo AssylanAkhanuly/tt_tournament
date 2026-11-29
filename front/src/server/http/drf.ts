@@ -82,3 +82,33 @@ export const isUuid = (v: string) => /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0
 
 /** Целое из адреса (`<int:…>`), иначе `null`. */
 export const intParam = (v: string) => (/^\d+$/.test(v) ? Number(v) : null);
+
+/** Сегодня в поясе проекта (`timezone.localdate()`), `ГГГГ-ММ-ДД`. */
+export const localToday = (timeZone = PROJECT_TZ, at = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+
+/** День метки времени Postgres в поясе проекта (`timezone.localdate(dt)`). */
+export function localDateOf(value: string | null): string | null {
+  if (!value) return null;
+  const iso = isoDateTime(value)!;
+  return iso.slice(0, 10);
+}
+
+/** Метка времени как её отдавал JSON-кодировщик DRF для «сырого» datetime (не через сериализатор):
+ *  в UTC, с «Z» вместо «+00:00». */
+export function isoUtc(value: string | null): string | null {
+  if (!value) return null;
+  return isoDateTime(value, 'UTC')!.replace(/\+00:00$/, 'Z');
+}
+
+let lastMicro = 0;
+/** «Сейчас» с микросекундами и строго по возрастанию — как `timezone.now()` для `auto_now_add`: строки,
+ *  записанные одна за другой, не получают одинаковое время и сортируются в порядке записи. */
+export function nowMicro(): string {
+  let micro = Date.now() * 1000; // ~1,8·10¹⁵ — целое без потерь (до 9·10¹⁵)
+  if (micro <= lastMicro) micro = lastMicro + 1;
+  lastMicro = micro;
+  const ms = Math.floor(micro / 1000);
+  const extra = String(micro % 1000).padStart(3, '0');
+  return new Date(ms).toISOString().replace('Z', `${extra}Z`);
+}

@@ -10,6 +10,10 @@ import * as schema from './schema';
 
 export type Db = NodePgDatabase<typeof schema>;
 
+/** База или открытая транзакция: правила пишутся один раз и работают внутри чужой транзакции
+ *  (как вложенный `transaction.atomic` Django — точкой сохранения). */
+export type Exec = Omit<Db, '$client'>;
+
 const g = globalThis as unknown as { ttPool?: Pool; ttDb?: Db };
 
 /** Есть ли у серверной части Next своя база. Нет — перенесённые ручки отдают запрос Django

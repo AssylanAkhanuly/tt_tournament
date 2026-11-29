@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { tournamentsTournament } from '../db/schema';
+import { tournamentsTournament, tournamentsTournamentparticipant } from '../db/schema';
 
 /* Турнир: умолчания полей модели Django (back/tournaments/models.py) ✳ (29.11.2026). В базе их нет —
    Django подставлял их в Python, поэтому новая строка собирается здесь. */
@@ -51,6 +51,18 @@ export function freshTournament(fields: Partial<TournamentInsert> & Pick<Tournam
     sex: '',
     ratingMin: null,
     ratingMax: null,
+    ...fields,
+  };
+}
+
+
+export type ParticipantInsert = typeof tournamentsTournamentparticipant.$inferInsert;
+
+/** Участник турнира: умолчания модели `TournamentParticipant`. */
+export function freshParticipant(fields: Partial<ParticipantInsert> & Pick<ParticipantInsert, 'tournamentId' | 'userId'>): ParticipantInsert {
+  return {
+    joinedAt: new Date().toISOString(), ratingBefore: null, ratingChange: null, isAbsent: false, place: null,
+    enteredAs: '', enteredById: null, medicalAt: null, medicalById: null, medicalNote: '', medicalStatus: '',
     ...fields,
   };
 }
