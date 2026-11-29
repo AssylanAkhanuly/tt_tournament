@@ -83,7 +83,7 @@ athlete)` — его ли спортсмен; `candidates(user)` — кого о
 Роль тренера — `users.Role(kind=regional_head_coach, scope=region,
 region="Алматы")`; регион — строка из закреплённого списка
 (`rating/regions.py`), поэтому лежит в поле `region`, а не в `scope_id`.
-Заводит `manage.py create_regional_head_coach --email --name --password
+Заводит `npm run manage -- create_regional_head_coach --email --name --password
 --region`. Спортсмен без карточки или без региона ничей — тренер его не заявит.
 
 Новый заявитель — класс здесь и строка в `REGISTRY`; ручки и проверки не

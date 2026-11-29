@@ -98,6 +98,7 @@ pg_restore --no-owner --no-privileges --clean --if-exists \
 ## Local dev
 
 ```bash
-cd back  && cp .env.example .env && pip install -r requirements.txt && python manage.py runserver
-cd front && npm install && npm run dev        # needs NEXT_PUBLIC_API_URL
+cd front && npm install && npm run db:start   # local Postgres cluster (C:/apps/tt_pgdata, port 5434)
+cd front && npm run dev                        # the API is the Next server itself (DATABASE_URL in .env.local)
+cd front && npm run manage -- help             # maintenance commands: seeds, role accounts, rating list import
 ```

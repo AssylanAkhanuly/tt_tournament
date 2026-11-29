@@ -38,19 +38,14 @@ export default defineConfig({
      рейтинг), молча падали на первом же тесте — а в CLAUDE.md это значилось
      как известное неудобство. Теперь Playwright поднимает и Django, поэтому
      `npm run test:e2e` гоняется целиком. Уже запущенные серверы
-     переиспользуются, так что при живом `npm run dev` ничего не дублируется. */
+     переиспользуются, так что при живом `npm run dev` ничего не дублируется.
+
+     Django больше не поднимается ✳ (29.11.2026, MIGRATION.md): все ручки — на сервере Next, засев — его же
+     командами (`npm run manage`), база — `DATABASE_URL` из `.env.local`. */
   webServer: [
     {
       command: 'npm run dev',
       url: 'http://localhost:3000',
-      reuseExistingServer: true,
-      timeout: 120_000,
-    },
-    {
-      command: 'C:/apps/tt_back/venv/Scripts/python.exe manage.py runserver 8000 --noreload',
-      cwd: '../back',
-      // Публичный лист — открыт без входа, по нему и видно, что Django поднялся.
-      url: 'http://localhost:8000/api/rating/',
       reuseExistingServer: true,
       timeout: 120_000,
     },

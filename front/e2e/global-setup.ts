@@ -12,12 +12,13 @@ import path from 'node:path';
       той, которой пользуются руками: тесты не должны зависеть от чужого пароля.
       Команда идемпотентна — роль выдаётся, пароль переставляется.
 
-   Дев-база при этом меняется — это её назначение.
+   Дев-база при этом меняется — это её назначение. Команды — `npm run manage` сервера Next ✳ (29.11.2026,
+   замена `python manage.py`, MIGRATION.md): все одним процессом (`manage.ts batch`), каждая в своей
+   транзакции.
 
    Путь считается от рабочей папки, а не через `import.meta`: Playwright грузит
    этот файл как CommonJS, и `import.meta` там — синтаксическая ошибка. */
 
-const PYTHON = 'C:/apps/tt_back/venv/Scripts/python.exe';
 
 /** Учётка председателя для сквозных проверок — та же, что в `login.spec.ts`. */
 export const E2E_GSK = { email: 'e2e-gsk@fnt.kz', password: 'E2e-Gsk-2026' };
@@ -49,11 +50,16 @@ export const E2E_CLUB_ADMIN = { email: 'e2e-club-admin@fnt.kz', password: 'E2e-C
 /** Учётка администратора федерации — для `dashboard.spec.ts`. */
 export const E2E_ADMIN = { email: 'e2e-admin@fnt.kz', password: 'E2e-Admin-2026' };
 
-function manage(...args: string[]) {
-  execFileSync(PYTHON, ['manage.py', ...args], {
-    cwd: path.resolve(process.cwd(), '../back'),
-    stdio: 'inherit',
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+/** Команды засева — копятся и выполняются разом в конце `globalSetup`. */
+const queue: string[][] = [];
+const manage = (...args: string[]) => { queue.push(args); };
+
+function runQueue() {
+  const tsx = path.resolve(process.cwd(), 'node_modules/tsx/dist/cli.mjs');
+  execFileSync(process.execPath, [tsx, '--conditions=react-server', '--env-file-if-exists=.env.local', 'scripts/manage.ts', 'batch'], {
+    cwd: process.cwd(),
+    input: JSON.stringify(queue),
+    stdio: ['pipe', 'inherit', 'inherit'],
   });
 }
 
@@ -102,15 +108,6 @@ export default function globalSetup() {
   );
   // Судья «проверки» назначен на демо-чемпионат — роль с областью «турнир»
   // (`dashboard.spec.ts`, раздел «Судьи»). Назначения на экране пока нет.
-  manage(
-    'shell',
-    '-c',
-    [
-      'from tournaments.models import Tournament',
-      'from users.models import Role, User',
-      "t = Tournament.objects.get(name='[demo] Чемпионат Республики Казахстан')",
-      `u = User.objects.get(email='${E2E_REFEREE.email}')`,
-      "Role.objects.get_or_create(user=u, kind=Role.KIND_REFEREE, scope='tournament', scope_id=t.id)",
-    ].join('; '),
-  );
+  manage('grant_tournament_role', '--email', E2E_REFEREE.email, '--tournament', '[demo] Чемпионат Республики Казахстан', '--kind', 'referee');
+  runQueue();
 }

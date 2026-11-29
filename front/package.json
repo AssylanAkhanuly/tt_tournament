@@ -13,6 +13,7 @@
     "db:start": "\"C:/Program Files/PostgreSQL/18/bin/pg_ctl\" -D C:/apps/tt_pgdata -o \"-p 5434 -c listen_addresses=127.0.0.1\" -l C:/apps/tt_pgdata/server.log start",
     "db:pull": "drizzle-kit pull",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "manage": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/manage.ts",
     "test:e2e": "playwright test",
     "kit:css": "tailwindcss -i src/shared/kit/tailwind.storybook.css -o src/shared/kit/tailwind.css"
   },
@@ -60,6 +61,7 @@
     "eslint-config-next": "16.2.6",
     "jsdom": "^30.0.0",
     "tailwindcss": "^4.3.3",
+    "tsx": "4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.10"
   }

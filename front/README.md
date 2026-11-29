@@ -17,13 +17,10 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Рядом нужен бэкенд на `:8000`
-(`cd ../back && C:\apps\tt_back\venv\Scripts\python.exe manage.py runserver`).
-Браузер ходит только во фронт: `next.config.ts` проксирует `/api/*` в Django,
-поэтому куки JWT остаются первой стороной, а серверные компоненты могут
-пробросить их дальше. Адрес бэкенда — переменная `NEXT_PUBLIC_API_URL`, по
-умолчанию `http://localhost:8000`; её же читает серверный транспорт табло
-(`src/entities/scoreboard/api.server.ts`).
+Бэкенд — сам сервер Next ✳ (29.11.2026, [MIGRATION.md](../MIGRATION.md)): ручки `/api/*` — в `app/api`,
+правила — `src/server`, база — Postgres по `DATABASE_URL` из `.env.local` (локальный кластер —
+`npm run db:start`). Django рядом поднимать не нужно. Пока у прода нет своей базы, ручки без
+`DATABASE_URL` отдают запрос прежнему Django (`NEXT_PUBLIC_API_URL`, запасные правила `next.config.ts`).
 
 ## Проверки
 
@@ -34,14 +31,12 @@ npm test             # юниты, Vitest
 npm run test:e2e     # сквозные, Playwright (то же, что npx playwright test)
 ```
 
-Playwright сам поднимает и Next (`npm run dev`), и Django
-(`manage.py runserver 8000`); уже запущенные серверы переиспользует
+Playwright сам поднимает Next (`npm run dev`); уже запущенный сервер переиспользует
 (`playwright.config.ts`). Перед прогоном `e2e/global-setup.ts` приводит базу в
-известное состояние: `seed_rating_demo --reset` пересобирает показательный
-рейтинг боевым расчётом и сносит заведённое прошлыми прогонами (всё с «[e2e] »
-в названии), `create_gsk_chairman` заводит учётку председателя ГСК для проверок
-входа и правок. Дев-база при этом меняется — это её назначение. Путь к Python
-из venv бэкенда прописан в обоих файлах.
+известное состояние командами `npm run manage` (одним процессом — `manage.ts batch`):
+`seed_rating_demo --reset` пересобирает показательный рейтинг боевым расчётом и сносит
+заведённое прошлыми прогонами (всё с «[e2e] » в названии), `create_*` заводят учётки ролей
+для проверок. Дев-база при этом меняется — это её назначение.
 
 ## CSS кита
 
@@ -92,7 +87,7 @@ Vercel, проект `tt-tournament`, по пушу в `main`.
 прямо, а не показывают пустую таблицу.
 
 Показательные данные для просмотра и сквозных проверок:
-`cd back && python manage.py seed_rating_demo --reset`.
+`npm run manage -- seed_rating_demo --reset` (список команд — `npm run manage -- help`).
 
 ## Табло трансляции (оверлей для OBS)
 
@@ -181,7 +176,7 @@ Vercel, проект `tt-tournament`, по пушу в `main`.
 
 ### Как подключить к OBS
 
-1. Поднять бэкенд и фронт (`manage.py runserver` и `npm run dev`).
+1. Поднять базу и фронт (`npm run db:start` и `npm run dev`).
 2. В OBS: **Источники → + → Браузер**, адрес
    `http://localhost:3000/scoreboard/overlay`, ширина **860**, высота **170**
    (высота с запасом на строку счёта команд; в одиночном и парном разряде низ

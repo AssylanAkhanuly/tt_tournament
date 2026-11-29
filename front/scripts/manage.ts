@@ -1,0 +1,84 @@
+/* Команды обслуживания ✳ (29.11.2026, замена `python manage.py …` — MIGRATION.md).
+
+   Запуск из front/: npm run manage -- <команда> [--ключ значение …] [файлы …]
+   База — DATABASE_URL из .env.local (или окружения). Каждая команда — одна транзакция: ошибка
+   откатывает всё, как `@transaction.atomic` у Django. Список команд — `npm run manage -- help`. */
+
+import { closeDatabase, db } from '../src/server/db/client';
+import { CommandError, parseArgs, type Args, type Out } from '../src/server/commands/cli';
+import { importRatingList } from '../src/server/commands/importList';
+import { importRoster } from '../src/server/commands/importRoster';
+import { grantTournamentRole, ROLE_COMMANDS, roleAccount } from '../src/server/commands/roles';
+import { seedLeagueDemo, seedNationalDemo, seedRatingDemo } from '../src/server/commands/seeds';
+import { refreshActivity } from '../src/server/rating/services';
+import type { Exec } from '../src/server/db/client';
+
+type Command = (x: Exec, args: Args, files: string[], out: Out) => Promise<void>;
+
+const COMMANDS: Record<string, { help: string; run: Command }> = {
+  ...Object.fromEntries(Object.keys(ROLE_COMMANDS).map((name) => [name, {
+    help: `--email --name [--password] [--phone]${name === 'create_national_team_coach' ? ' --age-group cadet|junior|adult' : ''}${name === 'create_regional_head_coach' ? ' --region "Алматы"' : ''}${name === 'create_club_admin' ? ' --club "Название"' : ''}`,
+    run: (x, a, _f, out) => roleAccount(x, name, a, out),
+  }])),
+  grant_tournament_role: { help: '--email --tournament "Название" [--kind referee] — должность в турнире', run: (x, a, _f, out) => grantTournamentRole(x, a, out) },
+  seed_rating_demo: { help: '[--reset] — показательный рейтинг', run: (x, a, _f, out) => seedRatingDemo(x, a, out) },
+  seed_league_demo: { help: '— показательный сезон Лиги', run: (x, a, _f, out) => seedLeagueDemo(x, a, out) },
+  seed_national_demo: { help: '[--extra 30] — показательные планы сборной', run: (x, a, _f, out) => seedNationalDemo(x, a, out) },
+  import_rating_list: { help: 'файлы.xlsx [--column rj|ri] [--wipe] [--dry-run] [--update-regions]', run: (x, a, f, out) => importRatingList(x, a, f, out) },
+  import_roster: { help: '[--file путь.json] [--reset] — состав сборной РК в рейтинговые карточки', run: (x, a, _f, out) => importRoster(x, a, out) },
+  refresh_activity: {
+    help: '— пересчитать статусы активности (п. 18)',
+    run: async (x, _a, _f, out) => {
+      for (const [status, n] of Object.entries(await refreshActivity(x))) out(`${status}: ${n}`);
+      out('Статусы пересчитаны');
+    },
+  },
+};
+
+/** Одна команда в своей транзакции; ошибка команды — сообщение и код выхода 1. */
+async function runOne(argv: string[]): Promise<boolean> {
+  const [name, ...rest] = argv;
+  const [args, files] = parseArgs(rest);
+  try {
+    await db().transaction((tx) => COMMANDS[name].run(tx, args, files, (line) => console.log(line)));
+    return true;
+  } catch (e) {
+    if (e instanceof CommandError) {
+      console.error(`CommandError: ${e.message}`);
+      return false;
+    }
+    throw e;
+  }
+}
+
+/** `batch` — команды списком JSON на stdin (`[["create_player", "--email", …], …]`): одним процессом, каждая
+    в своей транзакции. Так засев сквозных проверок не поднимает процесс на каждую учётку. */
+async function batch(): Promise<boolean> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  const list = JSON.parse(Buffer.concat(chunks).toString('utf8')) as string[][];
+  for (const argv of list) {
+    if (!COMMANDS[argv[0]]) { console.error(`Нет такой команды: ${argv[0]}`); return false; }
+    if (!(await runOne(argv))) return false;
+  }
+  return true;
+}
+
+async function main() {
+  const argv = process.argv.slice(2);
+  const [name] = argv;
+  try {
+    if (name === 'batch') { if (!(await batch())) process.exitCode = 1; return; }
+    if (!name || name === 'help' || !COMMANDS[name]) {
+      if (name && name !== 'help') console.error(`Нет такой команды: ${name}`);
+      for (const [cmd, c] of Object.entries(COMMANDS)) console.log(`  ${cmd} ${c.help}`);
+      process.exitCode = name && name !== 'help' ? 1 : 0;
+      return;
+    }
+    if (!(await runOne(argv))) process.exitCode = 1;
+  } finally {
+    await closeDatabase();
+  }
+}
+
+void main();
