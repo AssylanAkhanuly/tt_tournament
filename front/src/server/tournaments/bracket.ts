@@ -87,6 +87,16 @@ export async function generateBracket(x: Exec, t: Tournament) {
       map.set(`${r}:${m}`, rec);
     }
   }
+  // Связь «победитель идёт в …» ✳ (30.11.2026): без неё следующий круг не видит, кто его питает, и после
+  // первого полуфинала закрывал финал проходом (ошибка, перенесённая из Django; ENGINE.md, «Олимпийская система»).
+  for (let r = 1; r < rounds; r++) {
+    for (let m = 1; m <= size / 2 ** r; m++) {
+      const rec = map.get(`${r}:${m}`)!;
+      rec.winnerNextId = map.get(`${r + 1}:${Math.ceil(m / 2)}`)!.id;
+      rec.winnerNextSlot = m % 2 === 1 ? 1 : 2;
+      map.set(`${r}:${m}`, await saveMatch(x, rec));
+    }
+  }
   const filled = new Set<string>();
   const setSlot = async (r: number, m: number, slot: number, value: string | null): Promise<void> => {
     let rec = map.get(`${r}:${m}`)!;

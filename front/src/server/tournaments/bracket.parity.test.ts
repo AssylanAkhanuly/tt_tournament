@@ -15,7 +15,9 @@ import { forfeitReadyBracketMatches } from './standings';
 
 /* Сверка движка сеток с Python ✳ (29.11.2026): те же турниры, что записал
    back/tournaments/tools/dump_bracket_parity.py, строятся и доигрываются здесь по тому же правилу, и
-   каждая строка каждого матча обязана совпасть — номера, места, игроки, проходы, неявки, столы, переходы. */
+   каждая строка каждого матча обязана совпасть — номера, места, игроки, проходы, неявки, столы, переходы.
+   ✳ (30.11.2026) Случаи олимпийской системы из сверки убраны: в Python финал закрывался проходом после первого
+   полуфинала, ошибку исправили (bracket.single.test.ts), и записанное Python поведение больше не эталон. */
 
 withTestDatabase([...RATING_TABLES, 'tournaments_tournamenttable']);
 
@@ -53,9 +55,9 @@ async function playAll(tid: string, index: Map<string, number>, absent: boolean)
 }
 
 describe('bracket engine matches Python', () => {
-  it('the fixture covers all-places, single elimination, byes, tables and walkovers', () => {
-    expect(cases.length).toBeGreaterThan(30);
-    expect(cases.some((c) => c.absent.length) && cases.some((c) => c.tables) && cases.some((c) => c.kind === 'single')).toBe(true);
+  it('the fixture covers all-places with byes, tables and walkovers', () => {
+    expect(cases.length).toBeGreaterThan(20);
+    expect(cases.every((c) => c.kind === 'all_places') && cases.some((c) => c.absent.length) && cases.some((c) => c.tables)).toBe(true);
   });
 
   it.each(cases.map((c) => [`${c.kind} n=${c.n} tables=${c.tables} absent=[${c.absent}]`, c] as const))('%s', async (_name, c) => {
