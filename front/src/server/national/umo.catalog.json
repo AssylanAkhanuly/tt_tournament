@@ -1,0 +1,1782 @@
+{
+ "params": [
+  {
+   "code": "weight",
+   "name": "Вес",
+   "unit": "кг",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Базовый маркер энергобаланса.",
+   "signal": "Устойчивое снижение веса при неизменной или растущей нагрузке.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "bmi",
+   "name": "ИМТ",
+   "unit": "кг/м²",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Контекст к весу (рост — из сведений осмотра).",
+   "signal": "Снижение ИМТ до <18,5 — риск дефицита энергии.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": true
+  },
+  {
+   "code": "menstrual",
+   "name": "Менструальный цикл",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Клинический маркер энергодоступности.",
+   "signal": "Любое нарушение цикла (нерегулярность, задержки, аменорея).",
+   "female_ref": false,
+   "female_only": true,
+   "calc": false
+  },
+  {
+   "code": "appetite",
+   "name": "Аппетит",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Субъективный маркер энергетического баланса.",
+   "signal": "Устойчивое снижение аппетита.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "tsh",
+   "name": "ТТГ",
+   "unit": "мкМЕ/мл",
+   "ref": [
+    0.3,
+    4.0
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Регуляция щитовидной железы; при дефиците энергии снижается или остаётся низконормальным.",
+   "signal": "Смещение вниз от базы вместе со снижением fT4.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ft4",
+   "name": "fT4 свободный",
+   "unit": "пмоль/л",
+   "ref": [
+    10.0,
+    25.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Активность щитовидной железы («метаболический тормоз»).",
+   "signal": "Снижение между осмотрами при стабильном или падающем весе.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "testosterone",
+   "name": "Тестостерон",
+   "unit": "нмоль/л",
+   "ref": [
+    0.0,
+    4.6
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Анаболический фон; у женщин чувствителен к дефициту энергии и перетренированности.",
+   "signal": "Падение от базы при растущей нагрузке.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "glucose",
+   "name": "Глюкоза",
+   "unit": "ммоль/л",
+   "ref": [
+    3.33,
+    6.1
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Доступность топлива.",
+   "signal": "Низконормальные значения при высокой нагрузке.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "protein",
+   "name": "Общий белок",
+   "unit": "г/л",
+   "ref": [
+    66.0,
+    83.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Белковый статус и питание.",
+   "signal": "Снижение ниже референса.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "cholesterol",
+   "name": "Холестерин общий",
+   "unit": "ммоль/л",
+   "ref": [
+    null,
+    5.16
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Жировой компонент питания.",
+   "signal": "Резкое изменение профиля липидов — пересмотреть питание.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ldl",
+   "name": "ЛПНП",
+   "unit": "ммоль/л",
+   "ref": [
+    2.6,
+    4.1
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Низкие значения у спортсменов — маложировое питание или много клетчатки.",
+   "signal": "Дальнейшее снижение при ограничении питания.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "hdl",
+   "name": "ЛПВП",
+   "unit": "ммоль/л",
+   "ref": [
+    1.04,
+    1.55
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Обычно благоприятный профиль у тренированных.",
+   "signal": "Резкие колебания.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ketones",
+   "name": "Кетоны в моче",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Появляются при голодании или низкоуглеводном питании.",
+   "signal": "Любое положительное значение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ferritin",
+   "name": "Ферритин",
+   "unit": "нг/мл",
+   "ref": [
+    20.0,
+    110.0
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Запас железа — самый ранний маркер дефицита.",
+   "signal": "Снижение от осмотра к осмотру при росте нагрузки. Для спортсменок около 30–35 нг/мл и ниже — зона внимания (ориентир).",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "iron",
+   "name": "Железо сывороточное",
+   "unit": "мкмоль/л",
+   "ref": [
+    7.16,
+    26.85
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Транспорт железа; сильно зависит от времени суток и питания.",
+   "signal": "Снижение вместе с падением ферритина.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "hemoglobin",
+   "name": "Гемоглобин",
+   "unit": "г/л",
+   "ref": [
+    120.0,
+    155.0
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Ёмкость крови; снижение — поздний признак. Растёт при обезвоживании.",
+   "signal": "Снижение от базы; рост — сверять с гидратацией (блок «Вода»).",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "rbc",
+   "name": "Эритроциты (RBC)",
+   "unit": "×10¹²/л",
+   "ref": [
+    3.8,
+    5.1
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Количество эритроцитов.",
+   "signal": "Снижение вместе с Hb.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "mcv",
+   "name": "MCV (средний объём эритроцитов)",
+   "unit": "фл",
+   "ref": [
+    70.0,
+    100.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Размер эритроцита: снижение — железодефицит; рост — дефицит B12/фолата.",
+   "signal": "Тренд вниз при падающем ферритине.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "mch",
+   "name": "MCH",
+   "unit": "пг",
+   "ref": [
+    25.0,
+    35.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Содержание Hb в эритроците.",
+   "signal": "Снижение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "mchc",
+   "name": "MCHC",
+   "unit": "г/л",
+   "ref": [
+    330.0,
+    360.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Концентрация Hb в эритроците.",
+   "signal": "Снижение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "rdw_cv",
+   "name": "RDW-CV",
+   "unit": "%",
+   "ref": [
+    11.7,
+    14.7
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Разброс размеров эритроцитов — ранний признак дефицита железа.",
+   "signal": "Рост к верхней границе и выше.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "rdw_sd",
+   "name": "RDW-SD",
+   "unit": "фл",
+   "ref": [
+    36.4,
+    46.3
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Разброс размеров эритроцитов (абсолютный).",
+   "signal": "Рост.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "rank",
+   "name": "Спортивный разряд",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Спортивный анамнез.",
+   "signal": "Изменение разряда.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "results",
+   "name": "Динамика спортивных результатов",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Главный критерий эффективности подготовки.",
+   "signal": "«Стабильно» или «ухудшается» при растущей нагрузке.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "sessions",
+   "name": "Тренировок в неделю",
+   "unit": "раз",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Частота нагрузки.",
+   "signal": "Рост частоты без увеличения восстановления.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "session_hours",
+   "name": "Часов за тренировку",
+   "unit": "ч",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Длительность занятия.",
+   "signal": "",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "load_volume",
+   "name": "Объём нагрузки",
+   "unit": "ч/нед",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Расчёт: тренировок × часов.",
+   "signal": "Рост объёма — сверять с КФК, кортизолом, ферритином.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": true
+  },
+  {
+   "code": "tolerance",
+   "name": "Переносимость нагрузок",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Субъективная адаптация.",
+   "signal": "«Снижена».",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "recovery",
+   "name": "Восстановление",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Субъективное восстановление.",
+   "signal": "«Замедленное».",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "sleep",
+   "name": "Сон",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Восстановление, гормональная регуляция.",
+   "signal": "Ухудшение сна при росте нагрузки.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ck",
+   "name": "КФК",
+   "unit": "Ед/л",
+   "ref": [
+    0.0,
+    170.0
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Повреждение мышечных волокон; зависит от времени после последней тренировки.",
+   "signal": "Стойкое повышение при сопоставимом заборе.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ck_mb",
+   "name": "КФ-МВ",
+   "unit": "Ед/л",
+   "ref": [
+    null,
+    24.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Сердечная фракция КФК.",
+   "signal": "Рост.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ldh",
+   "name": "ЛДГ",
+   "unit": "Ед/л",
+   "ref": [
+    230.0,
+    460.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Тканевое повреждение.",
+   "signal": "Выход за верхнюю границу вместе с КФК.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ast",
+   "name": "АСТ",
+   "unit": "Ед/л",
+   "ref": [
+    0.0,
+    31.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Повреждение мышц и печени.",
+   "signal": "Рост вместе с КФК.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "alt",
+   "name": "АЛТ",
+   "unit": "Ед/л",
+   "ref": [
+    0.0,
+    32.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Более специфичен для печени.",
+   "signal": "Рост.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "urea",
+   "name": "Мочевина",
+   "unit": "ммоль/л",
+   "ref": [
+    2.5,
+    7.5
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Распад белка; растёт при высокобелковом питании и обезвоживании.",
+   "signal": "Рост при неизменной диете и гидратации.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "uric_acid",
+   "name": "Мочевая кислота",
+   "unit": "мкмоль/л",
+   "ref": [
+    149.0,
+    405.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Обмен пуринов, нагрузка.",
+   "signal": "Рост.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "creatinine",
+   "name": "Креатинин",
+   "unit": "мкмоль/л",
+   "ref": [
+    53.0,
+    97.2
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Мышечная масса и функция почек.",
+   "signal": "Рост при обезвоживании.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "cortisol",
+   "name": "Кортизол",
+   "unit": "нмоль/л",
+   "ref": [
+    140.0,
+    600.0
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Стрессовая реакция; значим при стандартном времени забора.",
+   "signal": "Устойчивое смещение от базы.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "cortisol_testosterone",
+   "name": "Кортизол / тестостерон",
+   "unit": "ед.",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Расчёт: баланс катаболизм/анаболизм (оба показателя в нмоль/л).",
+   "signal": "Рост — смещение в катаболизм. Значим только при стандартном заборе.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": true
+  },
+  {
+   "code": "pain",
+   "name": "Жалобы на боль (где, когда, интенсивность)",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Ранний сигнал перегрузки тканей.",
+   "signal": "Новая или усиливающаяся боль, связанная с нагрузкой.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "posture",
+   "name": "Осанка",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Общая биомеханика, нагрузка на позвоночник.",
+   "signal": "Новые или усиливающиеся асимметрии.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "spine_upper",
+   "name": "Шейный и грудной отдел: подвижность",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Подвижность и мышечное напряжение.",
+   "signal": "Ограничение подвижности, болезненные уплотнения мышц.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "spine_lower",
+   "name": "Поясничный отдел и таз",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Опора и передача нагрузки при игре в стойке.",
+   "signal": "Боль, ограничение подвижности, асимметрия таза.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "shoulder",
+   "name": "Плечевой пояс и рабочая рука",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Основная зона перегрузки при игре.",
+   "signal": "Боль, снижение амплитуды движений, слабость.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "legs",
+   "name": "Нижние конечности и стопа",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Опора и работа ног при перемещениях.",
+   "signal": "Боль, отёк, асимметрия нагрузки.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "balance",
+   "name": "Мышечный баланс (асимметрии справа и слева)",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Разница между правой и левой стороной.",
+   "signal": "Нарастание разницы между осмотрами.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "function_tests",
+   "name": "Функциональные тесты (по протоколу врача)",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Динамика двигательных возможностей.",
+   "signal": "Ухудшение результата от осмотра к осмотру.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "crp",
+   "name": "СРБ",
+   "unit": "мг/л",
+   "ref": [
+    0.0,
+    6.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Острое воспаление.",
+   "signal": "Рост выше референса.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "wbc",
+   "name": "Лейкоциты (WBC)",
+   "unit": "×10⁹/л",
+   "ref": [
+    3.7,
+    9.5
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Общий иммунный фон.",
+   "signal": "Устойчивое снижение при высокой нагрузке.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "neut_abs",
+   "name": "Нейтрофилы абс.",
+   "unit": "×10⁹/л",
+   "ref": [
+    1.56,
+    6.13
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Бактериальный ответ.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "neut_pct",
+   "name": "Нейтрофилы %",
+   "unit": "%",
+   "ref": [
+    34.0,
+    71.1
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Доля нейтрофилов.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "lymph_abs",
+   "name": "Лимфоциты абс.",
+   "unit": "×10⁹/л",
+   "ref": [
+    0.9,
+    5.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Вирусный ответ, иммунитет.",
+   "signal": "Снижение после тяжёлых блоков.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "lymph_pct",
+   "name": "Лимфоциты %",
+   "unit": "%",
+   "ref": [
+    18.0,
+    40.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Доля лимфоцитов.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "mono_abs",
+   "name": "Моноциты абс.",
+   "unit": "×10⁹/л",
+   "ref": [
+    0.24,
+    0.36
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Фаза восстановления после воспаления.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "mono_pct",
+   "name": "Моноциты %",
+   "unit": "%",
+   "ref": [
+    3.0,
+    12.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Доля моноцитов.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "eos_abs",
+   "name": "Эозинофилы абс.",
+   "unit": "×10⁹/л",
+   "ref": [
+    0.04,
+    0.36
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Аллергия, паразиты.",
+   "signal": "Рост.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "eos_pct",
+   "name": "Эозинофилы %",
+   "unit": "%",
+   "ref": [
+    0.0,
+    5.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Доля эозинофилов.",
+   "signal": "Рост.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "baso_abs",
+   "name": "Базофилы абс.",
+   "unit": "×10⁹/л",
+   "ref": [
+    0.01,
+    0.15
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Аллергический компонент.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "baso_pct",
+   "name": "Базофилы %",
+   "unit": "%",
+   "ref": [
+    0.0,
+    1.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Доля базофилов.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "plt",
+   "name": "Тромбоциты (PLT)",
+   "unit": "×10⁹/л",
+   "ref": [
+    169.1,
+    360.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Свёртываемость, реакция на воспаление.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "mpv",
+   "name": "MPV (средний объём тромбоцитов)",
+   "unit": "фл",
+   "ref": [
+    9.0,
+    17.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Средний объём тромбоцитов; при нормальных PLT значение клинически слабое.",
+   "signal": "Сохраняющееся отклонение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "esr",
+   "name": "СОЭ",
+   "unit": "мм/ч",
+   "ref": [
+    2.0,
+    15.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Неспецифический маркер воспаления.",
+   "signal": "Рост.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "visus_od",
+   "name": "Острота зрения, правый глаз",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Базовая функция зрения.",
+   "signal": "Снижение остроты.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "visus_os",
+   "name": "Острота зрения, левый глаз",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Базовая функция зрения.",
+   "signal": "Снижение остроты.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "correction",
+   "name": "Коррекция (очки, линзы, диоптрии)",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Используется ли и достаточна ли коррекция.",
+   "signal": "Изменение диоптрий, отсутствие нужной коррекции.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "binocular",
+   "name": "Бинокулярное зрение и аккомодация",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Совместная работа глаз и быстрая фокусировка на мяче.",
+   "signal": "Нарушение фокусировки или совместной работы глаз.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "iop",
+   "name": "Внутриглазное давление",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Скрининг состояния глаза.",
+   "signal": "Выход за норму.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "fundus",
+   "name": "Глазное дно",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Состояние сетчатки и сосудов.",
+   "signal": "Новые находки.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "eye_complaints",
+   "name": "Жалобы (утомление, двоение, головная боль к концу тренировки)",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Субъективная нагрузка на зрение.",
+   "signal": "Новые или усиливающиеся жалобы.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "hr_rest",
+   "name": "Пульс покоя (при осмотре)",
+   "unit": "уд/мин",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "ЧСС в момент осмотра.",
+   "signal": "Рост от базы при той же нагрузке.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "bp_sys",
+   "name": "АД систолическое",
+   "unit": "мм рт. ст.",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Гемодинамика покоя.",
+   "signal": "Значимые отклонения от базы.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "bp_dia",
+   "name": "АД диастолическое",
+   "unit": "мм рт. ст.",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Гемодинамика покоя.",
+   "signal": "Значимые отклонения от базы.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ecg_hr_min",
+   "name": "ЭКГ: ЧСС минимальная",
+   "unit": "уд/мин",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Брадикардия — признак тренированности.",
+   "signal": "Резкое изменение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ecg_hr_max",
+   "name": "ЭКГ: ЧСС максимальная",
+   "unit": "уд/мин",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Диапазон ЧСС на ЭКГ в покое.",
+   "signal": "Рост верхней границы диапазона.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ecg_rhythm",
+   "name": "ЭКГ: ритм",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Ритм по заключению ЭКГ.",
+   "signal": "Новые нарушения ритма или проводимости.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "ecg_axis",
+   "name": "ЭКГ: электрическая ось",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Положение ЭОС.",
+   "signal": "Смещение оси.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "echo_cavities",
+   "name": "ЭхоКГ: полости",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Размеры полостей.",
+   "signal": "Расширение полостей.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "echo_walls",
+   "name": "ЭхоКГ: стенки",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Толщина стенок.",
+   "signal": "Утолщение стенок.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "echo_valves",
+   "name": "ЭхоКГ: клапаны",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Регургитация на клапанах.",
+   "signal": "Рост степени регургитации.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "echo_vmax",
+   "name": "ЭхоКГ: Vmax на аортальном клапане",
+   "unit": "м/с",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Скорость кровотока на аортальном клапане.",
+   "signal": "Рост.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "echo_pg",
+   "name": "ЭхоКГ: градиент давления (PG)",
+   "unit": "мм рт. ст.",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Градиент на аортальном клапане.",
+   "signal": "Рост.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "echo_conclusion",
+   "name": "ЭхоКГ: заключение",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Итог исследования.",
+   "signal": "Любые новые находки.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "bili_total",
+   "name": "Билирубин общий",
+   "unit": "мкмоль/л",
+   "ref": [
+    3.4,
+    20.5
+   ],
+   "kind": "num",
+   "key": true,
+   "reflects": "Общий пигментный обмен.",
+   "signal": "Изолированный рост непрямой фракции при нормальных Hb и ЛДГ типичен для функциональной гипербилирубинемии (усиливается при голодании, нагрузке, обезвоживании). Рост вместе с АЛТ/АСТ/ЩФ — повод для расширенного обследования.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "bili_direct",
+   "name": "Билирубин прямой",
+   "unit": "мкмоль/л",
+   "ref": [
+    0.0,
+    3.42
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Связанная фракция; отражает отток желчи.",
+   "signal": "Рост вместе с ЩФ.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "bili_indirect",
+   "name": "Билирубин непрямой",
+   "unit": "мкмоль/л",
+   "ref": [
+    0.0,
+    15.5
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Несвязанная фракция; чувствительна к голоданию и гемолизу.",
+   "signal": "Рост при падающем Hb — искать гемолиз.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "alp",
+   "name": "Щелочная фосфатаза",
+   "unit": "Ед/л",
+   "ref": [
+    98.0,
+    279.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Желчевыводящие пути и костный обмен.",
+   "signal": "Рост вместе с прямым билирубином.",
+   "female_ref": true,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "abdominal_us",
+   "name": "УЗИ органов брюшной полости",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Состояние желчного пузыря, поджелудочной, почек.",
+   "signal": "Появление новых находок или усиление имеющихся.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "sodium",
+   "name": "Натрий",
+   "unit": "ммоль/л",
+   "ref": [
+    136.0,
+    146.0
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Водно-электролитный баланс.",
+   "signal": "Рост к верхней границе — признак недопития.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "calcium",
+   "name": "Кальций общий",
+   "unit": "ммоль/л",
+   "ref": [
+    2.1,
+    2.6
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Нервно-мышечная возбудимость.",
+   "signal": "Снижение ниже референса; интерпретировать с общим белком (блок «Питание»).",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "magnesium",
+   "name": "Магний",
+   "unit": "ммоль/л",
+   "ref": [
+    0.65,
+    1.03
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Мышечный тонус, судороги; зависит от приёма добавок.",
+   "signal": "Выход за верхнюю границу при приёме добавок.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "phosphorus",
+   "name": "Фосфор",
+   "unit": "ммоль/л",
+   "ref": [
+    0.8,
+    1.61
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Энергетический обмен (АТФ), мышечная функция.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "urine_sg",
+   "name": "Относительная плотность мочи (SG)",
+   "unit": "",
+   "ref": [
+    1.008,
+    1.025
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Концентрация мочи — прямой маркер гидратации.",
+   "signal": "Стойко выше 1,025 — недостаточно жидкости; ниже 1,008 — избыточно.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "urine_ph",
+   "name": "pH мочи",
+   "unit": "",
+   "ref": [
+    4.8,
+    7.5
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Кислотность мочи.",
+   "signal": "Выход за референс.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "urine_protein",
+   "name": "Белок в моче",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Функция почек, нагрузка.",
+   "signal": "Любое положительное значение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "urine_glucose",
+   "name": "Глюкоза в моче",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Углеводный обмен.",
+   "signal": "Любое положительное значение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "urine_rbc",
+   "name": "Эритроциты в моче",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Микротравма или патология мочевых путей.",
+   "signal": "Любое положительное значение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "urine_wbc",
+   "name": "Лейкоциты в моче",
+   "unit": "",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "text",
+   "key": false,
+   "reflects": "Воспаление мочевых путей.",
+   "signal": "Любое положительное значение.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": false
+  },
+  {
+   "code": "water_target",
+   "name": "Ориентир водного режима (30 мл/кг)",
+   "unit": "мл/сут",
+   "ref": [
+    null,
+    null
+   ],
+   "kind": "num",
+   "key": false,
+   "reflects": "Расчёт по весу.",
+   "signal": "Сверять с фактическим питьевым режимом.",
+   "female_ref": false,
+   "female_only": false,
+   "calc": true
+  }
+ ],
+ "blocks": [
+  {
+   "code": "nutrition",
+   "n": 1,
+   "title": "Питание и энергия",
+   "about": "Обеспечение организма энергией и питательными веществами (RED-S). Перестройка идёт месяцами.",
+   "impact": "Сила, темп в длинном матче → питание",
+   "control": false,
+   "params": [
+    "weight",
+    "bmi",
+    "menstrual",
+    "appetite",
+    "tsh",
+    "ft4",
+    "testosterone",
+    "glucose",
+    "protein",
+    "cholesterol",
+    "ldl",
+    "hdl",
+    "ketones"
+   ]
+  },
+  {
+   "code": "oxygen",
+   "n": 2,
+   "title": "Кислород",
+   "about": "Запас — транспорт — ёмкость.",
+   "impact": "Выносливость на турнире → железо, питание",
+   "control": false,
+   "params": [
+    "ferritin",
+    "iron",
+    "hemoglobin",
+    "rbc",
+    "mcv",
+    "mch",
+    "mchc",
+    "rdw_cv",
+    "rdw_sd"
+   ]
+  },
+  {
+   "code": "load",
+   "n": 3,
+   "title": "Нагрузка и выгорание",
+   "about": "Маркеры повреждения мышц, распада белка и стресса; кортизол/тестостерон — баланс катаболизма и анаболизма. Короткая дистанция.",
+   "impact": "Концентрация, срывы → нагрузка и разгрузка",
+   "control": false,
+   "params": [
+    "rank",
+    "results",
+    "sessions",
+    "session_hours",
+    "load_volume",
+    "tolerance",
+    "recovery",
+    "sleep",
+    "ck",
+    "ck_mb",
+    "ldh",
+    "ast",
+    "alt",
+    "urea",
+    "uric_acid",
+    "creatinine",
+    "cortisol",
+    "cortisol_testosterone"
+   ]
+  },
+  {
+   "code": "support",
+   "n": 4,
+   "title": "Опора и движение",
+   "about": "Травматизм, хронические боли.",
+   "impact": "Травматизм, боли → мануальная терапия, коррекция движений",
+   "control": false,
+   "params": [
+    "pain",
+    "posture",
+    "spine_upper",
+    "spine_lower",
+    "shoulder",
+    "legs",
+    "balance",
+    "function_tests"
+   ]
+  },
+  {
+   "code": "immune",
+   "n": 5,
+   "title": "Иммунная защита",
+   "about": "Фоновые инфекции, воспаления, перегрузка иммунной системы.",
+   "impact": "Частота болезней → сон, режим, лечение очагов",
+   "control": false,
+   "params": [
+    "crp",
+    "wbc",
+    "neut_abs",
+    "neut_pct",
+    "lymph_abs",
+    "lymph_pct",
+    "mono_abs",
+    "mono_pct",
+    "eos_abs",
+    "eos_pct",
+    "baso_abs",
+    "baso_pct",
+    "plt",
+    "mpv",
+    "esr"
+   ]
+  },
+  {
+   "code": "vision",
+   "n": 6,
+   "title": "Зрение",
+   "about": "Скорость реакции на мяч, концентрация.",
+   "impact": "Скорость реакции → офтальмолог, коррекция",
+   "control": false,
+   "params": [
+    "visus_od",
+    "visus_os",
+    "correction",
+    "binocular",
+    "iop",
+    "fundus",
+    "eye_complaints"
+   ]
+  },
+  {
+   "code": "heart",
+   "n": 7,
+   "title": "Сердце",
+   "about": "Допуск к нагрузке; при отклонениях — дообследование до сборов и соревнований.",
+   "impact": "Допуск к нагрузке → кардиолог",
+   "control": true,
+   "params": [
+    "hr_rest",
+    "bp_sys",
+    "bp_dia",
+    "ecg_hr_min",
+    "ecg_hr_max",
+    "ecg_rhythm",
+    "ecg_axis",
+    "echo_cavities",
+    "echo_walls",
+    "echo_valves",
+    "echo_vmax",
+    "echo_pg",
+    "echo_conclusion"
+   ]
+  },
+  {
+   "code": "liver",
+   "n": 8,
+   "title": "Печень",
+   "about": "Переносит ли организм нагрузку, питание и добавки — метаболический «фильтр».",
+   "impact": "Безопасность добавок → пересмотр добавок и препаратов",
+   "control": true,
+   "params": [
+    "bili_total",
+    "bili_direct",
+    "bili_indirect",
+    "alt",
+    "ast",
+    "alp",
+    "cholesterol",
+    "abdominal_us"
+   ]
+  },
+  {
+   "code": "water",
+   "n": 9,
+   "title": "Вода",
+   "about": "Достаточно ли спортсмен пьёт.",
+   "impact": "Гидратация → режим питья",
+   "control": true,
+   "params": [
+    "sodium",
+    "calcium",
+    "magnesium",
+    "phosphorus",
+    "urine_sg",
+    "urine_ph",
+    "urine_protein",
+    "urine_glucose",
+    "urine_rbc",
+    "urine_wbc",
+    "water_target"
+   ]
+  }
+ ]
+}

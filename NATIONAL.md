@@ -7,8 +7,17 @@
 сборной), 22 (психолог сборной) и личный тренер; старший тренер региона (12) —
 автор рапортов. Флоу — [flows/11-glavnyy-trener-sbornoy.md](flows/11-glavnyy-trener-sbornoy.md),
 экраны Э11.1–Э11.5, рапорт региона — Э12.8. Открытые вопросы —
-[QUESTIONS.md](QUESTIONS.md) §20 (20.1, 20.7, 20.8). Код — `back/national/`, на
-фронте `front/src/{entities,widgets}/national`, `views/national`.
+[QUESTIONS.md](QUESTIONS.md) §20 (20.1, 20.7, 20.8). Код — сервер Next,
+`front/src/server/national/` ✳ (29.11.2026, перенос с Django один в один, [MIGRATION.md](MIGRATION.md):
+`services.ts`, `board.ts`, `umo.ts`, ручки — `routes.ts`, тесты рядом — перенос `back/national/tests`);
+экраны — `front/src/{entities,widgets}/national`, `views/national`. Прежняя реализация — `back/national/`,
+до удаления Django; пути на неё ниже — история.
+
+**Каталог УМО** с 29.11.2026 — `front/src/server/national/umo.catalog.json` (блоки, параметры, единицы,
+референсы, пояснения), выгружен из `back/national/umo.py` скриптом `back/national/tools/dump_umo_catalog.py`;
+после удаления Django правится прямо в нём. Формулы четырёх расчётных параметров (ИМТ, объём нагрузки,
+кортизол/тестостерон, ориентир воды) — в `umo.ts`; расчёт сверен с Python на 16 случайных сериях осмотров
+(`umo.parity.json`).
 
 ## Зачем отдельная ветка
 
