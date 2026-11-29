@@ -36,6 +36,17 @@ await client.connect();
 try {
   await client.query('CREATE TABLE IF NOT EXISTS next_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
   const done = new Set((await client.query('SELECT name FROM next_migrations')).rows.map((r) => r.name));
+  // Снимок схемы (0000_baseline.sql) нужен только пустой базе. Где таблицы уже есть — их создал Django
+  // (дев-база, прод до переключения), — снимок не выполняется, а отмечается применённым.
+  const baseline = '0000_baseline.sql';
+  if (!done.has(baseline)) {
+    const exists = (await client.query("SELECT to_regclass('public.users_user') IS NOT NULL AS ok")).rows[0].ok;
+    if (exists) {
+      await client.query('INSERT INTO next_migrations (name) VALUES ($1)', [baseline]);
+      done.add(baseline);
+      console.log('отмечена (таблицы уже есть)', baseline);
+    }
+  }
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
     if (done.has(file)) continue;
     await client.query('BEGIN');

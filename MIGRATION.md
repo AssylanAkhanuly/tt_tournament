@@ -41,8 +41,17 @@
 `on_delete` (CASCADE — 53, SET NULL — 46; PROTECT остаётся запретом); её собирает
 `back/rating/tools/dump_fk_on_delete.py` по моделям. Django это не мешает: он удаляет зависимые сам,
 до базы. Свои миграции сервера Next — `npm run db:migrate` (`scripts/db-migrate.mjs`, учёт в таблице
-`next_migrations`); после `manage.py migrate` на новой базе — запускать и её. На проде — при
-переключении (шаг 9).
+`next_migrations`). На проде — при переключении (шаг 9).
+
+**Схема без Django** ✳ (29.11.2026). Первая миграция — `0000_baseline.sql`: снимок пустой базы после всех
+миграций Django и `0001_fk_on_delete.sql` (`pg_dump --schema-only`, 50 таблиц, плюс три вида соревнований —
+засев миграции `tournaments/0029`). Пустая база собирается одним `npm run db:migrate` — Django для этого
+больше не нужен. Где таблицы уже есть (их создал Django: дев-база, `tt_test`, прод до переключения),
+`db-migrate.mjs` снимок не выполняет, а отмечает применённым. Проверено: база, собранная снимком, по
+`pg_dump --schema-only` совпадает с собранной Django байт в байт, и весь набор тестов сервера (793) на ней
+зелёный. Таблицы Django (`django_*`, `auth_*`, `users_user_groups`, `users_user_user_permissions`) в снимке остались — их уберёт отдельная
+миграция, когда решится вопрос с админкой (шаг 8). Новое поле или таблица — следующим файлом `NNNN_*.sql`,
+затем `npm run db:pull`, чтобы Drizzle увидел схему.
 
 ⚠ **Умолчания полей Django живут в Python, а не в базе.** В `insert` значения по умолчанию
 передаём сами (у табло — `fresh()`), иначе Postgres откажет по `NOT NULL`.
@@ -58,8 +67,8 @@
 - Данные локального SQLite перенесены в `tt` через `dumpdata`/`loaddata` (4740 объектов) — это
   же и репетиция переноса продакшена.
 - Тесты сервера — `npm run test:server` (Vitest, Node, живой Postgres, файлы по очереди;
-  `vitest.server.config.mts`). Схема в `tt_test` — из миграций Django:
-  `DATABASE_URL=postgres://tt@127.0.0.1:5434/tt_test manage.py migrate`.
+  `vitest.server.config.mts`). Схема в `tt_test` — `DATABASE_URL=postgres://tt@127.0.0.1:5434/tt_test npm run db:migrate`
+  (на пустой базе — снимок `0000_baseline.sql`).
 
 ## Порядок и состояние
 
@@ -111,5 +120,5 @@ Postgres — как придётся. На проде (тоже Postgres) так
 
 ## Чего ещё нет
 
-- Миграций Drizzle: схема пока снимается с базы, источник — Django.
+- Таблицы Django (`django_*`, `auth_*`, `users_user_groups`, `users_user_user_permissions`) ещё в схеме — до решения по админке (шаг 8).
 - Решения по админке (шаг 8) и по месту новой базы (шаг 9.1).
