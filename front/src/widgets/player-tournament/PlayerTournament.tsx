@@ -229,65 +229,70 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
           {data?.kind && <Chip size="sm" className="bg-white/85 backdrop-blur">{data.kind}</Chip>}
           {data?.isRating && <Chip size="sm" className="bg-white/85 backdrop-blur">Рейтинговый</Chip>}
         </div>
+        {/* Вкладки страницы — «пилюлями» поверх фото, у его нижнего края, над листом ✳ (30.11.2026, решение
+          владельца продукта). */}
+        <nav className="absolute inset-x-4 bottom-12 z-10 mx-auto flex max-w-[560px] gap-1.5 overflow-x-auto rounded-full bg-white/80 p-1 shadow-lg backdrop-blur-xl [scrollbar-width:none] max-md:inset-x-3" aria-label="Разделы турнира">
+          {tabs.map(([id, label, n]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              aria-current={tab === id || undefined}
+              className={
+                'flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium whitespace-nowrap transition-colors max-sm:px-2 max-sm:text-[13px] ' +
+                (tab === id ? 'bg-brand-600 text-white shadow-sm' : 'text-neutral-700 hover:text-neutral-900')
+              }
+              data-testid={'player-tab-' + id}
+            >
+              {label}
+              {n !== null && n > 0 && <span className={'text-[11px] max-sm:hidden ' + (tab === id ? 'text-white/75' : 'text-neutral-400')}>{n}</span>}
+            </button>
+          ))}
+        </nav>
+
       </div>
 
       {/* Лист, наезжающий на фото. */}
       <div className="relative z-10 -mt-8 rounded-t-[28px] bg-white shadow-[0_-10px_30px_-20px_rgb(16_24_40_/_.35)]" data-testid="player-sheet">
         <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-6 pt-5 pb-8 max-md:px-4">
-          <header className="flex flex-col gap-1">
-            <h1 className="m-0 text-[26px] leading-tight font-semibold tracking-tight max-md:text-[20px]">{t.name}</h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] text-neutral-500">
-              {place && (
-                <span className="flex items-center gap-1.5">
-                  <MapPin size={14} /> {place}
-                </span>
-              )}
-              <span className="flex items-center gap-1.5">
-                <CalendarDays size={14} /> {range(data?.startsOn ?? null, data?.endsOn ?? null)}
-              </span>
-            </div>
-          </header>
-
-          <div className="grid grid-cols-4 gap-2 max-sm:gap-1.5">
-            <Fact icon={<Users size={18} />} value={players(count)} label="Участники" />
-            <Fact icon={<Swords size={18} />} value={`до ${data?.gamesToWin ?? t.gamesToWin} побед`} label="Матч" />
-            <Fact icon={<Layers size={18} />} value={FORMAT_SHORT[t.format] ?? '—'} label={FORMAT_LABEL[t.format] ?? 'Система'} />
-            <Fact icon={<Medal size={18} />} value={LEVEL_SHORT[t.level] ?? '—'} label={LEVEL_LABEL[t.level] ?? 'Уровень'} />
-          </div>
-
-          {next && (
-            <section className="flex items-center gap-3 rounded-[18px] bg-brand-600 px-4 py-3 text-white" data-testid="player-next-match">
-              <div className="min-w-0 flex-1">
-                <p className="m-0 text-[12px] text-white/75">Мой матч · {[next.table && 'Стол ' + next.table, next.label].filter(Boolean).join(' · ')}</p>
-                <p className="m-0 truncate text-[15px] font-semibold">
-                  {next.player1 ?? 'Определится'} <span className="font-normal text-white/70">vs</span> {next.player2 ?? 'Определится'}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-brand-700">{next.at ? day(next.at) + ', ' + time(next.at) : 'Скоро'}</span>
-            </section>
-          )}
-
-          <nav className="flex gap-5 overflow-x-auto border-b border-neutral-200" aria-label="Разделы турнира">
-            {tabs.map(([id, label, n]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                aria-current={tab === id || undefined}
-                className={'-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-[14.5px] font-medium ' + (tab === id ? 'border-brand-600 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-800')}
-                data-testid={'player-tab-' + id}
-              >
-                {label}
-                {n !== null && n > 0 && <span className="rounded-full bg-neutral-100 px-1.5 text-[11px] leading-4 text-neutral-600">{n}</span>}
-              </button>
-            ))}
-          </nav>
-
           {c.error && <p className="text-[13px] text-red-600">{c.error}</p>}
 
           {tab === 'overview' && (
             // Общие сведения ✳ (30.11.2026, user: «общие сведения — место, время и т. д.» вместо показателей).
             <div className="flex flex-col gap-4" data-testid="player-tournament-info">
+              {/* Название, даты и плитки — в «О турнире» ✳ (30.11.2026, решение владельца продукта). */}
+            <header className="flex flex-col gap-1">
+              <h1 className="m-0 text-[26px] leading-tight font-semibold tracking-tight max-md:text-[20px]">{t.name}</h1>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] text-neutral-500">
+                {place && (
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={14} /> {place}
+                  </span>
+                )}
+                <span className="flex items-center gap-1.5">
+                  <CalendarDays size={14} /> {range(data?.startsOn ?? null, data?.endsOn ?? null)}
+                </span>
+              </div>
+            </header>
+
+            <div className="grid grid-cols-4 gap-2 max-sm:gap-1.5">
+              <Fact icon={<Users size={18} />} value={players(count)} label="Участники" />
+              <Fact icon={<Swords size={18} />} value={`до ${data?.gamesToWin ?? t.gamesToWin} побед`} label="Матч" />
+              <Fact icon={<Layers size={18} />} value={FORMAT_SHORT[t.format] ?? '—'} label={FORMAT_LABEL[t.format] ?? 'Система'} />
+              <Fact icon={<Medal size={18} />} value={LEVEL_SHORT[t.level] ?? '—'} label={LEVEL_LABEL[t.level] ?? 'Уровень'} />
+            </div>
+
+            {next && (
+              <section className="flex items-center gap-3 rounded-[18px] bg-brand-600 px-4 py-3 text-white" data-testid="player-next-match">
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 text-[12px] text-white/75">Мой матч · {[next.table && 'Стол ' + next.table, next.label].filter(Boolean).join(' · ')}</p>
+                  <p className="m-0 truncate text-[15px] font-semibold">
+                    {next.player1 ?? 'Определится'} <span className="font-normal text-white/70">vs</span> {next.player2 ?? 'Определится'}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-brand-700">{next.at ? day(next.at) + ', ' + time(next.at) : 'Скоро'}</span>
+              </section>
+            )}
               <div className={CARD + ' px-4 py-1'}>
                 {info.map(([label, value]) => (
                   <Stat key={label} label={label} value={value} />
