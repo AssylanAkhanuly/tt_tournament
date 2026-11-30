@@ -16,6 +16,8 @@ import { freshTournament } from './model';
 import { cleanPlace, directory } from './places';
 import { isChief } from './roles';
 import { accessOf, history, publish, PublicationError, visible } from './publication';
+import { CancelError, cancelTournament, postponeTournament } from './cancellation';
+import { refreshLanding } from '../site/landing';
 import { auditTournament, tournamentChanges } from './trail';
 import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
 
@@ -124,6 +126,7 @@ export const publishRoute = withLogin<PkCtx>(async (request, { params }, user) =
   const t = await tournamentRow(x, (await params).pk);
   if (!t) return notFound();
   if (!(await accessOf(x, user)).edits(t)) return json({ detail: 'Нет прав.' }, { status: 403 });
+  if (t.status === 'cancelled') return json({ detail: 'Турнир отменён.' }, { status: 400 });
   try {
     const note = (await readData(request)).note;
     await x.transaction(async (raw) => {
@@ -170,6 +173,7 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   if (!((await canManage(x, user, t)) || (await hasRole(user, 'gsk_chairman', 'federation_admin')) || (await isChief(x, t.id, user)))) {
     return json({ detail: 'Нет прав.' }, { status: 403 });
   }
+  if (t.status === 'cancelled') return json({ detail: 'Турнир отменён — сведения не меняются.' }, { status: 400 });
   const data = await readData(request);
   const ageCheck = nullable(int(0, 32767));
   const spec = present({
@@ -268,6 +272,35 @@ export const deleteRoute = withLogin<PkCtx>(async (_request, { params }, user) =
   });
   return noContent();
 });
+
+/** Отмена и перенос — председатель ГСК и администратор федерации (`cancellation.ts`). */
+async function federationAction(request: Request, params: PkCtx['params'], user: User, run: (x: Exec, t: Tournament, data: Record<string, unknown>) => Promise<Tournament>) {
+  const x = db();
+  const t = await tournamentRow(x, (await params).pk);
+  if (!t) return notFound();
+  if (!(await accessOf(x, user)).federation) return json({ detail: 'Отменить или перенести турнир может председатель ГСК или администратор федерации.' }, { status: 403 });
+  const data = await readData(request);
+  try {
+    const saved = await x.transaction((raw) => run(raw as unknown as Exec, t, data));
+    refreshLanding();
+    return json(await serializeTournament(x, saved, request, user));
+  } catch (e) {
+    if (e instanceof CancelError) return json({ detail: e.message }, { status: 400 });
+    throw e;
+  }
+}
+
+/** POST /api/tournaments/<pk>/cancel/ `{reason}` — отменить. */
+export const cancelRoute = withLogin<PkCtx>(async (request, { params }, user) =>
+  federationAction(request, params, user, (x, t, data) => cancelTournament(x, user, t, data.reason)));
+
+/** POST /api/tournaments/<pk>/postpone/ `{starts_at, ends_at, reason}` — перенести. */
+export const postponeRoute = withLogin<PkCtx>(async (request, { params }, user) =>
+  federationAction(request, params, user, async (x, t, data) => {
+    const v = fields<{ starts_at: string; ends_at: string | null }>(data, { starts_at: datetime, ends_at: nullable(date) });
+    if (!v.ok) throw new CancelError('Укажите новые даты.');
+    return postponeTournament(x, user, t, { startsAt: v.value.starts_at, endsAt: v.value.ends_at ?? null, reason: data.reason });
+  }));
 
 /** GET places/ — справочник регионов и городов. */
 export const placesRoute = () => json(directory());

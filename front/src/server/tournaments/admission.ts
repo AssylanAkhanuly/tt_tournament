@@ -32,14 +32,18 @@ export class AdmissionError extends Error {
 export const PLAYERS_CLOSED = 'Приём заявок игроков закрыт.';
 export const LOCKED = 'Заявки уже поданы — условия допуска не меняются.';
 export const UNPUBLISHED = 'Турнир ещё не опубликован — заявки не принимаются.';
+/** Состояние «Отменён» ✳ (30.11.2026, TZ.md §4.3; `cancellation.ts`). */
+export const CANCELLED = 'cancelled';
+export const CANCELLED_DETAIL = 'Турнир отменён — заявки не принимаются.';
 
 const athleteError = (a: Pick<User, 'id' | 'name'>, detail: string): AthleteError => ({ athlete_id: a.id, name: a.name, detail });
 const commonError = (detail: string): AthleteError => ({ athlete_id: null, name: null, detail });
 
 /** Приём идёт: переключатель включён и срок (включительно) не прошёл. */
 export const recruitmentActive = (open: boolean, until: string | null, today = localToday()) => open && (until === null || today <= until);
-export const playersOpen = (t: Tournament) => recruitmentActive(t.playerRecruitmentOpen, t.playerRecruitmentUntil);
-export const refereesOpen = (t: Tournament) => recruitmentActive(t.refereeRecruitmentOpen, t.refereeRecruitmentUntil);
+/** ✳ 30.11.2026: у отменённого турнира приёма нет, что бы ни стояло в переключателе (TZ.md §4.3). */
+export const playersOpen = (t: Tournament) => t.status !== CANCELLED && recruitmentActive(t.playerRecruitmentOpen, t.playerRecruitmentUntil);
+export const refereesOpen = (t: Tournament) => t.status !== CANCELLED && recruitmentActive(t.refereeRecruitmentOpen, t.refereeRecruitmentUntil);
 
 // ── Заявители ────────────────────────────────────────────────────────
 
@@ -133,6 +137,7 @@ const hasGroups = async (x: Exec, tid: string) => (await x.select({ id: groups.i
 export async function gate(x: Exec, t: Tournament) {
   // ✳ 30.11.2026: черновик заявок не принимает (publication.ts).
   if (!(await latestOf(x, [t.id])).has(t.id)) throw new AdmissionError(UNPUBLISHED);
+  if (t.status === CANCELLED) throw new AdmissionError(CANCELLED_DETAIL);
   if (t.status === 'finished') throw new AdmissionError('Турнир завершён — нельзя зарегистрироваться.');
   if (!playersOpen(t)) throw new AdmissionError(PLAYERS_CLOSED);
   if (t.scheduleStatus === 'final') throw new AdmissionError('Расписание отправлено — состав не меняется.');

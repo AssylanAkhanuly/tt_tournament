@@ -12,8 +12,9 @@ import { roleLabel } from '../users/service';
    той же транзакции, что и само действие: не записалось действие — нет и строки, и наоборот. Строки не
    правятся и не удаляются (триггер в миграции 0004). */
 
-/** Разделы отбора «Тип» на экране журнала. Взносов и результатов матчей пока нет — нет и разделов. */
-export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating'] as const;
+/** Разделы отбора «Тип» на экране журнала. Взносов и результатов матчей пока нет — нет и разделов.
+ *  ✳ 30.11.2026: `site` — новости сайта (SITE.md). */
+export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating', 'site'] as const;
 export type AuditCategory = (typeof CATEGORIES)[number];
 
 /** Действие → подпись в журнале и раздел. Новое действие — строка здесь и вызов `audit` в его ручке. */
@@ -34,11 +35,16 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   tournament_updated: { label: 'Изменил сведения турнира', category: 'tournaments' },
   tournament_published: { label: 'Опубликовал турнир', category: 'tournaments' },
   tournament_deleted: { label: 'Удалил турнир', category: 'tournaments' },
+  tournament_cancelled: { label: 'Отменил турнир', category: 'tournaments' },
+  tournament_postponed: { label: 'Перенёс турнир', category: 'tournaments' },
   rating_corrected: { label: 'Исправил рейтинг', category: 'rating' },
   // Экраны председателя ГСК ✳ (30.11.2026, RATING.md 3.6.1, 3.10, 10).
   athlete_updated: { label: 'Изменил личные данные спортсмена', category: 'rating' },
   rating_list_imported: { label: 'Загрузил рейтинг-лист', category: 'rating' },
   age_categories_updated: { label: 'Изменил возрастные категории турнира', category: 'tournaments' },
+  news_published: { label: 'Опубликовал новость', category: 'site' },
+  news_unpublished: { label: 'Снял новость с публикации', category: 'site' },
+  news_deleted: { label: 'Удалил новость', category: 'site' },
 };
 
 /** «Было → стало» одного поля; `null` — не было (выдача) или не стало (отзыв). */

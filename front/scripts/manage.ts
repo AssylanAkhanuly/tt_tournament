@@ -7,6 +7,7 @@
 import { closeDatabase, db } from '../src/server/db/client';
 import { CommandError, parseArgs, type Args, type Out } from '../src/server/commands/cli';
 import { importRatingList } from '../src/server/commands/importList';
+import { importOldNews } from '../src/server/commands/importOldNews';
 import { importRoster } from '../src/server/commands/importRoster';
 import { grantTournamentRole, ROLE_COMMANDS, roleAccount } from '../src/server/commands/roles';
 import { seedLeagueDemo, seedNationalDemo, seedRatingDemo } from '../src/server/commands/seeds';
@@ -36,6 +37,7 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
       out(`Завершено турниров: ${await settleDue(x, now)}`);
     },
   },
+  import_old_news: { help: 'dump.sql [--origin https://ttfrk.kz] [--media <папка public старого сайта>] [--dry-run] — новости старого сайта', run: (x, a, f, out) => importOldNews(x, a, f, out) },
   refresh_activity: {
     help: '— пересчитать статусы активности (п. 18)',
     run: async (x, _a, _f, out) => {

@@ -75,6 +75,7 @@ async function userFrom(data: Record<string, unknown>) {
 export async function addParticipantRule(x: Exec, t: Tournament, userId: string) {
   if (t.scheduleStatus === 'final') throw new RosterError('Расписание отправлено — состав не меняется.');
   if (t.status === 'finished') throw new RosterError('Турнир завершён — нельзя добавить спортсмена.');
+  if (t.status === 'cancelled') throw new RosterError('Турнир отменён — нельзя добавить спортсмена.');
   if (t.status === 'in_progress' && (await x.select({ id: matches.id }).from(matches).where(eq(matches.tournamentId, t.id)).limit(1)).length) {
     throw new RosterError('Плей-офф уже идёт — добавить спортсмена в готовую сетку нельзя.');
   }
@@ -267,6 +268,7 @@ export const addByPhoneRoute = withLogin<PkCtx>(async (request, { params }, user
   if (!(await canManage(x, user, t))) return json({ detail: 'Нет прав.' }, { status: 403 });
   const stage = await isGroupStage(x, t);
   if (t.status === 'finished') return bad('Турнир завершён — нельзя добавить игрока.');
+  if (t.status === 'cancelled') return bad('Турнир отменён — нельзя добавить игрока.');
   if (t.status === 'in_progress' && !stage) return bad('Плей-офф уже идёт — добавить игрока в готовую сетку нельзя.');
   const data = await readData(request);
   const phone = String(data.phone ?? '').trim();

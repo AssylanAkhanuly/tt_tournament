@@ -78,14 +78,15 @@ export async function latestOf(x: Exec, ids: string[]): Promise<Map<string, Publ
 
 /** Кто что видит: правящие — живые сведения и черновики; судьи — черновики; остальные — опубликованное. */
 export async function accessOf(x: Exec, user: User | null) {
-  if (!user) return { edits: () => false, seesDrafts: () => false };
+  if (!user) return { edits: () => false, seesDrafts: () => false, federation: false };
   const roles = await x.select({ kind: usersRole.kind, scope: usersRole.scope, scopeId: usersRole.scopeId }).from(usersRole).where(eq(usersRole.userId, user.id));
   const clubs = new Set((await x.select({ c: clubsClubadmin.clubId }).from(clubsClubadmin).where(eq(clubsClubadmin.userId, user.id))).map((r) => r.c));
   const federation = user.isStaff || roles.some((r) => r.kind === 'gsk_chairman' || r.kind === 'federation_admin');
   const chiefOf = new Set(roles.filter((r) => r.kind === 'chief_referee' && r.scope === 'tournament').map((r) => r.scopeId));
   const referee = roles.some((r) => r.kind === 'referee' || r.scope === 'tournament');
   const edits = (t: Tournament) => federation || (!!t.clubId && clubs.has(t.clubId)) || chiefOf.has(t.id);
-  return { edits, seesDrafts: (t: Tournament) => edits(t) || referee };
+  // `federation` — может отменить и перенести турнир (TZ.md §4.3, `cancellation.ts`).
+  return { edits, seesDrafts: (t: Tournament) => edits(t) || referee, federation };
 }
 
 /** Турниры, которые человек видит: черновики — только правящим и судьям. */
@@ -114,6 +115,20 @@ export async function publish(x: Exec, t: Tournament, by: User, noteIn: unknown)
     }).returning();
     return p;
   });
+}
+
+/** Версия N+1 из прошлой с заменой только полей `keys` на живые ✳ (30.11.2026): перенос турнира меняет даты
+ *  сразу и для зрителей, а прочая неопубликованная правка остаётся неопубликованной. Черновику — `null`. */
+export async function publishFields(x: Exec, t: Tournament, by: User, keys: string[], note: string): Promise<Publication | null> {
+  const last = (await x.select().from(publications).where(eq(publications.tournamentId, t.id)).orderBy(desc(publications.number)).limit(1).for('update'))[0];
+  if (!last) return null;
+  const live = snapshotOf(t);
+  const snap: Snapshot = { ...(last.data as Snapshot) };
+  for (const k of keys) snap[k] = live[k];
+  const [p] = await x.insert(publications).values({
+    id: randomUUID(), tournamentId: t.id, number: last.number + 1, data: snap, note: note.slice(0, 500), publishedById: by.id, publishedAt: nowMicro(),
+  }).returning();
+  return p;
 }
 
 /** Сразу опубликованный турнир — без черновика: сыгранный турнир, внесённый протоколом в рейтинг, и засевы

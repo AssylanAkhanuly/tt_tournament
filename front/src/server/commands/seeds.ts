@@ -9,7 +9,7 @@ import {
   clubsClub, leagueLeaguedivision, leagueLeagueseason, leagueLeaguetour, leagueLeaguetourReferees, leagueTeam, leagueTeammatch,
   nationalNationalteammember as members, nationalPlanitem as items, nationalTrainingevent as events, nationalTrainingplan as plans,
   nationalTravelreport, nationalUmoexam as umoExams, nationalUmovalue as umoValues, ratingRatingparams, ratingRatingprofile as profiles,
-  tournamentsMatch, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants, usersInvitation, usersRole, usersUser,
+  tournamentsMatch, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants, usersInvitation, usersRole, usersUser, siteNews,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { localToday, nowMicro } from '../http/drf';
@@ -107,6 +107,8 @@ export async function seedRatingDemo(x: Exec, a: Args, out: Out) {
     await x.delete(events).where(like(events.title, '[e2e] %'));
     // Приглашения проверок ✳ (30.11.2026, e2e/access.spec.ts) — тоже «[e2e] »; строки журнала действий не удаляются никогда.
     await x.delete(usersInvitation).where(like(usersInvitation.name, '[e2e] %'));
+    // Новости проверок ✳ (30.11.2026, e2e/news.spec.ts).
+    await x.delete(siteNews).where(like(siteNews.title, '[e2e] %'));
     await x.delete(usersUser).where(like(usersUser.name, '[e2e] %'));
     // Коэффициенты — к значениям по умолчанию, иначе показательные числа зависели бы от калибровки.
     await x.delete(ratingRatingparams);

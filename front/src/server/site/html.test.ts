@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+
+import { excerpt, htmlToText, sanitizeHtml, textToHtml } from './html';
+
+/* Очистка текста новости ✳ (30.11.2026, html.ts). */
+
+describe('sanitizeHtml', () => {
+  it('drops scripts, handlers and foreign tags but keeps their text', () => {
+    const out = sanitizeHtml('<p onclick="x()">Привет <script>alert(1)</script><o:p>мир</o:p></p><iframe src="https://e.vil"></iframe>');
+    expect(out).toBe('<p>Привет мир</p>');
+  });
+
+  it('keeps only safe links and makes old-site paths absolute', () => {
+    const out = sanitizeHtml('<a href="javascript:alert(1)">x</a> <a href="/ru/news/a" style="color:red">y</a> <img src="/images/1.jpg" alt="Финал" width="5">', {
+      origin: 'https://ttfrk.kz',
+    });
+    expect(out).toBe('<a>x</a> <a href="https://ttfrk.kz/ru/news/a" rel="noopener noreferrer nofollow">y</a> <img src="https://ttfrk.kz/images/1.jpg" alt="Финал" loading="lazy">');
+  });
+
+  it('removes images it cannot place without an origin', () => {
+    expect(sanitizeHtml('<p>a<img src="/images/1.jpg">b</p>')).toBe('<p>ab</p>');
+  });
+
+  it('escapes stray angle brackets and attribute quotes', () => {
+    expect(sanitizeHtml('a < b > c & d')).toBe('a &lt; b &gt; c &amp; d');
+    expect(sanitizeHtml('<img src="https://x.kz/a.jpg" alt="&quot;><b>">')).toBe('<img src="https://x.kz/a.jpg" alt="&quot;&gt;&lt;b&gt;" loading="lazy">');
+  });
+
+  it('strips MS Office conditional comments and empty paragraphs', () => {
+    expect(sanitizeHtml('<!--[if gte mso 9]><xml>x</xml><![endif]--><p>&nbsp;</p><h1>Итоги</h1>')).toBe('<h2>Итоги</h2>');
+  });
+});
+
+describe('plain text', () => {
+  it('textToHtml makes paragraphs and escapes markup', () => {
+    expect(textToHtml('Первый <b>абзац</b>\nстрока\n\n\nВторой & последний')).toBe('<p>Первый &lt;b&gt;абзац&lt;/b&gt;<br>строка</p>\n<p>Второй &amp; последний</p>');
+  });
+
+  it('htmlToText round-trips paragraphs and decodes entities', () => {
+    expect(htmlToText('<p>Кубок&nbsp;&laquo;Алматы&raquo;</p><p>Итоги<br>дня</p>')).toBe('Кубок «Алматы»\n\nИтоги\nдня');
+    expect(htmlToText(textToHtml('А\n\nБ'))).toBe('А\n\nБ');
+  });
+
+  it('excerpt cuts on a word boundary', () => {
+    const text = '<p>' + 'слово '.repeat(60) + '</p>';
+    const out = excerpt(text, 40);
+    expect(out.endsWith('…')).toBe(true);
+    expect(out.length).toBeLessThanOrEqual(41);
+    expect(out).not.toMatch(/сло…$/);
+  });
+});

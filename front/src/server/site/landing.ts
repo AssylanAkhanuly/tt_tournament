@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { revalidatePath } from 'next/cache';
+
 import { and, asc, count, desc, eq, isNull, notInArray, sql } from 'drizzle-orm';
 
 import { db } from '../db/client';
@@ -9,10 +11,11 @@ import { num } from '../rating/decimal';
 import * as engine from '../rating/engine';
 import { fio } from '../rating/routes';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
+import { newsFeed, type NewsCard } from './news';
 
 /* Данные главной страницы сайта ✳ (30.11.2026, «ТЗ новый сайт», §4 «Главная страница»; SITE.md). Только то,
-   что платформа уже ведёт и что открыто гостю: соревнования, рейтинг-лист, цифры. Новостей, медиа, баннера и
-   контактов здесь нет — у них пока нет источника (CMS не выбрана, SITE.md «Чего ещё нет»). */
+   что платформа уже ведёт и что открыто гостю: соревнования, рейтинг-лист, цифры, новости (свои таблицы —
+   `news.ts`). Медиа, баннера и контактов здесь нет — SITE.md «Чего ещё нет». */
 
 export type LandingTournament = {
   id: string;
@@ -32,11 +35,14 @@ export type LandingData = {
   recent: LandingTournament[];
   leaders: { men: LandingLeader[]; women: LandingLeader[] };
   stats: { athletes: number; regions: number; tournaments: number };
+  /** Последние новости ✳ (30.11.2026, SITE.md «Новости»). */
+  news: NewsCard[];
 };
 
 const LEADERS = 8;
 const UPCOMING = 6;
 const RECENT = 3;
+const NEWS = 3;
 
 /** Строка листа так же, как у `/api/rating/`: не удалённые, без «неактивных» и «аннулированных». */
 const listed = () => and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
@@ -68,6 +74,7 @@ export async function landingData(today = localToday()): Promise<LandingData> {
     return p ? [tournamentWire(overlay(t, p.data as Snapshot))] : [];
   });
   // Ближайшие — ещё не закончившиеся: идёт сейчас или начнётся (у турнира без окончания — по дню начала).
+  // Отменённый остаётся в списке с отметкой ✳ 30.11.2026 (TZ.md §4.3), но в баннер не попадает (`LandingView`).
   const upcoming = wired.filter((t) => t.status !== 'finished' && (t.endsOn ?? t.startsOn ?? today) >= today).slice(0, UPCOMING);
   const recent = wired.filter((t) => t.status === 'finished').reverse().slice(0, RECENT);
   const [men, women] = await Promise.all([leadersOf('m'), leadersOf('f')]);
@@ -75,5 +82,16 @@ export async function landingData(today = localToday()): Promise<LandingData> {
   const [{ regions }] = await x.select({ regions: sql<number>`count(distinct ${profiles.region})::int` }).from(profiles)
     .where(and(listed(), sql`${profiles.region} <> ''`));
   const played = all.filter((t) => published.has(t.id) && ['in_progress', 'finished'].includes(t.status)).length;
-  return { upcoming, recent, leaders: { men, women }, stats: { athletes, regions, tournaments: played } };
+  const { results: news } = await newsFeed(x, { page: 1, pageSize: NEWS });
+  return { upcoming, recent, leaders: { men, women }, stats: { athletes, regions, tournaments: played }, news };
+}
+
+/** Главная пересобирается раз в 5 минут; новость, отмена и перенос видны на ней сразу ✳ 30.11.2026. Вне Next
+ *  (тесты, команды) пересборки нет — вызов молча ничего не делает. */
+export function refreshLanding() {
+  try {
+    revalidatePath('/');
+  } catch {
+    // вне запроса Next
+  }
 }

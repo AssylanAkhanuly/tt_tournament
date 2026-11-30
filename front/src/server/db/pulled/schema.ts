@@ -878,6 +878,8 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	scheduleSubmittedAt: timestamp("schedule_submitted_at", { withTimezone: true, mode: 'string' }),
 	protocolClosedAt: timestamp("protocol_closed_at", { withTimezone: true, mode: 'string' }),
 	protocolClosedById: uuid("protocol_closed_by_id"),
+	cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: 'string' }),
+	cancelReason: varchar("cancel_reason", { length: 500 }).default('').notNull(),
 }, (table) => [
 	index("tournaments_tournament_authority_holder_id_a54c85ba").using("btree", table.authorityHolderId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournament_club_id_de87b47a").using("btree", table.clubId.asc().nullsLast().op("uuid_ops")),
@@ -1432,4 +1434,32 @@ export const auditEntry = pgTable("audit_entry", {
 	index("audit_entry_category_idx").using("btree", table.category.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("text_ops")),
 	index("audit_entry_created_at_idx").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops"), table.id.desc().nullsFirst().op("timestamptz_ops")),
 	index("audit_entry_subject_idx").using("btree", table.subjectId.asc().nullsLast().op("uuid_ops")),
+]);
+
+export const siteNews = pgTable("site_news", {
+	id: uuid().primaryKey().notNull(),
+	slug: varchar({ length: 255 }).notNull(),
+	title: varchar({ length: 300 }).notNull(),
+	lead: varchar({ length: 1000 }).default('').notNull(),
+	body: text().default('').notNull(),
+	cover: varchar({ length: 500 }).default('').notNull(),
+	lang: varchar({ length: 2 }).default('ru').notNull(),
+	publishedOn: date("published_on").notNull(),
+	isPublished: boolean("is_published").default(false).notNull(),
+	authorId: uuid("author_id"),
+	authorName: varchar("author_name", { length: 150 }).default('').notNull(),
+	source: varchar({ length: 16 }).default('').notNull(),
+	sourceId: integer("source_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("site_news_feed_idx").using("btree", table.isPublished.asc().nullsLast().op("bool_ops"), table.publishedOn.desc().nullsFirst().op("date_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	uniqueIndex("site_news_source_idx").using("btree", table.source.asc().nullsLast().op("text_ops"), table.sourceId.asc().nullsLast().op("int4_ops")).where(sql`((source)::text <> ''::text)`),
+	foreignKey({
+			columns: [table.authorId],
+			foreignColumns: [usersUser.id],
+			name: "site_news_author_id_fkey"
+		}).onDelete("set null"),
+	unique("site_news_slug_key").on(table.slug),
+	check("site_news_lang_check", sql`(lang)::text = ANY ((ARRAY['ru'::character varying, 'kz'::character varying, 'en'::character varying])::text[])`),
 ]);
