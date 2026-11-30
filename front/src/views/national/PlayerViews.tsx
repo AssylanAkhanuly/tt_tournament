@@ -96,8 +96,9 @@ export function PlayerTournamentView({ id }: { id: string }) {
   const { user } = useSession();
   const t = tournament.data;
   return (
-    // Страница по образцу Deuce ✳ (30.11.2026, `widgets/player-tournament`); заявка — полосой внизу.
-    <PlayerShell active="Календарь" actions={t && user && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
+    // Страница по образцу Deuce ✳ (30.11.2026, `widgets/player-tournament`); заявка — полосой внизу, у завершённого и
+    // отменённого полосы нет (user: «убрать „Турнир завершён — нельзя зарегистрироваться“»).
+    <PlayerShell active="Календарь" actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
           {tournament.error}

@@ -10,9 +10,8 @@
      края, как «Live match» у образца, — мой ближайший матч, когда он есть; заявка — полосой внизу экрана
      (`SelfApplicationBar` в `PlayerTournamentView`; user: «убрать» её с фото). Рядом — «Турнир», как
      «Tournament State» образца: показатели строками, у участников и сыгранных матчей — полоса.
-   - «Расписание» — как «Match Schedule»: «Предстоящие · Сыгранные», день — заголовком-плашкой с числом
-     матчей, под ним матчи отдельными карточками: время, стол и состояние | игрок | vs или счёт | игрок | круг.
-     Мои матчи подсвечены.
+   - «Расписание» — как «Match Schedule»: одним списком, по дням (без времени — по кругам), под заголовком
+     матчи карточками: время и стол | игрок | счёт или vs | игрок. Мои матчи подсвечены.
    - «Участники» — состав с рейтингом и местом.
 
    Данные — опубликованная версия, как у гостя (`/api/site/competitions/<id>/`, `server/site/competition.ts`):
@@ -59,28 +58,29 @@ function Player({ name, mine }: { name: string | null; mine: boolean }) {
   );
 }
 
-function MatchRow({ m, me }: { m: CompetitionMatch; me: string }) {
+function MatchRow({ m, me, timed }: { m: CompetitionMatch; me: string; timed: boolean }) {
   const mine1 = m.player1Id === me, mine2 = m.player2Id === me;
   const mine = mine1 || mine2;
   return (
     <li
       className={
         CARD +
-        ' grid grid-cols-[4.25rem_minmax(0,1fr)_3rem_minmax(0,1fr)_5.5rem] items-center gap-2 px-3 py-2.5 max-md:grid-cols-[3.75rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)] max-md:gap-1.5 max-md:px-2.5' +
-        (mine ? ' ring-1 ring-brand-300' : '')
+        ' grid items-center gap-2 px-3 py-2.5 max-md:gap-1.5 max-md:px-2.5 ' +
+        (timed ? 'grid-cols-[4rem_minmax(0,1fr)_3rem_minmax(0,1fr)] ' : 'grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] ') +
+        (mine ? 'ring-1 ring-brand-300' : '')
       }
       data-testid="player-schedule-match"
       data-mine={mine || undefined}
+      data-finished={m.finished || undefined}
     >
-      <span className="flex flex-col items-start gap-0.5">
-        <span className="text-[14px] font-semibold tabular-nums text-neutral-900">{m.at ? time(m.at) : '—'}</span>
-        {m.table && <span className="text-[11px] text-neutral-500">Стол {m.table}</span>}
-        <span className={'rounded-full px-1.5 text-[10px] leading-4 font-medium ' + (m.finished ? 'bg-neutral-100 text-neutral-600' : 'bg-brand-600 text-white')}>
-          {m.finished ? (m.walkover ? 'Неявка' : 'Сыгран') : 'Скоро'}
+      {timed && (
+        <span className="flex flex-col items-start gap-0.5">
+          <span className="text-[14px] font-semibold tabular-nums text-neutral-900">{m.at ? time(m.at) : '—'}</span>
+          {m.table && <span className="text-[11px] text-neutral-500">Стол {m.table}</span>}
         </span>
-      </span>
+      )}
       <Player name={m.player1} mine={mine1} />
-      <span className="text-center">
+      <span className="flex flex-col items-center gap-0.5 text-center">
         {m.finished ? (
           <span className="text-[16px] font-semibold tabular-nums text-neutral-900">
             <span className={m.winner === 1 ? '' : 'text-neutral-400'}>{m.score1 ?? '–'}</span>
@@ -90,68 +90,57 @@ function MatchRow({ m, me }: { m: CompetitionMatch; me: string }) {
         ) : (
           <span className="text-[12px] font-medium text-neutral-400">vs</span>
         )}
+        {m.walkover && <span className="text-[10px] text-neutral-500">неявка</span>}
       </span>
       <Player name={m.player2} mine={mine2} />
-      {m.label && <span className="text-right text-[11px] leading-tight text-neutral-500 max-md:hidden">{m.label}</span>}
     </li>
   );
 }
 
+/** Расписание целиком ✳ (30.11.2026, user: «показать нормальное расписание»): одним списком, без деления на
+ *  «предстоящие» и «сыгранные» — сыгранный матч со счётом, будущий с «vs». Матчи со временем — по дням, без
+ *  времени (протокол, сетка без расписания) — по кругам: «1/4 финала», «Полуфинал», «Финал». В заголовке — число
+ *  матчей и сколько сыграно. */
 function Schedule({ matches, me }: { matches: CompetitionMatch[]; me: string }) {
-  const upcoming = matches.filter((m) => !m.finished);
-  const played = matches.filter((m) => m.finished);
-  const [tab, setTab] = useState<'upcoming' | 'played'>(upcoming.length || !played.length ? 'upcoming' : 'played');
-  const list = useMemo(() => (tab === 'upcoming' ? upcoming : [...played].reverse()), [tab, upcoming, played]);
-  const days = useMemo(() => {
-    const out: { key: string; title: string; items: CompetitionMatch[] }[] = [];
-    for (const m of list) {
-      const key = m.at ? m.at.slice(0, 10) : 'none';
-      let d = out.find((x) => x.key === key);
-      if (!d) out.push((d = { key, title: m.at ? day(m.at) : 'Время уточняется', items: [] }));
-      d.items.push(m);
+  const groups = useMemo(() => {
+    const out: { key: string; title: string; timed: boolean; items: CompetitionMatch[] }[] = [];
+    for (const m of matches) {
+      const key = m.at ? 'd' + m.at.slice(0, 10) : 'r' + (m.label || 'Матчи');
+      let g = out.find((x) => x.key === key);
+      if (!g) out.push((g = { key, title: m.at ? day(m.at) : m.label || 'Матчи', timed: false, items: [] }));
+      g.items.push(m);
+      if (m.at || m.table) g.timed = true;
     }
     return out;
-  }, [list]);
-  const seg: [typeof tab, string, number][] = [['upcoming', 'Предстоящие', upcoming.length], ['played', 'Сыгранные', played.length]];
+  }, [matches]);
+  if (!matches.length) {
+    return (
+      <p className={CARD + ' m-0 py-10 text-center text-[13px] text-neutral-500'} data-testid="player-schedule-empty">
+        Расписания пока нет
+      </p>
+    );
+  }
   return (
-    <section className="flex flex-col gap-3" data-testid="player-schedule">
-      {/* «Upcoming · Completed» образца — переключатель видов. */}
-      <div className="flex gap-1 self-start rounded-full bg-neutral-100 p-1" role="group" aria-label="Матчи">
-        {seg.map(([id, label, n]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            aria-pressed={tab === id}
-            className={'flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ' + (tab === id ? 'bg-brand-600 text-white' : 'text-neutral-600 hover:text-neutral-900')}
-            data-testid={'player-schedule-tab-' + id}
-          >
-            {label}
-            <span className={'text-[11px] ' + (tab === id ? 'text-white/80' : 'text-neutral-400')}>{n}</span>
-          </button>
-        ))}
-      </div>
-      {!list.length ? (
-        <p className={CARD + ' m-0 py-10 text-center text-[13px] text-neutral-500'} data-testid="player-schedule-empty">
-          {tab === 'upcoming' ? 'Расписания пока нет' : 'Сыгранных матчей нет'}
-        </p>
-      ) : (
-        days.map((d) => (
-          <div key={d.key} className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between px-1 pt-1">
-              <span className="text-[14px] font-semibold text-neutral-800 first-letter:uppercase">{d.title}</span>
+    <section className="flex flex-col gap-4" data-testid="player-schedule">
+      {groups.map((g) => {
+        const played = g.items.filter((m) => m.finished).length;
+        return (
+          <div key={g.key} className="flex flex-col gap-1.5" data-testid="player-schedule-group">
+            <div className="flex items-baseline justify-between px-1">
+              <span className="text-[14px] font-semibold text-neutral-800 first-letter:uppercase">{g.title}</span>
               <span className="text-[12px] text-neutral-500">
-                {d.items.length} {matchesWord(d.items.length)}
+                {g.items.length} {matchesWord(g.items.length)}
+                {played > 0 && played < g.items.length ? ` · сыграно ${played}` : played === g.items.length ? ' · сыграны' : ''}
               </span>
             </div>
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-              {d.items.map((m) => (
-                <MatchRow key={m.key} m={m} me={me} />
+              {g.items.map((m) => (
+                <MatchRow key={m.key} m={m} me={me} timed={g.timed} />
               ))}
             </ul>
           </div>
-        ))
-      )}
+        );
+      })}
     </section>
   );
 }
@@ -199,11 +188,24 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
   const [tab, setTab] = useState<Tab>('overview');
   const data = c.data;
   const matches = data?.matches ?? [];
-  const done = matches.filter((m) => m.finished).length;
   const next = matches.find((m) => !m.finished && (m.player1Id === me || m.player2Id === me));
   const place = [data?.city || t.city, data?.venue || t.venue].filter(Boolean).join(', ');
   const people = data?.participants ?? [];
   const count = data?.participants.length ?? t.participants;
+  const ages = data && (data.ageMin || data.ageMax) ? [data.ageMin && 'от ' + data.ageMin, data.ageMax && 'до ' + data.ageMax].filter(Boolean).join(' ') + ' лет' : null;
+  const info: [string, string][] = (
+    [
+      ['Место', place || null],
+      ['Регион', data?.region || null],
+      ['Даты', range(data?.startsOn ?? null, data?.endsOn ?? null)],
+      ['Начало', t.startsAt ? t.startsAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : null],
+      ['Пол', data?.sex === 'm' ? 'Мужчины' : data?.sex === 'f' ? 'Женщины' : null],
+      ['Возраст', ages],
+      ['Участников', t.participantLimit ? 'до ' + t.participantLimit : null],
+      ['Рейтинговый', data ? (data.isRating ? 'Да' : 'Нет') : null],
+      ['Заявку подаёт', data?.applicants.length ? data.applicants.join(', ') : null],
+    ] as [string, string | null][]
+  ).filter((row): row is [string, string] => !!row[1]);
   const tabs: [Tab, string, number | null][] = [['overview', 'О турнире', null], ['schedule', 'Расписание', matches.length], ['players', 'Участники', people.length]];
 
   return (
@@ -284,13 +286,14 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
           {c.error && <p className="text-[13px] text-red-600">{c.error}</p>}
 
           {tab === 'overview' && (
-            <div className="flex flex-col gap-4" data-testid="player-tournament-state">
-              {data?.description && <p className="m-0 text-[14px] leading-relaxed whitespace-pre-line text-neutral-700">{data.description}</p>}
-              <div className={CARD + ' px-4 py-2'}>
-                <Stat label="Участники" value={count + (t.participantLimit ? ' из ' + t.participantLimit : '')} share={t.participantLimit ? count / t.participantLimit : undefined} />
-                <Stat label="Сыграно матчей" value={matches.length ? `${done} из ${matches.length}` : '—'} share={matches.length ? done / matches.length : undefined} />
-                {data?.applicants.length ? <Stat label="Заявку подаёт" value={data.applicants.join(', ')} /> : null}
+            // Общие сведения ✳ (30.11.2026, user: «общие сведения — место, время и т. д.» вместо показателей).
+            <div className="flex flex-col gap-4" data-testid="player-tournament-info">
+              <div className={CARD + ' px-4 py-1'}>
+                {info.map(([label, value]) => (
+                  <Stat key={label} label={label} value={value} />
+                ))}
               </div>
+              {data?.description && <p className="m-0 text-[14px] leading-relaxed whitespace-pre-line text-neutral-700">{data.description}</p>}
             </div>
           )}
 
