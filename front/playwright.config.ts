@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/* Порт dev-сервера ✳ (30.11.2026): по умолчанию 3000; `E2E_PORT` — для второй копии репозитория
+   (git worktree) со своей базой, чтобы два прогона не делили сервер. */
+const PORT = Number(process.env.E2E_PORT ?? 3000);
+
 /**
  * E2E-проверка веб-фич (правило из корневого CLAUDE.md → «E2E-проверка»).
  * Гоняем в реальном браузере против dev-сервера Next (переиспользуем уже
@@ -15,7 +19,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
   },
   /* Выпуски, апелляции и калибровка ✳ (03.11.2026) — отдельным проектом после
@@ -44,8 +48,8 @@ export default defineConfig({
      командами (`npm run manage`), база — `DATABASE_URL` из `.env.local`. */
   webServer: [
     {
-      command: 'npm run dev',
-      url: 'http://localhost:3000',
+      command: `npx next dev -p ${PORT}`,
+      url: `http://localhost:${PORT}`,
       reuseExistingServer: true,
       timeout: 120_000,
     },

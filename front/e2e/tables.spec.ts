@@ -40,7 +40,7 @@ test('главный судья: «Столы» — идущий матч на �
     const match = sched.matches[0];
 
     // Судья стола — своей сессией: старт и первая партия 11 : 7.
-    const referee = await playwright.request.newContext({ baseURL: 'http://localhost:3000' });
+    const referee = await playwright.request.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 3000}` });
     await referee.post('/api/auth/login/email/', { data: E2E_REFEREE });
     const scoring = `/api/tournaments/${id}/group-matches/${match.id}/scoring/`;
     expect((await referee.post(scoring, { data: { action: 'start' } })).status()).toBe(200);
