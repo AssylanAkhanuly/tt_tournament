@@ -22,15 +22,23 @@ async function войти(page: Page, who: { email: string; password: string }) 
 // карточки нет») и «Календарь» турниров; «Профиль» в меню человека ведёт на
 // свой профиль, отдельного раздела нет. Учётку проверок показательный засев
 // сборной может внести в сборную, поэтому проверяем «свой профиль» по имени.
-test('Спортсмен: после входа — свой профиль; разделы — календарь', async ({ page }) => {
+test('Спортсмен: после входа — главная; календаря нет; «Профиль» — свой профиль', async ({ page }) => {
   await войти(page, E2E_PLAYER);
-  await page.waitForURL((url) => url.pathname === '/player');
-  // Без карточки своему профилю — шапка с именем и строка «карточки нет» ✳ (30.11.2026): видны обе.
-  const own = page.getByTestId('member-name').or(page.getByTestId('player-no-card')).first();
-  await expect(own).toBeVisible();
-  if (await page.getByTestId('member-name').isVisible()) await expect(page.getByTestId('member-name')).toHaveText('Спортсмен (проверки)');
+  await page.waitForURL((url) => url.pathname === '/player/home');
+  await expect(page.getByTestId('player-home')).toBeVisible();
   await expect(page.getByTestId('side-person')).toContainText('Спортсмен (проверки)');
   const nav = page.getByRole('navigation', { name: 'Разделы' });
+  await expect(nav.getByRole('button', { name: 'Календарь', exact: true })).toHaveCount(0);
+  await page.goto('/player/calendar');
+  await page.waitForURL((url) => url.pathname === '/player/home');
+  await page.screenshot({ path: 'test-results/workspaces/player-home.png' });
+
+  await page.getByTestId('side-person').click();
+  await expect(page.getByTestId('person-role')).toHaveText('Спортсмен');
+  await page.getByTestId('person-profile').click();
+  await page.waitForURL((url) => url.pathname === '/player');
+  await expect(page.getByTestId('member-name').or(page.getByTestId('player-no-card')).first()).toBeVisible();
+});
   await expect(nav.getByRole('button', { name: 'Мой профиль' })).toHaveCount(0);
   await nav.getByRole('button', { name: 'Календарь', exact: true }).click();
   await page.waitForURL((url) => url.pathname === '/player/calendar');

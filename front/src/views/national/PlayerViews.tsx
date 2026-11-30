@@ -31,6 +31,7 @@ import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
 import { PlayerProfile } from '@/widgets/national';
 import { SelfApplicationBar } from '@/features/self-application';
+import { PlayerHome } from '@/widgets/player-home';
 import { PlayerTournament } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
@@ -82,9 +83,22 @@ export function PlayerView() {
   );
 }
 
+/** Главная спортсмена ✳ (30.11.2026, `widgets/player-home`): вход спортсмена ведёт сюда. */
+export function PlayerHomeView() {
+  const { user } = useSession();
+  const mine = useMyProfile();
+  return (
+    <PlayerShell active="Главная">
+      <div className="h-full overflow-y-auto bg-neutral-100">
+        {user && <PlayerHome userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} tournamentHref={tournamentPath} />}
+      </div>
+    </PlayerShell>
+  );
+}
+
 export function PlayerCalendarView() {
   return (
-    <PlayerShell active="Календарь" sub={boardViews('/player/calendar', useBoardView())}>
+    <PlayerShell active="Главная" sub={boardViews('/player/calendar', useBoardView())}>
       <TournamentBoard detailsPath={tournamentPath} canCreate={false} />
     </PlayerShell>
   );
@@ -98,7 +112,7 @@ export function PlayerTournamentView({ id }: { id: string }) {
   return (
     // Страница по образцу Deuce ✳ (30.11.2026, `widgets/player-tournament`); заявка — полосой внизу, у завершённого и
     // отменённого полосы нет (user: «убрать „Турнир завершён — нельзя зарегистрироваться“»).
-    <PlayerShell active="Календарь" actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
+    <PlayerShell active="Главная" actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
           {tournament.error}

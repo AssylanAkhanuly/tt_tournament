@@ -1,10 +1,7 @@
-/* Кабинет спортсмена: календарь турниров ✳ (22.11.2026). */
+/* Календаря у спортсмена нет ✳ (30.11.2026, решение владельца продукта): старый адрес ведёт на главную. */
 
-import type { Metadata } from 'next';
-import { PlayerCalendarView } from '@/views/national';
-
-export const metadata: Metadata = { title: 'Календарь — ФНТ РК' };
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <PlayerCalendarView />;
+  redirect('/player/home');
 }

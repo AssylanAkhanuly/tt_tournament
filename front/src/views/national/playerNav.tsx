@@ -10,13 +10,15 @@
    матч“») — из меню убраны: свой матч теперь на странице турнира (`widgets/player-tournament`, карточка на
    фото зала); страницы `/player/match` и `/player/analytics` остались по адресу. */
 
-import { CalendarDays, PenLine } from 'lucide-react';
+import { House, PenLine } from 'lucide-react';
 
 import { HeroLink } from '@/shared/ui/HeroLink';
 import type { RoleNavItem } from '@/views/workspace';
 
 export const PLAYER_NAV: RoleNavItem[] = [
-  { label: 'Календарь', href: '/player/calendar', icon: <CalendarDays size={16} /> },
+  // Главная ✳ (30.11.2026, решение владельца продукта: образцы «Let's make today productive» и HomeLuxe).
+  // Календаря у спортсмена нет (решение владельца продукта): турниры — с главной.
+  { label: 'Главная', href: '/player/home', icon: <House size={16} /> },
 ];
 
 /** Свой профиль — пункт «Профиль» в меню человека. */

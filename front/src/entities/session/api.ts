@@ -86,7 +86,8 @@ const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_PERSONAL_COACH, title: 'Личный тренер', to: '/personal-coach' },
   { kind: ROLE_NATIONAL_DOCTOR, title: 'Врач сборной', to: '/doctor' },
   { kind: ROLE_NATIONAL_PSYCHOLOGIST, title: 'Психолог сборной', to: '/psychologist' },
-  { kind: ROLE_PLAYER, title: 'Спортсмен', to: '/player' },
+  // Вход спортсмена — на главную ✳ (30.11.2026); профиль — «Профиль» в меню человека (`/player`).
+  { kind: ROLE_PLAYER, title: 'Спортсмен', to: '/player/home' },
 ];
 
 /** Роли человека, между которыми можно переключаться в меню профиля. */

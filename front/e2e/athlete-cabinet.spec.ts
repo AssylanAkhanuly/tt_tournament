@@ -63,7 +63,7 @@ test('заявка спортсмена: отказ допуска, подача
     expect((await request.post(`/api/tournaments/${id}/publish/`, { data: {} })).status()).toBe(201);
 
     await signIn(page, E2E_PLAYER);
-    await page.waitForURL((u) => u.pathname === '/player');
+    await page.waitForURL((u) => u.pathname === '/player/home');
     await page.goto(`/player/tournaments/${id}`);
     const bar = page.getByTestId('self-application');
     await expect(bar).toHaveAttribute('data-state', 'open');
@@ -133,7 +133,7 @@ test('«Мой матч»: следующий по расписанию, зат�
     const iAmFirst = match.player1.id === me;
 
     await signIn(page, E2E_PLAYER);
-    await page.waitForURL((u) => u.pathname === '/player');
+    await page.waitForURL((u) => u.pathname === '/player/home');
     // Раздела «Мой матч» в меню нет ✳ (30.11.2026) — страница по адресу.
     await page.goto('/player/match');
     const next = page.locator('[data-testid="my-match"][data-kind="next"]');
