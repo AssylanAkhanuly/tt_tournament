@@ -35,10 +35,13 @@ export function AgeCategoriesDialog({
   tournamentId,
   categories,
   onSaved,
+  compact = false,
 }: {
   tournamentId: string;
   categories: TournamentAgeCategory[];
   onSaved: (detail: ProtocolDetail) => void;
+  /** Строкой в «Параметрах» ✳ (01.12.2026): категории текстом и «Изменить» вместо большой кнопки. */
+  compact?: boolean;
 }) {
   const state = useOverlayState();
   const [rows, setRows] = useState<Row[]>([]);
@@ -83,6 +86,16 @@ export function AgeCategoriesDialog({
 
   return (
     <Modal isOpen={state.isOpen} onOpenChange={open}>
+      {compact ? (
+        <span className="flex min-w-0 items-center justify-end gap-2">
+          <span className="truncate text-neutral-800" data-testid="age-categories-summary">
+            {categories.length ? categories.map((c) => c.name).join(', ') : 'Без ограничений'}
+          </span>
+          <Button size="sm" variant="ghost" className="shrink-0 rounded-lg" data-testid="age-categories-open">
+            Изменить
+          </Button>
+        </span>
+      ) : (
       <Button variant="outline" className="rounded-xl" data-testid="age-categories-open">
         <CalendarRange size={15} /> Возрастные категории
         {categories.length > 0 && (
@@ -91,6 +104,7 @@ export function AgeCategoriesDialog({
           </span>
         )}
       </Button>
+      )}
       <ModalSheet size="lg" testId="age-categories-dialog">
         <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>

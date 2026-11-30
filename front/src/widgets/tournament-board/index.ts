@@ -9,3 +9,4 @@ export {
 export { TournamentOverview } from './TournamentOverview';
 export { BrigadeDesk } from './BrigadeDesk';
 export { useTournamentPage } from './useTournamentPage';
+export type { ParamRow } from './TournamentDashboard';

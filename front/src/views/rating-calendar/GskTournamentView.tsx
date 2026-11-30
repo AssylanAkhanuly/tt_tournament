@@ -22,11 +22,12 @@ import { tournamentHref } from '@/entities/tournament';
 import { AgeCategoriesDialog } from '@/features/rating-admin';
 import { downloadFile } from '@/shared/lib/download';
 import { RatingShell } from '@/views/rating';
-import { useTournamentPage, type TournamentSectionId } from '@/widgets/tournament-board';
+import { useTournamentPage, type ParamRow, type TournamentSectionId } from '@/widgets/tournament-board';
 
 function ChairmanBar({ id }: { id: string }) {
   const protocol = useProtocol(id);
-  if (!protocol.data) return null;
+  // Внизу — только выгрузка изменений рейтинга, когда они есть; возрастные категории — в «Параметрах».
+  if (!protocol.data?.applied) return null;
   return (
     <span className="flex items-center gap-2" data-testid="gsk-tournament-bar">
       {protocol.data.applied && (
@@ -34,7 +35,6 @@ function ChairmanBar({ id }: { id: string }) {
           <Download size={15} /> Изменения рейтинга в Excel
         </Button>
       )}
-      <AgeCategoriesDialog tournamentId={id} categories={protocol.data.ageCategories} onSaved={protocol.reload} />
     </span>
   );
 }
@@ -42,7 +42,13 @@ function ChairmanBar({ id }: { id: string }) {
 export function GskTournamentView({ id, section }: { id: string; section: TournamentSectionId }) {
   const router = useRouter();
   const { loading, isGskChairman } = useSession();
-  const page = useTournamentPage({ id, section, cabinet: 'gsk', back: '/gsk/calendar' });
+  // «Возрастные категории» — строкой в «Параметрах» на «Сведениях» ✳ (01.12.2026), а не кнопкой внизу.
+  const protocol = useProtocol(id);
+  const ages: ParamRow[] | undefined =
+    isGskChairman && protocol.data
+      ? [['Возрастные категории', <AgeCategoriesDialog key="ages" compact tournamentId={id} categories={protocol.data.ageCategories} onSaved={protocol.reload} />]]
+      : undefined;
+  const page = useTournamentPage({ id, section, cabinet: 'gsk', back: '/gsk/calendar', paramsExtra: ages });
 
   useEffect(() => {
     if (!loading && !isGskChairman) router.replace('/login?next=' + encodeURIComponent(tournamentHref('gsk', id, section)));

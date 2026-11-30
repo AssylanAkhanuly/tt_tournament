@@ -171,7 +171,10 @@ test('турнир: изменения рейтинга файлом и возр
   const changes = xlsxColumn(buf, 'G').slice(1).map(Number);
   expect(changes).toEqual([...changes].sort((a, b) => b - a));
 
-  // Учтённый турнир из сетки: условия допуска закрыты — отказ сервера виден в окне.
+  // Учтённый турнир из сетки: условия допуска закрыты — отказ сервера виден в окне. Категории — строкой в
+  // «Параметрах», страница «Участники и место» ✳ (01.12.2026).
+  const ages = page.locator('[data-testid="params-page"][data-page="players"]');
+  await ages.click();
   await page.getByTestId('age-categories-open').click();
   await page.getByTestId('age-category-add').click();
   await page.getByTestId('age-categories-save').click();
@@ -183,7 +186,8 @@ test('турнир: изменения рейтинга файлом и возр
   expect(made.status(), await made.text()).toBe(201);
   const { id } = (await made.json()) as { id: string };
   await page.goto('/gsk/tournaments/' + id + '/info');
-  await expect(page.getByTestId('age-categories-count')).toHaveCount(0);
+  await ages.click();
+  await expect(page.getByTestId('age-categories-summary')).toHaveText('Без ограничений');
   await page.getByTestId('age-categories-open').click();
   const dialog = page.getByTestId('age-categories-dialog');
   await dialog.getByTestId('age-category-add').click();
@@ -201,7 +205,7 @@ test('турнир: изменения рейтинга файлом и возр
   await page.screenshot({ path: SHOTS + 'age-categories.png' });
   await dialog.getByTestId('age-categories-save').click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId('age-categories-count')).toHaveText('2');
+  await expect(page.getByTestId('age-categories-summary')).toHaveText('2009 г.р. и моложе, 01.01.1977 — 31.12.1986');
   const saved = (await (await page.request.get('/api/rating/protocols/' + id + '/')).json()) as { age_categories: { name: string; born_from: string; born_to: string }[] };
   expect(saved.age_categories.map((c) => [c.name, c.born_from])).toEqual([
     ['2009 г.р. и моложе', '2009-01-01'],
@@ -212,7 +216,7 @@ test('турнир: изменения рейтинга файлом и возр
   await expect(dialog.getByTestId('age-category-row')).toHaveCount(2);
   await dialog.getByTestId('age-category-remove').first().click();
   await dialog.getByTestId('age-categories-save').click();
-  await expect(page.getByTestId('age-categories-count')).toHaveText('1');
+  await expect(page.getByTestId('age-categories-summary')).toHaveText('01.01.1977 — 31.12.1986');
 });
 
 test.describe('телефон', () => {

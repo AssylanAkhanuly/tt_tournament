@@ -279,7 +279,7 @@ const PARAM_PAGES: { id: ParamsPage; label: string }[] = [
     здесь только видны — правятся в «Настройках» раздела «Спортсмены». Даты —
     календарём рядом, город — и щелчком по карте. Карточка тянется на высоту
     левой колонки. */
-function Params({ t, onSaved, readOnly = false }: { t: TournamentSummary; onSaved: () => void; readOnly?: boolean }) {
+function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSummary; onSaved: () => void; readOnly?: boolean; extra?: ParamRow[] }) {
   const templates = useTemplates();
   const kinds = useApplicantKinds();
   const saved = useMemo(() => infoOf(t), [t]);
@@ -450,7 +450,7 @@ function Params({ t, onSaved, readOnly = false }: { t: TournamentSummary; onSave
         </div>
       </div>
       <div className="mt-3 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto" role="tabpanel" data-testid="params-fields">
-        {(page === 'tournament' ? [...rows.general, ...rows.format] : [...rows.players, ...rows.place]).map(([k, v]) => (
+        {(page === 'tournament' ? [...rows.general, ...rows.format] : [...rows.players, ...extra, ...rows.place]).map(([k, v]) => (
           <div key={k} className="flex min-h-11 items-center justify-between gap-3 border-b border-neutral-100 py-1.5 text-[13px] last:border-b-0">
             <span className="shrink-0 text-neutral-500">{k}</span>
             <span className="flex min-w-0 max-w-[64%] flex-1 justify-end">{v}</span>
@@ -694,7 +694,10 @@ function PhoneOverview({ t, s, kpis, base, map, params, players, dates, publicat
 /** `readOnly` ✳ (24.11.2026) — тот же обзор бригаде турнира (главный секретарь,
     заместитель): поля и календарь только видны, место с карты не выбирается —
     сведения правят главный судья, председатель ГСК и администратор. */
-export function TournamentDashboard({ id, readOnly: viewOnly = false }: { id: string; readOnly?: boolean }) {
+/** Строка «Параметров»: подпись и значение (или поле). */
+export type ParamRow = [string, ReactNode];
+
+export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtra }: { id: string; readOnly?: boolean; paramsExtra?: ParamRow[] }) {
   const narrow = useNarrow();
   const tournament = useTournament(id);
   const participants = useParticipants(id);
@@ -756,7 +759,7 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false }: { id: st
     </div>
   );
   const dates = <Dates t={t} onPick={(a, b) => void pickDates(a, b)} error={datesError} readOnly={readOnly} />;
-  const params = <Params t={t} onSaved={() => tournament.reload()} readOnly={readOnly} />;
+  const params = <Params t={t} onSaved={() => tournament.reload()} readOnly={readOnly} extra={paramsExtra} />;
   const players = top.length > 0 && <TopPlayers players={top} allHref={base + '/players'} swipe={narrow} />;
   // Над обзором — отметка «Отменён» (публикуют из календаря ✳ 30.11.2026). Отмена и перенос ✳ (30.11.2026,
   // TZ.md §4.3) — «⋯» в правом верхнем углу страницы, у заголовка (решение владельца продукта).

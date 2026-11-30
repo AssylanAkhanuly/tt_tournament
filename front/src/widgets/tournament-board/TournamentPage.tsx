@@ -42,7 +42,7 @@ import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
 import { RatingPlayerCard } from '@/widgets/rating';
 
-import { TournamentDashboard } from './TournamentDashboard';
+import { TournamentDashboard, type ParamRow } from './TournamentDashboard';
 
 export type TournamentSectionId = 'info' | 'players' | 'referees' | 'schedule' | 'tables' | 'protocol';
 
@@ -57,7 +57,8 @@ const SECTIONS: { id: TournamentSectionId; label: string; icon: ReactNode }[] = 
   { id: 'tables', label: 'Столы', icon: <LayoutGrid size={16} /> },
   // «Протокол» ✳ (01.12.2026, flows/05 Э5.10): закрытый главным судьёй — отправленный в ГСК — протокол;
   // вкладка есть у председателя ГСК и администратора, когда протокол закрыт.
-  { id: 'protocol', label: 'Протокол', icon: <FileCheck2 size={16} /> },
+  // Подпись — «Результаты» ✳ (01.12.2026, решение владельца продукта).
+  { id: 'protocol', label: 'Результаты', icon: <FileCheck2 size={16} /> },
 ];
 
 /** Вид раздела — подпункт в сайдбаре ✳ (30.10.2026, решение владельца продукта:
@@ -495,8 +496,8 @@ function RefereesObserved({ id }: { id: string }) {
 /** «Сведения»: общее о турнире и формат — правка черновиком. */
 /** «Сведения» — обзор турнира ✳ (23.11.2026): показатели, карта места, параметры,
     участники, расписание; форма — в панели по «Изменить». */
-function InfoSection({ id }: { id: string }) {
-  return <TournamentDashboard id={id} />;
+function InfoSection({ id, paramsExtra }: { id: string; paramsExtra?: ParamRow[] }) {
+  return <TournamentDashboard id={id} paramsExtra={paramsExtra} />;
 }
 
 /** Содержимое раздела турнира — на всю рабочую область (`bleed`). */
@@ -507,9 +508,12 @@ export function TournamentSection({
   readOnly = false,
   refereesReadOnly = false,
   observe = false,
+  paramsExtra,
 }: {
   id: string;
   section: TournamentSectionId;
+  /** Свои строки «Параметров» на «Сведениях» (возрастные категории у председателя ГСК ✳ 01.12.2026). */
+  paramsExtra?: ParamRow[];
   /** Только смотреть состав (бригада турнира ✳ 24.11.2026). */
   readOnly?: boolean;
   /** Наблюдатель (роли 3–4) ✳ 30.11.2026: вместе с `readOnly` — ещё и заявки судей на чтение. */
@@ -520,7 +524,7 @@ export function TournamentSection({
    *  приём ведёт председатель ГСК. */
   recruitment?: boolean;
 }) {
-  if (section === 'info') return <InfoSection id={id} />;
+  if (section === 'info') return <InfoSection id={id} paramsExtra={paramsExtra} />;
   if (section === 'tables') return <TablesSection id={id} />;
   if (section === 'protocol') return <ProtocolView tournamentId={id} />;
   if (section === 'schedule') return <ScheduleSection tournamentId={id} playoff={(s) => <PlayoffMap playoff={s.playoff} />} />;

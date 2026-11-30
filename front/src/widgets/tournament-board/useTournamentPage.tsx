@@ -27,6 +27,7 @@ import {
   type SectionView,
   type TournamentSectionId,
 } from './TournamentPage';
+import type { ParamRow } from './TournamentDashboard';
 
 export function useTournamentPage({
   id,
@@ -38,8 +39,11 @@ export function useTournamentPage({
   readOnly = false,
   refereesReadOnly = false,
   observe = false,
+  paramsExtra,
 }: {
   id: string;
+  /** Свои строки «Параметров» на «Сведениях». */
+  paramsExtra?: ParamRow[];
   section: TournamentSectionId;
   /** Кабинет — его адреса у разделов. */
   cabinet: TournamentCabinet;
@@ -92,7 +96,7 @@ export function useTournamentPage({
         {tournament.error}
       </p>
     ) : (
-      <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} observe={observe} />
+      <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} observe={observe} paramsExtra={paramsExtra} />
     ),
   };
 }
