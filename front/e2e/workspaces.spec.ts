@@ -39,18 +39,6 @@ test('Спортсмен: после входа — главная; календ
   await page.waitForURL((url) => url.pathname === '/player');
   await expect(page.getByTestId('member-name').or(page.getByTestId('player-no-card')).first()).toBeVisible();
 });
-  await expect(nav.getByRole('button', { name: 'Мой профиль' })).toHaveCount(0);
-  await nav.getByRole('button', { name: 'Календарь', exact: true }).click();
-  await page.waitForURL((url) => url.pathname === '/player/calendar');
-  await expect(page.getByRole('button', { name: 'Новый турнир' })).toHaveCount(0);
-  await page.screenshot({ path: 'test-results/workspaces/player-calendar.png' });
-
-  await page.getByTestId('side-person').click();
-  await expect(page.getByTestId('person-role')).toHaveText('Спортсмен');
-  await page.getByTestId('person-profile').click();
-  await page.waitForURL((url) => url.pathname === '/player');
-  await expect(own).toBeVisible();
-});
 
 /** Вход через API: сессия ложится в куки контекста страницы. Ответ — учётка. */
 async function сессия(page: Page, who: { email: string; password: string }) {

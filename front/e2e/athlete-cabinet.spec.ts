@@ -79,7 +79,9 @@ test('заявка спортсмена: отказ допуска, подача
     await page.reload();
     await page.getByTestId('self-apply').click();
     await expect(bar).toHaveAttribute('data-state', 'entered');
-    await expect(bar.getByTestId('self-entry-state')).toHaveText('Заявка подана');
+    // Значка «Заявка подана» нет ✳ (30.11.2026) — тост.
+    await expect(page.getByText('Заявка подана')).toBeVisible();
+    await expect(bar.getByTestId('self-entry-state')).toHaveCount(0);
     await expect(bar.getByTestId('self-apply')).toHaveCount(0);
     await expect(page.getByTestId('self-error')).toHaveCount(0);
     const roster = (await (await request.get(`/api/tournaments/${id}/participants/`)).json()) as { user: { email: string }; entered_as: string }[];

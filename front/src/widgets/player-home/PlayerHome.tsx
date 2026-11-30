@@ -3,7 +3,7 @@
 /* Главная спортсмена ✳ (30.11.2026, решение владельца продукта: образцы — планировщик «Let's make today
    productive» и HomeLuxe «Find your perfect place»).
 
-   - Приветствие с фото и именем, крупный заголовок сезона.
+   - Приветствие с фото и именем (крупного заголовка нет — user: «убрать лишний текст»).
    - Тёмная карточка «Прогресс сезона», как «Today's Progress»: кольцо — доля побед за сезон, рядом — матчи,
      победы, рейтинг и место в листе (`useAnalytics`, `useRatingCard`).
    - Плитки быстрых переходов, как «Buy · Rent · Short Stay · Agents»: рейтинг, профиль, данные (календаря у
@@ -19,7 +19,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
-import { useMyMatches, useTournaments, type TournamentSummary } from '@/entities/tournament';
+import { tournamentPhoto, useMyMatches, useTournaments, type TournamentSummary } from '@/entities/tournament';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -62,11 +62,30 @@ function Tile({ href, icon, label }: { href: string; icon: ReactNode; label: str
   );
 }
 
+/** Игрок карточки матча: фото (или буквы имени) и фамилия с именем. */
+function Person({ name, avatar, you = false }: { name: string; avatar: string | null; you?: boolean }) {
+  const [surname, ...rest] = name.split(/\s+/);
+  return (
+    <span className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+      {avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={avatar} alt="" className={'size-14 rounded-full object-cover ' + (you ? 'ring-2 ring-brand-500 ring-offset-2' : '')} />
+      ) : (
+        <span className={'flex size-14 items-center justify-center rounded-full text-[16px] font-semibold ' + (you ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-600')}>{initials(name)}</span>
+      )}
+      <span className="w-full leading-tight">
+        <span className="block truncate text-[13.5px] font-semibold text-neutral-900">{surname}</span>
+        <span className="block truncate text-[11.5px] text-neutral-500">{you ? 'Вы' : rest.join(' ')}</span>
+      </span>
+    </span>
+  );
+}
+
 function Featured({ t, href, entered }: { t: TournamentSummary; href: string; entered: boolean }) {
   return (
     <Link href={href} className="relative block overflow-hidden rounded-[24px] bg-neutral-200" data-testid="home-featured">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/tournament/hall.webp" alt="" className="aspect-[16/10] w-full object-cover" />
+      <img src={tournamentPhoto(t.id)} alt="" className="aspect-[16/10] w-full object-cover" />
       <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/80 via-neutral-950/15 to-transparent" />
       <span className="absolute top-3 left-3 rounded-full bg-white/85 px-2.5 py-1 text-[11.5px] font-medium text-neutral-800 backdrop-blur">{entered ? 'Я заявлен' : 'Ближайший'}</span>
       <span className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4 text-white">
@@ -105,7 +124,8 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
     .filter((t) => t.status !== 'cancelled' && t.status !== 'finished' && (!t.startsAt || t.startsAt >= today))
     .sort((a, b) => (a.startsAt?.getTime() ?? Infinity) - (b.startsAt?.getTime() ?? Infinity));
   const enteredId = next?.tournament.id;
-  const featured = upcoming.find((t) => t.id === enteredId) ?? upcoming[0] ?? null;
+  // Турнир следующего матча уже на карточке матча — главным ставится другой.
+  const featured = next ? (upcoming.find((t) => t.id !== enteredId) ?? null) : (upcoming[0] ?? null);
   const rest = upcoming.filter((t) => t.id !== featured?.id).slice(0, 8);
   const first = name.split(/\s+/)[1] ?? name;
   const them = next && (next.player1.id === userId ? next.player2 : next.player1);
@@ -125,11 +145,6 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
         </span>
       </header>
 
-      <h1 className="m-0 text-[30px] leading-[1.1] font-medium tracking-tight text-neutral-900 max-md:text-[26px]">
-        Ваш сезон
-        <br />
-        <span className="font-semibold">{new Date().getFullYear()}</span>
-      </h1>
 
       <section className="flex items-center gap-5 rounded-[24px] bg-neutral-900 p-5 max-sm:gap-4 max-sm:p-4" data-testid="home-progress">
         <div className="flex flex-col items-center gap-2">
@@ -152,24 +167,34 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
       </nav>
 
       {next && them && (
-        <section className="flex flex-col gap-3 rounded-[22px] bg-white p-4 shadow-[0_1px_2px_rgb(16_24_40_/_.06)]" data-testid="home-next-match">
+        // Следующий матч ✳ (30.11.2026, решение владельца продукта): заголовком раздела, карточка — фото турнира
+        // баннером, на нём турнир и время; ниже — я и соперник с фото, «VS» между, стол.
+        <section className="flex flex-col gap-3" data-testid="home-next-match">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[12px] font-medium text-neutral-500">
-              <span className="size-1.5 rounded-full bg-brand-600" /> {mine.data?.current ? 'Идёт сейчас' : 'Мой следующий матч'}
-            </span>
-            <Link href={tournamentHref(next.tournament.id)} aria-label="Турнир" className="flex size-8 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
-              <ChevronRight size={16} />
+            <h2 className="m-0 text-[16px] font-semibold text-neutral-900">{mine.data?.current ? 'Идёт сейчас' : 'Следующий матч'}</h2>
+            <Link href={tournamentHref(next.tournament.id)} className="flex items-center gap-0.5 text-[13px] text-neutral-500 hover:text-neutral-800">
+              Турнир <ChevronRight size={15} />
             </Link>
           </div>
-          <p className="m-0 text-[16px] font-semibold text-neutral-900">vs {them.name}</p>
-          <div className="flex items-center justify-between text-[12.5px] text-neutral-500">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays size={14} />
-              {next.scheduledAt ? new Date(next.scheduledAt).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Время уточняется'}
-              {next.table ? ` · стол ${next.table}` : ''}
+          <Link href={tournamentHref(next.tournament.id)} className="block overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgb(16_24_40_/_.06),0_8px_20px_-12px_rgb(16_24_40_/_.2)]">
+            <span className="relative block h-28">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={tournamentPhoto(next.tournament.id)} alt="" className="size-full object-cover" />
+              <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/70 to-transparent" />
+              <span className="absolute top-2.5 right-2.5 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-semibold text-neutral-900 backdrop-blur">
+                {next.scheduledAt ? new Date(next.scheduledAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Время уточняется'}
+              </span>
+              <span className="absolute inset-x-3 bottom-2.5 truncate text-[14px] font-semibold text-white">{next.tournament.name}</span>
             </span>
-            <span className="truncate">{next.tournament.name}</span>
-          </div>
+            <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 py-3.5">
+              <Person name={name} avatar={avatar} you />
+              <span className="flex flex-col items-center">
+                <span className="text-[13px] font-bold text-neutral-400">VS</span>
+                {next.table && <span className="text-[11px] text-neutral-500">стол {next.table}</span>}
+              </span>
+              <Person name={them.name} avatar={them.avatar} />
+            </span>
+          </Link>
         </section>
       )}
 
@@ -188,7 +213,7 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
             {rest.map((t) => (
               <Link key={t.id} href={tournamentHref(t.id)} className="relative block w-40 shrink-0 overflow-hidden rounded-[18px] bg-neutral-200">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/tournament/hall.webp" alt="" className="aspect-[3/4] w-full object-cover" />
+                <img src={tournamentPhoto(t.id)} alt="" className="aspect-[3/4] w-full object-cover" />
                 <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/80 to-transparent" />
                 <span className="absolute inset-x-0 bottom-0 p-3 text-white">
                   <span className="line-clamp-2 block text-[13.5px] leading-tight font-semibold">{t.name}</span>

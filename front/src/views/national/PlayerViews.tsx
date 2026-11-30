@@ -38,8 +38,10 @@ import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-
 import { NationalMemberView } from './NationalViews';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 
-function PlayerShell({ active, sub, actions, title, back, children }: {
+function PlayerShell({ active, sub, actions, title, back, phoneBare, children }: {
   active: string;
+  /** Телефон без панели разделов ✳ (30.11.2026): страница турнира — своя «назад» на фото, внизу одна кнопка. */
+  phoneBare?: boolean;
   sub?: { label: string; href: string; active?: boolean }[];
   actions?: ReactNode;
   title?: string;
@@ -58,6 +60,7 @@ function PlayerShell({ active, sub, actions, title, back, children }: {
       pageTitle={title}
       sections={title ? [] : undefined}
       back={back}
+      phoneBare={phoneBare}
       bleed
     >
       {children}
@@ -112,7 +115,7 @@ export function PlayerTournamentView({ id }: { id: string }) {
   return (
     // Страница по образцу Deuce ✳ (30.11.2026, `widgets/player-tournament`); заявка — полосой внизу, у завершённого и
     // отменённого полосы нет (user: «убрать „Турнир завершён — нельзя зарегистрироваться“»).
-    <PlayerShell active="Главная" actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
+    <PlayerShell active="Главная" phoneBare actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
           {tournament.error}

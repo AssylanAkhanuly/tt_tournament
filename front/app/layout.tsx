@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Toasts } from "@/shared/ui/Toasts";
 import { Bebas_Neue, Inter, Oswald } from "next/font/google";
 // Tailwind — собирается PostCSS при сборке (postcss.config.mjs), файла в репозитории нет.
 // В нём же базовый сброс и палитра приложения (бывший `globals.css`).
@@ -36,6 +37,7 @@ export default function RootLayout({
           сборки Vercel с ff28bd3. Экраны всё равно рисуются в браузере. */}
       <body>
         <Suspense>{children}</Suspense>
+        <Toasts />
       </body>
     </html>
   );

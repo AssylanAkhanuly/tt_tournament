@@ -13,7 +13,7 @@
 
    Что можно, решает сервер (`GET …/my-entry/`), полоса правил не повторяет. HeroUI + Tailwind. */
 
-import { AlertDialog, Button, Chip } from '@heroui/react';
+import { AlertDialog, Button, Chip, toast } from '@heroui/react';
 import { useState } from 'react';
 
 import {
@@ -38,11 +38,8 @@ function EntryState({ entry }: { entry: NonNullable<MyEntry['entry']> }) {
         <Chip size="sm" variant="soft" color="danger" data-testid="self-entry-state" data-state="denied">
           Не допущен
         </Chip>
-      ) : (
-        <Chip size="sm" variant="soft" color="accent" data-testid="self-entry-state" data-state="entered">
-          Заявка подана
-        </Chip>
-      )}
+      ) : null}
+      {/* («Заявка подана» значком не показывается ✳ 30.11.2026 — тост при подаче, решение владельца продукта.) */}
       {medical.status === 'denied' && medical.note && <span className="text-red-600" data-testid="self-entry-note">{medical.note}</span>}
       {!entry.byMe && entry.enteredBy && (
         <span className="text-neutral-600" data-testid="self-entry-by">
@@ -58,11 +55,12 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; reasons: string[] } | null>(null);
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>, done?: string) {
     setBusy(true);
     setError(null);
     try {
       await action();
+      if (done) toast.success(done);
       mine.reload();
       onChanged?.();
     } catch (e) {
@@ -112,9 +110,9 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
         {m.canApply && (
           <Button
             variant="primary"
-            className="rounded-xl max-md:w-full"
+            className="rounded-xl max-md:h-12 max-md:w-full max-md:rounded-2xl max-md:text-[15px]"
             isDisabled={busy}
-            onPress={() => void run(() => applySelf(tournamentId, userId))}
+            onPress={() => void run(() => applySelf(tournamentId, userId), 'Заявка подана')}
             data-testid="self-apply"
           >
             Подать заявку
@@ -138,7 +136,7 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
                   slot="close"
                   variant="danger"
                   className="rounded-xl"
-                  onPress={() => void run(() => withdrawApplication(tournamentId, userId))}
+                  onPress={() => void run(() => withdrawApplication(tournamentId, userId), 'Заявка отозвана')}
                   data-testid="self-withdraw-ok"
                 >
                   Отозвать

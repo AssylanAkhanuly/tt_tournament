@@ -23,7 +23,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { placeholderFigure } from '@/shared/lib/figure';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
-import { FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
+import { tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
 const CARD = 'rounded-[18px] bg-neutral-50';
 
@@ -279,7 +279,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
       {/* Фото зала во всю ширину. */}
       <div className="sticky top-0 z-0 h-[clamp(220px,40vh,400px)] overflow-hidden bg-neutral-200" data-testid="player-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/tournament/hall.webp" alt="" className="h-full w-full object-cover" style={{ transform: 'scale(calc(1 + var(--open, 0) * .12))' }} />
+        <img src={tournamentPhoto(t.id)} alt="" className="h-full w-full object-cover" style={{ transform: 'scale(calc(1 + var(--open, 0) * .12))' }} />
         <span aria-hidden className="pointer-events-none absolute inset-0 bg-neutral-900" style={{ opacity: 'calc(var(--open, 0) * .45)' }} />
         {onBack && (
           <button
