@@ -13,6 +13,8 @@ export type RegionReferee = {
   phone: string | null;
   avatar: string | null;
   isActive: boolean;
+  /** Категория по последнему принятому удостоверению; нет — ждёт подтверждения. */
+  category: string | null;
   tournaments: number;
   asChief: number;
   /** Ближайшая должность: идущий турнир, потом предстоящий. */
@@ -46,6 +48,7 @@ const referee = (r: Raw): RegionReferee => ({
   phone: strOrNull(r.phone),
   avatar: strOrNull(r.avatar),
   isActive: Boolean(r.is_active),
+  category: strOrNull(r.category),
   tournaments: Number(r.tournaments),
   asChief: Number(r.as_chief),
   current: r.current ? { tournament: brief((r.current as Raw).tournament as Raw), position: str((r.current as Raw).position), positionLabel: str((r.current as Raw).position_label) } : null,

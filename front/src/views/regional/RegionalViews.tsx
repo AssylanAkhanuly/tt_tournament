@@ -6,8 +6,9 @@
      карточка судьи (Э15.2: та же, что видят председатель ГСК и сам судья — `RefereeProfile`);
    - «Наряды» (Э15.3) — турниры региона: региональный старт до начала председатель собирает сам
      («Добавить судью», «Снять»), у остальных видит только своих судей в наряде.
-   Регионов у председателя несколько — выбор над таблицей (`?region=`). Чего нет: категории, срока
-   аттестации и рейтинга судей, «Пригласить судью», начислений (Э15.4) — ACCESS.md «Чего ещё нет». */
+   Регионов у председателя несколько — выбор над таблицей (`?region=`). Категория — из реестра судей
+   (REFEREES.md). Чего нет: срока аттестации и рейтинга судей, «Пригласить судью», начислений (Э15.4) — ACCESS.md
+   «Чего ещё нет». */
 
 import { Chip, Spinner } from '@heroui/react';
 import { ClipboardList, Gavel } from 'lucide-react';
@@ -78,6 +79,12 @@ const COLUMNS: DataColumn<RegionReferee>[] = [
       </span>
     ),
   },
+  {
+    id: 'category',
+    label: 'Категория',
+    sortValue: (r) => r.category,
+    render: (r) => (r.category ? r.category : <span className="text-neutral-500">ждёт подтверждения</span>),
+  },
   { id: 'tournaments', label: 'Турниров', align: 'right', descFirst: true, sortValue: (r) => r.tournaments, render: (r) => r.tournaments },
   { id: 'chief', label: 'Главным судьёй', align: 'right', descFirst: true, sortValue: (r) => r.asChief, render: (r) => r.asChief },
   {
@@ -99,7 +106,7 @@ const COLUMNS: DataColumn<RegionReferee>[] = [
   { id: 'last', label: 'Последний турнир', sortValue: (r) => r.last?.startsAt ?? null, render: (r) => (r.last ? day(r.last.startsAt) : '—') },
 ];
 
-const PHONE_COLUMNS = [COLUMNS[0], COLUMNS[3]];
+const PHONE_COLUMNS = [COLUMNS[0], COLUMNS[4]];
 
 export function RegionRefereesView() {
   const router = useRouter();

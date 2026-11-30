@@ -9,15 +9,16 @@ import { isoPy, isUuid, json, noContent, notFound, readData } from '../http/drf'
 import { fileUrl } from '../files/storage';
 import { addRefereeRule, RosterError } from '../tournaments/roster';
 import { positionLabel, REFEREE_POSITIONS, refereeRole, referees } from '../tournaments/roles';
+import { countsAsJudged, registry } from '../referees/registry';
 import { isRefereeOf, regionsOf } from './scope';
 
 /* Председатель судейской коллегии региона ✳ (30.11.2026, роль 15; flows/15-pred-sk-regiona.md Э15.1, Э15.3;
    ACCESS.md «Кабинеты ролей»). Область — регион (`users_role.region`), первая географическая.
 
    - **Судьи региона** — судьи, у которых регион постоянного учёта (поле `region` роли «Судья», его
-     заполняет регистрация судьи, Э0.7) совпадает с регионом председателя. Категории, срока аттестации и
-     рейтинга судей в системе нет (ACCESS.md «Чего ещё нет») — в строке то, что есть: сколько турниров
-     отсудил, где стоит в наряде сейчас.
+     заполняет регистрация судьи, Э0.7) совпадает с регионом председателя. В строке — категория из реестра
+     судей (REFEREES.md: последнее принятое удостоверение), сколько турниров отсудил, где стоит в наряде сейчас;
+     срока аттестации и рейтинга судей в системе нет (ACCESS.md «Чего ещё нет»).
    - **Наряды региона** — турниры с регионом председателя. Региональный старт (`level = 'region'`) до
      начала председатель собирает сам — только из судей своего региона; у республиканских и прочих наряд
      собирает ГСК, председатель видит только своих судей в нём (Э15.3: «двух хозяев у судьи нет»).
@@ -67,11 +68,14 @@ async function positionsOf(x: Exec, userIds: string[]) {
 export async function regionReferees(x: Exec, region: string) {
   const people = await refereesOfRegion(x, region);
   const positions = await positionsOf(x, people.map((u) => u.id));
+  // Категория — из реестра судей (последнее принятое удостоверение, REFEREES.md); «отсудил» — тот же счёт, что там.
+  const registered = new Map((await registry(x, people.map((u) => u.id))).map((r) => [r.id, r]));
   const rows = people.map((u) => {
-    const mine = positions.get(u.id) ?? [];
+    const mine = (positions.get(u.id) ?? []).filter((p) => countsAsJudged(p.position, p.tournament.status));
     const live = mine.filter((p) => p.tournament.status === 'in_progress' || p.tournament.status === 'open');
     return {
       id: u.id, name: u.name, email: u.email, phone: realPhone(u.phone), avatar: fileUrl(u.avatar), is_active: u.isActive,
+      category: registered.get(u.id)?.category?.label ?? null,
       tournaments: mine.length,
       as_chief: mine.filter((p) => p.position === 'chief_referee').length,
       // Ближайшее назначение: сначала идущий турнир, потом предстоящий с самой ранней датой.

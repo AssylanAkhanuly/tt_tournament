@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { db } from '../db/client';
-import { usersRole } from '../db/schema';
+import { refereeDocument, usersRole } from '../db/schema';
 import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson } from '../testing/http';
@@ -16,7 +16,7 @@ import * as r from './referees';
    региона, карточка своего судьи, наряд — сам на региональные старты своего региона до начала, у
    республиканских только смотрит своих. */
 
-withTestDatabase([...RATING_TABLES, 'tournaments_publication']);
+withTestDatabase([...RATING_TABLES, 'tournaments_publication', 'referee_document']);
 
 /** Роль с регионом: у председателя — область «регион», у судьи — регион учёта (как пишет регистрация судьи). */
 async function regionRole(userId: string, kind: string, region: string) {
@@ -63,6 +63,15 @@ describe('referees of the region', () => {
     expect((await callJson(r.refereesRoute, { user: w.chair.id, url: 'http://test/x/?region=' + encodeURIComponent('Алматы') })).status).toBe(403);
     expect((await callJson(r.refereesRoute, { user: w.gsk.id })).status).toBe(403);
     expect((await callJson(r.refereesRoute, {})).status).toBe(401);
+  });
+
+  it('the category comes from the referee registry: the last accepted certificate, otherwise none', async () => {
+    await db().insert(refereeDocument).values({
+      id: randomUUID(), userId: w.ours.id, kind: 'category', title: 'Удостоверение', category: 'national', file: 'x.pdf', status: 'accepted', points: '4.00',
+      decidedAt: new Date().toISOString(),
+    });
+    const rows = (await callJson(r.refereesRoute, { user: w.chair.id })).data.referees as { name: string; category: string | null }[];
+    expect(rows.map((x) => [x.name, x.category])).toEqual([['Абенов Судья', 'Судья национальной категории'], ['Борисов Судья', null]]);
   });
 
   it('an assignment shows up as the referee’s upcoming brigade and in the counters', async () => {
