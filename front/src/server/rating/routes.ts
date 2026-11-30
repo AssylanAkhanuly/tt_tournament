@@ -13,15 +13,16 @@ import { workbook, XLSX_TYPE } from '../files/xlsx';
 import { actingRole, audit } from '../audit/log';
 import { bool, choice, decimal, fields, int, text } from '../http/fields';
 import { isoUtc, isUuid, json, localDateOf, localToday, nowMicro, readData } from '../http/drf';
-import { anyCategory, parseDate } from './ages';
+import { anyCategory, categoryLabel, parseDate } from './ages';
 import { insights, overrideParams, snake } from './calibration';
-import { num } from './decimal';
+import { num, quantize } from './decimal';
 import * as engine from './engine';
 import * as manual from './manual';
 import { activeParams, paramsWire, toEngine } from './params';
+import { applyImport, planImport, type ListColumn, type ListFile } from './listImport';
 import { ATHLETE_REGIONS } from './regions';
 import * as services from './services';
-import { entryWire, profileWire } from './wire';
+import { entryWire, KIND_LABELS, profileWire } from './wire';
 
 /* Ручки `/api/rating/` ✳ (перенос back/rating/views.py, 29.11.2026). Рейтинг открыт без входа (ТЗ §3):
    лист и карточка публичны. Править — председатель ГСК (п. 8.3, 22) и администратор федерации. */
@@ -118,34 +119,49 @@ export const exportRoute = async (request: Request) => {
     ],
     rows: rows.map((r, i) => [i + 1, num(r.value), fio(r.name), r.birthYear, r.region || null]),
   });
-  return new Response(file as BodyInit, {
-    headers: {
-      'Content-Type': XLSX_TYPE,
-      'Content-Disposition': `attachment; filename="rating-${localToday()}.xlsx"`,
-      'Cache-Control': 'no-store',
-    },
-  });
+  return xlsxResponse(file, `rating-${localToday()}.xlsx`);
 };
+
+/** Файл Excel вложением. Значение живое — `no-store`: вчерашний файл из кэша выдавал бы себя за сегодняшний.
+ *  `human` — имя по-русски (`filename*`, RFC 6266); браузер берёт его, а латинское — запасное. */
+function xlsxResponse(file: Buffer, ascii: string, human?: string) {
+  const star = human ? `; filename*=UTF-8''${encodeURIComponent(human.replace(/[\\/:*?"<>|]+/g, ' ').trim())}` : '';
+  return new Response(file as BodyInit, {
+    headers: { 'Content-Type': XLSX_TYPE, 'Content-Disposition': `attachment; filename="${ascii}"${star}`, 'Cache-Control': 'no-store' },
+  });
+}
+
+/** Подпись вида записи без ссылки на пункт Положения: «Исправление (п. 21.5–21.6)» → «Исправление». */
+const plainKind = (label: string) => label.replace(/\s*\(п\.[^)]*\)\s*$/, '');
 
 // ── Карточка ─────────────────────────────────────────────────────────
 
 const opponents = alias(users, 'opponent');
 const authors = alias(users, 'author');
 
+/** Карточка, которую этот человек вправе видеть: удалённого из рейтинга — только председатель ГСК (чтобы вернуть). */
+async function visibleCard(userId: string, user: User | null) {
+  const row = isUuid(userId)
+    ? (await db().select({ p: profiles, name: users.name }).from(profiles).innerJoin(users, eq(users.id, profiles.userId)).where(eq(profiles.userId, userId)))[0]
+    : undefined;
+  if (row?.p.removedAt && !(await hasRole(user, 'gsk_chairman'))) return undefined;
+  return row;
+}
+
+/** История карточки — как на экране: новые первыми. */
+const historyOf = (profileId: number, withReverted = false) =>
+  db().select({ e: entries, tournament: tournaments.name, opponent: opponents.name }).from(entries)
+    .leftJoin(tournaments, eq(tournaments.id, entries.tournamentId)).leftJoin(opponents, eq(opponents.id, entries.opponentId))
+    .where(and(eq(entries.profileId, profileId), withReverted ? undefined : eq(entries.isReverted, false)))
+    .orderBy(desc(entries.occurredAt), desc(entries.createdAt), desc(entries.id));
+
 export const cardRoute = withUser<{ params: Promise<{ userId: string }> }>(async (request, { params }, user) => {
   const { userId } = await params;
   const x = db();
-  let row = isUuid(userId)
-    ? (await x.select({ p: profiles, name: users.name }).from(profiles).innerJoin(users, eq(users.id, profiles.userId)).where(eq(profiles.userId, userId)))[0]
-    : undefined;
-  // Удалённого из рейтинга видит только председатель ГСК — чтобы вернуть.
-  if (row?.p.removedAt && !(await hasRole(user, 'gsk_chairman'))) row = undefined;
+  const row = await visibleCard(userId, user);
   if (!row) return json({ detail: 'Рейтинговой карточки нет' }, { status: 404 });
   const withReverted = new URL(request.url).searchParams.get('with_reverted') === '1';
-  const history = await x.select({ e: entries, tournament: tournaments.name, opponent: opponents.name }).from(entries)
-    .leftJoin(tournaments, eq(tournaments.id, entries.tournamentId)).leftJoin(opponents, eq(opponents.id, entries.opponentId))
-    .where(and(eq(entries.profileId, row.p.id), withReverted ? undefined : eq(entries.isReverted, false)))
-    .orderBy(desc(entries.occurredAt), desc(entries.createdAt), desc(entries.id));
+  const history = await historyOf(row.p.id, withReverted);
   const [{ better }] = await x.select({ better: count() }).from(profiles).where(and(isNull(profiles.removedAt), gt(profiles.value, row.p.value)));
   const [{ of }] = await x.select({ of: count() }).from(profiles).where(and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_VOID])));
   return json({
@@ -154,6 +170,66 @@ export const cardRoute = withUser<{ params: Promise<{ userId: string }> }>(async
     place: better + 1,
     of,
   });
+});
+
+/** GET <user_id>/export/ — история карточки файлом Excel ✳ (30.11.2026): колонки таблицы «История изменения
+ *  рейтинга» и основание отдельной колонкой; отменённых строк нет, как на карточке. Видимость — как у карточки. */
+export const cardExportRoute = withUser<{ params: Promise<{ userId: string }> }>(async (_request, { params }, user) => {
+  const row = await visibleCard((await params).userId, user);
+  if (!row) return json({ detail: 'Рейтинговой карточки нет' }, { status: 404 });
+  const history = await historyOf(row.p.id);
+  const n = (v: string | null) => (v === null ? null : num(v));
+  const file = workbook({
+    title: 'История рейтинга',
+    columns: [
+      { header: 'Дата', width: 12, date: true },
+      { header: 'Турнир или основание', width: 40 },
+      { header: 'Соперник', width: 32 },
+      { header: 'Счёт', width: 8 },
+      { header: 'До', width: 9, numberFormat: '0.00', alignRight: true },
+      { header: 'Изменение', width: 12, numberFormat: '0.00', alignRight: true },
+      { header: 'После', width: 9, numberFormat: '0.00', alignRight: true },
+      { header: 'E', width: 8, alignRight: true },
+      { header: 'K', width: 8, alignRight: true },
+      { header: 'C', width: 8, alignRight: true },
+      { header: 'P', width: 8, alignRight: true },
+      { header: 'Основание', width: 48 },
+    ],
+    rows: history.map(({ e, tournament, opponent }) => [
+      e.occurredAt, tournament ?? plainKind(KIND_LABELS[e.kind] ?? e.kind), opponent ?? null, e.score || null,
+      num(e.before), num(e.delta), num(e.after), n(e.expected), n(e.k), n(e.c), n(e.p),
+      // У стартовой строки основание — служебное происхождение старта (на карточке его тоже нет).
+      e.kind === 'start' ? null : e.reason || null,
+    ]),
+  });
+  return xlsxResponse(file, `rating-history-${localToday()}.xlsx`, `${fio(row.name)} — история рейтинга ${localToday()}.xlsx`);
+});
+
+/** PATCH <user_id>/ — личные данные спортсмена ✳ (30.11.2026): ФИО, пол, дата или год рождения, регион. */
+export const athleteUpdateRoute = chairman<{ params: Promise<{ userId: string }> }>(async (request, { params }, user) => {
+  const userId = await userExists((await params).userId);
+  if (!userId) return json({ detail: 'Спортсмен не найден' }, { status: 404 });
+  const data = await readData(request);
+  try {
+    await db().transaction(async (raw) => {
+      const tx = raw as unknown as Exec;
+      const { profile, changes } = await services.updateAthlete(tx, userId, {
+        name: data.name, sex: data.sex, birthDate: data.birth_date, birthYear: data.birth_year, region: data.region,
+      }, user.id);
+      if (!changes.length) return;
+      // Журнал действий (ACCESS.md): «было → стало» по каждому полю — как у исправления рейтинга.
+      const [athlete] = await tx.select({ name: users.name }).from(users).where(eq(users.id, profile.userId));
+      await audit(tx, {
+        actor: user, role: await actingRole(tx, user, ['gsk_chairman', 'federation_admin']), action: 'athlete_updated',
+        object: { type: 'athlete', id: userId, label: athlete?.name ?? '' }, subjectId: userId, details: changes,
+      });
+    });
+  } catch (e) {
+    if (e instanceof services.NoCardError) return json({ detail: e.message }, { status: 404 });
+    if (e instanceof services.AthleteError) return bad(e.message);
+    throw e;
+  }
+  return profileResponse(userId);
 });
 
 async function userExists(id: unknown): Promise<string | null> {
@@ -266,6 +342,58 @@ export const athletesRoute = chairman(async (request) => {
   }
 });
 
+/** POST import/ — загрузка рейтинг-листа федерации из Excel ✳ (30.11.2026): форма с файлами `files`, `column`
+ *  (`rj` / `ri`), `update_regions`, `dry_run`. Сначала экран шлёт `dry_run=1` и показывает, кто будет заведён и
+ *  кому проставится регион; «Загрузить» шлёт те же файлы без него. Правило одно с командой `import_rating_list`
+ *  (`listImport.ts`); сноса базы у экрана нет. Отказ по любому листу — 400 и ничего не записано. */
+export const importRoute = chairman(async (request, _ctx, user) => {
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return bad('Нужна форма с файлами .xlsx');
+  }
+  const files: ListFile[] = [];
+  for (const f of form.getAll('files')) {
+    if (typeof f === 'string') continue;
+    files.push({ name: f.name || 'лист.xlsx', data: Buffer.from(await f.arrayBuffer()) });
+  }
+  const yes = (k: string) => ['1', 'true', 'on'].includes(String(form.get(k) ?? ''));
+  const column = String(form.get('column') || 'rj') as ListColumn;
+  const dryRun = yes('dry_run');
+  try {
+    const { plan, made } = await db().transaction(async (tx) => {
+      const x = tx as unknown as Exec;
+      const p = await planImport(x, files, { column, updateRegions: yes('update_regions') });
+      if (dryRun) return { plan: p, made: [] as string[] };
+      const ids = await applyImport(x, p);
+      // Журнал действий: загрузка — одной строкой (кто, какие файлы, сколько заведено); поимённо — в журнале рейтинга.
+      if (ids.length || p.regions.length) {
+        await audit(x, {
+          actor: user, role: await actingRole(x, user, ['gsk_chairman', 'federation_admin']), action: 'rating_list_imported',
+          details: [
+            { label: 'Файлы', before: null, after: files.map((f) => f.name).join(', ') },
+            { label: 'Заведено спортсменов', before: null, after: String(ids.length) },
+            ...(p.regions.length ? [{ label: 'Регион проставлен', before: null, after: String(p.regions.length) }] : []),
+          ],
+        });
+      }
+      return { plan: p, made: ids };
+    });
+    return json({
+      dry_run: dryRun,
+      rows: plan.rows,
+      existing: plan.existing,
+      created: dryRun ? plan.fresh.length : made.length,
+      athletes: plan.fresh.map((a) => ({ name: a.name, birth_date: a.birthDate, region: a.region, sex: a.sex, value: quantize(a.value) })),
+      regions: plan.regions.map((r) => ({ user_id: r.userId, name: r.name, region: r.region })),
+    });
+  } catch (e) {
+    if (e instanceof services.RatingError) return bad(e.message);
+    throw e;
+  }
+});
+
 /** GET regions/ — регионы Казахстана, затем страны СНГ. */
 export const regionsRoute = () => json(ATHLETE_REGIONS);
 
@@ -325,6 +453,64 @@ export const protocolRoute = chairman<PkCtx>(async (_request, { params }) => {
    RATING.md §5 «Итоговый протокол»; решение совещания 04.11.2026): итоговый протокол закрывает главный судья
    (`tournaments/protocol.ts`), председатель его не утверждает и не возвращает. Расчёт (`manual.approve`,
    `manual.returnForRework`, `setProtocol`) остался для засева и команд. */
+
+/** GET protocols/<pk>/export/ — изменения рейтинга по турниру файлом Excel ✳ (30.11.2026): участники с числом
+ *  учтённых матчей, «до / изменение / после» — те же, что на странице протокола; сильнейший прирост сверху.
+ *  Турнир ещё не учтён — колонки рейтинга пустые. */
+export const protocolExportRoute = chairman<PkCtx>(async (_request, { params }) => {
+  const x = db();
+  const t = await services.tournamentById(x, (await params).pk);
+  if (!t) return missing();
+  const page = await services.protocolDetail(x, t);
+  const played = new Map<string, number>();
+  for (const m of page.matches) {
+    if (!m.counted) continue;
+    for (const id of [m.a_id, m.b_id]) played.set(id, (played.get(id) ?? 0) + 1);
+  }
+  const change = (v: string | null) => (v === null ? -Infinity : num(v));
+  const rows = [...page.participants].sort((a, b) => change(b.change) - change(a.change) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const n = (v: string | null) => (v === null ? null : num(v));
+  const file = workbook({
+    title: 'Изменения рейтинга',
+    columns: [
+      { header: '№', width: 6 },
+      { header: 'Фамилия Имя Отчество', width: 42 },
+      { header: 'Год рождения', width: 14 },
+      { header: 'Регион', width: 30 },
+      { header: 'Матчей', width: 9 },
+      { header: 'До', width: 9, numberFormat: '0.00', alignRight: true },
+      { header: 'Изменение', width: 12, numberFormat: '0.00', alignRight: true },
+      { header: 'После', width: 9, numberFormat: '0.00', alignRight: true },
+    ],
+    rows: rows.map((p, i) => [i + 1, fio(p.name), p.birth_year, p.region || null, played.get(p.user_id) ?? 0, n(p.before), n(p.change), n(p.after)]),
+  });
+  return xlsxResponse(file, `rating-tournament-${localToday()}.xlsx`, `${t.name} — изменения рейтинга ${localToday()}.xlsx`);
+});
+
+/** PUT protocols/<pk>/age-categories/ — заменить возрастные категории турнира ✳ (30.11.2026, раздел 3.10). */
+export const ageCategoriesRoute = chairman<PkCtx>(async (request, { params }, user) => {
+  const t = await services.tournamentById(db(), (await params).pk);
+  if (!t) return missing();
+  const data = await readData(request);
+  const labels = async (x: Exec) => (await services.ageCategoriesOf(x, t.id)).map(categoryLabel).join('; ') || null;
+  try {
+    await db().transaction(async (raw) => {
+      const tx = raw as unknown as Exec;
+      const before = await labels(tx);
+      await manual.setAgeCategories(tx, t, data.age_categories ?? []);
+      const after = await labels(tx);
+      if (before === after) return;
+      await audit(tx, {
+        actor: user, role: await actingRole(tx, user, ['gsk_chairman', 'federation_admin']), action: 'age_categories_updated',
+        object: { type: 'tournament', id: t.id, label: t.name }, details: [{ label: 'Возрастные категории', before, after }],
+      });
+    });
+  } catch (e) {
+    if (e instanceof services.RatingError) return bad(e.message);
+    throw e;
+  }
+  return detail(t.id);
+});
 
 /** GET protocols/<pk>/candidates/ — кандидаты из листа: по категориям, полу и поиску, по убыванию рейтинга. */
 export const candidatesRoute = chairman<PkCtx>(async (request, { params }) => {

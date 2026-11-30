@@ -9,6 +9,7 @@ import {
   tournamentsTournamentparticipant as participants, usersUser as users,
 } from '../db/schema';
 import { localToday, nowMicro } from '../http/drf';
+import { LOCKED, locked } from '../tournaments/admission';
 import { freshParticipant, freshTournament } from '../tournaments/model';
 import { publishAtOnce } from '../tournaments/publication';
 import { ageLabel, parseDate } from './ages';
@@ -89,6 +90,26 @@ export async function createManualTournament(x: Exec, o: { name: string; date: s
       await tx.insert(ageCats).values(categories.map(([label, a, b], i) => ({ tournamentId: t.id, name: label, bornFrom: a, bornTo: b, order: i })));
     }
     return t;
+  });
+}
+
+/** Заменить возрастные категории турнира ✳ (30.11.2026, RATING.md 3.10) — тем же разбором, что при заведении,
+ *  весь список разом (пустой — без ограничений). Категории — условие допуска (ADMISSION.md, проверка `age`),
+ *  поэтому закрыты тем же правилом, что остальные условия: турнир не открыт или в нём уже есть участники.
+ *  Турнир вручную — исключение: участников туда вносит сам председатель, и категория там — фильтр кандидатов;
+ *  он закрыт, только когда учтён в рейтинге. */
+export async function setAgeCategories(x: Exec, t: Tournament, raw: unknown): Promise<void> {
+  const categories = parseAgeCategories(raw);
+  if (t.format === 'manual') {
+    if (await applied(x, t.id)) throw new ManualError('Турнир уже учтён в рейтинге — категории уже не меняются');
+  } else if (await locked(x, t)) {
+    throw new ManualError(LOCKED);
+  }
+  await x.transaction(async (tx) => {
+    await tx.delete(ageCats).where(eq(ageCats.tournamentId, t.id));
+    if (categories.length) {
+      await tx.insert(ageCats).values(categories.map(([label, a, b], i) => ({ tournamentId: t.id, name: label, bornFrom: a, bornTo: b, order: i })));
+    }
   });
 }
 

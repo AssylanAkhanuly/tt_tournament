@@ -32,6 +32,10 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   tournament_published: { label: 'Опубликовал турнир', category: 'tournaments' },
   tournament_deleted: { label: 'Удалил турнир', category: 'tournaments' },
   rating_corrected: { label: 'Исправил рейтинг', category: 'rating' },
+  // Экраны председателя ГСК ✳ (30.11.2026, RATING.md 3.6.1, 3.10, 10).
+  athlete_updated: { label: 'Изменил личные данные спортсмена', category: 'rating' },
+  rating_list_imported: { label: 'Загрузил рейтинг-лист', category: 'rating' },
+  age_categories_updated: { label: 'Изменил возрастные категории турнира', category: 'tournaments' },
 };
 
 /** «Было → стало» одного поля; `null` — не было (выдача) или не стало (отзыв). */

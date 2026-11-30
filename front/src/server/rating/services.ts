@@ -26,6 +26,8 @@ import { ORIGIN_LABELS, type EntryRow, type ProfileRow } from './wire';
 
 export class RatingError extends Error {}
 export class AthleteError extends RatingError {}
+/** Карточки нет — ручка отвечает 404, а не 400. */
+export class NoCardError extends AthleteError {}
 export class MergeError extends RatingError {}
 export class RemoveError extends RatingError {}
 export class ProtocolError extends RatingError {}
@@ -260,30 +262,52 @@ export interface AthleteInput {
   ittfPosition?: unknown;
 }
 
+const NAME_MAX = 255;
+
+/** ФИО: обязательно, без лишних пробелов по краям. */
+function cleanName(raw: unknown): string {
+  const name = String(raw ?? '').trim();
+  if (!name) throw new AthleteError('Фамилия и имя обязательны');
+  if (name.length > NAME_MAX) throw new AthleteError(`ФИО — не длиннее ${NAME_MAX} знаков`);
+  return name;
+}
+
+function cleanSex(raw: unknown): string {
+  const sex = String(raw ?? '');
+  if (!['', 'm', 'f'].includes(sex)) throw new AthleteError('Пол — «m» или «f»');
+  return sex;
+}
+
+/** Дата рождения: настоящая, не раньше 1920 года и не позже сегодняшней; пусто — null. */
+function cleanBirthDate(raw: unknown): string | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const d = parseDate(raw);
+  if (d === null) throw new AthleteError('Дата рождения — настоящая дата');
+  if (!(Number(d.slice(0, 4)) >= 1920 && d <= localToday())) {
+    throw new AthleteError('Дата рождения вне разумных границ: не раньше 1920 года и не позже сегодняшней');
+  }
+  return d;
+}
+
+/** Год рождения без даты: от 1920 (наша граница против опечатки) до текущего; пусто — null. */
+function cleanBirthYear(raw: unknown): number | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const y = typeof raw === 'number' ? raw : /^\s*-?\d+\s*$/.test(String(raw)) ? Number(raw) : NaN;
+  if (!Number.isInteger(y)) throw new AthleteError('Год рождения — число');
+  if (!(y >= 1920 && y <= Number(localToday().slice(0, 4)))) throw new AthleteError('Год рождения вне разумных границ');
+  return y;
+}
+
+const REGION_REFUSED = 'Регион — из списка: три города республиканского значения и семнадцать областей';
+
 /** Завести спортсмена с карточкой. Старт считает сервер; телефон — служебная метка до Smart Bridge. */
 export async function createAthlete(x: Exec, a: AthleteInput): Promise<string> {
-  const name = (a.name ?? '').trim();
-  if (!name) throw new AthleteError('Фамилия и имя обязательны');
-  const sex = a.sex ?? '';
-  if (!['', 'm', 'f'].includes(sex)) throw new AthleteError('Пол — «m» или «f»');
-  const today = localToday();
-  let birthDate: string | null = null;
-  let birthYear: number | null = null;
-  if (a.birthDate !== undefined && a.birthDate !== null && a.birthDate !== '') {
-    birthDate = parseDate(a.birthDate);
-    if (birthDate === null) throw new AthleteError('Дата рождения — настоящая дата');
-    if (!(Number(birthDate.slice(0, 4)) >= 1920 && birthDate <= today)) {
-      throw new AthleteError('Дата рождения вне разумных границ: не раньше 1920 года и не позже сегодняшней');
-    }
-    birthYear = Number(birthDate.slice(0, 4));
-  } else if (a.birthYear !== undefined && a.birthYear !== null && a.birthYear !== '') {
-    const y = typeof a.birthYear === 'number' ? a.birthYear : /^\s*-?\d+\s*$/.test(String(a.birthYear)) ? Number(a.birthYear) : NaN;
-    if (!Number.isInteger(y)) throw new AthleteError('Год рождения — число');
-    if (!(y >= 1920 && y <= Number(today.slice(0, 4)))) throw new AthleteError('Год рождения вне разумных границ');
-    birthYear = y;
-  }
+  const name = cleanName(a.name);
+  const sex = cleanSex(a.sex ?? '');
+  const birthDate = cleanBirthDate(a.birthDate);
+  const birthYear = birthDate ? Number(birthDate.slice(0, 4)) : cleanBirthYear(a.birthYear);
   const region = cleanRegion(a.region);
-  if (region === null) throw new AthleteError('Регион — из списка: три города республиканского значения и семнадцать областей');
+  if (region === null) throw new AthleteError(REGION_REFUSED);
 
   const origin = a.origin || engine.ORIGIN_NEW;
   const d: ProfileDefaults = { origin, region, sex, birthYear, birthDate };
@@ -308,6 +332,71 @@ export async function createAthlete(x: Exec, a: AthleteInput): Promise<string> {
   }).returning();
   await getOrCreateProfile(x, user.id, d);
   return user.id;
+}
+
+// ── Личные данные ✳ (30.11.2026) ────────────────────────────────────
+
+/** Что правится: присланное поле меняется, неприсланное остаётся. `null` у даты и года — «не указан». */
+export interface AthletePatch {
+  name?: unknown;
+  sex?: unknown;
+  birthDate?: unknown;
+  birthYear?: unknown;
+  region?: unknown;
+}
+
+const SEX_WORD: Record<string, string> = { '': '—', m: 'мужской', f: 'женский' };
+const dmyOrDash = (d: string | null) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '—');
+
+/** Поправить ФИО, пол, дату или год рождения и регион (RATING.md 3.6.1). Значение рейтинга не трогается.
+ *  Что изменилось, ложится нулевой строкой журнала `details` с автором — как объединение и удаление. Регион —
+ *  из закреплённого списка; прежнее написание («БҚО») остаётся, пока его не меняют (вопрос 5.21). Год без
+ *  даты вносится, только если даты нет: иначе год выводится из неё. */
+/** Что изменилось в личных данных: «было → стало» (`null` — не указано). Им же пишется журнал действий. */
+export interface AthleteChange { label: string; before: string | null; after: string | null }
+
+export async function updateAthlete(x: Exec, userId: string, patch: AthletePatch, actorId: string | null = null): Promise<{ profile: ProfileRow; changes: AthleteChange[] }> {
+  const [row] = await x.select({ p: profiles, name: users.name }).from(profiles).innerJoin(users, eq(users.id, profiles.userId)).where(eq(profiles.userId, userId));
+  if (!row) throw new NoCardError('Рейтинговой карточки нет');
+  const { p } = row;
+  const has = (k: keyof AthletePatch) => patch[k] !== undefined;
+
+  const name = has('name') ? cleanName(patch.name) : row.name;
+  const sex = has('sex') ? cleanSex(patch.sex) : p.sex;
+  let birthDate = p.birthDate;
+  let birthYear = p.birthYear;
+  if (has('birthDate')) {
+    birthDate = cleanBirthDate(patch.birthDate);
+    if (birthDate) birthYear = Number(birthDate.slice(0, 4));
+    else if (has('birthYear')) birthYear = cleanBirthYear(patch.birthYear);
+  } else if (has('birthYear')) {
+    const y = cleanBirthYear(patch.birthYear);
+    if (p.birthDate && y !== p.birthYear) throw new AthleteError('Год выводится из даты рождения — поправьте дату');
+    birthYear = y;
+  }
+  let region = p.region;
+  if (has('region')) {
+    const raw = String(patch.region ?? '').trim();
+    if (raw !== p.region) {
+      const clean = cleanRegion(raw);
+      if (clean === null) throw new AthleteError(REGION_REFUSED);
+      region = clean;
+    }
+  }
+
+  const changes: AthleteChange[] = [];
+  const dash = (v: string | number | null) => (v === null || v === '' ? null : String(v));
+  if (name !== row.name) changes.push({ label: 'ФИО', before: row.name, after: name });
+  if (sex !== p.sex) changes.push({ label: 'Пол', before: p.sex ? SEX_WORD[p.sex] ?? p.sex : null, after: sex ? SEX_WORD[sex] : null });
+  if (birthDate !== p.birthDate) changes.push({ label: 'Дата рождения', before: p.birthDate && dmyOrDash(p.birthDate), after: birthDate && dmyOrDash(birthDate) });
+  else if (birthYear !== p.birthYear) changes.push({ label: 'Год рождения', before: dash(p.birthYear), after: dash(birthYear) });
+  if (region !== p.region) changes.push({ label: 'Регион', before: dash(p.region), after: dash(region) });
+  if (!changes.length) return { profile: p, changes };
+
+  if (name !== row.name) await x.update(users).set({ name }).where(eq(users.id, userId));
+  const [saved] = await x.update(profiles).set({ sex, birthDate, birthYear, region, updatedAt: nowMicro() }).where(eq(profiles.id, p.id)).returning();
+  await mark(x, saved, 'details', changes.map((c) => `${c.label}: ${c.before ?? '—'} → ${c.after ?? '—'}`).join('; '), actorId);
+  return { profile: saved, changes };
 }
 
 // ── Объединение дублей (п. 5.3) ─────────────────────────────────────

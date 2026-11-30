@@ -26,6 +26,7 @@ export const KIND_LABELS: Record<string, string> = {
   merge: 'Объединение карточек (п. 5.3)',
   remove: 'Удалён из рейтинга',
   restore: 'Возвращён в рейтинг',
+  details: 'Изменены личные данные',
 };
 
 /** `RatingProfileSerializer`: строка листа и шапка карточки. `year` — текущий год (возрастная ступень). */

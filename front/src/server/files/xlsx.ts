@@ -10,7 +10,9 @@ export type Cell = string | number | null;
 
 export interface Sheet {
   title: string;
-  columns: { header: string; width: number; numberFormat?: string; alignRight?: boolean }[];
+  /** `date` ✳ (30.11.2026) — значение `ГГГГ-ММ-ДД` пишется настоящей датой Excel (порядковым числом со
+      встроенным форматом 14 — краткая дата по языку пользователя): по ней сортируют и фильтруют. */
+  columns: { header: string; width: number; numberFormat?: string; alignRight?: boolean; date?: boolean }[];
   rows: Cell[][];
 }
 
@@ -27,6 +29,9 @@ const colName = (i: number) => {
   return s;
 };
 
+/** `ГГГГ-ММ-ДД` → порядковый день Excel (от 30.12.1899). */
+const excelDate = (d: string) => Math.round((Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) - Date.UTC(1899, 11, 30)) / 86_400_000);
+
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 
@@ -42,6 +47,9 @@ function sheetXml(sheet: Sheet): string {
         .map((v, i) => {
           const ref = `${colName(i)}${n}`;
           if (v === null || v === '') return '';
+          if (sheet.columns[i].date && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+            return `<c r="${ref}" s="4"><v>${excelDate(v)}</v></c>`;
+          }
           const style = sheet.columns[i].numberFormat ? ' s="2"' : '';
           return typeof v === 'number'
             ? `<c r="${ref}"${style}><v>${v}</v></c>`
@@ -68,10 +76,11 @@ function stylesXml(numberFormat: string): string {
     '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
     '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
     '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right"/></xf></cellXfs>' +
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+    '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
     '</styleSheet>'
   );
 }
