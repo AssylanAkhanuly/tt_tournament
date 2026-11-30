@@ -28,13 +28,18 @@ export function PlayoffMap({ playoff, still = false }: { playoff: PlayoffData; s
   const bracket = useMemo<Bracket>(
     () => ({
       format: 'single_elimination',
+      // Сетка заведена ✳ (30.11.2026) — у матча счёт, победитель и состояние: плакат подсвечивает победителя
+      // и идущий матч; до того — только места.
       matches: playoff.matches.map((m) => ({
         id: m.round + '-' + m.slot,
         round: m.round,
         slot: m.slot,
         a: toSide(m.a),
         b: toSide(m.b),
-        status: 'pending',
+        scoreA: m.score1 ?? null,
+        scoreB: m.score2 ?? null,
+        winner: m.winner ? (m.winner === m.a?.player?.id ? 'a' : m.winner === m.b?.player?.id ? 'b' : null) : null,
+        status: m.status === 'finished' ? 'done' : m.status === 'in_progress' ? 'live' : 'pending',
       })),
     }),
     [playoff],

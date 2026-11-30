@@ -15,10 +15,19 @@ const TONES = [
   { block: 'border-orange-300 bg-orange-50 text-orange-900', chip: 'bg-orange-100 text-orange-800', bar: 'bg-orange-500', head: 'bg-orange-50' },
 ] as const;
 
-export type GroupTone = (typeof TONES)[number];
+export type GroupTone = { block: string; chip: string; bar: string; head: string };
 
-/** Цвет группы по её id — по месту в списке групп расписания. */
+/** Плей-офф ✳ (30.11.2026) — свой цвет, серый бренда: у матча сетки группы нет (`group` = 0). */
+const PLAYOFF: GroupTone = {
+  block: 'border-neutral-400 bg-neutral-100 text-neutral-900',
+  chip: 'bg-neutral-800 text-white',
+  bar: 'bg-neutral-800',
+  head: 'bg-neutral-100',
+};
+
+/** Цвет группы по её id — по месту в списке групп расписания; у плей-офф (id 0) — свой. */
 export function groupTone(groups: { id: number }[], groupId: number): GroupTone {
+  if (groupId === 0) return PLAYOFF;
   return TONES[Math.max(0, groups.findIndex((g) => g.id === groupId)) % TONES.length];
 }
 

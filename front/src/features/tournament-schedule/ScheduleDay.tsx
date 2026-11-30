@@ -147,7 +147,8 @@ export function ScheduleDay({
                     <>
                       <span className="flex items-center gap-2 text-[11px] font-semibold">
                         <span className="min-w-0 flex-1 truncate opacity-80">
-                          {pad(m.scheduledAt!.getHours())}:{pad(m.scheduledAt!.getMinutes())} · Группа {m.groupName} · круг {m.round}
+                          {pad(m.scheduledAt!.getHours())}:{pad(m.scheduledAt!.getMinutes())} ·{' '}
+                          {m.stage === 'playoff' ? m.groupName : 'Группа ' + m.groupName + ' · круг ' + m.round}
                         </span>
                         <MatchResult match={m} />
                       </span>

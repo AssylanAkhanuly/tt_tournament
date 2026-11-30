@@ -18,18 +18,18 @@
    Данные — снимок расписания (`useSchedule`), тот же, что у «Матчей» и «Дня»;
    экран перечитывает его раз в 15 секунд, пока открыт — счёт идёт со столов. */
 
-import { Button, Chip, Label, Modal, NumberField, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
+import { Button, Chip, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { LayoutGrid, List, Pencil } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { scoreMatch, useSchedule, type Schedule, type ScheduledMatch, type SchedulePerson } from '@/entities/tournament';
+import { useSchedule, type Schedule, type ScheduledMatch, type SchedulePerson } from '@/entities/tournament';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { shortName } from '@/shared/lib/name';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
-import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
+import { CorrectScoreDialog } from './CorrectScoreDialog';
 import { groupTone } from './groupTone';
 
 const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
@@ -205,81 +205,6 @@ const TABLE_COLUMNS: DataColumn<TableRow>[] = [
   { id: 'referee', label: 'Судья стола', sortValue: (r) => r.m?.referee?.name ?? null, render: (r) => (r.m?.referee ? shortName(r.m.referee.name) : '—') },
 ];
 
-// ── исправить счёт ───────────────────────────────────────────────────────────
-
-/** Исправить подтверждённый счёт ✳ (24.11.2026, flows/07 Э7.6, flows/08 Э8.2) —
-    тому, у кого полномочия главного судьи (`canRun` с сервера); правит один.
-    Итогом в партиях: у победителя ровно N, у проигравшего меньше — проверяет
-    сервер. Кто внёс — в журнале счёта (`ScoreLog`). */
-function CorrectScore({ tournamentId, m, gamesToWin, onDone }: { tournamentId: string; m: ScheduledMatch; gamesToWin: number; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [a, setA] = useState(m.score1 ?? 0);
-  const [b, setB] = useState(m.score2 ?? 0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const save = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await scoreMatch(tournamentId, m.id, { action: 'correct', score1: a, score2: b });
-      setOpen(false);
-      onDone();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const step = (label: string, value: number, set: (v: number) => void, testId: string) => (
-    <NumberField value={value} onChange={(v) => set(Number.isNaN(v) ? 0 : v)} minValue={0} maxValue={gamesToWin} className="flex items-center justify-between gap-3">
-      <Label className="min-w-0 truncate text-[14px]">{label}</Label>
-      <NumberField.Group className="h-9 w-32 rounded-xl">
-        <NumberField.DecrementButton aria-label={'Меньше: ' + label} />
-        <NumberField.Input className="text-center" data-testid={testId} />
-        <NumberField.IncrementButton aria-label={'Больше: ' + label} />
-      </NumberField.Group>
-    </NumberField>
-  );
-  return (
-    <>
-      <Button
-        isIconOnly
-        size="sm"
-        variant="ghost"
-        aria-label="Исправить счёт"
-        className="rounded-full"
-        onPress={() => {
-          setA(m.score1 ?? 0);
-          setB(m.score2 ?? 0);
-          setOpen(true);
-        }}
-        data-testid="tables-correct"
-      >
-        <Pencil size={14} />
-      </Button>
-      <ModalSheet isOpen={open} onOpenChange={setOpen} size="sm" testId="correct-dialog">
-        <Modal.CloseTrigger aria-label="Закрыть" />
-        <Modal.Header>
-          <Modal.Heading className="text-lg font-semibold">Исправить счёт</Modal.Heading>
-        </Modal.Header>
-        <Modal.Body className="flex flex-col gap-3">
-          {step(shortName(m.player1.name), a, setA, 'correct-score1')}
-          {step(shortName(m.player2.name), b, setB, 'correct-score2')}
-          {error && <p className="m-0 text-[13px] text-red-600">{error}</p>}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="tertiary" className="rounded-xl" onPress={() => setOpen(false)}>
-            Отмена
-          </Button>
-          <Button variant="primary" className="rounded-xl" isPending={busy} onPress={() => void save()} data-testid="correct-save">
-            Сохранить
-          </Button>
-        </Modal.Footer>
-      </ModalSheet>
-    </>
-  );
-}
-
 // ── экран ────────────────────────────────────────────────────────────────────
 
 export function TablesBoard({ tournamentId }: { tournamentId: string }) {
@@ -288,6 +213,8 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const asTable = params.get('view') === 'table';
+  // «Исправить счёт» ✳ (30.11.2026) — общее окно с «Расписанием», с основанием (`CorrectScoreDialog`).
+  const [fixing, setFixing] = useState<ScheduledMatch | null>(null);
   // Вид — в адресе (`?view=table`): переживает перезагрузку и ссылку.
   function setView(v: string) {
     const next = new URLSearchParams(params.toString());
@@ -391,7 +318,19 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
                   right={
                     <span className="flex shrink-0 items-center gap-1" data-testid="tables-result" data-match={m.id}>
                       <span className={NUM + ' text-[22px]'}>{m.isWalkover ? '+:−' : `${m.score1 ?? 0}:${m.score2 ?? 0}`}</span>
-                      {s.canRun && !m.isWalkover && <CorrectScore tournamentId={tournamentId} m={m} gamesToWin={s.gamesToWin} onDone={reload} />}
+                      {s.canCorrect && !m.isWalkover && (
+                        <Button
+                          isIconOnly
+                          size="sm"
+                          variant="ghost"
+                          aria-label="Исправить счёт"
+                          className="rounded-full"
+                          onPress={() => setFixing(m)}
+                          data-testid="tables-correct"
+                        >
+                          <Pencil size={14} />
+                        </Button>
+                      )}
                     </span>
                   }
                 />
@@ -402,6 +341,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
           )}
         </Panel>
       </aside>
+      <CorrectScoreDialog tournamentId={tournamentId} match={fixing} gamesToWin={s.gamesToWin} onClose={() => setFixing(null)} onDone={reload} />
     </div>
   );
 }

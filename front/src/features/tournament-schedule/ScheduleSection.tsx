@@ -12,7 +12,11 @@
    то же без правки (`canEdit` с сервера). Три вида: «Матчи» — таблицей, «День» —
    сеткой дня по столам (`ScheduleDay`), «Группы»; выбирают их подпункты раздела
    в сайдбаре, вкладок на экране нет (решение владельца продукта). HeroUI +
-   Tailwind. */
+   Tailwind.
+
+   ✳ (30.11.2026) После отправки: матчи плей-офф по итогам групп — строками тех же видов (круг вместо группы);
+   щелчок по сыгранному матчу — «Исправить счёт» с основанием тому, кто правит (`canCorrect`); в полосе —
+   итоговый протокол (`ProtocolDrawer`). */
 
 import { AlertDialog, Button, Chip, Drawer, NumberField } from '@heroui/react';
 import { ArrowLeft, CalendarClock, PenLine, Send, SlidersHorizontal, UserCheck } from 'lucide-react';
@@ -43,6 +47,9 @@ import { ScheduleDay } from './ScheduleDay';
 import { ScheduleGroups } from './ScheduleGroups';
 import { AlertSheet } from '@/shared/ui/ModalSheet';
 import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+
+import { CorrectScoreDialog } from './CorrectScoreDialog';
+import { ProtocolDrawer } from './ProtocolDrawer';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const hm = (d: Date) => pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -272,7 +279,10 @@ const matchColumns = (groups: Schedule['groups']): DataColumn<ScheduledMatch>[] 
     label: 'Группа',
     sortValue: (m) => m.groupName,
     render: (m) => (
-      <span className={'inline-flex min-w-7 justify-center rounded-md px-1.5 py-0.5 text-[12px] font-semibold ' + groupTone(groups, m.group).chip}>
+      <span
+        className={'inline-flex min-w-7 justify-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[12px] font-semibold ' + groupTone(groups, m.group).chip}
+        data-testid="schedule-match-stage"
+      >
         {m.groupName}
       </span>
     ),
@@ -324,6 +334,16 @@ export function ScheduleSection({
   const [way, setWay] = useState<'auto' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Правка сыгранного матча ✳ (30.11.2026) и счётчик перечитываний — протокол перечитывается вместе с расписанием.
+  const [fixing, setFixing] = useState<ScheduledMatch | null>(null);
+  const [rev, setRev] = useState(0);
+  const refresh = () => {
+    setFresh(null);
+    loaded.reload();
+    setRev((r) => r + 1);
+  };
+  /** Сыгранный матч (не неявка) — открыть правку; остальные щелчком не открываются. */
+  const fixable = (m: ScheduledMatch) => m.status === 'finished' && !m.isWalkover;
 
   async function run(action: () => Promise<Schedule>) {
     setBusy(true);
@@ -424,6 +444,7 @@ export function ScheduleSection({
           Отправлено
         </Chip>
       )}
+      {s.status === 'final' && <ProtocolDrawer tournamentId={tournamentId} rev={rev} onChanged={refresh} />}
       {/* Секретарь передал черновик главному судье ✳ (24.11.2026, flows/07):
           правка черновика отзывает переданное — значок пропадает сам. */}
       {s.status === 'draft' && s.submittedAt && (
@@ -533,11 +554,32 @@ export function ScheduleSection({
           defaultSort={{ column: 'time', direction: 'ascending' }}
           pageSize={50}
           empty="Матчей нет"
-          onRowAction={s.canEdit ? (m) => setOpen(m.id) : undefined}
-          rowProps={(m) => ({ 'data-testid': 'schedule-match', 'data-id': String(m.id), 'data-table': String(m.table ?? '') })}
+          onRowAction={
+            s.canEdit ? (m) => setOpen(m.id) : s.canCorrect ? (m) => fixable(m) && setFixing(m) : undefined
+          }
+          rowProps={(m) => ({
+            'data-testid': 'schedule-match',
+            'data-id': String(m.id),
+            'data-table': String(m.table ?? ''),
+            'data-stage': m.stage,
+            'data-status': m.status,
+          })}
         />
       ) : view === 'day' ? (
-        <ScheduleDay schedule={s} toolbar={toolbar} onOpen={s.canEdit ? setOpen : undefined} />
+        <ScheduleDay
+          schedule={s}
+          toolbar={toolbar}
+          onOpen={
+            s.canEdit
+              ? setOpen
+              : s.canCorrect
+                ? (id) => {
+                    const m = s.matches.find((x) => x.id === id);
+                    if (m && fixable(m)) setFixing(m);
+                  }
+                : undefined
+          }
+        />
       ) : view === 'bracket' ? (
         <>
           {toolbarStrip}
@@ -549,6 +591,7 @@ export function ScheduleSection({
           <ScheduleGroups schedule={s} tournamentId={tournamentId} onChanged={setFresh} />
         </>
       )}
+      <CorrectScoreDialog tournamentId={tournamentId} match={fixing} gamesToWin={s.gamesToWin} onClose={() => setFixing(null)} onDone={refresh} />
       <MatchDrawer
         schedule={s}
         match={s.matches.find((m) => m.id === open) ?? null}

@@ -713,7 +713,10 @@ export type SchedulePerson = { id: string; name: string; avatar?: string | null 
 export type PlayDay = { date: string; start: string; end: string };
 export type ScheduleSettings = { tables: number; matchMinutes: number; days: PlayDay[] };
 export type ScheduledMatch = {
+  /** Матч плей-офф — с отрицательным номером ✳ (30.11.2026): у матчей групп и сетки свои счётчики. */
   id: number;
+  /** Матч группы или плей-офф по итогам групп ✳ (30.11.2026); у плей-офф `group` = 0, `groupName` — круг. */
+  stage: 'group' | 'playoff';
   group: number;
   groupName: string;
   round: number | null;
@@ -744,7 +747,17 @@ export type PlayoffMap = {
   /** Выходят из группы — наше значение (QUESTIONS 10.2). */
   advance: number;
   rounds: number;
-  matches: { round: number; slot: number; a: PlayoffSide | null; b: PlayoffSide | null }[];
+  /** Сетка заведена ✳ (30.11.2026) — у матча счёт, победитель (id) и состояние; до того — только места. */
+  matches: {
+    round: number;
+    slot: number;
+    a: PlayoffSide | null;
+    b: PlayoffSide | null;
+    score1?: number | null;
+    score2?: number | null;
+    winner?: string | null;
+    status?: string;
+  }[];
 };
 export type Schedule = {
   status: 'none' | 'draft' | 'final';
@@ -759,6 +772,9 @@ export type Schedule = {
   canSubmit: boolean;
   /** Смотрящий ведёт ход турнира сейчас — у него полномочия главного судьи (правка счёта). */
   canRun: boolean;
+  /** Править подтверждённый счёт ✳ (30.11.2026): до закрытия протокола — держатель полномочий, после — только
+   *  главный судья, после завершения — никто. */
+  canCorrect: boolean;
   settings: ScheduleSettings;
   /** Игроки группы — по посеву, с итогом. */
   groups: { id: number; name: string; players: (SchedulePerson & { standing: GroupStanding })[] }[];
@@ -805,13 +821,14 @@ export type ManualMatch = {
 
 type RawSchedule = Omit<
   Schedule,
-  | 'canEdit' | 'canFinalize' | 'submittedAt' | 'canSubmit' | 'canRun' | 'settings' | 'matches' | 'canManual' | 'canBuild'
+  | 'canEdit' | 'canFinalize' | 'submittedAt' | 'canSubmit' | 'canRun' | 'canCorrect' | 'settings' | 'matches' | 'canManual' | 'canBuild'
   | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
   can_finalize?: boolean;
   submitted_at?: string | null;
   can_submit?: boolean;
   can_run?: boolean;
+  can_correct?: boolean;
   games_to_win: number;
   can_finish: boolean;
   can_unfinish?: boolean;
@@ -822,7 +839,8 @@ type RawSchedule = Omit<
   can_build: boolean;
   manual_matches: ManualMatch[];
   settings: { tables: number; match_minutes: number; days: PlayDay[] };
-  matches: (Omit<ScheduledMatch, 'groupName' | 'scheduledAt' | 'isWalkover'> & {
+  matches: (Omit<ScheduledMatch, 'groupName' | 'scheduledAt' | 'isWalkover' | 'stage'> & {
+    stage?: 'group' | 'playoff';
     group_name: string;
     scheduled_at: string | null;
     is_walkover: boolean;
@@ -837,6 +855,7 @@ const toSchedule = (r: RawSchedule): Schedule => ({
   submittedAt: r.submitted_at ?? null,
   canSubmit: r.can_submit ?? false,
   canRun: r.can_run ?? false,
+  canCorrect: r.can_correct ?? false,
   settings: {
     tables: r.settings.tables,
     matchMinutes: r.settings.match_minutes,
@@ -845,6 +864,7 @@ const toSchedule = (r: RawSchedule): Schedule => ({
   groups: r.groups,
   matches: r.matches.map((m) => ({
     id: m.id,
+    stage: m.stage ?? 'group',
     group: m.group,
     groupName: m.group_name,
     round: m.round,
@@ -956,6 +976,57 @@ export async function submitSchedule(id: string): Promise<Schedule> {
 }
 
 export const useSchedule = (id: string) => useAsync(() => fetchSchedule(id), id);
+
+// ── итоговый протокол ✳ (30.11.2026, TZ §4.8, flows/06 Э6.7) ───────────────────
+
+/** Сыгран не весь турнир · сыгран · закрыт, идут сутки на правку · закрыт окончательно (рейтинг пересчитан). */
+export type ProtocolState = 'playing' | 'played' | 'closed' | 'final';
+/** Правка счёта из журнала: матч («A · М3», «Финал · М1»), новый счёт, основание, кто и когда. */
+export type ProtocolCorrection = { match: string; player1: string; player2: string; score1: number | null; score2: number | null; reason: string; by: string; at: string };
+export type TournamentProtocol = {
+  state: ProtocolState;
+  /** Закрыть может только главный судья и только сыгранный турнир. */
+  canClose: boolean;
+  closedAt: Date | null;
+  closedBy: string | null;
+  /** До какого времени идёт правка — сутки после закрытия. */
+  editableUntil: Date | null;
+  isRating: boolean;
+  corrections: ProtocolCorrection[];
+  /** После завершения — изменение рейтинга участников. */
+  ratingChanges: RatingChange[];
+};
+type RawProtocol = {
+  state: ProtocolState;
+  can_close: boolean;
+  closed_at: string | null;
+  closed_by: string | null;
+  editable_until: string | null;
+  is_rating: boolean;
+  corrections: ProtocolCorrection[];
+  rating_changes: { player: SchedulePerson; before: string; delta: string; after: string }[];
+};
+const toProtocol = (r: RawProtocol): TournamentProtocol => ({
+  state: r.state,
+  canClose: r.can_close,
+  closedAt: r.closed_at ? new Date(r.closed_at) : null,
+  closedBy: r.closed_by,
+  editableUntil: r.editable_until ? new Date(r.editable_until) : null,
+  isRating: r.is_rating,
+  corrections: r.corrections,
+  ratingChanges: r.rating_changes.map((c) => ({ player: c.player, before: Number(c.before), delta: Number(c.delta), after: Number(c.after) })),
+});
+
+export async function fetchProtocol(id: string): Promise<TournamentProtocol> {
+  return toProtocol(await getJson<RawProtocol>(`/api/tournaments/${id}/protocol/`, 'Протокол'));
+}
+
+/** Закрыть итоговый протокол — главный судья; дальше сутки на правку, потом рейтинг. */
+export async function closeProtocol(id: string): Promise<TournamentProtocol> {
+  return toProtocol(await send<RawProtocol>(`/api/tournaments/${id}/protocol/close/`, 'POST'));
+}
+
+export const useProtocol = (id: string) => useAsync(() => fetchProtocol(id), 'protocol:' + id);
 
 // ── полномочия главного судьи ✳ (24.11.2026, flows/07–08) ─────────────────────
 
@@ -1260,7 +1331,8 @@ export type ScoringAction =
   | { action: 'set_game'; index: number; a: number; b: number }
   | { action: 'undo' }
   | { action: 'submit'; score1?: number; score2?: number }
-  | { action: 'correct'; games?: [number, number][]; score1?: number; score2?: number };
+  /** Правка подтверждённого — с основанием ✳ (30.11.2026), оно уходит в журнал счёта. */
+  | { action: 'correct'; games?: [number, number][]; score1?: number; score2?: number; reason: string };
 
 export async function scoreMatch(tournamentId: string, matchId: string | number, body: ScoringAction): Promise<ScoringMatch> {
   return toScoring(await send<RawScoring>(`/api/tournaments/${tournamentId}/group-matches/${matchId}/scoring/`, 'POST', body));

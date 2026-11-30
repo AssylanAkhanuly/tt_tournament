@@ -156,6 +156,9 @@ test('секретарь передаёт расписание судье; по�
     await dep.getByTestId('tables-correct').click();
     await dep.getByTestId('correct-score2').fill('2');
     await dep.getByTestId('correct-score2').press('Tab');
+    // Основание правки обязательно ✳ (30.11.2026): без него «Сохранить» неактивна.
+    await expect(dep.getByTestId('correct-save')).toBeDisabled();
+    await dep.getByTestId('correct-reason').fill('опечатка в протоколе стола');
     await dep.getByTestId('correct-save').click();
     await expect(dep.getByTestId('correct-dialog')).toHaveCount(0);
     await expect(dep.locator(`[data-testid="tables-result"][data-match="${match.id}"]`)).toContainText('3:2');
