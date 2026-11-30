@@ -1,0 +1,1 @@
+export { LawyerTemplatesView } from './LawyerViews';

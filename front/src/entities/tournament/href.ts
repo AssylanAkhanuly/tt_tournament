@@ -11,7 +11,7 @@
 
 /** Кабинет, в котором открыта страница турнира. `chief` — главный судья этого
  *  турнира ✳ (30.10.2026). */
-export type TournamentCabinet = 'dashboard' | 'gsk' | 'chief' | 'secretary' | 'deputy' | 'referee' | 'coach';
+export type TournamentCabinet = 'dashboard' | 'gsk' | 'chief' | 'secretary' | 'deputy' | 'manager' | 'referee' | 'coach';
 /** `entries` — «Заявлены» в кабинете старшего тренера региона ✳ (19.11.2026). */
 export type TournamentSectionSlug = 'info' | 'players' | 'referees' | 'schedule' | 'tables' | 'entries';
 
@@ -31,6 +31,8 @@ export function cabinetFor(
   // Бригада турнира ✳ (24.11.2026): секретарь и заместитель — только своего.
   if (roles.some((r) => r.kind === 'chief_secretary' && r.scope_id === tournamentId)) return 'secretary';
   if (roles.some((r) => r.kind === 'deputy_chief_referee' && r.scope_id === tournamentId)) return 'deputy';
+  // Менеджеры-наблюдатели ✳ (30.11.2026, роли 3–4): любой турнир, на чтение.
+  if (has('sports_manager') || has('competitions_manager')) return 'manager';
   if (has('referee')) return 'referee';
   // Старший тренер региона ✳ (19.11.2026): сведения и заявка своего региона.
   if (has('regional_head_coach')) return 'coach';

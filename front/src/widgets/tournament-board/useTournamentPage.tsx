@@ -34,6 +34,7 @@ export function useTournamentPage({
   recruitment = true,
   readOnly = false,
   refereesReadOnly = false,
+  observe = false,
 }: {
   id: string;
   section: TournamentSectionId;
@@ -48,13 +49,15 @@ export function useTournamentPage({
   readOnly?: boolean;
   /** «Судьи» только смотреть (с «Доступом к правке») — главный судья ✳ 24.11.2026. */
   refereesReadOnly?: boolean;
+  /** Наблюдатель (роли 3–4) ✳ 30.11.2026: всё на чтение, заявки судей — тоже. */
+  observe?: boolean;
 }) {
   const tournament = useTournament(id);
   // Подпункты разделов — из адреса; число ждущих заявок — значок у «Заявок»
   // (только где «Судьи» есть: главному судье сервер заявки не отдаёт).
   const params = useSearchParams();
   const view = params.get('view');
-  const pending = usePendingRefereeApplications(id, !readOnly && !refereesReadOnly && (!sections || sections.includes('referees')));
+  const pending = usePendingRefereeApplications(id, (observe || (!readOnly && !refereesReadOnly)) && (!sections || sections.includes('referees')));
   const at: SectionView = {
     tab: params.get('tab') === 'applications' ? 'applications' : 'roster',
     view: view === 'day' || view === 'groups' || view === 'bracket' || view === 'table' ? view : 'matches',
@@ -64,14 +67,14 @@ export function useTournamentPage({
     /** Название турнира — для хлебных крошек кабинета; до ответа — пусто. */
     name: tournament.data?.name ?? '',
     active: sectionLabel(section),
-    nav: tournamentNav(tournamentHref(cabinet, id), sections, at, readOnly || refereesReadOnly),
+    nav: tournamentNav(tournamentHref(cabinet, id), sections, at, readOnly || refereesReadOnly, observe),
     home: back,
     body: tournament.error ? (
       <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
         {tournament.error}
       </p>
     ) : (
-      <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} />
+      <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} observe={observe} />
     ),
   };
 }

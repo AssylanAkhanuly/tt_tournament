@@ -30,6 +30,7 @@ const TYPES: [string, string | undefined][] = [
   ['Рейтинг', 'rating'],
   ['Сайт', 'site'],
   ['Судьи', 'referees'],
+  ['Документы', 'documents'],
 ];
 const PERIODS: [string, string | undefined][] = [
   ['За всё время', undefined],

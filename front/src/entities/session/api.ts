@@ -40,6 +40,19 @@ export const ROLE_NATIONAL_PSYCHOLOGIST = 'national_psychologist';
 export const ROLE_PERSONAL_COACH = 'personal_coach';
 // Администратор клуба ✳ (19.11.2026, роль 13): заявка команды клуба в Евразийскую лигу.
 export const ROLE_CLUB_ADMIN = 'club_admin';
+/** Менеджеры-наблюдатели ✳ (30.11.2026, роли 3–4, flows/03-04): кабинет `/manager` — все модули
+ *  соревнований на чтение. */
+export const ROLE_SPORTS_MANAGER = 'sports_manager';
+export const ROLE_COMPETITIONS_MANAGER = 'competitions_manager';
+/** Председатель судейской коллегии региона ✳ (30.11.2026, роль 15): кабинет `/region-referees`. */
+export const ROLE_REGIONAL_REFEREE_CHAIR = 'regional_referee_chair';
+/** Руководитель клуба ✳ (30.11.2026, роль 23): кабинет `/club-head`; тренер и главный тренер клуба
+ *  (роль 24) — `/club-coach`. */
+export const ROLE_CLUB_HEAD = 'club_head';
+export const ROLE_CLUB_COACH = 'club_coach';
+export const ROLE_CLUB_HEAD_COACH = 'club_head_coach';
+/** Юрист ✳ (30.11.2026, роль 25): кабинет `/lawyer` — шаблоны документов. */
+export const ROLE_LAWYER = 'lawyer';
 
 /** Рабочие места ролей, у которых в приложении есть кабинет: короткое
  *  название (полное с сервера длинное для меню) и адрес. Порядок — старшинство:
@@ -48,6 +61,12 @@ export const ROLE_CLUB_ADMIN = 'club_admin';
 const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_FEDERATION_ADMIN, title: 'Администратор федерации', to: '/dashboard' },
   { kind: ROLE_GSK_CHAIRMAN, title: 'Председатель ГСК', to: '/gsk' },
+  // Роли 3–4, 15, 25 ✳ (30.11.2026) — выше судьи: у председателя коллегии региона роль «Судья» обычно тоже есть,
+  // а работает он в своём кабинете.
+  { kind: ROLE_SPORTS_MANAGER, title: 'Менеджер по спортивной работе', to: '/manager' },
+  { kind: ROLE_COMPETITIONS_MANAGER, title: 'Менеджер по соревнованиям', to: '/manager' },
+  { kind: ROLE_REGIONAL_REFEREE_CHAIR, title: 'Председатель коллегии региона', to: '/region-referees' },
+  { kind: ROLE_LAWYER, title: 'Юрист', to: '/lawyer' },
   { kind: ROLE_REFEREE, title: 'Судья', to: '/referee' },
   // После судьи: главный судья — роль одного турнира, а судья входит в свой
   // кабинет; в кабинет главного судьи — из меню «Работать как».
@@ -56,7 +75,11 @@ const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_DEPUTY_CHIEF_REFEREE, title: 'Заместитель главного судьи', to: '/deputy' },
   { kind: ROLE_COMPETITION_DOCTOR, title: 'Врач соревнований', to: '/medic' },
   { kind: ROLE_REGIONAL_HEAD_COACH, title: 'Старший тренер региона', to: '/coach' },
+  // Руководитель клуба — выше администратора: в маленьком клубе это один человек с двумя ролями (flows/23).
+  { kind: ROLE_CLUB_HEAD, title: 'Руководитель клуба', to: '/club-head' },
   { kind: ROLE_CLUB_ADMIN, title: 'Администратор клуба', to: '/club' },
+  { kind: ROLE_CLUB_HEAD_COACH, title: 'Главный тренер клуба', to: '/club-coach' },
+  { kind: ROLE_CLUB_COACH, title: 'Тренер клуба', to: '/club-coach' },
   { kind: ROLE_NATIONAL_HEAD_COACH, title: 'Главный тренер сборной', to: '/national' },
   { kind: ROLE_NATIONAL_CONSULTANT, title: 'Тренер-консультант', to: '/national' },
   { kind: ROLE_NATIONAL_TEAM_COACH, title: 'Тренер сборной', to: '/national' },

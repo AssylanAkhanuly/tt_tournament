@@ -20,7 +20,7 @@
 
 import type { ColumnFiltersState, OnChangeFn, PaginationState, SortingState } from '@tanstack/react-table';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { createAthlete, ratingExportUrl, useRatingList, useRegions, type NewAthlete } from '@/entities/rating';
 import { useSession } from '@/entities/session';
@@ -42,7 +42,9 @@ const STATUS_QUERY: Record<string, { status?: string; all?: boolean }> = {
 
 const PAGE_SIZE = 100;
 
-export function RatingListView() {
+/** `shell` ✳ (30.11.2026) — оболочка другого кабинета (менеджеры-наблюдатели, `/manager/rating`): тот же лист
+ *  на чтение, без правки председателя; по умолчанию — `RatingShell`. */
+export function RatingListView({ shell }: { shell?: (children: ReactNode) => ReactNode } = {}) {
   const router = useRouter();
   const { isGskChairman, loading: sessionLoading } = useSession();
   const path = usePathname();
@@ -113,7 +115,7 @@ export function RatingListView() {
   return (
     /* Без заголовка и пояснений ✳ (10.09.2026, решение владельца продукта):
        экран начинается прямо с отбора и таблицы. */
-    <RatingShell bleed>
+    <Shell shell={shell}>
       <RatingTable
         cards={cards}
         onView={isGskChairman ? setView : undefined}
@@ -145,6 +147,9 @@ export function RatingListView() {
         />
       )}
       {isGskChairman && <ImportListDialog isOpen={importing} onOpenChange={setImporting} onDone={reload} />}
-    </RatingShell>
+    </Shell>
   );
 }
+
+const Shell = ({ shell, children }: { shell?: (children: ReactNode) => ReactNode; children: ReactNode }) =>
+  shell ? <>{shell(children)}</> : <RatingShell bleed>{children}</RatingShell>;

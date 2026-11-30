@@ -72,11 +72,12 @@ export type SectionView = {
 /** Разделы турнира для сайдбара: подпись, адрес, значок и подпункты. Каждый
  *  раздел — своя страница ✳ (28.10.2026, решение владельца продукта):
  *  `…/<id>/players`, `…/<id>/referees`, а не параметр адреса. */
-export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at?: SectionView, readOnly = false) {
+export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at?: SectionView, readOnly = false, observe = false) {
   const sub = (section: TournamentSectionId): NavSubItem[] | undefined => {
     const base = pageHref + '/' + section;
-    // Только смотреть (бригада турнира) — заявок судей нет, «Коллегия» одна.
-    if (section === 'referees' && readOnly) return undefined;
+    // Только смотреть (бригада турнира) — заявок судей нет, «Коллегия» одна; наблюдателю ✳ (30.11.2026,
+    // роли 3–4) заявки видны — на чтение.
+    if (section === 'referees' && readOnly && !observe) return undefined;
     if (section === 'referees')
       return [
         { label: 'Коллегия', href: base, active: at?.tab !== 'applications' },
@@ -391,7 +392,8 @@ const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; color: 'war
 };
 
 /** Заявки судей на турнир: кто, на какие должности, когда подана и решение.
- *  Щелчок по строке — карточка заявки справа с «Назначить» и «Отклонить». */
+ *  Щелчок по строке — карточка заявки справа с «Назначить» и «Отклонить»; без `onAssigned` ✳ (30.11.2026,
+ *  наблюдатели) — только смотреть: ни полосы, ни карточки. */
 function Applications({
   id,
   applications,
@@ -403,8 +405,8 @@ function Applications({
   applications: ReturnType<typeof useRefereeApplications>;
   taken: { position: RefereePosition; name: string; id: string }[];
   /** Полоса над таблицей — общая с «Коллегией». */
-  toolbar: ReactNode;
-  onAssigned: () => void;
+  toolbar?: ReactNode;
+  onAssigned?: () => void;
 }) {
   // Чья заявка открыта: щелчок по строке открывает карточку справа.
   const [open, setOpen] = useState<string | null>(null);
@@ -452,10 +454,10 @@ function Applications({
         actions={toolbar}
         defaultSort={{ column: 'created', direction: 'ascending' }}
         empty="Заявок нет"
-        onRowAction={(a) => setOpen(a.id)}
+        onRowAction={onAssigned ? (a) => setOpen(a.id) : undefined}
         rowProps={(a) => ({ 'data-testid': 'application-row', 'data-status': a.status })}
       />
-      <ApplicationDrawer
+      {onAssigned && <ApplicationDrawer
         tournamentId={id}
         application={rows.find((a) => a.id === open) ?? null}
         taken={taken}
@@ -466,9 +468,18 @@ function Applications({
           applications.reload();
           onAssigned();
         }}
-      />
+      />}
     </>
   );
+}
+
+/** «Судьи» наблюдателя ✳ (30.11.2026, роли 3–4, flows/03-04 Э3.2: «заявившиеся и назначенные»): коллегия и
+ *  заявки — только смотреть. */
+function RefereesObserved({ id }: { id: string }) {
+  const params = useSearchParams();
+  const applications = useRefereeApplications(id);
+  if (params.get('tab') !== 'applications') return <RefereesReadOnly id={id} />;
+  return <Applications id={id} applications={applications} taken={[]} />;
 }
 
 /** «Сведения»: общее о турнире и формат — правка черновиком. */
@@ -485,11 +496,14 @@ export function TournamentSection({
   recruitment = true,
   readOnly = false,
   refereesReadOnly = false,
+  observe = false,
 }: {
   id: string;
   section: TournamentSectionId;
   /** Только смотреть состав (бригада турнира ✳ 24.11.2026). */
   readOnly?: boolean;
+  /** Наблюдатель (роли 3–4) ✳ 30.11.2026: вместе с `readOnly` — ещё и заявки судей на чтение. */
+  observe?: boolean;
   /** «Судьи» только смотреть, с «Доступом к правке» — главный судья ✳ 24.11.2026. */
   refereesReadOnly?: boolean;
   /** «Настройки» приёма заявок у «Спортсменов»: у главного судьи их нет —
@@ -499,7 +513,10 @@ export function TournamentSection({
   if (section === 'info') return <InfoSection id={id} />;
   if (section === 'tables') return <TablesSection id={id} />;
   if (section === 'schedule') return <ScheduleSection tournamentId={id} playoff={(s) => <PlayoffMap playoff={s.playoff} />} />;
-  if (section === 'referees') return readOnly || refereesReadOnly ? <RefereesReadOnly id={id} /> : <Referees id={id} />;
+  if (section === 'referees') {
+    if (observe) return <RefereesObserved id={id} />;
+    return readOnly || refereesReadOnly ? <RefereesReadOnly id={id} /> : <Referees id={id} />;
+  }
   return <Players id={id} recruitment={recruitment} readOnly={readOnly} />;
 }
 

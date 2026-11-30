@@ -47,6 +47,17 @@ export const E2E_TEAM_COACH = { email: 'e2e-team-coach@fnt.kz', password: 'E2e-T
  *  засев вместе с командами, команда заводит его заново. */
 export const E2E_CLUB_ADMIN = { email: 'e2e-club-admin@fnt.kz', password: 'E2e-Club-2026', club: '[e2e] Клуб администратора' };
 
+/** Кабинеты ролей 3–4, 15, 23–25 ✳ (30.11.2026) — `role-cabinets.spec.ts`. Судья региона — с регионом учёта
+ *  председателя; тренер клуба заводится спортсменом: доступ к клубу ему выдаёт руководитель в самой проверке
+ *  (роль клуба уходит вместе с клубом «[e2e] » при засеве). */
+export const E2E_SPORTS_MANAGER = { email: 'e2e-sports-manager@fnt.kz', password: 'E2e-Sports-2026' };
+export const E2E_COMPETITIONS_MANAGER = { email: 'e2e-competitions-manager@fnt.kz', password: 'E2e-Events-2026' };
+export const E2E_REGION_CHAIR = { email: 'e2e-region-chair@fnt.kz', password: 'E2e-Region-2026', region: 'Улытауская область' };
+export const E2E_REGION_REFEREE = { email: 'e2e-region-referee@fnt.kz', password: 'E2e-RegionRef-2026', name: 'Судья Улытау (проверки)' };
+export const E2E_CLUB_HEAD = { email: 'e2e-club-head@fnt.kz', password: 'E2e-Head-2026', club: '[e2e] Клуб руководителя' };
+export const E2E_CLUB_COACH = { email: 'e2e-club-coach@fnt.kz', password: 'E2e-ClubCoach-2026', name: 'Тренер клуба (проверки)' };
+export const E2E_LAWYER = { email: 'e2e-lawyer@fnt.kz', password: 'E2e-Lawyer-2026' };
+
 /** Учётка администратора федерации — для `dashboard.spec.ts`. */
 export const E2E_ADMIN = { email: 'e2e-admin@fnt.kz', password: 'E2e-Admin-2026' };
 
@@ -106,6 +117,13 @@ export default function globalSetup() {
     '--password', E2E_CLUB_ADMIN.password,
     '--club', E2E_CLUB_ADMIN.club,
   );
+  manage('create_sports_manager', '--email', E2E_SPORTS_MANAGER.email, '--name', 'Менеджер по спортивной работе (проверки)', '--password', E2E_SPORTS_MANAGER.password);
+  manage('create_competitions_manager', '--email', E2E_COMPETITIONS_MANAGER.email, '--name', 'Менеджер по соревнованиям (проверки)', '--password', E2E_COMPETITIONS_MANAGER.password);
+  manage('create_regional_referee_chair', '--email', E2E_REGION_CHAIR.email, '--name', 'Председатель коллегии Улытау (проверки)', '--password', E2E_REGION_CHAIR.password, '--region', E2E_REGION_CHAIR.region);
+  manage('create_referee', '--email', E2E_REGION_REFEREE.email, '--name', E2E_REGION_REFEREE.name, '--password', E2E_REGION_REFEREE.password, '--region', E2E_REGION_CHAIR.region);
+  manage('create_club_head', '--email', E2E_CLUB_HEAD.email, '--name', 'Руководитель клуба (проверки)', '--password', E2E_CLUB_HEAD.password, '--club', E2E_CLUB_HEAD.club);
+  manage('create_player', '--email', E2E_CLUB_COACH.email, '--name', E2E_CLUB_COACH.name, '--password', E2E_CLUB_COACH.password);
+  manage('create_lawyer', '--email', E2E_LAWYER.email, '--name', 'Юрист (проверки)', '--password', E2E_LAWYER.password);
   // Судья «проверки» назначен на демо-чемпионат — роль с областью «турнир»
   // (`dashboard.spec.ts`, раздел «Судьи»). Назначения на экране пока нет.
   manage('grant_tournament_role', '--email', E2E_REFEREE.email, '--tournament', '[demo] Чемпионат Республики Казахстан', '--kind', 'referee');
