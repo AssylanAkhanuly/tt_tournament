@@ -1000,7 +1000,9 @@ export async function returnSchedule(id: string, note: string): Promise<Schedule
   return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'return/'), 'POST', { note }));
 }
 
-export const useSchedule = (id: string) => useAsync(() => fetchSchedule(id), id);
+/** Последнее прочитанное расписание — между переходами по вкладкам (точка «ждёт действия» не мигает) ✳ 01.12.2026. */
+const SCHEDULES = new Map<string, Schedule>();
+export const useSchedule = (id: string) => useAsync(() => fetchSchedule(id), id, SCHEDULES);
 
 // ── итоговый протокол ✳ (30.11.2026, TZ §4.8, flows/06 Э6.7) ───────────────────
 
@@ -1062,8 +1064,11 @@ export async function closeProtocol(id: string): Promise<TournamentProtocol> {
 }
 
 /** `enabled = false` — не грузить (вкладка «Протокол» только у ГСК и администратора ✳ 01.12.2026). */
+/** Последний прочитанный протокол турнира — между переходами по вкладкам ✳ (01.12.2026): без него вкладка
+ *  «Результаты» пропадала и появлялась при каждом переходе, пока протокол заново грузится. */
+const PROTOCOLS = new Map<string, TournamentProtocol | null>();
 export const useProtocol = (id: string, enabled = true) =>
-  useAsync<TournamentProtocol | null>(() => (enabled ? fetchProtocol(id) : Promise.resolve(null)), 'protocol:' + id + (enabled ? '' : ':off'));
+  useAsync<TournamentProtocol | null>(() => (enabled ? fetchProtocol(id) : Promise.resolve(null)), 'protocol:' + id + (enabled ? '' : ':off'), PROTOCOLS);
 
 // ── полномочия главного судьи ✳ (24.11.2026, flows/07–08) ─────────────────────
 

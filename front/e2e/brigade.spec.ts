@@ -80,11 +80,8 @@ test('секретарь передаёт расписание судье; по�
     await expect(sec.getByTestId('params-name')).toHaveText(/Бригада/);
     await expect(sec.getByTestId('overview-params').locator('input, textarea, button[role="switch"], [role="switch"]')).toHaveCount(0);
     await expect(sec.getByTestId('overview-place-edit')).toHaveCount(0);
-    // Полномочия у главного судьи — секретарю в углу «Только просмотр», имени держателя нет.
-    await expect(sec.getByTestId('authority-view-only')).toBeVisible();
-    await expect(sec.getByText('Администратор федерации (проверки)')).toHaveCount(0);
-    // Передавать полномочия может только главный судья — у секретаря кнопок нет.
-    await expect(sec.getByTestId('authority-transfer')).toHaveCount(0);
+    // Полосы полномочий нет ✳ (01.12.2026): ни «Только просмотр», ни кнопок передачи.
+    await expect(sec.getByTestId('authority-bar')).toHaveCount(0);
     // «Спортсмены» и «Судьи» — только смотреть: без «Добавить» и «Настроек».
     await sec.goto(`/secretary/tournaments/${id}/players?view=table`);
     await expect(sec.getByTestId('participant-row')).toHaveCount(2);
@@ -126,21 +123,14 @@ test('секретарь передаёт расписание судье; по�
     await войти(chief, E2E_ADMIN);
     await chief.waitForURL((url) => url.pathname === '/dashboard');
     await chief.goto(`/chief/tournaments/${id}/tables`);
-    const bar = chief.getByTestId('authority-bar');
-    await expect(bar).toHaveAttribute('data-holder', 'chief_referee');
-    await expect(bar.getByTestId('authority-view-only')).toHaveCount(0);
+    await expect(chief.getByTestId('authority-bar')).toHaveCount(0);
     await expect(chief.getByTestId('tables-correct')).toHaveCount(1);
-    // Передают только во вкладке «Судьи» — «Доступ к правке» ✳ (01.12.2026): кнопок передачи на полосе нет.
-    await expect(bar.getByTestId('authority-transfer')).toHaveCount(0);
+    // Передают и возвращают только во вкладке «Судьи» — «Доступ к правке» ✳ (01.12.2026).
     await chief.goto(`/chief/tournaments/${id}/referees`);
     await chief.locator('[data-testid="referee-row"][data-position="deputy_chief_referee"] [data-testid="referee-access-switch"]').click();
     await expect(chief.locator('[data-testid="referee-row"][data-position="deputy_chief_referee"] [data-testid="referee-access"]')).toHaveAttribute('data-access', 'run');
     await chief.goto(`/chief/tournaments/${id}/tables`);
-    await expect(bar).toHaveAttribute('data-holder', 'deputy_chief_referee');
-    await expect(bar.getByTestId('authority-view-only')).toBeVisible();
-    await expect(bar).toHaveAttribute('data-transferred', 'true');
     await expect(chief.getByTestId('tables-correct')).toHaveCount(0);
-    await expect(chief.getByTestId('authority-return')).toBeVisible();
     await chief.screenshot({ path: 'test-results/brigade/chief-transferred.png' });
     // «Судьи» → «Доступ к правке»: правит заместитель; у судьи стола — свои матчи.
     await chief.goto(`/chief/tournaments/${id}/referees`);
@@ -162,7 +152,6 @@ test('секретарь передаёт расписание судье; по�
     await dep.goto('/deputy');
     await expect(dep.getByTestId('side-person')).toBeVisible();
     await dep.goto(`/deputy/tournaments/${id}/tables`);
-    await expect(dep.getByTestId('authority-mine')).toBeVisible();
     await dep.getByTestId('tables-correct').click();
     await dep.getByTestId('correct-score2').fill('2');
     await dep.getByTestId('correct-score2').press('Tab');
@@ -179,14 +168,12 @@ test('секретарь передаёт расписание судье; по�
     };
     expect([scored.score1, scored.score2, scored.result_by]).toEqual([3, 2, 'Заместитель (проверки)']);
     await dep.screenshot({ path: 'test-results/brigade/deputy-corrected.png' });
-    await dep.getByTestId('authority-return').click();
-    await expect(dep.getByTestId('authority-bar')).toHaveAttribute('data-holder', 'chief_referee');
-    await expect(dep.getByTestId('authority-view-only')).toBeVisible();
+    // Вернуть полномочия — тем же переключателем во вкладке «Судьи».
+    await dep.goto(`/deputy/tournaments/${id}/referees`);
+    await dep.locator('[data-testid="referee-row"][data-position="deputy_chief_referee"] [data-testid="referee-access-switch"]').click();
+    await expect(dep.locator('[data-testid="referee-row"][data-position="deputy_chief_referee"] [data-testid="referee-access"]')).toHaveAttribute('data-access', 'view');
+    await dep.goto(`/deputy/tournaments/${id}/tables`);
     await expect(dep.getByTestId('tables-correct')).toHaveCount(0);
-
-    // Журнал: передача и возврат.
-    await dep.getByTestId('authority-log-open').click();
-    await expect(dep.getByTestId('authority-log-row')).toHaveCount(2);
   } finally {
     await page.request.post('/api/auth/login/email/', { data: E2E_ADMIN });
     await page.request.delete(`/api/tournaments/${id}/update/`);

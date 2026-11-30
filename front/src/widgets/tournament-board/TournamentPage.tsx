@@ -32,7 +32,7 @@ import {
   type TournamentReferee,
 } from '@/entities/tournament';
 import { ApplicationDrawer } from '@/features/referee-recruitment';
-import { AccessCell, AuthorityBar } from '@/features/tournament-authority';
+import { AccessCell } from '@/features/tournament-authority';
 import { ProtocolView, ScheduleSection, TablesBoard } from '@/features/tournament-schedule';
 import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
 import { AddToRosterDialog, PlayerDrawer, RefereeDrawer } from '@/features/tournament-roster';
@@ -535,16 +535,13 @@ export function TournamentSection({
   return <Players id={id} recruitment={recruitment} readOnly={readOnly} />;
 }
 
-/** «Столы» — ход турнира: сверху полоса полномочий главного судьи ✳ (24.11.2026,
-    flows/07–08), под ней столы. Передали или вернули полномочия — столы
-    перечитываются сразу (кто правит счёт), не дожидаясь опроса раз в 15 с. */
+/** «Столы» — ход турнира. Полосы полномочий («Только просмотр», «Вернуть полномочия», «Журнал») нет ✳ (01.12.2026,
+    решение владельца продукта): полномочия передают и возвращают переключателем «Доступ к правке» во вкладке «Судьи». */
 function TablesSection({ id }: { id: string }) {
-  const [rev, setRev] = useState(0);
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <AuthorityBar tournamentId={id} onChange={() => setRev((r) => r + 1)} />
       <div className="min-h-0 flex-1">
-        <TablesBoard key={rev} tournamentId={id} />
+        <TablesBoard tournamentId={id} />
       </div>
     </div>
   );
