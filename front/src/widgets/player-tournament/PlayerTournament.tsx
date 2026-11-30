@@ -138,11 +138,11 @@ function Schedule({ matches, me }: { matches: CompetitionMatch[]; me: string }) 
                 role="tab"
                 aria-selected={on}
                 onClick={() => setPicked(d)}
-                className={'flex w-14 shrink-0 flex-col items-center gap-1 rounded-full py-2.5 ' + (on ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200')}
+                className={'flex h-[88px] w-14 shrink-0 flex-col items-center justify-center gap-2 rounded-full ' + (on ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200')}
                 data-testid="player-schedule-day"
               >
                 <span className="text-[11.5px] first-letter:uppercase">{date.toLocaleDateString('ru-RU', { weekday: 'short' })}</span>
-                <span className={'flex size-8 items-center justify-center rounded-full text-[14px] font-semibold ' + (on ? 'bg-white text-neutral-900' : 'bg-white/70')}>{date.getDate()}</span>
+                <span className="text-[18px] leading-none font-semibold tabular-nums">{date.getDate()}</span>
               </button>
             );
           })}
