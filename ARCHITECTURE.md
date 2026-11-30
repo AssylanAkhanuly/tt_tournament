@@ -1093,6 +1093,7 @@ erDiagram
     TOURNAMENT ||--o{ TOURNAMENT_TABLE : "имеет"
     TOURNAMENT ||--o{ TOURNAMENT_AGE_CATEGORY : "возрастные ограничения"
     TOURNAMENT ||--o{ TOURNAMENT_PUBLICATION : "версии публикации"
+    USER |o--o{ SITE_NEWS : "автор новости"
     TOURNAMENT ||--o{ ENTRY : "составы и посев"
     TOURNAMENT ||--o{ MATCH : "содержит"
 
@@ -1204,7 +1205,7 @@ erDiagram
         string actorName "снимок"
         string actorRole "роль, под которой действовал"
         string action
-        string category "роли | учётные записи | турниры | рейтинг"
+        string category "роли | учётные записи | турниры | рейтинг | сайт"
         string object "тип, id, подпись"
         uuid subjectId "кого касается"
         json details "поле: было → стало"
@@ -1223,7 +1224,9 @@ erDiagram
         string city "город этого региона из справочника"
         string format "олимпийка | круговая | швейцарка | протокол вручную"
         string discipline "одиночный | парный | командный"
-        string status "состояния, см. ТЗ §4.3"
+        string status "состояния, см. ТЗ §4.3; отменён"
+        datetime cancelledAt "когда отменён"
+        string cancelReason "причина отмены"
         int gamesToWin
         datetime startsAt
         date endsAt "окончание, включительно"
@@ -1259,6 +1262,20 @@ erDiagram
         string applicantKinds "кто подаёт: спортсмен сам | старший тренер региона"
         int participantLimit "предел участников; пусто — без предела"
         int regionQuota "квота региона; пусто — без квоты"
+    }
+    SITE_NEWS {
+        uuid id PK
+        string slug "адрес /news/<slug>"
+        string title
+        string lead "анонс"
+        string body "очищенный HTML"
+        string cover "файл или адрес старого сайта"
+        string lang "ru | kz | en"
+        date publishedOn
+        boolean isPublished
+        uuid authorId FK
+        string source "откуда перенесена"
+        int sourceId "id в базе старого сайта"
     }
     TOURNAMENT_PUBLICATION {
         uuid id PK

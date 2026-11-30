@@ -91,10 +91,30 @@ audit_entry: AUDIT_ENTRY {
   actor_name: "имя на момент действия"
   actor_role: "роль, под которой действовал"
   action: "выдал роль | отозвал | выключил учётку | пригласил | завёл турнир | …"
-  category: "роли | учётные записи | турниры | рейтинг"
-  object: "тип, id и подпись — турнир, человек"
+  category: "роли | учётные записи | турниры | рейтинг | сайт"
+  object: "тип, id и подпись — турнир, человек, новость"
   subject_id: "uuid — кого касается: «Действия по человеку»"
   details: "список «поле: было → стало»"
+}
+
+# Новость сайта ✳ 30.11.2026 (решение владельца продукта: контент сайта — своими
+# таблицами, без CMS; SITE.md). Черновик гостю не виден. Перенесённые со старого
+# сайта помечены источником и id старой базы.
+site_news: SITE_NEWS {
+  shape: sql_table
+  class: new
+  id: uuid {constraint: primary_key}
+  slug: "string — адрес /news/<slug>, не меняется"
+  title: string
+  lead: "string — анонс"
+  body: "html — очищенный сервером"
+  cover: "string — файл в хранилище или адрес старого сайта"
+  lang: "ru | kz | en"
+  published_on: "date — дата публикации"
+  is_published: "bool — видна на сайте"
+  author_id: "uuid → USER" {constraint: foreign_key}
+  source: "string — откуда перенесена (ttfrk)"
+  source_id: "int — id в базе старого сайта"
 }
 
 club: CLUB {
@@ -156,7 +176,9 @@ tournament: TOURNAMENT {
   # ГСК, рейтинг считается тем же пересчётом (RATING.md, раздел 5.1).
   format: "олимпийка | круговая | швейцарка | протокол вручную"
   discipline: "одиночный | парный | командный"
-  status: "состояния, см. ТЗ §4.3"
+  status: "состояния, см. ТЗ §4.3; «отменён» ✳ 30.11.2026"
+  cancelled_at: "datetime — когда отменён"
+  cancel_reason: "string — причина отмены"
   games_to_win: int
   starts_at: datetime
   # Сведения ✳ 29.10.2026 (решение владельца продукта): окончание, место и
@@ -899,6 +921,7 @@ tournament_template.id -> tournament.template_id: засевает реглам�
 user.id -> tournament_template.owner_id: кастомный шаблон
 tournament.id -> application.tournament_id: получает
 tournament.id -> tournament_publication.tournament_id: версии публикации
+user.id -> site_news.author_id: автор новости
 tournament.id -> referee_application.tournament_id: конкурс судейства
 user.id -> referee_application.user_id: судья подаёт
 user.id -> fee.user_id: годовой взнос
