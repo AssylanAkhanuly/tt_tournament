@@ -670,44 +670,32 @@ export function usePendingRefereeApplications(id: string, enabled: boolean): num
 
 /** Поле сведений в изменениях — имя поля ответа турнира; `template` — название вида. */
 export type PublicationChange = { field: string; before: unknown; after: unknown };
-export type PublicationVersion = {
-  version: number;
-  publishedAt: Date;
-  publishedBy: string | null;
-  note: string;
-  /** Первая публикация: в изменениях — всё заполненное, «было» нет. */
-  first: boolean;
-  changes: PublicationChange[];
-};
-/** История публикаций, новые первыми. `pending` — правка после последней публикации (только правящему). */
-export type PublicationHistory = { draft: boolean; pending: PublicationChange[] | null; versions: PublicationVersion[] };
+/** Неопубликованное в календаре ✳ (30.11.2026): черновик или опубликованный турнир с правкой, и что изменилось. */
+export type PendingPublication = { id: string; name: string; startsAt: Date | null; draft: boolean; changes: PublicationChange[] };
+type RawPending = { id: string; name: string; starts_at: string | null; draft: boolean; changes: PublicationChange[] };
+const toPending = (r: RawPending): PendingPublication => ({ id: r.id, name: r.name, startsAt: r.starts_at ? new Date(r.starts_at) : null, draft: r.draft, changes: r.changes });
 
-type RawHistory = {
-  draft: boolean;
-  pending: PublicationChange[] | null;
-  versions: { version: number; published_at: string; published_by: string | null; note: string; first: boolean; changes: PublicationChange[] }[];
-};
-const toHistory = (h: RawHistory): PublicationHistory => ({
-  draft: h.draft,
-  pending: h.pending,
-  versions: h.versions.map((v) => ({ version: v.version, publishedAt: new Date(v.published_at), publishedBy: v.published_by, note: v.note, first: v.first, changes: v.changes })),
-});
-
-export async function fetchPublications(id: string): Promise<PublicationHistory> {
-  return toHistory(await getJson<RawHistory>(`/api/tournaments/${id}/publications/`, 'Публикации'));
+export async function fetchPendingPublications(): Promise<PendingPublication[]> {
+  return (await getJson<RawPending[]>('/api/tournaments/publish/', 'Публикация')).map(toPending);
 }
 
-export async function publishTournament(id: string, note: string): Promise<PublicationHistory> {
-  const res = await fetch(`/api/tournaments/${id}/publish/`, {
+/** Опубликовать неопубликованное из календаря: всё или только `ids`; `note` — комментарий к версиям. */
+export async function publishCalendar(note: string, ids?: string[]): Promise<{ published: number; pending: PendingPublication[] }> {
+  const res = await fetch('/api/tournaments/publish/', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ note }),
+    body: JSON.stringify(ids ? { note, ids } : { note }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((body as { detail?: string }).detail ?? 'Не опубликовано (' + res.status + ')');
-  return toHistory(body as RawHistory);
+  const b = body as { published: number; pending: RawPending[] };
+  return { published: b.published, pending: b.pending.map(toPending) };
 }
+
+/** Есть ли у турнира то, что ждёт публикации (черновик или правка), — для того, кто может публиковать. */
+export const awaitsPublication = (t: { canPublish: boolean; publication: unknown; hasUnpublishedChanges: boolean | null }) =>
+  t.canPublish && (!t.publication || !!t.hasUnpublishedChanges);
 
 /** Отменить турнир ✳ (30.11.2026, TZ.md §4.3): причина обязательна. */
 export async function cancelTournament(id: string, reason: string): Promise<TournamentSummary> {
@@ -720,7 +708,6 @@ export async function postponeTournament(id: string, startsOn: string, endsOn: s
   return toSummary(await send<Raw>(`/api/tournaments/${id}/postpone/`, 'POST', { starts_at: new Date(y, m - 1, d, 12).toISOString(), ends_at: endsOn, reason }));
 }
 
-export const usePublications = (id: string) => useAsync(() => fetchPublications(id), id);
 
 export const useRefereeApplications = (id: string) => useAsync(() => fetchRefereeApplications(id), id);
 export const useMyRefereeApplication = (id: string) => useAsync(() => fetchMyRefereeApplication(id), id);

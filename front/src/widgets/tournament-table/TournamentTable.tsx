@@ -12,6 +12,7 @@ import {
   CATEGORY_LABEL,
   formatLabel,
   KindBadge,
+  awaitsPublication,
   STATUS_LABEL,
   type TournamentStatus,
   type TournamentSummary,
@@ -28,7 +29,23 @@ const STATUS_COLOR: Record<TournamentStatus, 'accent' | 'success' | 'default' | 
 const shortDate = (d: Date) => d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const COLUMNS: DataColumn<TournamentSummary>[] = [
-  { id: 'name', label: 'Турнир', rowHeader: true, sortValue: (t) => t.name, render: (t) => <span className="font-medium">{t.name}</span> },
+  {
+    id: 'name',
+    label: 'Турнир',
+    rowHeader: true,
+    sortValue: (t) => t.name,
+    // Ждёт публикации ✳ (30.11.2026) — тому, кто публикует: как метка в календаре.
+    render: (t) => (
+      <span className="flex items-center gap-2">
+        <span className="font-medium">{t.name}</span>
+        {awaitsPublication(t) && (
+          <Chip size="sm" variant="soft" color="warning" data-testid="tournament-unpublished">
+            {t.publication ? 'Изменён' : 'Не опубликован'}
+          </Chip>
+        )}
+      </span>
+    ),
+  },
   {
     id: 'kind',
     label: 'Вид',

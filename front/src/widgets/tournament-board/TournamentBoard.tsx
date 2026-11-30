@@ -13,9 +13,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
 import { fetchSeasons } from '@/entities/league';
-import { useTournaments } from '@/entities/tournament';
+import { awaitsPublication, useTournaments } from '@/entities/tournament';
 import { useLoad } from '@/shared/lib/useLoad';
 import { CreateTournamentDialog } from '@/features/tournament-create';
+import { CalendarPublish } from '@/features/tournament-publication';
 import { TournamentCalendar } from '@/widgets/tournament-calendar';
 import { TournamentTable } from '@/widgets/tournament-table';
 
@@ -65,8 +66,14 @@ export function TournamentBoard({
   const leagueIds = useMemo(() => new Set(leagueRows.map((r) => r.id)), [leagueRows]);
   const open = (id: string) => router.push(leaguePath && leagueIds.has(id) ? leaguePath(id) : detailsPath(id));
 
+  // Публикация — над календарём, одна на все турниры ✳ (30.11.2026, решение владельца продукта): кнопка у того,
+  // кто может публиковать хоть один турнир экрана; число — сколько ждёт публикации.
+  const mine = (tournaments.data ?? []).filter((t) => !only || only.includes(t.id));
+  const publisher = mine.some((t) => t.canPublish);
+  const awaiting = mine.filter(awaitsPublication).length;
   const toolbar = (
     <>
+      {publisher && <CalendarPublish count={awaiting} onPublished={tournaments.reload} />}
       {canCreate && (
         <CreateTournamentDialog
           withLeague={!!leaguePath}

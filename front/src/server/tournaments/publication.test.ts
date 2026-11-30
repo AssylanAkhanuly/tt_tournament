@@ -112,6 +112,56 @@ describe('publishing and versions', () => {
   });
 });
 
+describe('publishing from the calendar', () => {
+  const pending = (who?: string) => callJson(core.calendarPendingRoute, { user: who });
+  const publishAll = (who: string, body: Record<string, unknown> = {}) => callJson(core.calendarPublishRoute, { user: who, method: 'POST', body });
+  const ids = (r: { data: unknown }) => (r.data as { id: string }[]).map((t) => t.id);
+
+  it('lists drafts and edited tournaments of the editor, not the published ones', async () => {
+    const w = await world();
+    const first = await pending(w.chair.id);
+    expect(ids(first)).toContain(w.pk);
+    expect((first.data as { id: string; draft: boolean }[]).find((t) => t.id === w.pk)?.draft).toBe(true);
+    await w.gsk.publish();
+    expect(ids(await pending(w.chair.id))).not.toContain(w.pk);
+    await w.gsk.edit({ name: 'Кубок РК' });
+    const changed = (await pending(w.chair.id)).data as { id: string; draft: boolean; changes: { field: string }[] }[];
+    const row = changed.find((t) => t.id === w.pk)!;
+    expect(row.draft).toBe(false);
+    expect(row.changes.map((c) => c.field)).toEqual(['name']);
+  });
+
+  it('one press publishes every pending tournament, each as its next version', async () => {
+    const w = await world();
+    const other = await callJson(core.createRoute, { user: w.chair.id, body: { name: 'Второй черновик', starts_at: START, format: 'single_elimination' } });
+    const r = await publishAll(w.chair.id, { note: 'Календарь декабря' });
+    expect(r.status).toBe(201);
+    expect(r.data.published).toBeGreaterThanOrEqual(2);
+    expect(r.data.pending).toEqual([]);
+    expect((await w.player.list())?.name).toBe('Кубок черновик');
+    const versions = (await callJson(core.publicationsRoute, { user: w.chair.id, params: { pk: other.data.id } })).data.versions;
+    expect(versions[0]).toMatchObject({ version: 1, note: 'Календарь декабря' });
+  });
+
+  it('only the chosen ones when ids are given; nothing pending is refused', async () => {
+    const w = await world();
+    const other = await callJson(core.createRoute, { user: w.chair.id, body: { name: 'Второй черновик', starts_at: START, format: 'single_elimination' } });
+    expect((await publishAll(w.chair.id, { ids: [w.pk] })).data.published).toBe(1);
+    expect(ids(await pending(w.chair.id))).toContain(other.data.id);
+    await publishAll(w.chair.id);
+    const r = await publishAll(w.chair.id);
+    expect(r.status).toBe(400);
+  });
+
+  it('others have nothing to publish and a guest is turned away', async () => {
+    const w = await world();
+    expect(ids(await pending(w.athlete.id))).not.toContain(w.pk);
+    expect(ids(await pending(w.referee.id))).not.toContain(w.pk);
+    expect((await publishAll(w.athlete.id)).status).toBe(400);
+    expect((await pending()).status).toBe(401);
+  });
+});
+
 describe('applications follow the published version', () => {
   async function entrant(sex: 'm' | 'f') {
     const u = await makeUser({ name: 'Заявитель', roles: ['player'] });

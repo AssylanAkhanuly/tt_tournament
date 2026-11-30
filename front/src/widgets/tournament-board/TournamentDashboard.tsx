@@ -45,7 +45,7 @@ import { PublicationBar } from '@/features/tournament-publication';
 import { useNarrow } from '@/shared/kit/app';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
-import { usePageTabs } from '@/widgets/app-shell';
+import { PageCorner, usePageTabs } from '@/widgets/app-shell';
 import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
 import { RatingPlayerCard, type RatingCardData } from '@/widgets/rating';
 
@@ -758,15 +758,15 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false }: { id: st
   const dates = <Dates t={t} onPick={(a, b) => void pickDates(a, b)} error={datesError} readOnly={readOnly} />;
   const params = <Params t={t} onSaved={() => tournament.reload()} readOnly={readOnly} />;
   const players = top.length > 0 && <TopPlayers players={top} allHref={base + '/players'} swipe={narrow} />;
-  // Публикация сведений ✳ (30.11.2026): состояние и «Опубликовать» — над обзором.
-  // Отмена и перенос ✳ (30.11.2026, TZ.md §4.3) — в той же полосе.
+  // Над обзором — отметка «Отменён» (публикуют из календаря ✳ 30.11.2026). Отмена и перенос ✳ (30.11.2026,
+  // TZ.md §4.3) — «⋯» в правом верхнем углу страницы, у заголовка (решение владельца продукта).
   const publication = (
-    <PublicationBar
-      t={t}
-      onPublished={() => tournament.reload()}
-      before={<CancelledNote t={t} />}
-      actions={<CancelPostpone t={t} onChanged={() => tournament.reload()} />}
-    />
+    <>
+      <PublicationBar t={t} before={<CancelledNote t={t} />} />
+      <PageCorner>
+        <CancelPostpone t={t} onChanged={() => tournament.reload()} />
+      </PageCorner>
+    </>
   );
 
   return (

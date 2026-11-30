@@ -71,10 +71,12 @@ export function TournamentOverview({ t }: { t: TournamentSummary }) {
       <h1 className="m-0 border-b border-neutral-200 px-6 py-4 text-xl font-semibold [overflow-wrap:anywhere]">
         {t.name}
       </h1>
-      {/* Номер опубликованной версии и её история ✳ (30.11.2026); здесь сведения только смотрят. */}
-      <div className="border-b border-neutral-200 px-6 py-3">
-        <PublicationBar t={t} onPublished={() => {}} before={<CancelledNote t={t} />} />
-      </div>
+      {/* Отметка «Отменён»; сведений о публикации у турнира нет ✳ (30.11.2026, решение владельца продукта). */}
+      {t.status === 'cancelled' && (
+        <div className="border-b border-neutral-200 px-6 py-3">
+          <PublicationBar t={t} before={<CancelledNote t={t} />} />
+        </div>
+      )}
       {/* `m-0` — глобального сброса нет, у `dl`/`dd` браузерные отступы. */}
       <dl className="m-0 text-[14px]" data-testid="tournament-facts">
         {rows.map(([label, value]) => (

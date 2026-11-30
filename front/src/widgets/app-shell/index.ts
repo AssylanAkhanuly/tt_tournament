@@ -1,1 +1,1 @@
-export { AppShell, usePageTabs, type ShellTab, type ShellNavItem, type ShellRole, type ShellSubItem } from './AppShell';
+export { AppShell, PageCorner, usePageTabs, type ShellTab, type ShellNavItem, type ShellRole, type ShellSubItem } from './AppShell';

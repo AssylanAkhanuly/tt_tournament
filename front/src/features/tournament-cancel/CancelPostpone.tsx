@@ -1,18 +1,20 @@
 'use client';
 
 /* «Отменить / перенести» турнир ✳ (30.11.2026; flows/01 Э1.9, TZ.md §4.3; сервер — `cancellation.ts`).
-   Кнопка на «Сведениях» рядом с публикацией — у тех, кому сервер разрешил (`canCancel`: председатель ГСК,
-   администратор федерации). Окно с двумя видами — «Перенести» (новые даты) и «Отменить» — у них разные
-   формы. Причина обязательна в обоих: без неё главная кнопка не нажимается. Отказ сервера — красным над
+   «⋯» в правом верхнем углу страницы турнира, у заголовка (кладёт экран — `PageCorner` оболочки) ✳ (30.11.2026, решение владельца
+   продукта: «выше, в правый верхний угол, три точки и в списке — отменить или перенести») — у тех, кому
+   сервер разрешил (`canCancel`: председатель ГСК, администратор федерации). Пункт открывает окно своего вида —
+   «Перенести» (новые даты) или «Отменить»; переключатель видов в окне остаётся. Причина обязательна в обоих: без неё главная кнопка не нажимается. Отказ сервера — красным над
    кнопками, окно остаётся открытым. У отменённого турнира вместо кнопки — отметка с причиной
    (`CancelledNote`). HeroUI + Tailwind. */
 
 import { Button, Chip, Label, Modal, TextArea, TextField, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { CalendarX2 } from 'lucide-react';
+import { CalendarClock, CalendarX2, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
 import { cancelTournament, postponeTournament, type TournamentSummary } from '@/entities/tournament';
 import { DateInput } from '@/shared/ui/DateInput';
+import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 type Mode = 'postpone' | 'cancel';
@@ -49,10 +51,10 @@ export function CancelPostpone({ t, onChanged }: { t: TournamentSummary; onChang
     setReason('');
   }
 
-  function start() {
+  function start(m: Mode) {
     setStartsOn(dayOf(t.startsAt));
     setEndsOn(t.endsAt);
-    setMode('postpone');
+    setMode(m);
     setOpen(true);
   }
 
@@ -76,9 +78,16 @@ export function CancelPostpone({ t, onChanged }: { t: TournamentSummary; onChang
 
   return (
     <>
-      <Button size="sm" variant="outline" className="rounded-xl" onPress={start} data-testid="cancel-open">
-        <CalendarX2 size={15} /> Отменить / перенести
-      </Button>
+      <ActionMenu
+        trigger={<MoreHorizontal size={18} />}
+        ariaLabel="Ещё"
+        title={t.name}
+        testId="cancel-open"
+        items={[
+          { id: 'postpone', label: 'Перенести', icon: <CalendarClock size={16} />, testId: 'cancel-menu-postpone', onAction: () => start('postpone') },
+          { id: 'cancel', label: 'Отменить', icon: <CalendarX2 size={16} />, danger: true, testId: 'cancel-menu-cancel', onAction: () => start('cancel') },
+        ]}
+      />
       <ModalSheet isOpen={open} onOpenChange={(v) => !v && close()} testId="cancel-dialog">
         <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>

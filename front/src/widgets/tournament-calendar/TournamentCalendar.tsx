@@ -4,7 +4,8 @@
 
    Сетка без обёртки и занимает всю рабочую область: шесть недель делят её
    высоту поровну (решение владельца продукта). Турнир стоит в клетке дня
-   начала, цвет метки — статус; по клику — карточка подробностей рядом. Турниры
+   начала, цвет метки — статус, у того, кто публикует, ещё и ждёт ли турнир публикации ✳ (30.11.2026,
+   `UNPUBLISHED_TONE`); по клику — карточка подробностей рядом. Турниры
    без даты в сетку не попадают и идут полосой под ней: иначе они бы молча
    пропали. Сегодняшняя клетка подсвечена, а поперёк неё — линия «сейчас» ✳
    (29.10.2026, решение владельца продукта): высота в клетке — доля
@@ -12,11 +13,12 @@
    дня — как в Google Календаре: в клетке столько, сколько помещается, последняя
    строка — «Ещё N», по ней — карточка дня со всеми турнирами (`DayMore`). */
 
-import { Button, ButtonGroup, CloseButton, Drawer, Popover } from '@heroui/react';
+import { Button, ButtonGroup, Chip, CloseButton, Drawer, Popover } from '@heroui/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import {
+  awaitsPublication,
   KindBadge,
   TournamentFacts,
   tournamentDate,
@@ -37,6 +39,15 @@ const STATUS_TONE: Record<TournamentStatus, string> = {
   // Отменённый остаётся в календаре с отметкой ✳ 30.11.2026 (TZ.md §4.3): зачёркнут.
   cancelled: 'bg-neutral-50 text-neutral-400 line-through hover:bg-neutral-100',
 };
+
+/** Ждёт публикации ✳ (30.11.2026, решение владельца продукта: «неопубликованные правки видны цветом»): тому, кто
+ *  публикует, черновик — янтарный с пунктирной рамкой, опубликованный с правкой — своим цветом с янтарной
+ *  полосой слева. Остальным турнир не помечается (им черновика не видно, а правка не дошла). */
+const UNPUBLISHED_TONE = {
+  draft: 'bg-amber-50 text-amber-800 outline-1 -outline-offset-1 outline-dashed outline-amber-400 hover:bg-amber-100',
+  changed: 'border-l-[3px] border-amber-400',
+} as const;
+const publicationOf = (t: TournamentSummary) => (!awaitsPublication(t) ? undefined : t.publication ? 'changed' : 'draft');
 
 const STATUS_DOT: Record<TournamentStatus, string> = {
   open: 'bg-brand-600',
@@ -207,14 +218,15 @@ const monthTitle = (d: Date) =>
  *  телефоне — панель снизу (`CellCard`). «Подробнее» ведёт на страницу
  *  турнира — куда именно, решает экран (`onOpen`). */
 function TournamentEvent({ t, onOpen }: { t: TournamentSummary; onOpen: (id: string) => void }) {
+  const pub = publicationOf(t);
   return (
     <CellCard
       trigger={t.name}
       triggerClass={
         'w-full shrink-0 cursor-pointer truncate rounded-md px-1.5 py-0.5 text-left text-[12px] font-medium ' +
-        STATUS_TONE[t.status]
+        (pub === 'draft' ? UNPUBLISHED_TONE.draft : STATUS_TONE[t.status] + (pub ? ' ' + UNPUBLISHED_TONE.changed : ''))
       }
-      triggerProps={{ 'data-testid': 'calendar-tournament', 'data-status': t.status, title: t.name }}
+      triggerProps={{ 'data-testid': 'calendar-tournament', 'data-status': t.status, 'data-publication': pub ?? '', title: t.name }}
       placement="right top"
       width="w-[26rem]"
       testId="tournament-details"
@@ -231,9 +243,14 @@ function TournamentEvent({ t, onOpen }: { t: TournamentSummary; onOpen: (id: str
               <Drawer.Heading className="text-xl font-semibold leading-snug">{t.name}</Drawer.Heading>
             )}
             <p className="mt-0.5 text-[14px] text-neutral-600">{t.startsAt ? tournamentDate(t.startsAt) : 'Без даты'}</p>
-            {t.category && (
-              <div className="mt-2">
-                <KindBadge category={t.category} />
+            {(t.category || pub) && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.category && <KindBadge category={t.category} />}
+                {pub && (
+                  <Chip size="sm" variant="soft" color="warning" data-testid="tournament-unpublished">
+                    {pub === 'draft' ? 'Не опубликован' : 'Есть неопубликованные изменения'}
+                  </Chip>
+                )}
               </div>
             )}
           </div>

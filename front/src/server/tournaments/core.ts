@@ -10,12 +10,12 @@ import {
 } from '../db/schema';
 import { hasRole, notAuthenticated, withLogin, withUser, type User } from '../auth/session';
 import { bool, choice, date, datetime, fields, int, nullable, present, text, uuid, decimal } from '../http/fields';
-import { isUuid, json, localDateOf, noContent, notFound, readData, type FieldErrors } from '../http/drf';
+import { isoDateTime, isUuid, json, localDateOf, noContent, notFound, readData, type FieldErrors } from '../http/drf';
 import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, seeded, type Tournament } from './admission';
 import { freshTournament } from './model';
 import { cleanPlace, directory } from './places';
 import { isChief } from './roles';
-import { accessOf, history, publish, PublicationError, visible } from './publication';
+import { accessOf, history, pendingFor, publish, PublicationError, visible } from './publication';
 import { CancelError, cancelTournament, postponeTournament } from './cancellation';
 import { refreshLanding } from '../site/landing';
 import { auditTournament, tournamentChanges } from './trail';
@@ -141,6 +141,38 @@ export const publishRoute = withLogin<PkCtx>(async (request, { params }, user) =
     throw e;
   }
   return json(await history(x, t, true), { status: 201 });
+});
+
+/* Публикация календаря ✳ (30.11.2026, решение владельца продукта: «публикация — в календаре, а не у каждого
+   турнира»). Одна кнопка над календарём публикует всё неопубликованное, что человек правит: черновики — первой
+   версией, изменённые — следующей; каждая версия — своя строка журнала. `ids` — только эти из списка. */
+
+const pendingRows = async (x: Exec, user: User) => pendingFor(x, user, await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name)));
+const pendingWire = (list: Awaited<ReturnType<typeof pendingFor>>) => list.map(({ t, draft, changes }) => ({
+  id: t.id, name: t.name, starts_at: isoDateTime(t.startsAt), draft, changes,
+}));
+
+/** GET /api/tournaments/publish/ — что ждёт публикации у этого человека. */
+export const calendarPendingRoute = withLogin(async (_request, _ctx, user) => json(pendingWire(await pendingRows(db(), user))));
+
+/** POST /api/tournaments/publish/ — опубликовать всё неопубликованное (`ids` — только эти; `note` — общий
+ *  комментарий к версиям). Нечего публиковать — 400. Ответ — что осталось. */
+export const calendarPublishRoute = withLogin(async (request, _ctx, user) => {
+  const x = db();
+  const data = await readData(request);
+  const only = Array.isArray(data.ids) ? new Set((data.ids as unknown[]).map(String)) : null;
+  const list = (await pendingRows(x, user)).filter(({ t }) => !only || only.has(t.id));
+  if (!list.length) return json({ detail: 'Публиковать нечего.' }, { status: 400 });
+  await x.transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    for (const { t } of list) {
+      const p = await publish(tx, t, user, data.note);
+      await auditTournament(tx, user, 'tournament_published', t, [
+        { label: 'Версия', before: p.number > 1 ? String(p.number - 1) : null, after: String(p.number) },
+      ]);
+    }
+  });
+  return json({ published: list.length, pending: pendingWire(await pendingRows(x, user)) }, { status: 201 });
 });
 
 /** GET /api/tournaments/<pk>/publications/ — версии с изменениями; правящему — ещё и неопубликованное. */

@@ -66,9 +66,10 @@ test('черновик — 404; перенос виден гостю сразу;
   await guest.goto(`/tournaments/${id}`, { waitUntil: 'commit' });
   await guest.waitForURL(`**/competitions/${id}`);
 
-  // Перенос — окно на «Сведениях».
+  // Перенос — «⋯» в правом верхнем углу страницы турнира → «Перенести».
   await page.goto(`/dashboard/tournaments/${id}/info`);
-  await page.getByTestId('cancel-open').click();
+  await page.getByTestId('page-corner').getByTestId('cancel-open').click();
+  await page.getByTestId('cancel-menu-postpone').click();
   const dialog = page.getByTestId('cancel-dialog');
   await expect(dialog.getByTestId('cancel-submit')).toBeDisabled();
   const moved = dayFromNow(40);
@@ -78,7 +79,7 @@ test('черновик — 404; перенос виден гостю сразу;
   await page.screenshot({ path: 'test-results/competition/postpone-dialog.png' });
   await dialog.getByTestId('cancel-submit').click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId('publication-status')).toContainText('Версия 2');
+  await expect(page.getByTestId('publication-bar')).toHaveAttribute('data-state', 'published');
 
   await guest.goto(`/competitions/${id}`);
   const after = await guest.getByTestId('competition-dates').textContent();
@@ -91,7 +92,7 @@ test('черновик — 404; перенос виден гостю сразу;
   // Отмена — причина обязательна.
   await page.goto(`/dashboard/tournaments/${id}/info`);
   await page.getByTestId('cancel-open').click();
-  await dialog.getByTestId('cancel-mode-cancel').click();
+  await page.getByTestId('cancel-menu-cancel').click();
   await expect(dialog.getByTestId('cancel-submit')).toBeDisabled();
   await dialog.getByTestId('cancel-reason').fill('Объявлен траур');
   await dialog.getByTestId('cancel-submit').click();

@@ -150,6 +150,22 @@ async function namedTemplates(x: Exec, changes: Change[][]) {
     : c));
 }
 
+/** Неопубликованное в календаре ✳ (30.11.2026, решение владельца продукта: «публикация — в календаре, а не у
+ *  каждого турнира; неопубликованные правки видны цветом»): турниры, которые человек правит, — черновики и
+ *  опубликованные с правкой после последней версии; отменённые — нет. Изменения — как в истории турнира. */
+export async function pendingFor(x: Exec, user: User, rows: Tournament[]) {
+  const [access, latest] = await Promise.all([accessOf(x, user), latestOf(x, rows.map((t) => t.id))]);
+  const out: { t: Tournament; draft: boolean; changes: Change[] }[] = [];
+  for (const t of rows) {
+    if (t.status === 'cancelled' || !access.edits(t)) continue;
+    const p = latest.get(t.id);
+    const changes = changesBetween(p ? (p.data as Snapshot) : null, snapshotOf(t));
+    if (!p || changes.length) out.push({ t, draft: !p, changes });
+  }
+  const named = await namedTemplates(x, out.map((o) => o.changes));
+  return out.map((o) => ({ ...o, changes: named(o.changes) }));
+}
+
 /** История публикаций, новые первыми; правящему — ещё неопубликованные изменения (`pending`). */
 export async function history(x: Exec, t: Tournament, editor: boolean) {
   const rows = await x.select({ p: publications, by: usersUser.name }).from(publications).leftJoin(usersUser, eq(usersUser.id, publications.publishedById))

@@ -16,6 +16,7 @@
 import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, useOverlayState } from '@heroui/react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useNarrow } from '@/shared/kit/app';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
@@ -53,6 +54,18 @@ export type ShellTab = { label: string; href: string; icon?: ReactNode; active?:
  *  получает вкладки и переход, оболочка на телефоне полосу не рисует. */
 type PageTabs = { tabs: ShellTab[]; open: (href: string) => void; claim: (on: boolean) => void };
 const PageTabsContext = createContext<PageTabs | null>(null);
+
+/** Угол страницы ✳ (30.11.2026, решение владельца продукта: «⋯» турнира — справа вверху, у заголовка): место
+ *  справа в строке заголовка, куда экран кладёт свои кнопки (`PageCorner`). Оболочка держит элемент-место,
+ *  экран рисует в него порталом — так кнопки экрана живут в его же состоянии. */
+const PageCornerContext = createContext<HTMLElement | null>(null);
+
+/** Положить кнопки в правый верхний угол страницы, в строку заголовка; без заголовка (или вне оболочки) —
+ *  не рисуются. */
+export function PageCorner({ children }: { children: ReactNode }) {
+  const slot = useContext(PageCornerContext);
+  return slot ? createPortal(children, slot) : null;
+}
 
 export function usePageTabs(take: boolean) {
   const ctx = useContext(PageTabsContext);
@@ -134,6 +147,7 @@ export function AppShell({
   const [accountPage, setAccountPage] = useState(false);
   // Экран забрал вкладки себе (`usePageTabs`) — на телефоне полосы над ним нет.
   const [tabsTaken, setTabsTaken] = useState(false);
+  const [corner, setCorner] = useState<HTMLDivElement | null>(null);
   const [pageTabs] = useState(() => ({ claim: setTabsTaken }));
   // Телефон: виды текущего раздела (подпункты сайдбара) — над содержимым.
   const phoneViews = nav.find((n) => n.label === active)?.children;
@@ -158,6 +172,7 @@ export function AppShell({
 
   return (
     <PageTabsContext.Provider value={{ tabs: tabs ?? [], open: (href) => onOpen?.(href), claim: pageTabs.claim }}>
+    <PageCornerContext.Provider value={corner}>
     {/* `hero-scope` — локальный сброс вместо preflight; `relative` — диалоги
         рабочей области рисуются абсолютным слоем внутри. */}
     <div
@@ -415,6 +430,7 @@ export function AppShell({
                 <h1 className="min-h-9 truncate text-[26px] leading-9 font-semibold tracking-tight max-md:text-[20px]" data-testid="page-title">
                   {title}
                 </h1>
+                <div ref={setCorner} className="ml-auto flex shrink-0 items-center gap-2 empty:hidden" data-testid="page-corner" />
               </div>
               )}
               {tabs.length > 0 && (
@@ -606,6 +622,7 @@ export function AppShell({
             </Modal.Body>
           </ModalSheet>
     </div>
+    </PageCornerContext.Provider>
     </PageTabsContext.Provider>
   );
 }

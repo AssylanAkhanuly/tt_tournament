@@ -721,7 +721,7 @@ TypeScript-копия движка удалена вместе с её тест�
 Проверка — `e2e/news.spec.ts`.
 
 **«Отменить / перенести»** ✳ (30.11.2026, TZ.md §4.3, flows/01 Э1.9) —
-`features/tournament-cancel`: кнопка `cancel-open` в полосе публикации «Сведений»
+`features/tournament-cancel`: «⋯» `cancel-open` (`ActionMenu`: `cancel-menu-postpone`, `cancel-menu-cancel` — окно сразу в своём виде) в правом верхнем углу страницы, у заголовка ✳ (30.11.2026, решение владельца продукта) — экран кладёт его в `PageCorner` оболочки (`widgets/app-shell`, место `page-corner` в строке заголовка)
 (`PublicationBar` получил слоты `before` и `actions`; виджет `TournamentDashboard` кладёт туда
 `CancelledNote` и `CancelPostpone`), только при `canCancel` с сервера. Окно `cancel-dialog`
 (`ModalSheet`): `cancel-mode-postpone` / `cancel-mode-cancel`, даты `postpone-start|end`
@@ -1268,17 +1268,23 @@ flows/06 Э6.6): четвёртый раздел турнира в кабине�
 
 **Публикация турнира и её версии** ✳ (30.11.2026, решение владельца продукта; TZ.md §4.3 «Публикация
 сведений»). Заведённый турнир — черновик: его видят правящие сведения и судьи, остальным его нет (сервер —
-`server/tournaments/publication.ts`, таблица `tournaments_publication`, миграция `0003`). На «Сведениях»
-сверху — `features/tournament-publication/PublicationBar` (`publication-bar`, `data-state` `draft | changed |
-published`): значок «Черновик» или «Версия N · дата» (`publication-status`), «Есть неопубликованные изменения»
-(`publication-dirty`) и кнопка (`publication-open`): «Опубликовать» / «Опубликовать изменения» правящему,
-«Публикации» остальным. Панель справа (`publication-panel`): что уйдёт в версию строками «было → стало»
-(`publication-pending`, строка — `publication-change` с `data-field`), «Комментарий» (`publication-note`),
-«Опубликовать» (`publication-submit`); ниже все версии, новые первыми (`publication-version`, `data-version`).
-Подписи полей и значений — `labels.ts`. Зрителю (судья, тренер, спортсмен — `TournamentOverview`) — номер версии и
-история без кнопки. Правящему сведения приходят живыми, остальным — из последней публикации; заявки — только у
-опубликованного и по опубликованным условиям. Проверки — `server/tournaments/publication.test.ts`,
-`e2e/publication.spec.ts`.
+`server/tournaments/publication.ts`, таблица `tournaments_publication`, миграция `0003`). Правящему сведения
+приходят живыми, остальным — из последней публикации; заявки — только у опубликованного и по опубликованным
+условиям. **Публикуют из календаря** ✳ (30.11.2026, решения владельца продукта: «публикация — в календаре, а не у
+каждого турнира; неопубликованные правки видны цветом», «в панели только названия», «у турнира — без
+подробностей»): `features/tournament-publication/CalendarPublish` в шапке `TournamentBoard` (календарь и таблица)
+у того, кто может публиковать хоть один турнир экрана (`can_publish`): кнопка `calendar-publish-open`
+(`data-count` — сколько ждёт: `awaitsPublication` — черновик или `has_unpublished_changes`; 0 — неактивна),
+панель `calendar-publish-panel` — строки `calendar-publish-item` (`data-draft`; название, дата, «Новый» /
+«Изменён», галочка `calendar-publish-check`), «Комментарий» `calendar-publish-note`, `calendar-publish-submit`
+(«Опубликовать (N)»). Сервер — `GET/POST /api/tournaments/publish/` (`calendarPendingRoute`,
+`calendarPublishRoute`; `ids` — только отмеченные, `note` — комментарий ко всем версиям; нечего — 400), каждая
+версия — своя строка журнала. Метка турнира в календаре (`data-publication` `draft | changed`, `UNPUBLISHED_TONE`):
+черновик — янтарный с пунктирной рамкой, изменённый — своим цветом с янтарной полосой слева, в карточке
+подробностей — чип `tournament-unpublished`; в таблице — тот же чип у названия. На «Сведениях» о публикации
+ничего нет: `PublicationBar` — только отметка «Отменён» и «Отменить / перенести», `data-state` (`draft | changed |
+published`) — для проверок; ручки `publish/` и `publications/` у турнира остались (история хранится). Проверки —
+`server/tournaments/publication.test.ts`, `e2e/publication.spec.ts`.
 
 **Вид соревнования — значок и выбор при заведении** ✳ (19.11.2026,
 [ADMISSION.md](../ADMISSION.md)). «Новый турнир» первым полем спрашивает вид

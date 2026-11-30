@@ -2,13 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_PLAYER } from './global-setup';
 
-/* Публикация турнира и её версии ✳ (30.11.2026, решение владельца продукта; TZ.md §4.3).
+/* Публикация турнира ✳ (30.11.2026, решения владельца продукта; TZ.md §4.3): публикуют из календаря одной
+   кнопкой на все турниры, что ждёт публикации, видно цветом метки в календаре и отметкой в таблице; у самого
+   турнира сведений о публикации нет.
 
-   Администратор заводит турнир — это черновик: спортсмен его не видит. «Опубликовать» на «Сведениях»
-   открывает панель с тем, что уйдёт в версию, и комментарием; после публикации — «Версия 1».
-   Правка после публикации ждёт: администратор видит «Есть неопубликованные изменения» и строку
-   «было → стало», спортсмен — прежнее название, пока не опубликуют версию 2. Турнир — «[e2e] », его
-   сносит засев в global-setup. */
+   Администратор заводит турнир — это черновик: спортсмен его не видит, в таблице он «Не опубликован», у
+   «Опубликовать» над календарём есть число. Панель — названия того, что ждёт публикации, комментарий и
+   «Опубликовать»; после — версия 1 (ручка публикаций). Правка после публикации ждёт: отметка «Изменён»,
+   спортсмен видит прежнее название, пока не опубликуют версию 2. Турнир — «[e2e] », его сносит засев в
+   global-setup. */
 
 async function signIn(page: Page, who: { email: string; password: string }) {
   await page.goto('/login');
@@ -17,7 +19,7 @@ async function signIn(page: Page, who: { email: string; password: string }) {
   await page.getByRole('button', { name: 'Войти' }).click();
 }
 
-test('черновик → версия 1 → правка ждёт → версия 2; спортсмен видит опубликованное', async ({ page, browser }, info) => {
+test('черновик → публикация из календаря → правка ждёт → версия 2; спортсмен видит опубликованное', async ({ page, browser }, info) => {
   test.setTimeout(90_000);
   const stamp = Date.now();
   const first = `[e2e] Публикация ${stamp}`;
@@ -30,6 +32,8 @@ test('черновик → версия 1 → правка ждёт → верс
   });
   expect(created.status(), await created.text()).toBe(201);
   const { id } = (await created.json()) as { id: string };
+  const versions = async () =>
+    ((await (await page.request.get(`/api/tournaments/${id}/publications/`)).json()) as { versions: { version: number; note: string }[] }).versions;
 
   // Спортсмен — во втором окне: черновика для него нет.
   const athlete = await (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();
@@ -37,51 +41,47 @@ test('черновик → версия 1 → правка ждёт → верс
   await athlete.waitForURL((url) => url.pathname.startsWith('/player'));
   expect((await athlete.request.get(`/api/tournaments/${id}/`)).status()).toBe(404);
 
-  // Черновик: «Опубликовать» — панель с первой публикацией, комментарий, версия 1.
-  await page.goto(`/dashboard/tournaments/${id}/info`);
-  const bar = page.getByTestId('publication-bar');
-  await expect(bar).toHaveAttribute('data-state', 'draft');
-  await expect(bar.getByTestId('publication-status')).toHaveText('Черновик');
-  await bar.getByTestId('publication-open').click();
-  const panel = page.getByTestId('publication-panel');
-  await expect(panel.getByTestId('publication-pending').locator('[data-field="name"]')).toContainText(first);
-  await panel.getByTestId('publication-note').fill('Положение утверждено');
-  await page.screenshot({ path: 'test-results/publication/draft-panel.png' });
-  await panel.getByTestId('publication-submit').click();
-  const v1 = panel.locator('[data-testid="publication-version"][data-version="1"]');
-  await expect(v1).toContainText('Положение утверждено');
-  await expect(panel.getByTestId('publication-submit')).toHaveCount(0);
-  await expect(bar).toHaveAttribute('data-state', 'published');
-  await expect(bar.getByTestId('publication-status')).toContainText('Версия 1');
-  await page.keyboard.press('Escape');
+  const mark = (name: string) => page.getByTestId('tournament-table-row').filter({ hasText: name }).getByTestId('tournament-unpublished');
+  const publishFromCalendar = async (name: string, note?: string) => {
+    await page.goto('/dashboard?view=table');
+    await page.getByTestId('calendar-publish-open').click();
+    const panel = page.getByTestId('calendar-publish-panel');
+    await expect(panel.getByTestId('calendar-publish-item').filter({ hasText: name })).toBeVisible();
+    if (note) await panel.getByTestId('calendar-publish-note').fill(note);
+    await page.screenshot({ path: `test-results/publication/calendar-${note ? 'first' : 'next'}.png` });
+    await panel.getByTestId('calendar-publish-submit').click();
+    await expect(panel.getByTestId('calendar-publish-item').filter({ hasText: name })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  };
 
-  // Спортсмен видит версию 1 на странице турнира в своём кабинете.
+  // Черновик помечен, кнопка над календарём включена; публикация — версия 1 с комментарием.
+  await page.goto('/dashboard?view=table');
+  await expect(mark(first)).toHaveText('Не опубликован');
+  await expect(page.getByTestId('calendar-publish-open')).toBeEnabled();
+  await publishFromCalendar(first, 'Положение утверждено');
+  await expect(mark(first)).toHaveCount(0);
+  expect((await versions())[0]).toMatchObject({ version: 1, note: 'Положение утверждено' });
+
+  // У турнира кнопки публикации и сведений о версиях нет.
+  await page.goto(`/dashboard/tournaments/${id}/info`);
+  await expect(page.getByTestId('publication-bar')).toHaveAttribute('data-state', 'published');
+  await expect(page.getByTestId('publication-open')).toHaveCount(0);
+
+  // Спортсмен видит версию 1.
   await athlete.goto(`/player/tournaments/${id}`);
   await expect(athlete.getByTestId('tournament-about').getByRole('heading', { level: 1 })).toHaveText(first);
-  await expect(athlete.getByTestId('publication-status')).toContainText('Версия 1');
 
-  // Правка после публикации: администратору — живое название и «было → стало», спортсмену — прежнее.
+  // Правка после публикации: отметка «Изменён», спортсмену — прежнее название.
   const edited = await page.request.patch(`/api/tournaments/${id}/update/`, { data: { name: second } });
   expect(edited.status(), await edited.text()).toBe(200);
-  await page.reload();
-  await expect(bar).toHaveAttribute('data-state', 'changed');
-  await expect(bar.getByTestId('publication-dirty')).toBeVisible();
-  await bar.getByTestId('publication-open').click();
-  const change = panel.getByTestId('publication-pending').locator('[data-field="name"]');
-  await expect(change).toContainText(first);
-  await expect(change).toContainText(second);
-  await page.screenshot({ path: 'test-results/publication/pending.png' });
+  await page.goto('/dashboard?view=table');
+  await expect(mark(second)).toHaveText('Изменён');
   await athlete.reload();
   await expect(athlete.getByTestId('tournament-about').getByRole('heading', { level: 1 })).toHaveText(first);
 
-  // Версия 2 — спортсмен видит новое название, в истории у него обе версии.
-  await panel.getByTestId('publication-submit').click();
-  await expect(panel.locator('[data-testid="publication-version"][data-version="2"] [data-field="name"]')).toContainText(second);
-  await expect(bar.getByTestId('publication-status')).toContainText('Версия 2');
+  // Версия 2 из календаря — спортсмен видит новое название.
+  await publishFromCalendar(second);
+  expect((await versions())[0]).toMatchObject({ version: 2 });
   await athlete.reload();
   await expect(athlete.getByTestId('tournament-about').getByRole('heading', { level: 1 })).toHaveText(second);
-  await athlete.getByTestId('publication-open').click();
-  await expect(athlete.getByTestId('publication-version')).toHaveCount(2);
-  await expect(athlete.getByTestId('publication-submit')).toHaveCount(0);
-  await athlete.screenshot({ path: 'test-results/publication/athlete-history.png' });
 });
