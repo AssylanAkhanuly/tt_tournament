@@ -17,13 +17,14 @@ import { fileUrl } from '../files/storage';
 import { isoPy, isoUtc, isUuid, json, noContent, notFound, nowMicro, readData } from '../http/drf';
 import { getOrCreateProfile } from '../rating/services';
 import { countsAsJudged } from '../referees/registry';
+import { chairsRefereeOf } from '../regional/scope';
 import { serializeUser } from '../users/service';
 import {
   AdmissionError, apply, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament,
 } from './admission';
 import { canManage } from './core';
 import { freshParticipant } from './model';
-import { canSee, isChief, isFederation, POSITIONS, positionLabel, REFEREE_POSITIONS, refereeRole, referees, SINGLE, type Referee } from './roles';
+import { canSee, isChief, isFederation, isObserver, POSITIONS, positionLabel, REFEREE_POSITIONS, refereeRole, referees, SINGLE, type Referee } from './roles';
 import { serializeParticipants, serializeTournament, tournamentRow } from './wire';
 import { PublicationError, publishedRow } from './publication';
 
@@ -34,7 +35,7 @@ type PkCtx = { params: Promise<{ pk: string }> };
 const bad = (detail: string) => json({ detail }, { status: 400 });
 const refused = (e: AdmissionError) => json({ detail: e.detail, errors: e.errors }, { status: e.status });
 
-class RosterError extends Error {}
+export class RosterError extends Error {}
 
 const person = (u: User) => ({ id: u.id, name: u.name, email: u.email, avatar: fileUrl(u.avatar) });
 const withPosition = (r: Referee) => ({ ...person(r.user), position: r.kind, position_label: positionLabel(r.kind) });
@@ -171,10 +172,13 @@ export const refereeRemoveRoute = federation<RefCtx>(async (_request, { params }
   return noContent();
 });
 
-/** GET referees/<user_id>/profile/ — должности по турнирам и отсуженные матчи; председатель, администратор и сам судья. */
+/** GET referees/<user_id>/profile/ — должности по турнирам и отсуженные матчи; председатель, администратор, сам
+ *  судья и ✳ (30.11.2026, Э15.2) председатель судейской коллегии его региона. */
 export const refereeProfileRoute = withLogin<{ params: Promise<{ userId: string }> }>(async (_request, { params }, user) => {
   const { userId } = await params;
-  if (user.id !== userId && !(await isFederation(user))) return json({ detail: 'Нет прав.' }, { status: 403 });
+  if (user.id !== userId && !(await isFederation(user)) && !(isUuid(userId) && (await chairsRefereeOf(db(), user, userId)))) {
+    return json({ detail: 'Нет прав.' }, { status: 403 });
+  }
   const [target] = isUuid(userId) ? await db().select().from(usersUser).where(eq(usersUser.id, userId)) : [];
   if (!target) return notFound();
   const roles = await db().select({ r: usersRole, t: tournaments }).from(usersRole).innerJoin(tournaments, eq(tournaments.id, usersRole.scopeId))
@@ -336,8 +340,9 @@ const applicationWire = (a: AppRow, u: User) => ({
   status: a.status, position: a.position || null, created_at: isoUtc(a.createdAt),
 });
 
-/** GET referee-applications/ — заявки судей (федерации). */
-export const refereeApplicationsRoute = federation<PkCtx>(async (_request, { params }) => {
+/** GET referee-applications/ — заявки судей (федерации; на чтение — и наблюдателям, роли 3–4). */
+export const refereeApplicationsRoute = withUser<PkCtx>(async (_request, { params }, user) => {
+  if (!(await isFederation(user)) && !(await isObserver(user))) return denied(user, GSK_MESSAGE);
   const t = await loadTournament(params);
   if (!t) return notFound();
   const rows = await db().select({ a: applications, u: usersUser }).from(applications).innerJoin(usersUser, eq(usersUser.id, applications.userId))

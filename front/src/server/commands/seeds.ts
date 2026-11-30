@@ -9,7 +9,7 @@ import {
   clubsClub, leagueLeaguedivision, leagueLeagueseason, leagueLeaguetour, leagueLeaguetourReferees, leagueTeam, leagueTeammatch,
   nationalNationalteammember as members, nationalPlanitem as items, nationalTrainingevent as events, nationalTrainingplan as plans,
   nationalTravelreport, nationalUmoexam as umoExams, nationalUmovalue as umoValues, ratingRatingparams, ratingRatingprofile as profiles,
-  tournamentsMatch, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants, usersInvitation, usersRole, usersUser, siteNews,
+  tournamentsMatch, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants, usersInvitation, usersRole, usersUser, siteNews, legalTemplateversion,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { localToday, nowMicro } from '../http/drf';
@@ -100,6 +100,9 @@ export async function seedRatingDemo(x: Exec, a: Args, out: Out) {
     await x.delete(leagueLeaguedivision).where(like(leagueLeaguedivision.name, '[e2e] %'));
     const e2eClubs = (await x.select({ id: clubsClub.id }).from(clubsClub).where(like(clubsClub.name, '[e2e] %'))).map((r) => r.id);
     if (e2eClubs.length) await x.delete(leagueTeam).where(inArray(leagueTeam.clubId, e2eClubs));
+    // Роли с областью «клуб» проверок ✳ (30.11.2026: руководитель и тренеры клуба) — внешнего ключа на клуб у роли
+    // нет, без этого остались бы роли несуществующих клубов. Команды тренеров уходят каскадом.
+    if (e2eClubs.length) await x.delete(usersRole).where(and(eq(usersRole.scope, 'club'), inArray(usersRole.scopeId, e2eClubs)));
     await x.delete(clubsClub).where(like(clubsClub.name, '[e2e] %'));
     // Сборная: рапорты по мероприятиям проверок (рапорт держит мероприятие), затем мероприятия.
     const e2eEvents = (await x.select({ id: events.id }).from(events).where(like(events.title, '[e2e] %'))).map((r) => r.id);
@@ -109,6 +112,8 @@ export async function seedRatingDemo(x: Exec, a: Args, out: Out) {
     await x.delete(usersInvitation).where(like(usersInvitation.name, '[e2e] %'));
     // Новости проверок ✳ (30.11.2026, e2e/news.spec.ts).
     await x.delete(siteNews).where(like(siteNews.title, '[e2e] %'));
+    // Шаблоны документов, загруженные проверками ✳ (30.11.2026, e2e/role-cabinets.spec.ts): имя файла «[e2e] …».
+    await x.delete(legalTemplateversion).where(like(legalTemplateversion.originalName, '[e2e] %'));
     await x.delete(usersUser).where(like(usersUser.name, '[e2e] %'));
     // Коэффициенты — к значениям по умолчанию, иначе показательные числа зависели бы от калибровки.
     await x.delete(ratingRatingparams);

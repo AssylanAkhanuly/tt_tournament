@@ -12,6 +12,7 @@ import {
 import { isGskChairman, type User } from '../auth/session';
 import { localToday, nowMicro } from '../http/drf';
 import { pyInt, pyStr, truthy } from '../http/py';
+import { isClubHead } from '../organization/scope';
 import * as engine from './engine';
 
 /* Правила Евразийской лиги над базой ✳ (перенос back/league/services.py — 29.11.2026; LEAGUE.md). Ручки
@@ -38,7 +39,10 @@ export const isLeagueStaff = (user: User | null) => isGskChairman(user);
 export const isClubAdmin = async (x: Exec, user: User | null, clubId: string) =>
   !!user && (await x.select({ id: clubsClubadmin.id }).from(clubsClubadmin).where(and(eq(clubsClubadmin.clubId, clubId), eq(clubsClubadmin.userId, user.id))).limit(1)).length > 0;
 
-const canManageClub = async (x: Exec, user: User, clubId: string) => (await isLeagueStaff(user)) || (await isClubAdmin(x, user, clubId));
+/** Заявить команду клуба: федерация, администратор клуба и ✳ (30.11.2026, flows/23 Э23.3) руководитель клуба —
+ *  «та же заявка, что у администратора клуба». Состав и повторную подачу руководитель не трогает. */
+const canManageClub = async (x: Exec, user: User, clubId: string) =>
+  (await isLeagueStaff(user)) || (await isClubAdmin(x, user, clubId)) || (await isClubHead(x, user, clubId));
 
 // ── Правила ──────────────────────────────────────────────────────────
 

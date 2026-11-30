@@ -18,9 +18,12 @@ import type { Exec } from '../src/server/db/client';
 
 type Command = (x: Exec, args: Args, files: string[], out: Out) => Promise<void>;
 
+/** Подсказка к параметру области роли в справке команды. */
+const OPTION_HINT: Record<string, string> = { 'age-group': 'cadet|junior|adult', region: '"Алматы"', club: '"Название"' };
+
 const COMMANDS: Record<string, { help: string; run: Command }> = {
   ...Object.fromEntries(Object.keys(ROLE_COMMANDS).map((name) => [name, {
-    help: `--email --name [--password] [--phone]${name === 'create_national_team_coach' ? ' --age-group cadet|junior|adult' : ''}${name === 'create_regional_head_coach' ? ' --region "Алматы"' : ''}${name === 'create_club_admin' ? ' --club "Название"' : ''}`,
+    help: `--email --name [--password] [--phone]${(ROLE_COMMANDS[name].options ?? []).map((o) => ' --' + o + ' ' + (OPTION_HINT[o] ?? '…')).join('')}${name === 'create_club_coach' ? ' [--teams "Команда 1,Команда 2"]' : ''}${name === 'create_referee' ? ' [--region "Алматы"]' : ''}`,
     run: (x, a, _f, out) => roleAccount(x, name, a, out),
   }])),
   grant_tournament_role: { help: '--email --tournament "Название" [--kind referee] — должность в турнире', run: (x, a, _f, out) => grantTournamentRole(x, a, out) },

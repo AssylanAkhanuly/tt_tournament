@@ -9,6 +9,7 @@ import { clubsClubadmin, tournamentsPublication as publications, tournamentsTour
 import type { User } from '../auth/session';
 import { isoDateTime, nowMicro } from '../http/drf';
 import type { Tournament } from './admission';
+import { OBSERVERS } from './roles';
 
 /* Публикация турнира ✳ (30.11.2026, решение владельца продукта: «турнир после заведения публикуется, у
    каждой публикации видны изменения»; выбраны «зрители видят последнюю опубликованную версию» и «в версии —
@@ -84,9 +85,11 @@ export async function accessOf(x: Exec, user: User | null) {
   const federation = user.isStaff || roles.some((r) => r.kind === 'gsk_chairman' || r.kind === 'federation_admin');
   const chiefOf = new Set(roles.filter((r) => r.kind === 'chief_referee' && r.scope === 'tournament').map((r) => r.scopeId));
   const referee = roles.some((r) => r.kind === 'referee' || r.scope === 'tournament');
+  // Наблюдатели (роли 3–4) видят календарь целиком, черновики тоже (flows/03-04 Э3.2: «все состояния»), но не правят.
+  const observer = roles.some((r) => OBSERVERS.includes(r.kind));
   const edits = (t: Tournament) => federation || (!!t.clubId && clubs.has(t.clubId)) || chiefOf.has(t.id);
   // `federation` — может отменить и перенести турнир (TZ.md §4.3, `cancellation.ts`).
-  return { edits, seesDrafts: (t: Tournament) => edits(t) || referee, federation };
+  return { edits, seesDrafts: (t: Tournament) => edits(t) || referee || observer, federation };
 }
 
 /** Турниры, которые человек видит: черновики — только правящим и судьям. */

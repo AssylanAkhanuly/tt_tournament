@@ -8,6 +8,7 @@ import { denied, hasRole, withLogin, type User } from '../auth/session';
 import { isoPy, json, notFound, nowMicro, readData } from '../http/drf';
 import type { Tournament } from './admission';
 import { tournamentRow } from './wire';
+import { OBSERVERS } from './roles';
 
 /* Допуск участников врачом соревнований ✳ (перенос back/tournaments/medical.py — 29.11.2026; ROLES.md
    роль 18, ADMISSION.md «Допуск врача»). Врач — роль `competition_doctor` с областью «турнир». Допуск
@@ -53,7 +54,8 @@ export async function decide(x: Exec, t: Tournament, userId: unknown, status: st
 }
 
 async function canView(x: Exec, t: Tournament, u: User) {
-  if ((await isDoctor(x, t, u)) || (await hasRole(u, 'gsk_chairman')) || (await hasRole(u, 'federation_admin'))) return true;
+  // Наблюдатели (роли 3–4) — «допуск врача соревнований» на чтение (flows/03-04 Э3.2); решать может только врач.
+  if ((await isDoctor(x, t, u)) || (await hasRole(u, 'gsk_chairman', 'federation_admin', ...OBSERVERS))) return true;
   return (await x.select({ id: usersRole.id }).from(usersRole).where(and(
     inArray(usersRole.kind, ['chief_referee', 'deputy_chief_referee', 'chief_secretary']), eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, t.id), eq(usersRole.userId, u.id),
   )).limit(1)).length > 0;

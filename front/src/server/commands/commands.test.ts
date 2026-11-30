@@ -63,6 +63,22 @@ describe('role accounts', () => {
     await run((x) => roleAccount(x, 'create_club_admin', { email: 'c@fnt.kz', name: 'К', club: '[e2e] Клуб' }, out));
     expect(await db().select().from(clubsClubadmin)).toHaveLength(1);
   });
+
+  it('new cabinet roles ✳ (30.11.2026): region for the regional chair, a club for club roles, the head is not a club admin', async () => {
+    await expect(run((x) => roleAccount(x, 'create_regional_referee_chair', { email: 'q@fnt.kz', name: 'Q', password: 'p' }, out))).rejects.toThrow('Нужен параметр --region');
+    await run((x) => roleAccount(x, 'create_regional_referee_chair', { email: 'q@fnt.kz', name: 'Q', password: 'p', region: 'Алматы' }, out));
+    expect((await db().select().from(usersRole).where(eq(usersRole.kind, 'regional_referee_chair')))[0]).toMatchObject({ scope: 'region', region: 'Алматы' });
+    await run((x) => roleAccount(x, 'create_club_head', { email: 'h@fnt.kz', name: 'H', password: 'p', club: '[e2e] Клуб' }, out));
+    const [head] = await db().select().from(usersRole).where(eq(usersRole.kind, 'club_head'));
+    expect(head.scope).toBe('club');
+    expect(await db().select().from(clubsClubadmin)).toHaveLength(0);
+    await expect(run((x) => roleAccount(x, 'create_club_coach', { email: 'k@fnt.kz', name: 'K', password: 'p', club: '[e2e] Клуб', teams: 'Нет такой' }, out)))
+      .rejects.toThrow('Нет команд клуба: Нет такой');
+    for (const kind of ['sports_manager', 'competitions_manager', 'lawyer']) {
+      await run((x) => roleAccount(x, 'create_' + kind, { email: kind + '@fnt.kz', name: kind, password: 'p' }, out));
+      expect((await db().select().from(usersRole).where(eq(usersRole.kind, kind)))[0].scope).toBe('system');
+    }
+  });
 });
 
 describe('demo seeds', () => {

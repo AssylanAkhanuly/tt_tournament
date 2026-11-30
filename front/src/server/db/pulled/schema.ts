@@ -1540,3 +1540,41 @@ export const refereeDocument = pgTable("referee_document", {
 		}).onDelete("set null"),
 	check("referee_document_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'submitted'::character varying, 'accepted'::character varying, 'rejected'::character varying])::text[])`),
 ]);
+
+// ✳ (30.11.2026) Миграция 0011_role_cabinets.sql — дописано руками (полный `drizzle-kit pull` не гоняем).
+export const clubsCoachteam = pgTable("clubs_coachteam", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "clubs_coachteam_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	roleId: uuid("role_id").notNull(),
+	teamId: uuid("team_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("clubs_coachteam_team_idx").using("btree", table.teamId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.roleId],
+			foreignColumns: [usersRole.id],
+			name: "clubs_coachteam_role_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.teamId],
+			foreignColumns: [leagueTeam.id],
+			name: "clubs_coachteam_team_id_fkey"
+		}).onDelete("cascade"),
+	unique("clubs_coachteam_role_team_key").on(table.roleId, table.teamId),
+]);
+
+export const legalTemplateversion = pgTable("legal_templateversion", {
+	id: uuid().primaryKey().notNull(),
+	kind: varchar({ length: 32 }).notNull(),
+	file: varchar({ length: 255 }).notNull(),
+	originalName: varchar("original_name", { length: 255 }).default('').notNull(),
+	uploadedById: uuid("uploaded_by_id"),
+	uploadedAt: timestamp("uploaded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("legal_templateversion_kind_idx").using("btree", table.kind.asc().nullsLast().op("text_ops"), table.uploadedAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.uploadedById],
+			foreignColumns: [usersUser.id],
+			name: "legal_templateversion_uploaded_by_id_fkey"
+		}).onDelete("set null"),
+]);

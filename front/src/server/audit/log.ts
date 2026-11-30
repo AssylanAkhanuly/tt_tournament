@@ -13,14 +13,19 @@ import { roleLabel } from '../users/service';
    правятся и не удаляются (триггер в миграции 0004). */
 
 /** Разделы отбора «Тип» на экране журнала. Взносов и результатов матчей пока нет — нет и разделов.
- *  ✳ 30.11.2026: `site` — новости сайта (SITE.md); `referees` — решения по документам судей (REFEREES.md). */
-export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating', 'site', 'referees'] as const;
+ *  ✳ 30.11.2026: `site` — новости сайта (SITE.md); `referees` — решения по документам судей (REFEREES.md); `documents` —
+ *  шаблоны документов юриста (ACCESS.md). */
+export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating', 'site', 'referees', 'documents'] as const;
 export type AuditCategory = (typeof CATEGORIES)[number];
 
 /** Действие → подпись в журнале и раздел. Новое действие — строка здесь и вызов `audit` в его ручке. */
 export const ACTIONS: Record<string, { label: string; category: AuditCategory }> = {
   role_granted: { label: 'Выдал роль', category: 'roles' },
   role_revoked: { label: 'Отозвал роль', category: 'roles' },
+  // Руководитель клуба допускает тренера к командам ✳ (30.11.2026, flows/23 Э23.2; organization/routes.ts).
+  coach_teams_changed: { label: 'Изменил команды тренера', category: 'roles' },
+  // Шаблоны документов юриста ✳ (30.11.2026, flows/25 Э25.4; legal/templates.ts).
+  template_uploaded: { label: 'Загрузил шаблон документа', category: 'documents' },
   account_deactivated: { label: 'Выключил учётную запись', category: 'accounts' },
   account_activated: { label: 'Включил учётную запись', category: 'accounts' },
   invitation_created: { label: 'Пригласил', category: 'accounts' },

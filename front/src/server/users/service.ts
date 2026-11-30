@@ -26,6 +26,14 @@ export const ROLE_LABELS: Record<string, string> = {
   national_psychologist: 'Психолог сборной',
   personal_coach: 'Личный тренер',
   club_admin: 'Администратор клуба',
+  // Кабинеты ролей 3–4, 15, 23–25 ✳ (30.11.2026, ROLES.md; flows/03-04, 15, 23–25).
+  sports_manager: 'Менеджер по спортивной работе',
+  competitions_manager: 'Менеджер по организации соревнований',
+  regional_referee_chair: 'Председатель судейской коллегии региона',
+  club_head: 'Руководитель клуба',
+  club_coach: 'Тренер клуба',
+  club_head_coach: 'Главный тренер клуба',
+  lawyer: 'Юрист',
 };
 
 export const roleLabel = (kind: string) => ROLE_LABELS[kind] ?? kind;

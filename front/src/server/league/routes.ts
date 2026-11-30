@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
@@ -11,6 +11,7 @@ import { denied, isGskChairman, withLogin, withUser, type User } from '../auth/s
 import { isoPy, json, noContent, notFound, readData } from '../http/drf';
 import { pyInt, truthy } from '../http/py';
 import * as closing from './closing';
+import { headClubIds } from '../organization/scope';
 import * as engine from './engine';
 import * as protocol from './protocol';
 import * as schedule from './schedule';
@@ -391,11 +392,14 @@ export const teamCandidatesRoute = withLogin(async (request, ctx: Ctx) => {
   return json(await people(x, found.map((u) => u.id)));
 });
 
-/** GET /api/league/my/ — кабинет администратора клуба: клубы, команды, расписание, открытые сезоны. */
+/** GET /api/league/my/ — кабинет администратора клуба: клубы, команды, расписание, открытые сезоны. ✳ (30.11.2026)
+ *  И руководителя клуба (flows/23 Э23.3): его клубы тоже; состав ему на чтение (`can_edit` — по правилу состава),
+ *  «Подать снова» — только администратору. */
 export const myRoute = withLogin(async (_request, _ctx, user) => {
   const x = db();
-  const clubs = await x.select({ id: clubsClub.id, name: clubsClub.name }).from(clubsClub).innerJoin(clubsClubadmin, eq(clubsClubadmin.clubId, clubsClub.id))
-    .where(eq(clubsClubadmin.userId, user.id)).orderBy(asc(clubsClub.name), asc(clubsClub.id));
+  const headed = await headClubIds(x, user.id);
+  const clubs = await x.selectDistinct({ id: clubsClub.id, name: clubsClub.name }).from(clubsClub).leftJoin(clubsClubadmin, and(eq(clubsClubadmin.clubId, clubsClub.id), eq(clubsClubadmin.userId, user.id)))
+    .where(headed.length ? or(eq(clubsClubadmin.userId, user.id), inArray(clubsClub.id, headed)) : eq(clubsClubadmin.userId, user.id)).orderBy(asc(clubsClub.name), asc(clubsClub.id));
   const clubIds = [...new Set(clubs.map((c) => c.id))];
   const teamRows = clubIds.length ? await x.select({ team: teams, division: divisions, season: seasons, club: clubsClub }).from(teams)
     .innerJoin(divisions, eq(divisions.id, teams.divisionId)).innerJoin(seasons, eq(seasons.id, divisions.seasonId)).innerJoin(clubsClub, eq(clubsClub.id, teams.clubId))
@@ -406,7 +410,7 @@ export const myRoute = withLogin(async (_request, _ctx, user) => {
     teamsOut.push({
       ...data, members: data.members_count, season_id: c.season.id, season_name: c.season.name, division_id: c.division.id, division_name: c.division.name,
       gender: c.division.gender, registration_active: s.registrationActive(c.season), can_edit: (await s.squadRefusal(x, c, user)) === null,
-      can_resubmit: c.team.status === s.REJECTED && s.registrationActive(c.season),
+      can_resubmit: c.team.status === s.REJECTED && s.registrationActive(c.season) && (await s.isClubAdmin(x, user, c.club.id)),
     });
   }
   const sched = await schedule.participantMatches(x, user);

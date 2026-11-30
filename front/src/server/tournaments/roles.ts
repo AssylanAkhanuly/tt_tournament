@@ -48,10 +48,17 @@ export const isSecretary = async (x: Exec, tournamentId: string, user: User | nu
 
 export const isFederation = (user: User | null) => hasRole(user, 'gsk_chairman', 'federation_admin');
 
-/** Кто видит ход турнира и полосу полномочий: бригада, председатель ГСК, администратор. */
+/** Менеджеры-наблюдатели ✳ (30.11.2026, роли 3–4, flows/03-04 Э3.2): все модули соревнований **только
+ *  на чтение**. Право на чтение здесь отдельное от права на запись — ни одна пишущая проверка
+ *  (`isFederation`, `isChief`, `canManage`) их не пускает; добавлять их можно только в проверки «смотреть». */
+export const OBSERVERS = ['sports_manager', 'competitions_manager'];
+export const isObserver = (user: User | null) => hasRole(user, ...OBSERVERS);
+
+/** Кто видит ход турнира и полосу полномочий: бригада, председатель ГСК, администратор; на чтение — и
+ *  наблюдатели (роли 3–4). */
 export async function canSee(x: Exec, tournamentId: string, user: User | null) {
   const p = await position(x, tournamentId, user);
-  return p === 'chief_referee' || DELEGATES.includes(p ?? '') || (await isFederation(user));
+  return p === 'chief_referee' || DELEGATES.includes(p ?? '') || (await isFederation(user)) || (await isObserver(user));
 }
 
 export const positionLabel = roleLabel;
