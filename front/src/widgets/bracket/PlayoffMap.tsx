@@ -11,14 +11,14 @@ import { useMemo } from 'react';
 
 import type { Bracket, Side } from '@/entities/bracket/model';
 import type { PlayoffMap as PlayoffData, PlayoffSide } from '@/entities/tournament';
-import { shortName } from '@/shared/lib/name';
 
 import { BracketPoster } from './BracketPoster';
 
 const toSide = (s: PlayoffSide | null): Side | null =>
   s && {
     id: s.player?.id ?? s.label,
-    name: s.player ? shortName(s.player.name) : s.label,
+    // Полное «Фамилия Имя» ✳ (01.12.2026): сетка как у WTT пишет фамилию заглавными и имя.
+    name: s.player ? s.player.name : s.label,
     tag: s.label,
     avatarUrl: s.player?.avatar ?? undefined,
     placeholder: !s.player,
