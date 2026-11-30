@@ -33,7 +33,7 @@ export class ScoringDenied extends ScoringError {}
 type GroupMatch = typeof groupMatches.$inferSelect;
 type Game = [number, number];
 /** Матч группы или плей-офф — у обоих судья, партии, счёт и победитель. */
-type Loaded =
+export type Loaded =
   | { kind: 'group'; m: GroupMatch; g: typeof groups.$inferSelect; t: Tournament }
   | { kind: 'playoff'; m: MatchRow; t: Tournament };
 type Row = GroupMatch | MatchRow;

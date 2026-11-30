@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 
 import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
 
-import { db } from '../db/client';
+import { db, type Exec } from '../db/client';
+import { actingRole, audit } from '../audit/log';
 import { clubsClubadmin, usersUser } from '../db/schema';
 import { deviceCookie, expired, readCookies, REFRESH_COOKIE, ACCESS_COOKIE, setAuthCookies } from '../auth/cookies';
 import { verify } from '../auth/jwt';
@@ -12,6 +13,7 @@ import { checkPassword, makePassword } from '../auth/password';
 import { denied, GSK_MESSAGE, hasRole, isGskChairman, withLogin, withUser, type User } from '../auth/session';
 import { json, readData, type FieldErrors } from '../http/drf';
 import { remove, save } from '../files/storage';
+import { SELF_ROLES } from './profile';
 import { person, ROLE_LABELS, serializeUser, serializeUsers, userById } from './service';
 
 /* Ручки `/api/auth/` ✳ (29.11.2026, перенос back/users/views.py — MIGRATION.md): те же адреса, тела,
@@ -134,18 +136,31 @@ export const avatarPostRoute = withLogin(async (request, _ctx, user) => {
   if (!file) return json({ detail: 'Файл не передан.' }, { status: 400 });
   await remove(user.avatar);
   const name = await save('avatars', file.name, new Uint8Array(await file.arrayBuffer()));
-  const [saved] = await db().update(usersUser).set({ avatar: name }).where(eq(usersUser.id, user.id)).returning();
-  return json(await serializeUser(saved, request));
+  return json(await serializeUser(await setAvatar(user, name, 'Новое фото'), request));
 });
 
 export const avatarDeleteRoute = withLogin(async (request, _ctx, user) => {
   let current: User = user;
   if (user.avatar) {
     await remove(user.avatar);
-    [current] = await db().update(usersUser).set({ avatar: null }).where(eq(usersUser.id, user.id)).returning();
+    current = await setAvatar(user, null, null);
   }
   return json(await serializeUser(current, request));
 });
+
+/** Фото в учётке и строка журнала «Сменил фото» ✳ (30.11.2026) — одной транзакцией. */
+async function setAvatar(user: User, name: string | null, after: string | null): Promise<User> {
+  return db().transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    const [saved] = await tx.update(usersUser).set({ avatar: name }).where(eq(usersUser.id, user.id)).returning();
+    await audit(tx, {
+      actor: user, role: await actingRole(tx, user, SELF_ROLES), action: 'avatar_changed',
+      object: { type: 'user', id: user.id, label: user.name }, subjectId: user.id,
+      details: [{ label: 'Фото', before: user.avatar ? 'Прежнее фото' : null, after }],
+    });
+    return saved;
+  });
+}
 
 /** POST token/refresh/ — новый доступ по refresh-куке. */
 export async function refreshRoute(request: Request) {

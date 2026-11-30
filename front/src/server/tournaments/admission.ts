@@ -263,6 +263,15 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
   });
 }
 
+/** Почему заявленного не отозвать (null — можно): только тот, кто заявил, пока приём открыт и турнир не
+ *  начат. Одно правило на ручку отзыва и на «можно ли отозвать» в ответе спортсмену (`myEntry.ts`). */
+export function withdrawRefusal(t: Tournament, entry: Pick<typeof participants.$inferSelect, 'enteredById'> | null, byId: string): string | null {
+  if (!entry || entry.enteredById !== byId) return 'Отозвать можно только заявленного вами.';
+  if (t.status !== 'open' || t.scheduleStatus === 'final') return 'Турнир уже начат — состав не меняется.';
+  if (!playersOpen(t)) return PLAYERS_CLOSED;
+  return null;
+}
+
 /** Отозвать заявленного: только тот, кто заявил, пока приём открыт и турнир не начат. */
 export async function withdraw(x: Exec, t: Tournament, by: User, athleteId: string) {
   await x.transaction(async (raw) => {
@@ -270,9 +279,8 @@ export async function withdraw(x: Exec, t: Tournament, by: User, athleteId: stri
     const [locked] = await tx.select().from(tournaments).where(eq(tournaments.id, t.id)).for('update');
     const [entry] = await tx.select().from(participants)
       .where(and(eq(participants.tournamentId, t.id), eq(participants.userId, athleteId), eq(participants.enteredById, by.id)));
-    if (!entry) throw new AdmissionError('Отозвать можно только заявленного вами.');
-    if (locked.status !== 'open' || locked.scheduleStatus === 'final') throw new AdmissionError('Турнир уже начат — состав не меняется.');
-    if (!playersOpen(locked)) throw new AdmissionError(PLAYERS_CLOSED);
+    const refusal = withdrawRefusal(locked, entry ?? null, by.id);
+    if (refusal) throw new AdmissionError(refusal);
     await tx.delete(participants).where(eq(participants.id, entry.id));
   });
 }
