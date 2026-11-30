@@ -37,7 +37,7 @@ import {
 } from '@/entities/session';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 
-import { PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
+import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import {
   HistoryTable,
   MedicalCardView,
@@ -210,6 +210,8 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
           onOpenSport={() => router.push(href('sport'))}
           onChanged={member.reload}
           onRemoved={() => router.push(cabinet.base)}
+          // Свой профиль в кабинете спортсмена — «Изменить данные» (Э14.9) ✳ 30.11.2026.
+          heroActions={key === 'player' ? <EditDataLink /> : undefined}
         />
       ) : (
         <div className="flex h-full min-h-0 flex-col overflow-y-auto">

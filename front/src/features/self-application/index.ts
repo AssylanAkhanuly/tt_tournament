@@ -1,0 +1,1 @@
+export { SelfApplicationBar } from './SelfApplicationBar';

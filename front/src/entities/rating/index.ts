@@ -11,4 +11,5 @@ export * from './api/client';
 export * from './api/journal';
 export * from './api/calibration';
 export * from './api/hooks';
+export * from './api/analytics';
 export * from './lib/format';

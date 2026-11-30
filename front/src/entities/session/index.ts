@@ -2,4 +2,5 @@
 
 export * from './api';
 export * from './accounts';
+export * from './profile';
 export { useSession } from './useSession';

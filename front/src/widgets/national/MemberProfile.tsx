@@ -19,6 +19,8 @@
    тому, кому сервер открыл раздел (`member.access`). На узком экране колонки
    встают одна под другой. */
 
+import type { ReactNode } from 'react';
+
 import { fetchPlans, useLoad, type NationalMember } from '@/entities/national';
 import { useRatingCard } from '@/entities/rating';
 
@@ -37,8 +39,11 @@ export function MemberProfile({
   onOpenSport,
   onChanged,
   onRemoved,
+  heroActions,
 }: {
   member: NationalMember;
+  /** Кнопки на шапке — своему профилю в кабинете спортсмена «Изменить данные» ✳ (30.11.2026). */
+  heroActions?: ReactNode;
   onOpenPlan: () => void;
   onOpenHistory: () => void;
   onOpenMedical: () => void;
@@ -55,7 +60,7 @@ export function MemberProfile({
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="member-profile">
       <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <Hero member={member} card={card} canEdit={canEdit} onChanged={onChanged} onRemoved={onRemoved} />
+          <Hero member={member} card={card} canEdit={canEdit} onChanged={onChanged} onRemoved={onRemoved} actions={heroActions} />
           <Kpis rating={member.person.rating ? Number(member.person.rating) : null} card={card} />
           <RatingBlock userId={member.person.id} card={card} />
           <div className="grid gap-4 lg:grid-cols-2">

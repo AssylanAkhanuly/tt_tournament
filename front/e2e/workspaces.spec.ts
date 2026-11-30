@@ -25,7 +25,8 @@ async function войти(page: Page, who: { email: string; password: string }) 
 test('Спортсмен: после входа — свой профиль; разделы — календарь', async ({ page }) => {
   await войти(page, E2E_PLAYER);
   await page.waitForURL((url) => url.pathname === '/player');
-  const own = page.getByTestId('member-name').or(page.getByTestId('player-no-card'));
+  // Без карточки своему профилю — шапка с именем и строка «карточки нет» ✳ (30.11.2026): видны обе.
+  const own = page.getByTestId('member-name').or(page.getByTestId('player-no-card')).first();
   await expect(own).toBeVisible();
   if (await page.getByTestId('member-name').isVisible()) await expect(page.getByTestId('member-name')).toHaveText('Спортсмен (проверки)');
   await expect(page.getByTestId('side-person')).toContainText('Спортсмен (проверки)');

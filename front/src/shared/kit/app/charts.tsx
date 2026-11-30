@@ -163,6 +163,69 @@ export function Bars({
   );
 }
 
+/** Победы и поражения по шагам ✳ (30.11.2026, аналитика спортсмена — flows/14 Э14.6): столбик делится
+    на две части — зелёная снизу (победы), красная сверху (поражения), — и видно сразу и сколько сыграно,
+    и как сыграно. `horizontal` — полосы лёжа, для длинных подписей (сила соперника). Цвет — токены
+    состояния с запасными приложения (`--success` / `--danger`), как у точек `Line`. */
+export function SplitBars({
+  items,
+  height = 220,
+  label,
+  horizontal = false,
+  names = ['Победы', 'Поражения'],
+}: {
+  items: { t: string; wins: number; losses: number }[];
+  height?: number;
+  label: string;
+  horizontal?: boolean;
+  names?: [string, string];
+}) {
+  const make = useCallback(
+    (el: HTMLCanvasElement) => {
+      const value = horizontal ? 'x' : 'y';
+      const category = horizontal ? 'y' : 'x';
+      return {
+        type: 'bar' as const,
+        data: {
+          labels: items.map((i) => i.t),
+          datasets: [
+            { label: names[0], data: items.map((i) => i.wins), backgroundColor: token('--c-success', el, '--success'), maxBarThickness: 28 },
+            { label: names[1], data: items.map((i) => i.losses), backgroundColor: token('--c-danger', el, '--danger'), maxBarThickness: 28 },
+          ],
+        },
+        options: {
+          indexAxis: category as 'x' | 'y',
+          maintainAspectRatio: false,
+          interaction: { mode: 'index' as const, intersect: false },
+          plugins: {
+            legend: {
+              position: 'bottom' as const,
+              labels: { boxWidth: 10, boxHeight: 10, color: token('--c-dim', el, '--muted'), font: { size: 11 } },
+            },
+          },
+          scales: {
+            [category]: {
+              stacked: true,
+              grid: { display: false },
+              border: { display: false },
+              ticks: { color: token('--c-dim', el, '--muted'), font: { size: 11 }, autoSkip: !horizontal },
+            },
+            [value]: {
+              stacked: true,
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: token('--c-line', el, '--line') },
+              ticks: { color: token('--c-dim', el, '--muted'), precision: 0, font: { size: 10 } },
+            },
+          },
+        },
+      };
+    },
+    [items, horizontal, names],
+  );
+  return <ChartBox make={make} height={height} label={label} />;
+}
+
 /** Две половины одного ответа рядом: слева форма, справа список. На узком
     кадре встают одна под другой — на телефоне график не сжимаем. */
 export const ChartRow = ({ children }: { children: ReactNode }) => (

@@ -5,4 +5,4 @@ export {
   type CabinetKey,
   type MemberSection,
 } from './NationalViews';
-export { PlayerCalendarView, PlayerTournamentView, PlayerView } from './PlayerViews';
+export { PlayerAnalyticsView, PlayerCalendarView, PlayerDataView, PlayerMatchView, PlayerTournamentView, PlayerView } from './PlayerViews';

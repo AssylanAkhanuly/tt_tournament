@@ -19,6 +19,9 @@ const NAV: RoleNavItem[] = [
   // `/referee/league` (встречи Лиги, которые он судит) осталась по адресу.
 ];
 
+/** Своя карточка судьи (Э0.8) — пункт «Профиль» в меню человека ✳ (30.11.2026), как у спортсмена. */
+export const REFEREE_PROFILE = '/referee/profile';
+
 export function RefereeShell({
   active,
   bleed,
@@ -53,7 +56,7 @@ export function RefereeShell({
   return (
     <RoleShell sub={sub} kind={ROLE_REFEREE} title="Судья" nav={nav} context={context}
       home={home} active={active} bleed={bleed} phoneBare={phoneBare} actions={actions}
-      pageTitle={title} sections={title ? [] : undefined} back={back}>
+      pageTitle={title} sections={title ? [] : undefined} back={back} profileHref={REFEREE_PROFILE}>
       {children}
     </RoleShell>
   );

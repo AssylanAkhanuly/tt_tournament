@@ -13,7 +13,7 @@ import { ImageUp } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 
-import { setMemberImage, type MemberImageKind } from '@/entities/national';
+import type { MemberImageKind } from '@/entities/national';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 const MAX = 8 * 1024 * 1024;
@@ -38,8 +38,10 @@ async function cropToFile(src: string, area: Area, kind: MemberImageKind): Promi
   return new File([blob], kind + (type === 'image/png' ? '.png' : '.jpg'), { type });
 }
 
-export function ImageDialog({ memberId, kind, has, onChanged, children }: {
-  memberId: string;
+export function ImageDialog({ save, kind, has, onChanged, children }: {
+  /** Куда уходит снимок: файл — сохранить, `null` — снять. Член сборной — `setMemberImage`, свой аватар
+   *  учётки — `setMyAvatar` ✳ (30.11.2026, правка своих данных). */
+  save: (file: File | null) => Promise<unknown>;
   kind: MemberImageKind;
   has: boolean;
   onChanged: () => void;
@@ -82,7 +84,7 @@ export function ImageDialog({ memberId, kind, has, onChanged, children }: {
     setBusy(true);
     setError(null);
     try {
-      await setMemberImage(memberId, kind, file);
+      await save(file);
       setOpen(false);
       reset();
       onChanged();

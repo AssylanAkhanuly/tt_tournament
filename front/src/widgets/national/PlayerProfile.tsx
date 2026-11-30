@@ -20,27 +20,51 @@ import { Kpis } from './profile/Kpis';
 import { RatingBlock } from './profile/RatingBlock';
 import { HeadToHead } from './profile/SideBlocks';
 
-export function PlayerProfile({ userId, children, fallback }: { userId: string; children?: ReactNode; fallback?: ReactNode }) {
-  return <PlayerProfileView userId={userId} card={useRatingCard(userId)} fallback={fallback}>{children}</PlayerProfileView>;
+export function PlayerProfile({ userId, name, avatar, actions, children, fallback }: {
+  userId: string;
+  /** Имя — своему профилю без рейтинговой карточки: шапка с ним вместо одной строки «карточки нет». */
+  name?: string;
+  /** Фото учётки — у своего профиля ✳ (30.11.2026); без него — заглушка своего пола. */
+  avatar?: string | null;
+  /** Кнопки на шапке — у своего профиля «Изменить данные» ✳ (30.11.2026). */
+  actions?: ReactNode;
+  children?: ReactNode;
+  fallback?: ReactNode;
+}) {
+  return <PlayerProfileView userId={userId} card={useRatingCard(userId)} fallback={fallback} name={name} avatar={avatar} actions={actions}>{children}</PlayerProfileView>;
 }
 
 /** Тот же профиль по уже загруженной карточке — экрану, который сам её
     перечитывает (карточка спортсмена после «Редактировать»). `ownPage` —
     это и есть страница карточки: ссылки «Вся история» на саму себя нет. */
-export function PlayerProfileView({ userId, card, children, fallback, ownPage = false }: {
+export function PlayerProfileView({ userId, card, children, fallback, ownPage = false, name, avatar = null, actions }: {
   userId: string;
   card: ReturnType<typeof useRatingCard>;
+  name?: string;
+  avatar?: string | null;
+  actions?: ReactNode;
   children?: ReactNode;
   fallback?: ReactNode;
   ownPage?: boolean;
 }) {
   if (card.loading && !card.data) return <Spinner className="m-auto" />;
-  if (!card.data)
-    return fallback ?? (
-      <p className="m-0 p-6 text-[13px] text-neutral-500" data-testid="player-no-card">
-        Рейтинговой карточки нет
-      </p>
+  const noCard = (
+    <p className="m-0 p-6 text-[13px] text-neutral-500" data-testid="player-no-card">
+      Рейтинговой карточки нет
+    </p>
+  );
+  if (!card.data && !fallback && name)
+    // Свой профиль без карточки ✳ (30.11.2026): зарегистрировался, в рейтинге ещё не играл — шапка с именем и
+    // «Изменить данные» всё равно нужны, иначе контакты и фото не поменять.
+    return (
+      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="player-profile">
+        <div className="flex flex-col gap-4 p-4">
+          <ProfileHero who={{ id: userId, name, region: '', birthYear: null, birthDate: null, sex: '', avatar, figure: null }} contacts={actions} />
+          {noCard}
+        </div>
+      </div>
     );
+  if (!card.data) return fallback ?? noCard;
   const r = card.data.profile;
   const history = card.data.history.filter((h) => !h.isReverted).slice().reverse();
   return (
@@ -54,9 +78,10 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
             birthYear: r.birthYear,
             birthDate: r.birthDate,
             sex: r.sex === 'm' || r.sex === 'f' ? r.sex : '',
-            avatar: null,
+            avatar,
             figure: null,
           }}
+          contacts={actions}
           // Удалённый из рейтинга ✳ (27.11.2026) места в листе не занимает —
           // вместо места значок в шапке.
           place={r.removedAt ? undefined : card.data.place}

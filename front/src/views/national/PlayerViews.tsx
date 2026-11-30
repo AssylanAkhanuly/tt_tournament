@@ -3,44 +3,80 @@
 /* Кабинет спортсмена (`/player`) ✳ (22.11.2026, решения владельца продукта;
    до того — пустой). Свой профиль — по адресу кабинета, открывается пунктом
    «Профиль» в меню человека (отдельного раздела нет — решение владельца
-   продукта); в меню разделов — **«Календарь»** турниров.
+   продукта); в меню разделов — **«Календарь»** турниров, ✳ (30.11.2026)
+   **«Мой матч»** и **«Аналитика»**.
 
    - Член сборной видит свою карточку сборной — тот же профиль, что у штаба,
      только смотреть: план подготовки, медкарта без диагнозов и УМО
      (`NationalMemberView` с кабинетом `player`; права — с сервера).
    - Остальные — свой профиль по рейтинговой карточке, без медкарты и плана
-     (`PlayerProfile`).
+     (`PlayerProfile`); фото — своё фото учётки.
+   - У обоих на шапке — «Изменить данные» ✳ (30.11.2026, Э14.9): `/player/data`,
+     фото, телефон и почта (`MyDataBoard`).
    - «Календарь» — тот же `TournamentBoard`, что у судьи, без «Нового
-     турнира»; «Подробнее» — сведения турнира (`TournamentOverview`). */
+     турнира»; «Подробнее» — сведения турнира (`TournamentOverview`) и ✳
+     (30.11.2026, Э14.3–Э14.4) полоса заявки внизу (`SelfApplicationBar`).
+   - «Мой матч» (Э14.5) — идёт, следующий и последний сыгранный матч
+     (`MyMatchBoard`); «Аналитика» (Э14.6) — сводки сезона (`AnalyticsBoard`). */
 
 import { Spinner } from '@heroui/react';
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
-import { ROLE_PLAYER, useSession } from '@/entities/session';
+import { ROLE_PLAYER, useMyProfile, useSession } from '@/entities/session';
 import { useTournament } from '@/entities/tournament';
+import { SelfApplicationBar } from '@/features/self-application';
 import { RoleShell } from '@/views/workspace';
+import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
+import { MyDataBoard } from '@/widgets/my-data';
 import { PlayerProfile } from '@/widgets/national';
 import { boardViews, TournamentBoard, TournamentOverview, useBoardView } from '@/widgets/tournament-board';
 
 import { NationalMemberView } from './NationalViews';
-import { PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
+import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 
-function PlayerShell({ active, sub, children }: { active: string; sub?: { label: string; href: string; active?: boolean }[]; children: ReactNode }) {
+function PlayerShell({ active, sub, actions, title, back, children }: {
+  active: string;
+  sub?: { label: string; href: string; active?: boolean }[];
+  actions?: ReactNode;
+  title?: string;
+  back?: { label: string; onPress: () => void };
+  children: ReactNode;
+}) {
   return (
-    <RoleShell kind={ROLE_PLAYER} title="Спортсмен" nav={PLAYER_NAV} active={active} sub={sub} profileHref={PLAYER_PROFILE} bleed>
+    <RoleShell
+      kind={ROLE_PLAYER}
+      title="Спортсмен"
+      nav={PLAYER_NAV}
+      active={active}
+      sub={sub}
+      profileHref={PLAYER_PROFILE}
+      actions={actions}
+      pageTitle={title}
+      sections={title ? [] : undefined}
+      back={back}
+      bleed
+    >
       {children}
     </RoleShell>
   );
 }
 
+const tournamentPath = (id: string) => `/player/tournaments/${id}`;
+
 export function PlayerView() {
   const me = useLoad(fetchNationalMe, 'me');
   const { user } = useSession();
+  const mine = useMyProfile();
   if (me.data?.member) return <NationalMemberView cabinet="player" id={me.data.member} />;
   return (
     <PlayerShell active="Мой профиль">
-      {!me.data && !me.error ? <Spinner className="m-auto" /> : user ? <PlayerProfile userId={user.id} /> : null}
+      {!me.data && !me.error ? (
+        <Spinner className="m-auto" />
+      ) : user ? (
+        <PlayerProfile userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} actions={<EditDataLink />} />
+      ) : null}
     </PlayerShell>
   );
 }
@@ -48,16 +84,17 @@ export function PlayerView() {
 export function PlayerCalendarView() {
   return (
     <PlayerShell active="Календарь" sub={boardViews('/player/calendar', useBoardView())}>
-      <TournamentBoard detailsPath={(id) => `/player/tournaments/${id}`} canCreate={false} />
+      <TournamentBoard detailsPath={tournamentPath} canCreate={false} />
     </PlayerShell>
   );
 }
 
 export function PlayerTournamentView({ id }: { id: string }) {
   const tournament = useTournament(id);
+  const { user } = useSession();
   const t = tournament.data;
   return (
-    <PlayerShell active="Календарь">
+    <PlayerShell active="Календарь" actions={t && user && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
           {tournament.error}
@@ -69,6 +106,28 @@ export function PlayerTournamentView({ id }: { id: string }) {
           <TournamentOverview t={t} />
         </div>
       )}
+    </PlayerShell>
+  );
+}
+
+/** «Мой матч» (Э14.5). */
+export function PlayerMatchView() {
+  const { user } = useSession();
+  return <PlayerShell active="Мой матч">{user && <MyMatchBoard userId={user.id} />}</PlayerShell>;
+}
+
+/** «Аналитика» (Э14.6). */
+export function PlayerAnalyticsView() {
+  const { user } = useSession();
+  return <PlayerShell active="Аналитика">{user && <AnalyticsBoard userId={user.id} tournamentHref={tournamentPath} />}</PlayerShell>;
+}
+
+/** «Изменение данных» (Э14.9): фото и контакты; «назад» — в профиль. */
+export function PlayerDataView() {
+  const router = useRouter();
+  return (
+    <PlayerShell active="" title="Изменение данных" back={{ label: 'Профиль', onPress: () => router.push(PLAYER_PROFILE) }}>
+      <MyDataBoard />
     </PlayerShell>
   );
 }

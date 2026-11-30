@@ -23,7 +23,7 @@ import { Tooltip } from '@heroui/react';
 import { Camera, Crown, Mail, Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { AGE_GROUP_LABEL, dmy, SQUAD_LABEL, type NationalMember } from '@/entities/national';
+import { AGE_GROUP_LABEL, dmy, setMemberImage, SQUAD_LABEL, type NationalMember } from '@/entities/national';
 import type { useRatingCard } from '@/entities/rating';
 
 import { RemoveMemberButton } from '../MemberControls';
@@ -140,7 +140,7 @@ export function ProfileHero({ who, place, tag, badge, danger = false, joined, ri
       <div className="relative flex min-h-72 flex-wrap items-center gap-x-8 gap-y-5 p-6 md:pr-80">
         <div className="relative shrink-0">
           <div
-            className={'grid size-36 place-items-center overflow-hidden rounded-full border-4 border-white bg-[linear-gradient(180deg,white,var(--color-neutral-100))] ' + (ring ? 'ring-4 ' + RING[ring] : '')}
+            className={'grid size-36 place-items-center overflow-hidden rounded-full border-4 border-white max-md:size-24 bg-[linear-gradient(180deg,white,var(--color-neutral-100))] ' + (ring ? 'ring-4 ' + RING[ring] : '')}
             data-testid="member-photo-ring"
             data-status={ring ?? ''}
           >
@@ -169,7 +169,7 @@ export function ProfileHero({ who, place, tag, badge, danger = false, joined, ri
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           {tag && <span className="text-[12px] font-semibold tracking-wide text-brand-200 uppercase">{tag}</span>}
-          <h1 className="m-0 mt-1 text-[34px] leading-[1.1] font-bold tracking-tight text-white" data-testid="member-name">
+          <h1 className="m-0 mt-1 text-[34px] leading-[1.1] font-bold tracking-tight text-white [overflow-wrap:anywhere] max-md:text-[26px]" data-testid="member-name">
             <span className="block">{surname}</span> <span className="block">{rest.join(' ')}</span>
           </h1>
           <dl className="m-0 mt-5 flex flex-wrap gap-y-3">
@@ -185,7 +185,8 @@ export function ProfileHero({ who, place, tag, badge, danger = false, joined, ri
   );
 }
 
-export function Hero({ member, card, canEdit, onChanged, onRemoved }: {
+export function Hero({ member, card, canEdit, onChanged, onRemoved, actions }: {
+  actions?: ReactNode;
   member: NationalMember;
   card: ReturnType<typeof useRatingCard>;
   canEdit: boolean;
@@ -194,7 +195,7 @@ export function Hero({ member, card, canEdit, onChanged, onRemoved }: {
 }) {
   const p = member.person;
   const pr = member.profile;
-  const hasContacts = !!(pr?.email || pr?.phone || canEdit);
+  const hasContacts = !!(pr?.email || pr?.phone || canEdit || actions);
   // Снимки меняет только сам спортсмен (сервер: `access.images`).
   const canImages = member.access.images;
   return (
@@ -224,12 +225,13 @@ export function Hero({ member, card, canEdit, onChanged, onRemoved }: {
                 <RemoveMemberButton member={member} onRemove={onRemoved} />
               </span>
             )}
+            {actions}
           </>
         )
       }
       figureSlot={
         canImages && (
-          <ImageDialog memberId={member.id} kind="figure" has={!!member.figure} onChanged={onChanged}>
+          <ImageDialog save={(f) => setMemberImage(member.id, 'figure', f)} kind="figure" has={!!member.figure} onChanged={onChanged}>
             <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-neutral-700 shadow-sm hover:bg-white">
               <Camera size={14} /> Фигура
             </span>
@@ -238,7 +240,7 @@ export function Hero({ member, card, canEdit, onChanged, onRemoved }: {
       }
       avatarSlot={
         canImages && (
-          <ImageDialog memberId={member.id} kind="avatar" has={!!member.avatar} onChanged={onChanged}>
+          <ImageDialog save={(f) => setMemberImage(member.id, 'avatar', f)} kind="avatar" has={!!member.avatar} onChanged={onChanged}>
             <span className="grid size-9 place-items-center rounded-full border-2 border-white bg-brand-500 text-white shadow-md hover:brightness-110">
               <Camera size={15} />
             </span>

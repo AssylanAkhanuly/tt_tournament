@@ -10,3 +10,4 @@ export { ReportsBoard } from './ReportsBoard';
 export { UMO_TABS } from './MedicalUmo';
 export { PlayerProfile, PlayerProfileView } from './PlayerProfile';
 export { RefereeHistory, RefereeProfile } from './RefereeProfile';
+export { ImageDialog } from './profile/ImageDialog';

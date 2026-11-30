@@ -1386,3 +1386,91 @@ export async function fetchRefereeProfile(userId: string): Promise<RefereeProfil
 }
 
 export const useRefereeProfile = (userId: string) => useAsync(() => fetchRefereeProfile(userId), userId);
+
+/* ── Кабинет спортсмена ✳ (30.11.2026, flows/14 Э14.3–Э14.5) ──────────── */
+
+/** Моя заявка на турнир: решает сервер (`GET …/my-entry/`), экран только показывает. */
+export type MyEntry = {
+  entry: {
+    enteredAs: string;
+    enteredBy: { id: string; name: string } | null;
+    byMe: boolean;
+    joinedAt: string | null;
+    medical: { required: boolean; status: MedicalStatus; note: string };
+    canWithdraw: boolean;
+  } | null;
+  selfAllowed: boolean;
+  /** Кто подаёт заявку, строчными: «старший тренер региона». */
+  applicantsLabel: string;
+  canApply: boolean;
+  /** Почему заявку сейчас не подать: приём закрыт, турнир начат, не опубликован. */
+  closed: string | null;
+  recruitment: { active: boolean; until: string | null };
+};
+
+type RawMyEntry = {
+  entry: {
+    entered_as: string;
+    entered_by: { id: string; name: string } | null;
+    by_me: boolean;
+    joined_at: string | null;
+    medical: { required: boolean; status: MedicalStatus; note: string };
+    can_withdraw: boolean;
+  } | null;
+  self_allowed: boolean;
+  applicants_label: string;
+  can_apply: boolean;
+  closed: string | null;
+  recruitment: { active: boolean; until: string | null };
+};
+
+export async function fetchMyEntry(id: string): Promise<MyEntry> {
+  const r = await getJson<RawMyEntry>(`/api/tournaments/${id}/my-entry/`, 'Заявка');
+  return {
+    entry: r.entry && {
+      enteredAs: r.entry.entered_as,
+      enteredBy: r.entry.entered_by,
+      byMe: r.entry.by_me,
+      joinedAt: r.entry.joined_at,
+      medical: r.entry.medical,
+      canWithdraw: r.entry.can_withdraw,
+    },
+    selfAllowed: r.self_allowed,
+    applicantsLabel: r.applicants_label,
+    canApply: r.can_apply,
+    closed: r.closed,
+    recruitment: r.recruitment,
+  };
+}
+
+export const useMyEntry = (id: string) => useAsync(() => fetchMyEntry(id), id);
+
+/** Подать заявку самому за себя — та же ручка, что у тренера, заявитель `self`. */
+export const applySelf = (id: string, userId: string) => submitApplication(id, 'self', [userId]);
+
+/** Соперник в «Моём матче»: рейтинг и личные встречи по рейтинговой истории. */
+export type MatchOpponent = { id: string; name: string; rating: number | null; wins: number; losses: number };
+export type MyMatch = ScoringMatch & { opponent: MatchOpponent | null };
+export type MyMatches = { current: MyMatch | null; next: MyMatch | null; last: MyMatch | null };
+
+type RawMyMatch = RawScoring & { opponent: { id: string; name: string; rating: string | null; wins: number; losses: number } | null };
+
+const toMyMatch = (r: RawMyMatch | null): MyMatch | null =>
+  r && { ...toScoring(r), opponent: r.opponent && { ...r.opponent, rating: num(r.opponent.rating) } };
+
+/** Идёт, следующий и последний сыгранный матч вошедшего (`GET /api/tournaments/my-match/`). */
+export async function fetchMyMatches(): Promise<MyMatches> {
+  const r = await getJson<{ current: RawMyMatch | null; next: RawMyMatch | null; last: RawMyMatch | null }>('/api/tournaments/my-match/', 'Мои матчи');
+  return { current: toMyMatch(r.current), next: toMyMatch(r.next), last: toMyMatch(r.last) };
+}
+
+/** «Мой матч» с опросом: счёт ведёт судья, партии появляются по мере записи (раз в 15 с, как «Столы»). */
+export function useMyMatches(everyMs = 15_000) {
+  const loaded = useAsync(fetchMyMatches, 'mine');
+  const { reload } = loaded;
+  useEffect(() => {
+    const timer = window.setInterval(reload, everyMs);
+    return () => window.clearInterval(timer);
+  }, [reload, everyMs]);
+  return loaded;
+}
