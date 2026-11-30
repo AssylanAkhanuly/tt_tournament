@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../db/client';
 import {
   nationalNationalteammember as nationalMembers, ratingRatingprofile, tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts,
-  tournamentsTournament as tournaments, tournamentsTournamentgroup as groups,
+  tournamentsScorelog as scoreLog, tournamentsTournament as tournaments, tournamentsTournamentgroup as groups,
 } from '../db/schema';
 import { withTestDatabase } from '../testing/db';
 import { grant, makeUser } from '../testing/factories';
@@ -141,9 +141,14 @@ describe('table referee scoring', () => {
     expect(r.data.detail).toContain('главный судья');
     expect((await act(ref(), { action: 'correct', score1: 3, score2: 1 })).status).toBe(403);
     expect((await seen(w.chief.id)).data.can_correct).toBe(true);
-    expect((await act(w.chief.id, { action: 'correct', games: [[11, 9], [11, 9]] })).status).toBe(400);
-    const d = (await act(w.chief.id, { action: 'correct', games: [[5, 11], [11, 9], [9, 11], [7, 11]] })).data;
+    expect((await act(w.chief.id, { action: 'correct', games: [[11, 9], [11, 9]], reason: 'опечатка' })).status).toBe(400);
+    // Правка — с основанием ✳ (30.11.2026): без него не принимается, с ним — пишется в журнал счёта.
+    const bare = await act(w.chief.id, { action: 'correct', games: [[5, 11], [11, 9], [9, 11], [7, 11]] });
+    expect([bare.status, bare.data.detail]).toEqual([400, 'Укажите основание правки.']);
+    const d = (await act(w.chief.id, { action: 'correct', games: [[5, 11], [11, 9], [9, 11], [7, 11]], reason: 'перепутали стороны' })).data;
     expect([d.score1, d.score2, d.winner_id, d.result_by]).toEqual([1, 3, w.m.player2Id, 'Главный']);
+    const [log] = (await db().select().from(scoreLog).where(eq(scoreLog.tournamentId, w.t.id))).filter((l) => l.action === 'correct');
+    expect([log.reason, log.score1, log.score2, log.enteredByName]).toEqual(['перепутали стороны', 1, 3, 'Главный']);
     const [gp] = await db().select().from(groupParts).where(and(eq(groupParts.groupId, w.m.groupId), eq(groupParts.userId, w.m.player2Id)));
     expect([gp.wins, gp.points]).toEqual([1, 2]);
   });

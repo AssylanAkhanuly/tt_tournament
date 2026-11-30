@@ -55,6 +55,8 @@ export const fetchMatch = async (x: Exec, id: number | null | undefined) =>
 
 /** Свободный стол с наименьшим номером — матчу сетки; столов нет — ничего. */
 export async function autoAssignTable(x: Exec, match: MatchRow): Promise<MatchRow> {
+  // Матч плей-офф по расписанию ✳ (30.11.2026): стол и время ему уже дало расписание — не перебиваем.
+  if (match.scheduledAt !== null) return match;
   const active = await x.select().from(tables).where(and(eq(tables.tournamentId, match.tournamentId), eq(tables.isActive, true))).orderBy(asc(tables.number));
   if (!active.length) return match;
   const used = new Set((await x.select({ n: matches.tableNumber }).from(matches).where(and(
@@ -76,10 +78,19 @@ export async function generateBracket(x: Exec, t: Tournament) {
   const parts = await x.select().from(participants).where(eq(participants.tournamentId, t.id)).orderBy(asc(participants.joinedAt), asc(participants.id));
   const n = parts.length;
   if (n < 2) throw new Error('Нужно минимум 2 участника для начала турнира.');
+  const size = 2 ** Math.ceil(Math.log2(n));
+  await singleElimination(x, t, [...parts.map((p) => p.userId), ...Array(size - n).fill(null)]);
+}
+
+/** Сетка на выбывание по готовым позициям сверху вниз (длина — степень двойки, `null` — пропуск круга) ✳
+    (30.11.2026): общая для олимпийской системы и плей-офф по карте групп (`playoff.ts`). Прежние матчи турнира —
+    прочь. `autoTables` — готовому матчу сразу свободный стол турнира (олимпийская система); у плей-офф по
+    расписанию столы и время раскладывает расписание. */
+export async function singleElimination(x: Exec, t: Tournament, players: (string | null)[], o: { autoTables?: boolean } = {}) {
+  const autoTables = o.autoTables ?? true;
   await x.delete(matches).where(eq(matches.tournamentId, t.id));
-  const rounds = Math.ceil(Math.log2(n));
-  const size = 2 ** rounds;
-  const players: (string | null)[] = [...parts.map((p) => p.userId), ...Array(size - n).fill(null)];
+  const rounds = Math.round(Math.log2(players.length));
+  const size = players.length;
   const map = new Map<string, MatchRow>();
   for (let r = 1; r <= rounds; r++) {
     for (let m = 1; m <= size / 2 ** r; m++) {
@@ -112,7 +123,7 @@ export async function generateBracket(x: Exec, t: Tournament) {
     } else if (p1 === null || p2 === null) {
       rec.winnerId = p1 ?? p2; rec.status = FINISHED; map.set(`${r}:${m}`, await saveMatch(x, rec)); await up(rec.winnerId);
     } else {
-      rec.status = IN_PROGRESS; rec = await saveMatch(x, rec); map.set(`${r}:${m}`, await autoAssignTable(x, rec));
+      rec.status = IN_PROGRESS; rec = await saveMatch(x, rec); map.set(`${r}:${m}`, autoTables ? await autoAssignTable(x, rec) : rec);
     }
   };
   for (let m = 1; m <= size / 2; m++) {
@@ -448,7 +459,7 @@ export async function resetMatch(x: Exec, matchIn: MatchRow, cascade = false): P
     if (!nxt) continue;
     if (slot === 1 && nxt.player1Id === who) nxt.player1Id = null;
     else if (slot === 2 && nxt.player2Id === who) nxt.player2Id = null;
-    if (nxt.status !== PENDING) { nxt.status = PENDING; nxt.tableNumber = null; }
+    if (nxt.status !== PENDING) { nxt.status = PENDING; if (nxt.scheduledAt === null) nxt.tableNumber = null; }
     await saveMatch(x, nxt);
   }
   Object.assign(match, {

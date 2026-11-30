@@ -9,6 +9,7 @@ import { json, notFound, readData } from '../http/drf';
 import { truthy } from '../http/py';
 import type { Tournament } from './admission';
 import * as manual from './manualResults';
+import { settleIfDue } from './protocol';
 import { isSecretary, isChief, canSee } from './roles';
 import * as schedule from './schedule';
 import { tournamentRow } from './wire';
@@ -55,7 +56,8 @@ export const scheduleRoute = withLogin(async (_request, ctx: PkCtx, user) => {
   const x = db();
   const t = await tournamentRow(x, (await ctx.params).pk);
   if (!t) return notFound();
-  return (await gate(x, t, user, false)) ?? json(await schedule.snapshot(x, t, user));
+  // Сутки после закрытия протокола прошли — турнир завершается при чтении (`protocol.ts`).
+  return (await gate(x, t, user, false)) ?? json(await schedule.snapshot(x, await settleIfDue(t), user));
 });
 
 /** POST /api/tournaments/<pk>/schedule/<build|move|submit|finalize>/ */

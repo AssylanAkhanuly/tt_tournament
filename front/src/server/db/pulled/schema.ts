@@ -351,6 +351,7 @@ export const tournamentsScorelog = pgTable("tournaments_scorelog", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
 	enteredById: uuid("entered_by_id"),
 	tournamentId: uuid("tournament_id").notNull(),
+	reason: varchar({ length: 300 }).default('').notNull(),
 }, (table) => [
 	index("tournaments_scorelog_entered_by_id_0cef0a7c").using("btree", table.enteredById.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_scorelog_tournament_id_0f78f41e").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
@@ -502,6 +503,11 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 	proposedScore1: integer("proposed_score1"),
 	proposedScore2: integer("proposed_score2"),
 	proposedWinnerId: uuid("proposed_winner_id"),
+	refereeId: uuid("referee_id"),
+	scheduledAt: timestamp("scheduled_at", { withTimezone: true, mode: 'string' }),
+	games: jsonb().default([]).notNull(),
+	resultAt: timestamp("result_at", { withTimezone: true, mode: 'string' }),
+	resultById: uuid("result_by_id"),
 }, (table) => [
 	index("tournaments_match_loser_next_id_87cb4a48").using("btree", table.loserNextId.asc().nullsLast().op("int8_ops")),
 	index("tournaments_match_player1_id_03c37d4d").using("btree", table.player1Id.asc().nullsLast().op("uuid_ops")),
@@ -511,6 +517,7 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 	index("tournaments_match_tournament_id_443e00bf").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_match_winner_id_ed61fef2").using("btree", table.winnerId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_match_winner_next_id_880a85aa").using("btree", table.winnerNextId.asc().nullsLast().op("int8_ops")),
+	index("tournaments_match_referee_idx").using("btree", table.refereeId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 			columns: [table.tournamentId],
 			foreignColumns: [tournamentsTournament.id],
@@ -535,6 +542,16 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 			columns: [table.winnerNextId],
 			foreignColumns: [table.id],
 			name: "tournaments_match_winner_next_id_880a85aa_fk_tournamen"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.refereeId],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_match_referee_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.resultById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_match_result_by_id_fkey"
 		}).onDelete("set null"),
 	foreignKey({
 			columns: [table.loserNextId],
@@ -859,6 +876,8 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	authorityHolderId: uuid("authority_holder_id"),
 	authoritySince: timestamp("authority_since", { withTimezone: true, mode: 'string' }),
 	scheduleSubmittedAt: timestamp("schedule_submitted_at", { withTimezone: true, mode: 'string' }),
+	protocolClosedAt: timestamp("protocol_closed_at", { withTimezone: true, mode: 'string' }),
+	protocolClosedById: uuid("protocol_closed_by_id"),
 }, (table) => [
 	index("tournaments_tournament_authority_holder_id_a54c85ba").using("btree", table.authorityHolderId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournament_club_id_de87b47a").using("btree", table.clubId.asc().nullsLast().op("uuid_ops")),
@@ -883,6 +902,11 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 			columns: [table.templateId],
 			foreignColumns: [tournamentsTournamenttemplate.id],
 			name: "tournaments_tourname_template_id_5282a13d_fk_tournamen"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.protocolClosedById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_tournament_protocol_closed_by_id_fkey"
 		}).onDelete("set null"),
 	unique("tournaments_tournament_join_token_key").on(table.joinToken),
 	check("tournaments_tournament_group_size_check", sql`group_size >= 0`),

@@ -13,6 +13,7 @@ import { isoPy, localDateOf, localToday, nowMicro } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
 import { canRun } from './authority';
+import { canCorrect } from './protocol';
 import { byRating, FINISHED, insertGroupMatch, LETTERS, PENDING, standardSeedOrder } from './bracket';
 import * as manual from './manualResults';
 import { playing } from './medical';
@@ -117,6 +118,13 @@ const ddmm = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}`;
 
 /** Начала первых `count` слотов по игровым дням (местное время «ГГГГ-ММ-ДДTЧЧ:ММ:СС»). */
 export function playSlots(days: PlayDay[], minutes: number, count: number): string[] {
+  const slots = allSlots(days, minutes);
+  if (slots.length < count) throw new ScheduleError(`Матчи не помещаются в игровые дни: слотов нужно ${count}, есть ${slots.length} — добавьте день, часы или столы.`);
+  return slots.slice(0, count);
+}
+
+/** Все слоты игровых дней по порядку дат — и групп, и плей-офф (`playoff.ts` берёт те, что после групп). */
+export function allSlots(days: PlayDay[], minutes: number): string[] {
   if (!days.length) throw new ScheduleError('Нужен хотя бы один игровой день.');
   if (minutes < 1) throw new ScheduleError('Длительность матча — хотя бы минута.');
   if (new Set(days.map((d) => d.date)).size !== days.length) throw new ScheduleError('Один и тот же день указан дважды.');
@@ -130,12 +138,11 @@ export function playSlots(days: PlayDay[], minutes: number, count: number): stri
       slots.push(`${day.date}T${two(Math.floor(s / 3600))}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`);
     }
   }
-  if (slots.length < count) throw new ScheduleError(`Матчи не помещаются в игровые дни: слотов нужно ${count}, есть ${slots.length} — добавьте день, часы или столы.`);
-  return slots.slice(0, count);
+  return slots;
 }
 
 /** Местное время Алматы (+05:00) → метка для базы. */
-const aware = (local: string) => `${local}+05:00`;
+export const aware = (local: string) => `${local}+05:00`;
 
 // ── Роли ─────────────────────────────────────────────────────────────
 
@@ -209,7 +216,7 @@ function parseDate(value: unknown): string | null {
 }
 
 /** Игровые дни из записи турнира. */
-const daysOf = (stored: unknown): PlayDay[] => (Array.isArray(stored) ? (stored as PlayDay[]) : []);
+export const daysOf = (stored: unknown): PlayDay[] => (Array.isArray(stored) ? (stored as PlayDay[]) : []);
 
 /** Часы нового игрового дня, если их не задали, — наши, подлежат утверждению. */
 export const DEFAULT_DAY = ['10:00', '18:00'] as const;
@@ -458,6 +465,10 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
   const canManual = t.scheduleStatus === 'none' && t.status !== 'finished' && (await manual.canEnter(x, t, user));
   const draft = t.scheduleStatus === DRAFT;
   const work = await canWork(x, t, user);
+  // Плей-офф по итогам групп ✳ (30.11.2026): заведён — карта из настоящих матчей, их строки — к матчам групп.
+  // Импорт по месту: `playoff.ts` сам берёт отсюда карту и раскладку.
+  const { playoffView } = await import('./playoff');
+  const po = await playoffView(x, t);
   const players = canManual
     ? (await x.select({ u: usersUser }).from(participants).innerJoin(usersUser, eq(usersUser.id, participants.userId))
       .where(eq(participants.tournamentId, t.id)).orderBy(asc(usersUser.name), asc(participants.id))).map(({ u }) => person(u))
@@ -469,6 +480,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     submitted_at: draft && t.scheduleSubmittedAt ? isoPy(t.scheduleSubmittedAt) : null,
     can_submit: draft && t.scheduleSubmittedAt === null && (await isSecretary(x, t.id, user)),
     can_run: t.scheduleStatus === FINAL && (await canRun(x, t, user)),
+    can_correct: t.scheduleStatus === FINAL && (await canCorrect(x, t, user)),
     mode: t.resultsMode,
     can_manual: canManual,
     can_build: t.scheduleStatus === 'none' && t.resultsMode !== 'manual' && work,
@@ -479,7 +491,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     rating_changes: t.resultsMode === 'manual' ? await manual.ratingChanges(x, t, person) : [],
     games_to_win: t.gamesToWin,
     players,
-    playoff: playoffPreview(gs, members, matchRows.map((r) => r.m)),
+    playoff: po ? { advance: po.advance, rounds: po.rounds, matches: po.map } : playoffPreview(gs, members, matchRows.map((r) => r.m)),
     settings: {
       tables: t.scheduleTables,
       days: daysOf(t.scheduleDays).length ? t.scheduleDays : tournamentDays(t),
@@ -490,12 +502,12 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
       name: g.name,
       players: members.filter((m) => m.groupId === g.id).map((m) => ({ ...person(m.user)!, standing: standing.get(m.id) })),
     })),
-    matches: matchRows.map(({ m, g }) => ({
-      id: m.id, group: m.groupId, group_name: g.name, round: m.roundNumber, number: m.matchNumber,
+    matches: [...matchRows.map(({ m, g }) => ({
+      id: m.id, stage: 'group', group: m.groupId, group_name: g.name, round: m.roundNumber, number: m.matchNumber,
       player1: person(users.get(m.player1Id)), player2: person(users.get(m.player2Id)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
       table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: m.status, score1: m.score1, score2: m.score2,
       winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [],
-    })),
+    })), ...(po?.list ?? [])],
     referees: (await tableReferees(x, t)).map(person),
   };
 }

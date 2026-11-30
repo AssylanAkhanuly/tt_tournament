@@ -11,6 +11,7 @@ import { importRoster } from '../src/server/commands/importRoster';
 import { grantTournamentRole, ROLE_COMMANDS, roleAccount } from '../src/server/commands/roles';
 import { seedLeagueDemo, seedNationalDemo, seedRatingDemo } from '../src/server/commands/seeds';
 import { refreshActivity } from '../src/server/rating/services';
+import { settleDue } from '../src/server/tournaments/protocol';
 import type { Exec } from '../src/server/db/client';
 
 type Command = (x: Exec, args: Args, files: string[], out: Out) => Promise<void>;
@@ -26,6 +27,15 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
   seed_national_demo: { help: '[--extra 30] — показательные планы сборной', run: (x, a, _f, out) => seedNationalDemo(x, a, out) },
   import_rating_list: { help: 'файлы.xlsx [--column rj|ri] [--wipe] [--dry-run] [--update-regions]', run: (x, a, f, out) => importRatingList(x, a, f, out) },
   import_roster: { help: '[--file путь.json] [--reset] — состав сборной РК в рейтинговые карточки', run: (x, a, _f, out) => importRoster(x, a, out) },
+  settle_protocols: {
+    help: '[--as-of 2026-12-01T10:00:00+05:00] — завершить турниры, у которых сутки после закрытия протокола прошли (рейтинг)',
+    run: async (x, a, _f, out) => {
+      const raw = a['as-of'];
+      const now = typeof raw === 'string' ? new Date(raw) : new Date();
+      if (Number.isNaN(now.getTime())) throw new CommandError('--as-of — дата и время.');
+      out(`Завершено турниров: ${await settleDue(x, now)}`);
+    },
+  },
   refresh_activity: {
     help: '— пересчитать статусы активности (п. 18)',
     run: async (x, _a, _f, out) => {

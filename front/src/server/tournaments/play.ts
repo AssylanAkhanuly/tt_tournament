@@ -17,6 +17,7 @@ import {
   advanceWinnerAndLoser, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
 } from './bracket';
 import { canManage } from './core';
+import { afterGroupResult, scheduled } from './playoff';
 import { serializeGroupMatch, serializeGroups, serializeMatches, tableWire, tournamentGroups, tournamentMatches } from './live';
 import { clearScoreNotifications, notifyMatchReady, notifyScoreProposed, notifyScoreRejected, type Kind } from './notify';
 import { applyAbsence, forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
@@ -38,6 +39,8 @@ const forbidden = () => json({ detail: 'Нет прав.' }, { status: 403 });
 const bad = (detail: string) => json({ detail }, { status: 400 });
 const num = (v: string) => (/^\d+$/.test(v) ? Number(v) : null);
 const PLAYOFF_LOCK = 'Плей-офф уже начат — групповые результаты заблокированы.';
+/** Протокол закрыт ✳ (30.11.2026): дальше — только правка главного судьи (`scoring.ts`), не отмена. */
+const PROTOCOL_LOCK = 'Итоговый протокол закрыт — результат исправляет главный судья.';
 
 /** Плей-офф начат — у турнира есть матчи сетки. */
 const playoffStarted = async (x: Exec, t: Tournament) =>
@@ -112,6 +115,11 @@ export const playoffRoute = withLogin(async (request, ctx: PkCtx, user) => {
     try { advance = pyInt(raw); } catch { return bad('advance_count — число.'); }
   }
   return atomic(async (x) => {
+    // Расписание отправлено ✳ (30.11.2026) — сетка только по карте и только когда группы сыграны (`playoff.ts`).
+    if (scheduled(t)) {
+      if (!(await afterGroupResult(x, t))) throw new Reply(bad('Плей-офф заводится сам, когда сыграны все матчи групп.'));
+      return json({ tournament: await serializeTournament(x, t, request, user), matches: await serializeMatches(x, await tournamentMatches(x, t.id)) });
+    }
     try {
       await generatePlayoffFromGroups(x, t, advance);
     } catch (e) {
@@ -138,6 +146,7 @@ export const absentRoute = withLogin(async (request, ctx: { params: Promise<{ pk
   const isAbsent = 'is_absent' in d ? truthy(d.is_absent) : true;
   return atomic(async (x) => {
     await applyAbsence(x, t, p.userId, isAbsent, truthy(d.auto_forfeit));
+    await afterGroupResult(x, t);
     const [fresh] = await x.select().from(participants).where(eq(participants.id, p.id));
     return json((await serializeParticipants(x, [fresh]))[0]);
   });
@@ -312,8 +321,10 @@ async function recordBracket(x: Exec, t: Tournament, user: User, m: MatchRow, s:
   await advanceWinnerAndLoser(x, saved, s.winner, loser);
   if (autoForfeit) await forfeitReadyBracketMatches(x, t);
   await logScore(x, t, user, saved, 'bracket', bracketLabel(saved), action);
+  // Последний матч сетки завершал турнир и сразу пересчитывал рейтинг. По расписанию ✳ (30.11.2026) — нет:
+  // турнир сыгран, дальше итоговый протокол главного судьи (`protocol.ts`). Старый путь организатора — как был.
   const all = await x.select({ status: matches.status }).from(matches).where(eq(matches.tournamentId, t.id));
-  if (all.length && all.every((r) => r.status === FINISHED)) {
+  if (!scheduled(t) && all.length && all.every((r) => r.status === FINISHED)) {
     const [done] = await x.update(tournaments).set({ status: 'finished', finishedAt: nowMicro() }).where(eq(tournaments.id, t.id)).returning();
     await applyTournament(x, done, user.id);
   }
@@ -394,6 +405,7 @@ export const resetRoute = withLogin(async (_request, ctx: MatchCtx, user) => ato
   if (found instanceof Response) return found;
   const { t, m } = found;
   if (!(await canManage(x, user, t))) return forbidden();
+  if (t.protocolClosedAt) return bad(PROTOCOL_LOCK);
   await logScore(x, t, user, m, 'bracket', bracketLabel(m), 'reset');
   try {
     await resetMatch(x, m);
@@ -433,6 +445,7 @@ async function recordGroup(x: Exec, t: Tournament, user: User, g: typeof groups.
   }).where(eq(groupMatches.id, m.id)).returning();
   await recomputeGroupStandings(x, g.id);
   await logScore(x, t, user, saved, 'group', groupLabel(g, saved), action);
+  await afterGroupResult(x, t);
   return saved;
 }
 
@@ -494,6 +507,7 @@ export const groupResetRoute = withLogin(async (_request, ctx: GroupMatchCtx, us
   const t0 = await tournamentRow(db(), pk);
   if (!t0) return notFound();
   if (!(await canManage(db(), user, t0))) return forbidden();
+  if (t0.protocolClosedAt) return bad(PROTOCOL_LOCK);
   if (await playoffStarted(db(), t0)) return bad(PLAYOFF_LOCK);
   return atomic(async (x) => {
     const found = await groupMatchOf(ctx, x);

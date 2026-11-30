@@ -109,7 +109,7 @@ describe('transfer and return', () => {
 describe('one person corrects the score', () => {
   it('score correction follows the powers', async () => {
     const { m, params } = await finishedMatch();
-    const fix = { action: 'correct', score1: 3, score2: 2 };
+    const fix = { action: 'correct', score1: 3, score2: 2, reason: 'опечатка' };
     const post = (user: string, body = fix) => callJson(scoringPostRoute, { user, body, params });
     const get = (user: string) => callJson(scoringRoute, { user, params });
     expect((await post(w.deputy.id)).status).toBe(403);
@@ -123,7 +123,7 @@ describe('one person corrects the score', () => {
     expect((await db().select().from(groupMatches).where(eq(groupMatches.id, m.id)))[0].resultById).toBe(w.deputy.id);
     await authority.takeBack(db(), await fresh(), asUser(w.deputy));
     expect((await post(w.deputy.id)).status).toBe(403);
-    expect((await post(w.chief.id, { action: 'correct', score1: 3, score2: 0 })).status).toBe(200);
+    expect((await post(w.chief.id, { action: 'correct', score1: 3, score2: 0, reason: 'опечатка' })).status).toBe(200);
   });
 
   it('the schedule snapshot says who runs the tournament', async () => {

@@ -4,29 +4,39 @@ import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
-  nationalNationalteammember as nationalMembers, ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches,
+  nationalNationalteammember as nationalMembers, ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches, tournamentsMatch as matches,
   tournamentsScorelog as scoreLog, tournamentsTournament as tournaments, tournamentsTournamentgroup as groups, usersUser,
 } from '../db/schema';
 import { denied, withLogin, type User } from '../auth/session';
 import { fileUrl } from '../files/storage';
 import { isoPy, isUuid, json, notFound, nowMicro, readData } from '../http/drf';
-import { pyInt } from '../http/py';
+import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
-import { canRun } from './authority';
-import { FINISHED, IN_PROGRESS, PENDING } from './bracket';
+import { advanceWinnerAndLoser, fetchMatch, FINISHED, IN_PROGRESS, PENDING, saveMatch, type MatchRow } from './bracket';
+import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, seededPositions, wireId } from './playoff';
+import { canCorrect, settleIfDue } from './protocol';
 import { recomputeGroupStandings } from './standings';
 
 /* Счёт матча судьёй стола ✳ (перенос back/tournaments/scoring.py — 29.11.2026; flows/09 Э9.2–Э9.5). Судья,
-   которого расписание посадило на матч группы, ведёт его по партиям: партия сразу видна, по набранным
-   партиям — «Подтвердить результат», дальше правит только держатель полномочий главного судьи. Партия —
-   до 11, при 10 : 10 — до разрыва в два (TZ.md §6.1). Очки идущей партии живут на телефоне судьи. */
+   которого расписание посадило на матч, ведёт его по партиям: партия сразу видна, по набранным партиям —
+   «Подтвердить результат», дальше правит только держатель полномочий главного судьи, а после закрытия
+   протокола — сам главный судья; правка — всегда с основанием (журнал счёта). Партия — до 11, при 10 : 10 — до
+   разрыва в два (TZ.md §6.1). Очки идущей партии живут на телефоне судьи.
+
+   ✳ (30.11.2026) Тем же путём идёт матч плей-офф по итогам групп (`playoff.ts`): номер у него отрицательный,
+   результат продвигает победителя по сетке, правка победителя меняет его и в следующем матче — пока тот не
+   начат. Последний результат групп заводит плей-офф. */
 
 export class ScoringError extends Error {}
 export class ScoringDenied extends ScoringError {}
 
 type GroupMatch = typeof groupMatches.$inferSelect;
 type Game = [number, number];
-type Loaded = { m: GroupMatch; g: typeof groups.$inferSelect; t: Tournament };
+/** Матч группы или плей-офф — у обоих судья, партии, счёт и победитель. */
+type Loaded =
+  | { kind: 'group'; m: GroupMatch; g: typeof groups.$inferSelect; t: Tournament }
+  | { kind: 'playoff'; m: MatchRow; t: Tournament };
+type Row = GroupMatch | MatchRow;
 
 /** Счёт одной партии по правилам. */
 export function validGame(a: number, b: number) {
@@ -72,8 +82,8 @@ export function cleanGames(games: unknown, n: number, finished = true): Game[] {
   return out;
 }
 
-const gamesOf = (m: GroupMatch): Game[] => (Array.isArray(m.games) ? (m.games as Game[]) : []);
-const isTableReferee = (m: GroupMatch, user: User | null) => !!user && m.refereeId === user.id;
+const gamesOf = (m: Row): Game[] => (Array.isArray(m.games) ? (m.games as Game[]) : []);
+const isTableReferee = (m: Row, user: User | null) => !!user && m.refereeId === user.id;
 
 function checkLive(t: Tournament) {
   if (t.scheduleStatus !== 'final') throw new ScoringError('Расписание ещё не отправлено.');
@@ -84,25 +94,38 @@ function checkReferee({ m, t }: Loaded, user: User) {
   if (!isTableReferee(m, user)) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
   checkLive(t);
   if (m.status === FINISHED) throw new ScoringError('Результат подтверждён — правит только главный судья.');
+  if (!m.player1Id || !m.player2Id) throw new ScoringError('Пара этого матча ещё не определена.');
 }
 
-const save = (x: Exec, m: GroupMatch, values: Partial<GroupMatch>) => x.update(groupMatches).set(values).where(eq(groupMatches.id, m.id));
+const save = async (x: Exec, l: Loaded, values: Partial<GroupMatch> & Partial<MatchRow>) => {
+  if (l.kind === 'group') await x.update(groupMatches).set(values).where(eq(groupMatches.id, l.m.id));
+  else await x.update(matches).set(values).where(eq(matches.id, l.m.id));
+};
 
-async function log(x: Exec, { m, g, t }: Loaded, user: User) {
-  const [fresh] = await x.select().from(groupMatches).where(eq(groupMatches.id, m.id));
+const reread = async (x: Exec, l: Loaded): Promise<Row> =>
+  l.kind === 'group' ? (await x.select().from(groupMatches).where(eq(groupMatches.id, l.m.id)))[0] : (await fetchMatch(x, l.m.id))!;
+
+/** Подпись матча в журнале: «A · М3», «1/2 финала · М1». */
+const labelFor = async (x: Exec, l: Loaded, m: Row) =>
+  l.kind === 'group' ? `${l.g.name} · М${m.matchNumber}` : `${await labelOf(x, l.m)} · М${m.matchNumber}`;
+
+async function log(x: Exec, l: Loaded, user: User, action = 'score', reason = '') {
+  const fresh = await reread(x, l);
   const ids = [fresh.player1Id, fresh.player2Id, fresh.winnerId].filter((v): v is string => !!v);
   const names = new Map((await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u.name]));
   await x.insert(scoreLog).values({
-    tournamentId: t.id, enteredById: user.id, enteredByName: user.name || '', kind: 'group', matchLabel: `${g.name} · М${fresh.matchNumber}`,
-    player1Name: names.get(fresh.player1Id) ?? '', player2Name: names.get(fresh.player2Id) ?? '', score1: fresh.score1, score2: fresh.score2,
-    winnerName: fresh.winnerId ? names.get(fresh.winnerId) ?? '' : '', action: 'score', createdAt: nowMicro(),
+    tournamentId: l.t.id, enteredById: user.id, enteredByName: user.name || '', kind: l.kind === 'group' ? 'group' : 'bracket',
+    matchLabel: await labelFor(x, l, fresh), player1Name: fresh.player1Id ? names.get(fresh.player1Id) ?? '' : '',
+    player2Name: fresh.player2Id ? names.get(fresh.player2Id) ?? '' : '', score1: fresh.score1, score2: fresh.score2,
+    winnerName: fresh.winnerId ? names.get(fresh.winnerId) ?? '' : '', action, reason, createdAt: nowMicro(),
   });
 }
 
-/** «Старт матча»: матч идёт. */
+/** «Старт матча»: матч идёт. У матча плей-офф пара готова заранее — старт ставит счёт 0 : 0. */
 async function start(x: Exec, l: Loaded, user: User) {
   checkReferee(l, user);
-  if (l.m.status === PENDING) await save(x, l.m, { status: IN_PROGRESS, score1: 0, score2: 0 });
+  if (l.kind === 'group' && l.m.status === PENDING) await save(x, l, { status: IN_PROGRESS, score1: 0, score2: 0 });
+  if (l.kind === 'playoff' && l.m.score1 === null) await save(x, l, { score1: 0, score2: 0 });
 }
 
 /** «Записать партию»: счёт партии сразу виден, счёт матча — из партий. */
@@ -115,7 +138,7 @@ async function recordGame(x: Exec, l: Loaded, user: User, aIn: unknown, bIn: unk
   if (!validGame(a, b)) throw new ScoringError(`Партия ${a} : ${b} не по правилам: до 11, при 10 : 10 — до разрыва в два.`);
   games.push([a, b]);
   const [s1, s2] = tally(games);
-  await save(x, l.m, { games, score1: s1, score2: s2, status: IN_PROGRESS });
+  await save(x, l, { games, score1: s1, score2: s2, status: IN_PROGRESS });
 }
 
 /** Счёт партии по номеру (переключиться на сыгранную и поправить); вся цепочка — снова по правилам. */
@@ -128,7 +151,7 @@ async function setGame(x: Exec, l: Loaded, user: User, index: unknown, a: unknow
   if (i === raw.length) raw.push([a, b]); else raw[i] = [a, b];
   const games = cleanGames(raw, l.t.gamesToWin, false);
   const [s1, s2] = tally(games);
-  await save(x, l.m, { games, score1: s1, score2: s2, status: IN_PROGRESS });
+  await save(x, l, { games, score1: s1, score2: s2, status: IN_PROGRESS });
 }
 
 /** Снять последнюю записанную партию — пока результат не подтверждён. */
@@ -138,12 +161,21 @@ async function undoGame(x: Exec, l: Loaded, user: User) {
   if (!games.length) throw new ScoringError('Партий нет.');
   games.pop();
   const [s1, s2] = tally(games);
-  await save(x, l.m, { games, score1: s1, score2: s2 });
+  await save(x, l, { games, score1: s1, score2: s2 });
 }
 
-async function finishMatch(x: Exec, { m }: Loaded, user: User, s1: number, s2: number, games: Game[]) {
-  await save(x, m, { games, score1: s1, score2: s2, winnerId: s1 > s2 ? m.player1Id : m.player2Id, status: FINISHED, resultById: user.id, resultAt: nowMicro() });
-  await recomputeGroupStandings(x, m.groupId);
+/** Результат матча: счёт, победитель, кто и когда. Группа — таблица заново (и, если группы сыграны, —
+    плей-офф); плей-офф — победитель дальше по сетке. */
+async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2: number, games: Game[]) {
+  const winner = s1 > s2 ? l.m.player1Id! : l.m.player2Id!;
+  await save(x, l, { games, score1: s1, score2: s2, winnerId: winner, status: FINISHED, resultById: user.id, resultAt: nowMicro() });
+  if (l.kind === 'group') {
+    await recomputeGroupStandings(x, l.m.groupId);
+    await afterGroupResult(x, l.t);
+    return;
+  }
+  const saved = (await fetchMatch(x, l.m.id))!;
+  await advanceWinnerAndLoser(x, saved, winner, winner === saved.player1Id ? saved.player2Id : saved.player1Id);
 }
 
 /** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. */
@@ -160,16 +192,41 @@ async function submitResult(x: Exec, l: Loaded, user: User, score1: unknown, sco
   await log(x, l, user);
 }
 
-/** Правка подтверждённого результата — держатель полномочий главного судьи. */
-async function correct(x: Exec, l: Loaded, user: User, games: unknown, score1: unknown, score2: unknown) {
-  if (!(await canRun(x, l.t, user))) throw new ScoringDenied('Подтверждённый результат правит тот, у кого полномочия главного судьи.');
+/** Сменился победитель матча плей-офф: в следующем матче он заменяет прежнего — пока тот матч не начат
+    (ENGINE.md R4; пошаговое правило для сыгранной ветки ждём от судей — QUESTIONS 21.8). */
+async function moveWinner(x: Exec, m: MatchRow, winner: string) {
+  if (!m.winnerNextId || m.winnerId === winner) return;
+  const next = (await fetchMatch(x, m.winnerNextId))!;
+  if (next.status === FINISHED || next.score1 !== null) throw new ScoringError('Следующий матч сетки уже начат — победителя не изменить.');
+  if (m.winnerNextSlot === 1) next.player1Id = winner; else next.player2Id = winner;
+  await saveMatch(x, next);
+}
+
+/** Правка подтверждённого результата — держатель полномочий главного судьи, после закрытия протокола — главный
+    судья; всегда с основанием, в журнал. Правка в группе после начала плей-офф не должна менять вышедших. */
+async function correct(x: Exec, l: Loaded, user: User, games: unknown, score1: unknown, score2: unknown, reasonIn: unknown) {
+  if (!(await canCorrect(x, l.t, user))) {
+    checkLive(l.t);
+    throw new ScoringDenied(l.t.protocolClosedAt ? 'Закрытый протокол правит только главный судья.' : 'Подтверждённый результат правит тот, у кого полномочия главного судьи.');
+  }
   checkLive(l.t);
+  const reason = (reasonIn === null || reasonIn === undefined ? '' : pyStr(reasonIn)).trim().slice(0, 300);
+  if (!reason) throw new ScoringError('Укажите основание правки.');
   if (l.m.status !== FINISHED || l.m.isWalkover) throw new ScoringError('Править можно только подтверждённый результат.');
   const n = l.t.gamesToWin;
   const clean = cleanGames(games, n);
   const [s1, s2] = clean.length ? tally(clean) : cleanTotal(score1, score2, n);
-  await finishMatch(x, l, user, s1, s2, clean);
-  await log(x, l, user);
+  const winner = s1 > s2 ? l.m.player1Id! : l.m.player2Id!;
+  if (l.kind === 'playoff') await moveWinner(x, l.m, winner);
+  const before = l.kind === 'group' && (await hasPlayoff(x, l.t)) ? JSON.stringify(await seededPositions(x, l.t)) : null;
+  await save(x, l, { games: clean, score1: s1, score2: s2, winnerId: winner, resultById: user.id, resultAt: nowMicro() });
+  if (l.kind === 'group') {
+    await recomputeGroupStandings(x, l.m.groupId);
+    if (before !== null && JSON.stringify(await seededPositions(x, l.t)) !== before) {
+      throw new ScoringError('Плей-офф уже идёт: правка меняет выход из группы.');
+    }
+  }
+  await log(x, l, user, 'correct', reason);
 }
 
 // ── Вид для экрана ───────────────────────────────────────────────────
@@ -196,23 +253,25 @@ function personOf(u: typeof usersUser.$inferSelect | undefined, extras: Extras) 
   return { id: u.id, name: u.name, avatar: fileUrl(u.avatar), region: e.region ?? '', sex: e.sex ?? '', figure: e.figure ?? null };
 }
 
-export async function serialize(x: Exec, { m, g, t }: Loaded, user: User, extrasIn?: Extras) {
-  const extras = extrasIn ?? (await peopleExtras(x, [m.player1Id, m.player2Id]));
-  const ids = [m.player1Id, m.player2Id, m.resultById].filter((v): v is string => !!v);
+export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extras) {
+  const { m, t } = l;
+  const pair = [m.player1Id, m.player2Id].filter((v): v is string => !!v);
+  const extras = extrasIn ?? (await peopleExtras(x, pair));
+  const ids = [...pair, m.resultById].filter((v): v is string => !!v);
   const users = new Map((await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]));
   const finished = m.status === FINISHED;
   const live = t.scheduleStatus === 'final' && t.status !== 'finished';
   return {
-    id: m.id,
+    id: l.kind === 'group' ? m.id : wireId(m),
     tournament: { id: t.id, name: t.name },
-    group: g.name,
-    round: m.roundNumber,
+    group: l.kind === 'group' ? l.g.name : await labelOf(x, l.m),
+    round: l.kind === 'group' ? l.m.roundNumber : null,
     table: m.tableNumber,
     scheduled_at: isoPy(m.scheduledAt),
-    status: m.status,
+    status: l.kind === 'group' ? m.status : playoffStatus(l.m),
     games_to_win: t.gamesToWin,
-    player1: personOf(users.get(m.player1Id), extras),
-    player2: personOf(users.get(m.player2Id), extras),
+    player1: personOf(m.player1Id ? users.get(m.player1Id) : undefined, extras),
+    player2: personOf(m.player2Id ? users.get(m.player2Id) : undefined, extras),
     games: m.games ?? [],
     score1: m.score1,
     score2: m.score2,
@@ -220,32 +279,46 @@ export async function serialize(x: Exec, { m, g, t }: Loaded, user: User, extras
     is_walkover: m.isWalkover,
     result_by: m.resultById ? users.get(m.resultById)?.name ?? '' : '',
     result_at: isoPy(m.resultAt),
-    can_score: live && !finished && isTableReferee(m, user),
-    can_correct: live && finished && !m.isWalkover && (await canRun(x, t, user)),
+    can_score: live && !finished && isTableReferee(m, user) && !!m.player1Id && !!m.player2Id,
+    can_correct: live && finished && !m.isWalkover && (await canCorrect(x, t, user)),
   };
 }
 
+/** Матч по номеру из адреса: положительный — матч группы, отрицательный — плей-офф. */
 async function load(x: Exec, pk: string, matchId: string, lock = false): Promise<Loaded | null> {
-  if (!isUuid(pk) || !/^\d+$/.test(matchId)) return null;
+  if (!isUuid(pk) || !/^-?\d+$/.test(matchId)) return null;
+  const id = Number(matchId);
+  if (id < 0) {
+    const q = x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))
+      .where(and(eq(matches.id, -id), eq(matches.tournamentId, pk), eq(tournaments.format, 'group_playoff')));
+    const [row] = lock ? await q.for('update', { of: matches }) : await q;
+    return row ? { kind: 'playoff', ...row } : null;
+  }
   const q = x.select({ m: groupMatches, g: groups, t: tournaments }).from(groupMatches)
     .innerJoin(groups, eq(groups.id, groupMatches.groupId)).innerJoin(tournaments, eq(tournaments.id, groups.tournamentId))
-    .where(and(eq(groupMatches.id, Number(matchId)), eq(groups.tournamentId, pk)));
+    .where(and(eq(groupMatches.id, id), eq(groups.tournamentId, pk)));
   const [row] = lock ? await q.for('update', { of: groupMatches }) : await q;
-  return row ?? null;
+  return row ? { kind: 'group', ...row } : null;
 }
 
 // ── Ручки ────────────────────────────────────────────────────────────
 
-/** GET /api/tournaments/my-table/ — матчи групп, на которые судью посадили, в идущих турнирах. */
+/** GET /api/tournaments/my-table/ — матчи групп и плей-офф (с известной парой), на которые судью посадили, в
+    идущих турнирах; по времени. */
 export const myTableRoute = withLogin(async (_request, _ctx, user) => {
   const x = db();
-  const rows = await x.select({ m: groupMatches, g: groups, t: tournaments }).from(groupMatches)
+  const live = and(eq(tournaments.scheduleStatus, 'final'), ne(tournaments.status, 'finished'));
+  const group = await x.select({ m: groupMatches, g: groups, t: tournaments }).from(groupMatches)
     .innerJoin(groups, eq(groups.id, groupMatches.groupId)).innerJoin(tournaments, eq(tournaments.id, groups.tournamentId))
-    .where(and(eq(groupMatches.refereeId, user.id), eq(tournaments.scheduleStatus, 'final'), ne(tournaments.status, 'finished')))
+    .where(and(eq(groupMatches.refereeId, user.id), live))
     .orderBy(asc(groupMatches.scheduledAt), asc(groupMatches.tableNumber), asc(groupMatches.matchNumber), asc(groupMatches.id));
-  const extras = await peopleExtras(x, [...new Set(rows.flatMap((r) => [r.m.player1Id, r.m.player2Id]))]);
+  const playoff = await x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))
+    .where(and(refereePlayoffWhere(user.id), live)).orderBy(asc(matches.scheduledAt), asc(matches.roundNumber), asc(matches.matchNumber));
+  const loaded: Loaded[] = [...group.map((r) => ({ kind: 'group' as const, ...r })), ...playoff.map((r) => ({ kind: 'playoff' as const, ...r }))];
+  const extras = await peopleExtras(x, [...new Set(loaded.flatMap((r) => [r.m.player1Id, r.m.player2Id]).filter((v): v is string => !!v))]);
   const out = [];
-  for (const r of rows) out.push(await serialize(x, r, user, extras));
+  for (const r of loaded) out.push(await serialize(x, r, user, extras));
+  // Матчи группы, затем плей-офф: время у плей-офф позже последнего матча групп.
   return json({ matches: out });
 });
 
@@ -256,7 +329,9 @@ export const scoringRoute = withLogin(async (_request, ctx: Ctx, user) => {
   const { pk, matchId } = await ctx.params;
   const x = db();
   const l = await load(x, pk, matchId);
-  return l ? json(await serialize(x, l, user)) : notFound();
+  if (!l) return notFound();
+  const t = await settleIfDue(l.t);
+  return json(await serialize(x, { ...l, t }, user));
 });
 
 class UnknownAction extends Error {}
@@ -265,7 +340,9 @@ class UnknownAction extends Error {}
 export const scoringPostRoute = withLogin(async (request, ctx: Ctx, user) => {
   const { pk, matchId } = await ctx.params;
   const x = db();
-  if (!(await load(x, pk, matchId))) return notFound();
+  const first = await load(x, pk, matchId);
+  if (!first) return notFound();
+  await settleIfDue(first.t);
   const d = await readData(request);
   try {
     await x.transaction(async (tx) => {
@@ -276,7 +353,7 @@ export const scoringPostRoute = withLogin(async (request, ctx: Ctx, user) => {
         case 'set_game': return setGame(tx, l, user, d.index, d.a, d.b);
         case 'undo': return undoGame(tx, l, user);
         case 'submit': return submitResult(tx, l, user, d.score1, d.score2);
-        case 'correct': return correct(tx, l, user, d.games, d.score1, d.score2);
+        case 'correct': return correct(tx, l, user, d.games, d.score1, d.score2, d.reason);
         default: throw new UnknownAction();
       }
     });
