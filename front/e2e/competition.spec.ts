@@ -62,7 +62,8 @@ test('черновик — 404; перенос виден гостю сразу;
   await guest.waitForLoadState('networkidle');
   await guest.screenshot({ path: 'test-results/competition/guest.png', fullPage: true });
   // Ссылка «поделиться» без кабинета ведёт сюда же.
-  await guest.goto(`/tournaments/${id}`);
+  // Клиентский переход случается до «load» — ждём только начала ответа.
+  await guest.goto(`/tournaments/${id}`, { waitUntil: 'commit' });
   await guest.waitForURL(`**/competitions/${id}`);
 
   // Перенос — окно на «Сведениях».

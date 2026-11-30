@@ -255,7 +255,9 @@ function Editor({ initial }: { initial: NewsItem | null }) {
       else if (changed.length) next = await updateNews(next.id, Object.fromEntries(changed.map((k) => [k, form[k]])));
       if (cover) next = await uploadNewsCover(next.id, cover);
       setCover(null);
-      if (!item) router.replace('/dashboard/news/' + next.id);
+      // Адрес — без перехода: router.replace пересоздал бы редактор и перечитал новость, и нажатое следом
+      // «Опубликовать» могло бы показаться на старой копии. История App Router понимает replaceState.
+      if (!item) window.history.replaceState(null, '', '/dashboard/news/' + next.id);
       return next;
     });
 
