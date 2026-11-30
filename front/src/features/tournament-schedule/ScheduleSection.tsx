@@ -16,7 +16,7 @@
 
    ✳ (30.11.2026) После отправки: матчи плей-офф по итогам групп — строками тех же видов (круг вместо группы);
    щелчок по сыгранному матчу — «Исправить счёт» с основанием тому, кто правит (`canCorrect`); в полосе —
-   итоговый протокол (`ProtocolDrawer`). */
+   «Закрыть протокол» (`ProtocolClose`) — в нижней полосе. */
 
 import { AlertDialog, Button, Drawer, Label, NumberField, TextArea, TextField, toast } from '@heroui/react';
 import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Clock3, LayoutGrid, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
@@ -52,7 +52,7 @@ import { AlertSheet } from '@/shared/ui/ModalSheet';
 import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
 
 import { CorrectScoreDialog } from './CorrectScoreDialog';
-import { ProtocolDrawer } from './ProtocolDrawer';
+import { ProtocolClose } from './ProtocolDrawer';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const hm = (d: Date) => pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -634,10 +634,10 @@ export function ScheduleSection({
       {/* Решения по расписанию — в нижней полосе действий ✳ (01.12.2026, решение владельца продукта): собравшему —
           «На согласование», председателю ГСК — «Вернуть» и «Утвердить». Значка «На согласовании» нет: кому нужно
           действовать, тому жёлтая точка на вкладке «Расписание». */}
-      {/* Итоговый протокол — тоже в нижней полосе ✳ (01.12.2026: значка «Утверждено» и кнопок вверху нет). */}
+      {/* «Закрыть протокол» — в нижней полосе, только когда закрыть можно ✳ (01.12.2026: значков и «Протокола» нет). */}
       {s.status === 'final' && (
         <PageFooter>
-          <ProtocolDrawer tournamentId={tournamentId} rev={rev} onChanged={refresh} />
+          <ProtocolClose tournamentId={tournamentId} rev={rev} onChanged={refresh} />
         </PageFooter>
       )}
       {(s.canSubmit || s.canApprove) && (

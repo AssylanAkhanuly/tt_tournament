@@ -442,7 +442,7 @@ export function AppShell({
               )}
               {tabs.length > 0 && (
               <div className={(title !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-shell-line'}>
-                <nav className="-mb-px flex gap-6 overflow-x-auto" aria-label="Вкладки страницы">
+                <nav className="-mb-px flex gap-6 overflow-x-auto pr-3 [scrollbar-width:none]" aria-label="Вкладки страницы">
                   {tabs.map((t) => (
                     <button
                       key={t.href}
@@ -457,7 +457,7 @@ export function AppShell({
                     >
                       {t.icon}
                       {t.label}
-                      {t.dot && <span aria-label="ждёт действия" className="absolute top-1.5 -right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-white" data-testid="tab-dot" />}
+                      {t.dot && <span aria-label="ждёт действия" className="absolute top-1.5 -right-2 size-2 rounded-full bg-amber-400 ring-2 ring-white" data-testid="tab-dot" />}
                     </button>
                   ))}
                 </nav>

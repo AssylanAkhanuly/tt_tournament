@@ -101,21 +101,19 @@ test('плей-офф после групп, правка с основание�
     expect(final).toBeTruthy();
     await submitAll(referee, id, [final]);
 
-    // ── Главный судья закрывает протокол ─────────────────────────────────────
+    // ── Главный судья закрывает протокол — «Отправить в ГСК» в нижней полосе ✳ (01.12.2026) ─
     await page.goto(`/chief/tournaments/${id}/schedule`);
-    await expect(page.getByTestId('protocol-state')).toHaveAttribute('data-state', 'played');
-    await page.getByTestId('protocol-open').click();
-    const drawer = page.getByTestId('protocol-drawer');
-    await expect(drawer.getByTestId('protocol-state-row')).toContainText('Сыгран');
-    await drawer.getByTestId('protocol-close').click();
+    await page.getByTestId('protocol-close').click();
     await page.getByTestId('protocol-close-ok').click();
-    await expect(drawer).toHaveAttribute('data-state', 'closed');
-    await expect(drawer.getByTestId('protocol-until')).toBeVisible();
-    await expect(drawer.getByTestId('protocol-close')).toHaveCount(0);
+    await expect(page.getByText('Протокол отправлен в ГСК')).toBeVisible();
+    await expect(page.getByTestId('protocol-close')).toHaveCount(0);
     await page.screenshot({ path: `${SHOTS}/protocol-closed.png`, animations: 'disabled' });
-    await drawer.getByRole('button', { name: 'Закрыть', exact: true }).click();
-    await expect(drawer).toHaveCount(0);
-    await expect(page.getByTestId('protocol-state')).toContainText('Правка до');
+    // У председателя ГСК (права у E2E-администратора) — вкладка «Протокол» с точкой.
+    const view = page.getByTestId('protocol-view');
+    await page.goto(`/dashboard/tournaments/${id}/protocol`);
+    await expect(view).toHaveAttribute('data-state', 'closed');
+    await expect(view.getByTestId('protocol-until')).toBeVisible();
+    await page.goto(`/chief/tournaments/${id}/schedule`);
 
     // ── «Исправить счёт» у финала: основание обязательно, правка — в протоколе ─
     await page.locator(`[data-testid="schedule-match"][data-id="${final.id}"]`).click();
@@ -132,13 +130,11 @@ test('плей-офф после групп, правка с основание�
     await expect(page.getByTestId('correct-dialog')).toHaveCount(0);
     const fixed = (await schedule()).matches.find((m) => m.group_name === 'Финал')! as SMatch & { score1: number; score2: number; winner: string };
     expect([fixed.score1, fixed.score2, fixed.winner]).toEqual([1, 3, final.player2.id]);
-    await page.getByTestId('protocol-open').click();
-    await expect(drawer.getByTestId('protocol-correction')).toHaveCount(1);
-    await expect(drawer.getByTestId('protocol-correction')).toContainText('Финал · М1');
-    await expect(drawer.getByTestId('protocol-correction-reason')).toHaveText('Перепутали стороны в протоколе стола');
+    await page.goto(`/dashboard/tournaments/${id}/protocol`);
+    await expect(view.getByTestId('protocol-correction')).toHaveCount(1);
+    await expect(view.getByTestId('protocol-correction')).toContainText('Финал · М1');
+    await expect(view.getByTestId('protocol-correction-reason')).toHaveText('Перепутали стороны в протоколе стола');
     await page.screenshot({ path: `${SHOTS}/protocol-correction.png`, animations: 'disabled' });
-    await drawer.getByRole('button', { name: 'Закрыть', exact: true }).click();
-    await expect(drawer).toHaveCount(0);
 
     // «Столы»: правка у главного судьи и там.
     await page.goto(`/chief/tournaments/${id}/tables`);
@@ -148,27 +144,22 @@ test('плей-офф после групп, правка с основание�
     // ── Сутки прошли: турнир завершён, рейтинг пересчитан, правки нет ────────
     const out = manage('settle_protocols', '--as-of', new Date(Date.now() + 25 * 3600_000).toISOString());
     expect(out).toContain('Завершено турниров: 1');
-    await page.goto(`/chief/tournaments/${id}/schedule`);
-    await expect(page.getByTestId('protocol-state')).toHaveAttribute('data-state', 'final');
-    await page.getByTestId('protocol-open').click();
-    await expect(drawer.getByTestId('protocol-state-row')).toContainText('Закрыт окончательно');
-    await expect(drawer.getByTestId('protocol-rating-row')).toHaveCount(4);
+    await page.goto(`/dashboard/tournaments/${id}/protocol`);
+    await expect(view).toHaveAttribute('data-state', 'final');
+    await expect(view.getByTestId('protocol-state-row')).toContainText('Закрыт окончательно');
+    await expect(view.getByTestId('protocol-rating-row')).toHaveCount(4);
     await page.screenshot({ path: `${SHOTS}/protocol-final.png`, animations: 'disabled' });
-    await drawer.getByRole('button', { name: 'Закрыть', exact: true }).click();
-    await expect(drawer).toHaveCount(0);
+    await page.goto(`/chief/tournaments/${id}/schedule`);
     await page.locator(`[data-testid="schedule-match"][data-id="${final.id}"]`).click();
     await expect(page.getByTestId('correct-dialog')).toHaveCount(0);
     await page.goto(`/chief/tournaments/${id}/tables`);
     await expect(page.getByTestId('tables-result').first()).toBeVisible();
     await expect(page.getByTestId('tables-correct')).toHaveCount(0);
 
-    // ── Телефон: те же «Расписание» и протокол ───────────────────────────────
+    // ── Телефон: вкладка «Протокол» ──────────────────────────────────────────
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`/chief/tournaments/${id}/schedule`);
-    await expect(page.getByTestId('protocol-state')).toHaveAttribute('data-state', 'final');
-    await page.screenshot({ path: `${SHOTS}/phone-schedule.png` });
-    await page.getByTestId('protocol-open').click();
-    await expect(drawer.getByTestId('protocol-rating-row')).toHaveCount(4);
+    await page.goto(`/dashboard/tournaments/${id}/protocol`);
+    await expect(view.getByTestId('protocol-rating-row')).toHaveCount(4);
     await page.screenshot({ path: `${SHOTS}/phone-protocol.png`, animations: 'disabled' });
   } finally {
     await referee.dispose();

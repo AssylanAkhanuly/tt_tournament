@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import {
   tournamentHref,
   usePendingRefereeApplications,
+  useProtocol,
   useSchedule,
   useTournament,
   type TournamentCabinet,
@@ -63,6 +64,8 @@ export function useTournamentPage({
   // Ждёт ли расписание действия смотрящего ✳ (01.12.2026) — точка у вкладки; экран расписания после своих
   // действий шлёт `tt:schedule`, и точка перечитывается.
   const sched = useSchedule(id);
+  const watchesProtocol = cabinet === 'gsk' || cabinet === 'dashboard';
+  const proto = useProtocol(id, watchesProtocol);
   const reloadSchedule = sched.reload;
   useEffect(() => {
     const on = () => reloadSchedule();
@@ -74,6 +77,9 @@ export function useTournamentPage({
     view: view === 'day' || view === 'groups' || view === 'bracket' || view === 'table' ? view : 'matches',
     pending,
     scheduleDot: !!sched.data && (sched.data.canApprove || (!!sched.data.returnNote && sched.data.canSubmit)),
+    // Закрытый протокол — в ГСК ✳ (01.12.2026): вкладка у председателя ГСК и администратора, точка — пока идёт правка.
+    protocol: watchesProtocol && (proto.data?.state === 'closed' || proto.data?.state === 'final'),
+    protocolDot: cabinet === 'gsk' && proto.data?.state === 'closed',
   };
   return {
     /** Название турнира — для хлебных крошек кабинета; до ответа — пусто. */

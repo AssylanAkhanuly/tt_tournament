@@ -1051,7 +1051,9 @@ export async function closeProtocol(id: string): Promise<TournamentProtocol> {
   return toProtocol(await send<RawProtocol>(`/api/tournaments/${id}/protocol/close/`, 'POST'));
 }
 
-export const useProtocol = (id: string) => useAsync(() => fetchProtocol(id), 'protocol:' + id);
+/** `enabled = false` — не грузить (вкладка «Протокол» только у ГСК и администратора ✳ 01.12.2026). */
+export const useProtocol = (id: string, enabled = true) =>
+  useAsync<TournamentProtocol | null>(() => (enabled ? fetchProtocol(id) : Promise.resolve(null)), 'protocol:' + id + (enabled ? '' : ':off'));
 
 // ── полномочия главного судьи ✳ (24.11.2026, flows/07–08) ─────────────────────
 

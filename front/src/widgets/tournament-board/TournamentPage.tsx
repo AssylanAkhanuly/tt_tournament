@@ -14,7 +14,7 @@
    HeroUI + Tailwind. */
 
 import { Chip } from '@heroui/react';
-import { CalendarClock, Gavel, Info, LayoutGrid, Users } from 'lucide-react';
+import { FileCheck2, CalendarClock, Gavel, Info, LayoutGrid, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 
@@ -33,7 +33,7 @@ import {
 } from '@/entities/tournament';
 import { ApplicationDrawer } from '@/features/referee-recruitment';
 import { AccessCell, AuthorityBar } from '@/features/tournament-authority';
-import { ScheduleSection, TablesBoard } from '@/features/tournament-schedule';
+import { ProtocolView, ScheduleSection, TablesBoard } from '@/features/tournament-schedule';
 import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
 import { AddToRosterDialog, PlayerDrawer, RefereeDrawer } from '@/features/tournament-roster';
 import { RecruitmentSettings, SettingsButton } from '@/features/tournament-settings';
@@ -44,7 +44,7 @@ import { RatingPlayerCard } from '@/widgets/rating';
 
 import { TournamentDashboard } from './TournamentDashboard';
 
-export type TournamentSectionId = 'info' | 'players' | 'referees' | 'schedule' | 'tables';
+export type TournamentSectionId = 'info' | 'players' | 'referees' | 'schedule' | 'tables' | 'protocol';
 
 const SECTIONS: { id: TournamentSectionId; label: string; icon: ReactNode }[] = [
   // «Сведения» ✳ (29.10.2026) — первым: общее о турнире и формат.
@@ -55,6 +55,9 @@ const SECTIONS: { id: TournamentSectionId; label: string; icon: ReactNode }[] = 
   { id: 'schedule', label: 'Расписание', icon: <CalendarClock size={16} /> },
   // «Столы» ✳ (23.11.2026): все столы карточками — что сейчас на каждом.
   { id: 'tables', label: 'Столы', icon: <LayoutGrid size={16} /> },
+  // «Протокол» ✳ (01.12.2026, flows/05 Э5.10): закрытый главным судьёй — отправленный в ГСК — протокол;
+  // вкладка есть у председателя ГСК и администратора, когда протокол закрыт.
+  { id: 'protocol', label: 'Протокол', icon: <FileCheck2 size={16} /> },
 ];
 
 /** Вид раздела — подпункт в сайдбаре ✳ (30.10.2026, решение владельца продукта:
@@ -69,6 +72,9 @@ export type SectionView = {
   pending: number;
   /** Расписание ждёт действия смотрящего. */
   scheduleDot?: boolean;
+  /** Протокол закрыт и прислан в ГСК — вкладка «Протокол» видна; `protocolDot` — свежий (идёт правка). */
+  protocol?: boolean;
+  protocolDot?: boolean;
 };
 
 /** Разделы турнира для сайдбара: подпись, адрес, значок и подпункты. Каждый
@@ -96,13 +102,13 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
     // «Столы» — без подпунктов: вид переключается в заголовке экрана ✳ (23.11.2026).
     return undefined;
   };
-  return SECTIONS.filter((s) => !only || only.includes(s.id)).map((s) => ({
+  return SECTIONS.filter((s) => (!only || only.includes(s.id)) && (s.id !== 'protocol' || !!at?.protocol)).map((s) => ({
     label: s.label,
     href: pageHref + '/' + s.id,
     icon: s.icon,
     children: sub(s.id),
     // Жёлтая точка — расписание ждёт действия смотрящего ✳ (01.12.2026): утвердить (ГСК) или исправить возвращённое.
-    dot: s.id === 'schedule' && !!at?.scheduleDot,
+    dot: (s.id === 'schedule' && !!at?.scheduleDot) || (s.id === 'protocol' && !!at?.protocolDot),
   }));
 }
 
@@ -516,6 +522,7 @@ export function TournamentSection({
 }) {
   if (section === 'info') return <InfoSection id={id} />;
   if (section === 'tables') return <TablesSection id={id} />;
+  if (section === 'protocol') return <ProtocolView tournamentId={id} />;
   if (section === 'schedule') return <ScheduleSection tournamentId={id} playoff={(s) => <PlayoffMap playoff={s.playoff} />} />;
   if (section === 'referees') {
     if (observe) return <RefereesObserved id={id} />;
