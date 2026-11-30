@@ -17,7 +17,10 @@
    дням строки — создание на выбранные дни (`BoardCreate`: пункт плана или
    новый план); работу можно растянуть за край — новые даты уходят на сервер
    (`useBoardDrag`). Щелчок по пункту — карточка: даты, вид, состояние плана,
-   «Открыть план» и отметка «выполнено». HeroUI + Tailwind. */
+   «Открыть план» и отметка «выполнено». Пункт работы переносится целиком —
+   тянут за середину ✳ (30.11.2026). Отбор — группа и ✳ (30.11.2026) личный
+   тренер (`Picker`; виден, если хоть у кого-то в строках тренер есть).
+   HeroUI + Tailwind. */
 
 import { Button, Popover, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { Check, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
@@ -36,6 +39,8 @@ import {
   type BoardRow,
   type PlanItemKind,
 } from '@/entities/national';
+
+import { Picker } from '@/shared/ui/Picker';
 
 import { BoardCreate, type CreateAt } from './BoardCreate';
 import { MemberFace } from './RosterParts';
@@ -214,6 +219,8 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
   const [scale, setScale] = useState<Scale>('week');
   const [shift, setShift] = useState(0);
   const [group, setGroup] = useState<AgeGroup | 'all'>('all');
+  /** Отбор по личному тренеру: `all`, id тренера или `none` — без личного тренера. */
+  const [coach, setCoach] = useState('all');
   const [create, setCreate] = useState<CreateAt | null>(null);
   // Сегодня — по местному календарю: в ранние часы UTC ещё вчерашний.
   const today = useMemo(() => {
@@ -235,11 +242,13 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
      привязана к ответу, на котором сделана, — новый ответ её снимает сам. */
   const [moved, setMoved] = useState<{ data: unknown; id: string; start: string; end: string } | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
-  const { drag, trackProps } = useBoardDrag({
+  /** Открытая карточка пункта: управляется здесь, чтобы отпускание после переноса её не открывало. */
+  const [openItem, setOpenItem] = useState<string | null>(null);
+  const { drag, trackProps, pressSuppressed } = useBoardDrag({
     from,
     days,
     onCreate: (row, start, end) => setCreate({ row, from: start, to: end }),
-    onResize: async (item, start, end) => {
+    onDates: async (item, start, end) => {
       setMoved({ data: board.data, id: item.id, start, end });
       setMoveError(null);
       try {
@@ -250,15 +259,24 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
       board.reload();
     },
   });
-  /** Даты пункта на экране: идёт растягивание — его, только что растянут — новые. */
+  /** Даты пункта на экране: идёт растягивание или перенос — его, только что сдвинут — новые. */
   const shownDates = (item: BoardItem) => {
-    if (drag?.kind === 'resize' && drag.item.id === item.id) return { start: drag.start, end: drag.end };
+    if (drag && drag.kind !== 'create' && drag.item.id === item.id) return { start: drag.start, end: drag.end };
     if (moved && moved.data === board.data && moved.id === item.id) return { start: moved.start, end: moved.end };
     return { start: item.startsOn, end: item.endsOn };
   };
 
-  const all = board.data?.rows ?? [];
-  const rows = group === 'all' ? all : all.filter((r) => r.member.ageGroup === group);
+  const all = useMemo(() => board.data?.rows ?? [], [board.data]);
+  const coaches = useMemo(() => {
+    const byId = new Map(all.flatMap((r) => (r.member.personalCoach ? [[r.member.personalCoach.id, r.member.personalCoach.name] as const] : [])));
+    if (!byId.size) return [];
+    const list = [...byId].map(([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+    return [{ id: 'all', label: 'Все тренеры' }, ...list, ...(all.some((r) => !r.member.personalCoach) ? [{ id: 'none', label: 'Без личного тренера' }] : [])];
+  }, [all]);
+  // Тренера нет в новом окне доски — отбор по нему снимается, а не оставляет доску пустой.
+  const coachOn = coaches.some((c) => c.id === coach) ? coach : 'all';
+  const byCoach = (r: BoardRow) => coachOn === 'all' || (coachOn === 'none' ? !r.member.personalCoach : r.member.personalCoach?.id === coachOn);
+  const rows = all.filter((r) => (group === 'all' || r.member.ageGroup === group) && byCoach(r));
 
   const title = scale === 'week' ? dayLabel(iso(from)) + ' — ' + dayLabel(iso(to)) : MONTHS_NOM[from.getUTCMonth()] + ' ' + from.getUTCFullYear();
   /** Фон дня: сегодня — голубая подложка, выходные — серая. */
@@ -319,6 +337,16 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
+          {coaches.length > 0 && (
+            <Picker
+              label="Личный тренер"
+              value={coachOn}
+              options={coaches}
+              onChange={setCoach}
+              className="w-64 min-w-0"
+              testId="plan-board-coach"
+            />
+          )}
         </div>
       </div>
 
@@ -389,7 +417,7 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
                       </button>
                       <div
                         {...trackProps(r, !!canCreate)}
-                        className={'relative grid touch-none select-none ' + (drag?.rowId === r.member.id ? (drag.kind === 'resize' ? 'cursor-ew-resize' : 'cursor-copy') : '')}
+                        className={'relative grid touch-none select-none ' + (drag?.rowId === r.member.id ? (drag.kind === 'resize' ? 'cursor-ew-resize' : drag.kind === 'move' ? 'cursor-grabbing' : 'cursor-copy') : '')}
                         style={{ ...gridCols, minHeight: laneCount * LANE + 8 + 'px' }}
                       >
                         {/* Клетки дней: щелчок или протягивание — создать (указатель
@@ -419,7 +447,7 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
                           const { start, end } = shownDates(item);
                           const left = Math.max(0, pct(start));
                           const right = Math.min(100, pct(iso(addDays(parse(end), 1))));
-                          const resizing = drag?.kind === 'resize' && drag.item.id === item.id;
+                          const resizing = !!drag && drag.kind !== 'create' && drag.item.id === item.id;
                           // Край за окном не тянется: его дня нет на экране.
                           const edges = item.canMove ? (['start', 'end'] as const).filter((k) => (k === 'start' ? start >= iso(from) : end <= iso(to))) : [];
                           return (
@@ -428,13 +456,22 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
                               className={'group absolute h-9 ' + (resizing ? 'z-30' : 'z-10')}
                               style={{ left: `calc(${left}% + 3px)`, width: `calc(${right - left}% - 6px)`, top: 4 + lane * LANE + 'px' }}
                             >
-                              <Popover>
+                              <Popover
+                                isOpen={openItem === item.id}
+                                onOpenChange={(open) => {
+                                  if (open && pressSuppressed()) return;
+                                  setOpenItem(open ? item.id : null);
+                                }}
+                              >
                                 <Popover.Trigger
                                   className={
                                     'flex size-full flex-col justify-center overflow-hidden rounded-md border-l-[3px] px-2 text-left shadow-xs ' +
                                     blockClass(item) +
+                                    (item.canMove ? ' cursor-grab' : '') +
                                     (resizing ? ' shadow-md ring-2 ring-brand-500' : '')
                                   }
+                                  data-move={item.canMove ? '' : undefined}
+                                  data-item={item.id}
                                   data-testid="plan-board-item"
                                   data-state={item.state}
                                   data-start={start}

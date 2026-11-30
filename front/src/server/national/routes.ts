@@ -386,12 +386,16 @@ export const boardRoute = route(async (x, v, request) => {
   const rows = await board.planBoard(x, v, start, end, today);
   const persons = await people(x, rows.map((r) => r.member.userId));
   const users = new Map(rows.length ? (await x.select().from(usersUser).where(inArray(usersUser.id, rows.map((r) => r.member.userId)))).map((u) => [u.id, u]) : []);
+  const coaches = await names(x, rows.map((r) => r.member.personalCoachId));
   const out = [];
   for (const r of rows) {
     const m = r.member;
     const planItems = r.plan ? await s.planItems(x, [r.plan.id]) : [];
     out.push({
-      member: { id: m.id, person: persons.get(m.userId), squad: m.squad, age_group: m.ageGroup, avatar: avatarOf(m, users.get(m.userId)!) },
+      member: {
+        id: m.id, person: persons.get(m.userId), squad: m.squad, age_group: m.ageGroup, avatar: avatarOf(m, users.get(m.userId)!),
+        personal_coach: m.personalCoachId ? { id: m.personalCoachId, name: coaches.get(m.personalCoachId) ?? '' } : null,
+      },
       can_mark: s.isHeadStaff(v) || m.personalCoachId === v.user.id,
       can_add: !!r.plan && (s.isHeadStaff(v) || (m.personalCoachId === v.user.id && ['draft', 'returned'].includes(r.plan.status))),
       can_create_plan: s.isHeadStaff(v) || m.personalCoachId === v.user.id,

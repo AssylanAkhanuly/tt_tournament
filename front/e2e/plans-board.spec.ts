@@ -19,6 +19,7 @@ async function apiAs(request: APIRequestContext, account: { email: string; passw
 }
 
 test('доска планов: пункты по дням, просрочка в сводке, отметка «выполнено»', async ({ page, request }) => {
+  test.setTimeout(90_000);
   const name = `[e2e] Доска ${Date.now() % 100000}`;
   await apiAs(request, E2E_ADMIN);
   expect((await request.post('/api/rating/athletes/', { data: { name, sex: 'm', region: 'Астана', birth_year: 2008 } })).status()).toBe(201);
@@ -26,6 +27,16 @@ test('доска планов: пункты по дням, просрочка в
   const cands = (await (await request.get('/api/national/members/candidates/?q=' + encodeURIComponent(name))).json()) as { id: string; name: string }[];
   const m = await request.post('/api/national/members/', { data: { user_id: cands.find((c) => c.name === name)!.id, age_group: 'junior' } });
   const memberId = ((await m.json()) as { id: string }).id;
+  // Личный тренер у первого и второй спортсмен без него — для отбора «Личный тренер» ✳ (30.11.2026).
+  const coaches = (await (await request.get('/api/national/members/personal-coaches/')).json()) as { id: string; name: string }[];
+  const coachId = coaches.find((c) => c.name === 'Личный тренер (проверки)')!.id;
+  expect((await request.patch(`/api/national/members/${memberId}/`, { data: { personal_coach_id: coachId } })).status()).toBe(200);
+  const loner = `[e2e] Доска без тренера ${Date.now() % 100000}`;
+  await apiAs(request, E2E_ADMIN);
+  expect((await request.post('/api/rating/athletes/', { data: { name: loner, sex: 'm', region: 'Астана', birth_year: 2008 } })).status()).toBe(201);
+  await apiAs(request, E2E_NATIONAL_COACH);
+  const lonerCand = ((await (await request.get('/api/national/members/candidates/?q=' + encodeURIComponent(loner))).json()) as { id: string; name: string }[]).find((c) => c.name === loner)!;
+  expect((await request.post('/api/national/members/', { data: { user_id: lonerCand.id, age_group: 'junior' } })).status()).toBe(201);
   const plan = await request.post(`/api/national/members/${memberId}/plans/`, { data: { starts_on: iso(-10), ends_on: iso(20), goal: 'Чемпионат' } });
   const planId = ((await plan.json()) as { id: string }).id;
   for (const [title, due] of [['Подача сегодня', iso(0)], ['Видеоразбор вчера', iso(-1)]])
@@ -105,4 +116,40 @@ test('доска планов: пункты по дням, просрочка в
   await page.getByTestId('plan-board-month').click();
   await expect(range).toHaveAttribute('data-end', month + '05');
   await expect(range).toHaveAttribute('data-start', month + '01');
+
+  // Перенос целиком ✳ (30.11.2026): берём пункт за середину (3-е) и ведём на 6-е — он едет на три дня,
+  // длина та же; отпускание карточку не открывает, сервер хранит новые даты.
+  const body = (await range.boundingBox())!;
+  const d6 = await cellBox('06');
+  const by = body.y + body.height / 2;
+  await page.mouse.move(body.x + body.width / 2, by);
+  await page.mouse.down();
+  await page.mouse.move(d6.x + d6.width / 2, by, { steps: 8 });
+  await expect(range).toHaveAttribute('data-start', month + '04');
+  await page.screenshot({ path: 'test-results/plans-board/move.png' });
+  await page.mouse.up();
+  await expect(range).toHaveAttribute('data-end', month + '08');
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('plan-board-card')).toHaveCount(0);
+  await page.reload();
+  await page.getByTestId('plan-board-month').click();
+  await expect(range).toHaveAttribute('data-start', month + '04');
+  await expect(range).toHaveAttribute('data-end', month + '08');
+  // Щелчок без сдвига — по-прежнему карточка пункта.
+  await range.click();
+  await expect(page.getByTestId('plan-board-card')).toContainText('Сериями');
+  await page.mouse.click(5, 5);
+
+  // Отбор по личному тренеру ✳ (30.11.2026).
+  const lonerRow = page.locator(`[data-testid="plan-board-row"][data-name="${loner}"]`);
+  await expect(lonerRow).toHaveCount(1);
+  await page.getByTestId('plan-board-coach').click();
+  await page.getByRole('option', { name: 'Личный тренер (проверки)', exact: true }).click();
+  await expect(row).toHaveCount(1);
+  await expect(lonerRow).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/plans-board/coach-filter.png' });
+  await page.getByTestId('plan-board-coach').click();
+  await page.getByRole('option', { name: 'Без личного тренера', exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await expect(lonerRow).toHaveCount(1);
 });

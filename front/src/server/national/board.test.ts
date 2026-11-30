@@ -88,6 +88,8 @@ describe('plans board', () => {
     const head = (await as(t.head.id).get(r.boardRoute, {}, range)).data.rows;
     const by = Object.fromEntries(head.map((x: { member: { person: { name: string } } }) => [x.member.person.name, x]));
     expect([by['Спортсмен А'].can_add, by['Спортсмен Б'].can_add]).toEqual([true, false]);
+    // Личный тренер в строке — для отбора на доске ✳ (30.11.2026).
+    expect([by['Спортсмен А'].member.personal_coach, by['Спортсмен Б'].member.personal_coach]).toEqual([{ id: t.personal.id, name: 'Личный тренер' }, null]);
   });
 
   it('the window is limited', async () => {

@@ -443,7 +443,15 @@ export type BoardItem = {
   canMove: boolean;
 };
 export type BoardRow = {
-  member: { id: string; person: NationalPerson; squad: Squad; ageGroup: AgeGroup; avatar: string | null };
+  member: {
+    id: string;
+    person: NationalPerson;
+    squad: Squad;
+    ageGroup: AgeGroup;
+    avatar: string | null;
+    /** Для отбора «Личный тренер» на доске ✳ (30.11.2026). */
+    personalCoach: { id: string; name: string } | null;
+  };
   plan: { id: string; status: PlanStatus; startsOn: string; endsOn: string; goal: string; done: number; total: number } | null;
   items: BoardItem[];
   canMark: boolean;
@@ -470,6 +478,7 @@ export async function fetchPlanBoard(from: string, to: string): Promise<PlanBoar
           squad: m.squad as Squad,
           ageGroup: m.age_group as AgeGroup,
           avatar: (m.avatar as string | null | undefined) ?? null,
+          personalCoach: (m.personal_coach as { id: string; name: string } | null | undefined) ?? null,
         },
         plan: p
           ? {
