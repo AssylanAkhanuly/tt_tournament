@@ -69,7 +69,7 @@ test('заявка спортсмена: отказ допуска, подача
     await expect(bar).toHaveAttribute('data-state', 'open');
     await expect(bar.getByTestId('self-recruitment')).toHaveText('Приём до 15.12.2026');
     await bar.getByTestId('self-apply').click();
-    await expect(bar.getByTestId('self-error')).toHaveText('Турнир для: женщины.');
+    await expect(page.getByText('Турнир для: женщины.')).toBeVisible(); // отказ — тостом
     await expect(bar).toHaveAttribute('data-state', 'open');
     await page.screenshot({ path: 'test-results/athlete/apply-refused.png' });
 
@@ -83,7 +83,6 @@ test('заявка спортсмена: отказ допуска, подача
     await expect(page.getByText('Заявка подана')).toBeVisible();
     await expect(bar.getByTestId('self-entry-state')).toHaveCount(0);
     await expect(bar.getByTestId('self-apply')).toHaveCount(0);
-    await expect(page.getByTestId('self-error')).toHaveCount(0);
     const roster = (await (await request.get(`/api/tournaments/${id}/participants/`)).json()) as { user: { email: string }; entered_as: string }[];
     expect(roster.map((p) => [p.user.email, p.entered_as])).toEqual([[E2E_PLAYER.email, 'self']]);
     await page.screenshot({ path: 'test-results/athlete/apply-entered.png' });

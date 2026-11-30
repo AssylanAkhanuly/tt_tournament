@@ -14,6 +14,7 @@
    клавиатуры — пробел, стрелки, пробел, Esc — отмена. Перенос пересчитывает пары
    и время (сервер, `schedule.move`). HeroUI + Tailwind. */
 
+import { toast } from '@heroui/react';
 import {
   DndContext,
   DragOverlay,
@@ -203,7 +204,6 @@ export function ScheduleGroups({
   tournamentId: string;
   onChanged: (s: Schedule) => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const draggable = schedule.canEdit && schedule.groups.length > 1;
   // Мышь — с порогом 5 px: щелчок по строке не начинает перенос.
@@ -213,21 +213,15 @@ export function ScheduleGroups({
     setDragging(null);
     const from = e.active.data.current?.from as number | undefined;
     if (!e.over || e.over.id === from) return;
-    setError(null);
     try {
       onChanged(await moveScheduledPlayer(tournamentId, String(e.active.id), Number(e.over.id)));
     } catch (err) {
-      setError((err as Error).message);
+      toast.danger((err as Error).message);
     }
   }
 
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-white">
-      {error && (
-        <p className="m-0 px-6 py-3 text-[13px] text-red-600" data-testid="schedule-move-error">
-          {error}
-        </p>
-      )}
       <DndContext
         sensors={sensors}
         onDragStart={(e: DragStartEvent) => setDragging((e.active.data.current?.name as string) ?? null)}

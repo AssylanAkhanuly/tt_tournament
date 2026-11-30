@@ -12,7 +12,7 @@
    Кнопок нет у тех, кому действие недоступно (не серые — flows/08 ✳).
    Права решает сервер (`can_transfer`, `can_return`). */
 
-import { Button, Chip, Modal } from '@heroui/react';
+import { Button, Chip, Modal, toast } from '@heroui/react';
 import { Eye, History, Undo2, UserRoundCog } from 'lucide-react';
 import { useState } from 'react';
 
@@ -25,7 +25,6 @@ const when = (iso: string) =>
 export function AuthorityBar({ tournamentId, onChange }: { tournamentId: string; onChange?: (a: Authority) => void }) {
   const loaded = useAuthority(tournamentId);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const a = loaded.data;
   // Нет прав видеть (не бригада) — полосы нет.
@@ -33,13 +32,12 @@ export function AuthorityBar({ tournamentId, onChange }: { tournamentId: string;
 
   const run = async (fn: () => Promise<Authority>) => {
     setBusy(true);
-    setError(null);
     try {
       const next = await fn();
       loaded.reload();
       onChange?.(next);
     } catch (e) {
-      setError((e as Error).message);
+      toast.danger((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -80,7 +78,6 @@ export function AuthorityBar({ tournamentId, onChange }: { tournamentId: string;
           <History size={14} /> Журнал
         </Button>
       )}
-      {error && <p className="m-0 w-full text-[12px] text-red-600">{error}</p>}
       <ModalSheet isOpen={logOpen} onOpenChange={setLogOpen} size="sm" testId="authority-log">
         <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>

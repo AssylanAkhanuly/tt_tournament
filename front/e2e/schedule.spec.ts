@@ -237,10 +237,9 @@ test('главный судья: черновик расписания, прав
     await админ.reload();
     await админ.getByTestId('schedule-approve').click();
     await админ.getByTestId('schedule-approve-send').click();
-    await expect(админ.getByTestId('schedule-status')).toHaveText('Утверждено');
+    await expect(админ.getByTestId('schedule')).toHaveAttribute('data-status', 'final');
     await page.reload();
     await expect(расписание).toHaveAttribute('data-status', 'final');
-    await expect(page.getByTestId('schedule-status')).toHaveText('Утверждено');
     await expect(page.getByTestId('schedule-submit')).toHaveCount(0);
     await expect(page.getByTestId('schedule-params')).toHaveCount(0);
     await матчи.first().click();

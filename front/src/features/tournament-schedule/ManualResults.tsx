@@ -26,7 +26,7 @@
    правило «последний» и отказы считает сервер (`manual_results.unfinish`).
    HeroUI + Tailwind. */
 
-import { AlertDialog, Button, Chip, I18nProvider, Modal, NumberField, useOverlayState } from '@heroui/react';
+import { AlertDialog, Button, Chip, I18nProvider, Modal, NumberField, useOverlayState, toast } from '@heroui/react';
 import { Flag, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -93,7 +93,6 @@ function AddMatch({ s, tournamentId, onSaved }: { s: Schedule; tournamentId: str
   const [mode, setMode] = useState<'Счёт' | 'Итог'>('Счёт');
   const [won, setWon] = useState<'Победа' | 'Поражение'>('Победа');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const n = s.gamesToWin;
   const pair = !!a && !!b && a !== b;
   const ready = pair && (mode === 'Итог' || (Math.max(ga, gb) === n && Math.min(ga, gb) < n));
@@ -107,7 +106,6 @@ function AddMatch({ s, tournamentId, onSaved }: { s: Schedule; tournamentId: str
       setGb(0);
       setMode('Счёт');
       setWon('Победа');
-      setError(null);
     }
     state.setOpen(isOpen);
   };
@@ -115,13 +113,12 @@ function AddMatch({ s, tournamentId, onSaved }: { s: Schedule; tournamentId: str
   async function save() {
     if (!a || !b) return;
     setBusy(true);
-    setError(null);
     try {
       const match = mode === 'Итог' ? { a, b, winner: won === 'Победа' ? a : b } : { a, b, scoreA: ga, scoreB: gb };
       onSaved(await addManualMatch(tournamentId, match));
       state.close();
     } catch (e) {
-      setError((e as Error).message);
+      toast.danger((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -226,11 +223,6 @@ function AddMatch({ s, tournamentId, onSaved }: { s: Schedule; tournamentId: str
             search
             testId="manual-b"
           />
-          {error && (
-            <p role="alert" className="text-[13px] text-red-600" data-testid="manual-error">
-              {error}
-            </p>
-          )}
         </Modal.Body>
         <Modal.Footer>
           <Button variant="tertiary" className="rounded-xl" onPress={state.close}>
@@ -328,15 +320,13 @@ export function ManualResults({
   tournamentId: string;
   onChange: (s: Schedule) => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
   const finished = s.tournamentStatus === 'finished';
   const [view, setView] = useState<'Рейтинг' | 'Матчи'>('Рейтинг');
   const run = async (action: () => Promise<Schedule>) => {
-    setError(null);
     try {
       onChange(await action());
     } catch (e) {
-      setError((e as Error).message);
+      toast.danger((e as Error).message);
     }
   };
 
@@ -409,11 +399,6 @@ export function ManualResults({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status="none" data-mode="manual">
-      {error && (
-        <p className="px-6 pt-3 text-[13px] text-red-600" data-testid="manual-error">
-          {error}
-        </p>
-      )}
       {finished && (
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 px-6 py-3 max-md:px-4">
           <Chip size="sm" variant="soft" color="success" data-testid="manual-finished">

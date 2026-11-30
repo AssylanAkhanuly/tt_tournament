@@ -7,7 +7,7 @@
    счёта и в список правок протокола. В сетке плей-офф смена победителя переносит его в следующий матч, пока
    тот не начат; в группе после начала плей-офф правка не может менять вышедших — отказ показывает сервер. */
 
-import { Button, Label, Modal, NumberField, TextArea, TextField } from '@heroui/react';
+import { Button, Label, Modal, NumberField, TextArea, TextField, toast } from '@heroui/react';
 import { useState } from 'react';
 
 import { scoreMatch, type ScheduledMatch } from '@/entities/tournament';
@@ -52,16 +52,14 @@ function CorrectForm({
   const [b, setB] = useState(m.score2 ?? 0);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const save = async () => {
     setBusy(true);
-    setError(null);
     try {
       await scoreMatch(tournamentId, m.id, { action: 'correct', score1: a, score2: b, reason: reason.trim() });
       onClose();
       onDone();
     } catch (e) {
-      setError((e as Error).message);
+      toast.danger((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -93,11 +91,6 @@ function CorrectForm({
           <Label>Основание</Label>
           <TextArea className="rounded-xl" rows={2} data-testid="correct-reason" />
         </TextField>
-        {error && (
-          <p className="m-0 text-[13px] text-red-600" data-testid="correct-error">
-            {error}
-          </p>
-        )}
       </Modal.Body>
       <Modal.Footer>
         <Button variant="tertiary" className="rounded-xl" onPress={onClose}>

@@ -53,19 +53,18 @@ function EntryState({ entry }: { entry: NonNullable<MyEntry['entry']> }) {
 export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tournamentId: string; userId: string; onChanged?: () => void }) {
   const mine = useMyEntry(tournamentId);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ text: string; reasons: string[] } | null>(null);
 
   async function run(action: () => Promise<unknown>, done?: string) {
     setBusy(true);
-    setError(null);
     try {
       await action();
       if (done) toast.success(done);
       mine.reload();
       onChanged?.();
     } catch (e) {
+      // Отказ — тостом ✳ (01.12.2026), с причинами по строкам, если сервер их назвал.
       const reasons = e instanceof ApplicationRefused ? [...new Set(e.errors.map((x) => x.detail))] : [];
-      setError({ text: (e as Error).message, reasons });
+      toast.danger(reasons.length ? reasons.join(' · ') : (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -99,11 +98,6 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
         <span className="text-[14px] text-neutral-600" data-testid="self-closed">
           {why}
         </span>
-      )}
-      {error && (
-        <div className="text-[13px] text-red-600" data-testid="self-error">
-          {error.reasons.length ? error.reasons.map((r) => <p key={r} className="m-0">{r}</p>) : <p className="m-0">{error.text}</p>}
-        </div>
       )}
 
       <div className="ml-auto flex gap-2 max-md:w-full">

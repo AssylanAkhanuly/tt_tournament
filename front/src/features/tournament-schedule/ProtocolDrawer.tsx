@@ -7,7 +7,7 @@
    после этого правит счёт только он, потом турнир завершается и рейтинг пересчитывается — это делает сервер
    (`tournaments/protocol.ts`). Печатной формы нет — бланк ждём от федерации (QUESTIONS 15.1). */
 
-import { AlertDialog, Button, Chip, Drawer } from '@heroui/react';
+import { AlertDialog, Button, Chip, Drawer, toast } from '@heroui/react';
 import { FileCheck2, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -90,19 +90,17 @@ export function ProtocolDrawer({ tournamentId, rev, onChanged }: { tournamentId:
   }, [rev, reload]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const p = loaded.data;
   if (!p) return null;
 
   async function close() {
     setBusy(true);
-    setError(null);
     try {
       await closeProtocol(tournamentId);
       reload();
       onChanged();
     } catch (e) {
-      setError((e as Error).message);
+      toast.danger((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -184,11 +182,6 @@ export function ProtocolDrawer({ tournamentId, rev, onChanged }: { tournamentId:
                     rowProps={(c) => ({ 'data-testid': 'protocol-rating-row', 'data-player': c.player.name })}
                   />
                 </section>
-              )}
-              {error && (
-                <p className="m-0 text-[13px] text-red-600" data-testid="protocol-error">
-                  {error}
-                </p>
               )}
             </Drawer.Body>
             {p.canClose && (

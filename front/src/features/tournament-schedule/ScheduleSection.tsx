@@ -18,7 +18,7 @@
    щелчок по сыгранному матчу — «Исправить счёт» с основанием тому, кто правит (`canCorrect`); в полосе —
    итоговый протокол (`ProtocolDrawer`). */
 
-import { AlertDialog, Button, Chip, Drawer, Label, NumberField, TextArea, TextField, toast } from '@heroui/react';
+import { AlertDialog, Button, Drawer, Label, NumberField, TextArea, TextField, toast } from '@heroui/react';
 import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Clock3, LayoutGrid, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -571,12 +571,6 @@ export function ScheduleSection({
 
   const toolbar = (
     <>
-      {s.status === 'final' && (
-        <Chip size="sm" variant="soft" color="success" data-testid="schedule-status">
-          Утверждено
-        </Chip>
-      )}
-      {s.status === 'final' && <ProtocolDrawer tournamentId={tournamentId} rev={rev} onChanged={refresh} />}
       {/* Замечание ГСК к возвращённому — тому, кто собирает ✳ (01.12.2026). */}
       {s.returnNote && (
         <span className="max-w-md truncate rounded-xl bg-amber-50 px-3 py-1.5 text-[13px] text-amber-800 ring-1 ring-amber-200" title={s.returnNote} data-testid="schedule-return-note-view">
@@ -631,7 +625,7 @@ export function ScheduleSection({
     </>
   );
   // Черновик без права правки — кнопок нет, пустой полосы тоже.
-  const toolbarStrip = (s.status === 'final' || s.canEdit) && (
+  const toolbarStrip = s.canEdit && (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-b border-neutral-200 px-6 py-3">{toolbar}</div>
   );
 
@@ -640,6 +634,12 @@ export function ScheduleSection({
       {/* Решения по расписанию — в нижней полосе действий ✳ (01.12.2026, решение владельца продукта): собравшему —
           «На согласование», председателю ГСК — «Вернуть» и «Утвердить». Значка «На согласовании» нет: кому нужно
           действовать, тому жёлтая точка на вкладке «Расписание». */}
+      {/* Итоговый протокол — тоже в нижней полосе ✳ (01.12.2026: значка «Утверждено» и кнопок вверху нет). */}
+      {s.status === 'final' && (
+        <PageFooter>
+          <ProtocolDrawer tournamentId={tournamentId} rev={rev} onChanged={refresh} />
+        </PageFooter>
+      )}
       {(s.canSubmit || s.canApprove) && (
         <PageFooter>
           {s.canSubmit && (
