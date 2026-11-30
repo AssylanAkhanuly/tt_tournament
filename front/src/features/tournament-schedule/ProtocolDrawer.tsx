@@ -91,7 +91,8 @@ export function ProtocolDrawer({ tournamentId, rev, onChanged }: { tournamentId:
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const p = loaded.data;
-  if (!p) return null;
+  // Пока турнир играется, делать с протоколом нечего — кнопки нет ✳ (01.12.2026); сыгран — «Протокол» в нижней полосе.
+  if (!p || p.state === 'playing') return null;
 
   async function close() {
     setBusy(true);
