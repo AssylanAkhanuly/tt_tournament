@@ -177,10 +177,10 @@ test('лига: сезон, лига, команды с составом, тур
   // дня тура; карточка — сведения сезона, «Подробнее» ведёт на страницу сезона.
   await page.getByTestId('home-link').click();
   await page.waitForURL(seasonUrl);
-  // Сводка лиги: две команды, первый сегмент — тур сыгран, в раскрытии «Сыграно».
+  // Сводка лиги: две команды, в раскрытии первый тур — «Сыграно».
   const leagueRow = page.locator(`[data-testid="league-row"][data-name="${division}"]`);
   await expect(leagueRow).toContainText('2 команды');
-  await expect(leagueRow.getByTestId('league-tour-seg').first()).toHaveAttribute('data-state', 'done');
+  await expect(leagueRow.getByTestId('league-tour-seg')).toHaveCount(0);
   await leagueRow.click();
   await expect(page.getByTestId('league-tour-row').first()).toContainText('Сыграно');
   // «Команды» сезона — обе команды с лигой и составом, внесены федерацией —
