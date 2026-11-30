@@ -657,6 +657,44 @@ TypeScript-копия движка удалена вместе с её тест�
 /api/tournaments/`). Новый раздел — строка в `NAV` в
 `src/views/dashboard/DashboardView.tsx` и маршрут под `app/dashboard/`.
 
+**«Пользователи» и «Журнал»** ✳ (30.11.2026, flows/01 Э1.5, Э1.7, Э1.10, Э1.11;
+[ACCESS.md](../ACCESS.md)) — группа «Управление» в `NAV` (`AdminShell`; «Журнал» —
+`secondary`, на телефоне в «Меню»).
+- `/dashboard/users` (`views/dashboard/AdminUsersView`) — подпункты «Учётные записи» и
+  «Приглашения» (`?view=invitations`). Учётки — `DataTable` в серверном режиме
+  (`users`, строка `user-row` с `data-user` / `data-active`, роли чипами
+  `user-row-role` «роль · область»), поиск `users-search`, «Фильтры» — «Роль» (с «Без
+  роли») и «Учётная запись». Строка открывает карточку (`features/user-admin/UserPanel`,
+  `SidePanel`, `user-panel`; id — в адресе `?user=`): контакты, «Роли» (`user-role` с
+  `data-kind`, кто выдал и когда, `role-revoke` с подтверждением `user-confirm`), в
+  подвале значки «Действия по человеку» (`user-log-open` → журнал `?person=`) и
+  «Выключить / Включить» (`user-toggle-active`), «Выдать роль» (`grant-open` →
+  `GrantRoleDialog`, `grant-dialog`). Свою роль администратора и свою учётку кнопки
+  не трогают. Поля «роль и область» — `entities/access/RoleScopeFields` (`grant-kind`,
+  `grant-region` с поиском, `grant-age-group`, `grant-club`): область показывается
+  только та, что у роли бывает; список ролей и областей — с сервера
+  (`useAccessOptions`). «Пригласить» (`invite-open`; на телефоне — круглая «+»
+  справа внизу) — `InviteDialog` (`invite-dialog`): ФИО, год, телефон, почта, роль →
+  «Получить ссылку» → ссылка один раз (`invite-link`, «Скопировать»). «Приглашения» —
+  таблица (`invitation-row`, `data-state`), строка ждущего — «Отозвать».
+- `/dashboard/log` (`AdminLogView`) — `DataTable` в серверном режиме (`log`,
+  `log-row` с `data-action` / `data-category`): «Кто», «Что сделал», «Детали»
+  (`log-before` зачёркнуто, `log-after` выделено), «Когда» справа; «Фильтры» — «Тип» и
+  «Период»; отбор по человеку — чип `log-person` с крестиком. На телефоне — одна
+  колонка.
+
+**Регистрация и приглашение** ✳ (30.11.2026, flows/00 Э0.5–Э0.7; ACCESS.md) —
+титульные страницы на `AuthScreen`, как вход (`views/access`): `/register` и
+`/register/referee` (`RegisterView`, у судьи `judge` — своя окраска; `register-form`,
+регион судьи `register-region`, согласие `register-consent`, ошибки полей
+`error-<поле>`), `/invite/<ссылка>` (`InviteView`: что указали — `invite-card`, на
+чтение; принять — вошедшим одной кнопкой, новой учёткой или входом в свою; «Это не
+я»; закрытое — `invite-closed`). Поля учётки — `AccountFields`. После регистрации
+и принятия — сразу в кабинет роли (`afterSignIn`; сессию перечитывает
+`useSession().reload`, учётку из ответа разбирает `toUser`). На входе — ссылки
+«Зарегистрироваться» и «Стать судьёй» (`register-links`). Вход по ИИН и коду не
+сделан — QUESTIONS 19. Проверка — `e2e/access.spec.ts`.
+
 **Оболочка — `widgets/app-shell/AppShell`** (HeroUI + Tailwind, без кита): шапка
 со знаком ФНТ, разделы, карточка человека внизу. Меню человека — `Dropdown`
 HeroUI справа от карточки: первая строка — текущая роль, она раскрывает

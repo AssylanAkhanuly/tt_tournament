@@ -50,6 +50,51 @@ role: ROLE {
   # Область «регион» ✳ 19.11.2026 (старший тренер региона): регион — строка из
   # закреплённого списка, а не строка таблицы, в scope_id не ложится.
   region: "string — регион роли с областью «регион»"
+  # Группа сборной ✳ 19.11.2026 (тренер сборной) и автор выдачи ✳ 30.11.2026 —
+  # экран «Пользователи и роли» (ACCESS.md) показывает, кто выдал и когда.
+  age_group: "кадеты | юноши | взрослые — у тренера сборной"
+  granted_by: "uuid — кто выдал; пусто — команда обслуживания" {constraint: foreign_key}
+  created_at: datetime
+}
+
+# Приглашение на роль ✳ 30.11.2026 (flows/01 Э1.10, flows/00 Э0.6; ACCESS.md):
+# учётки ещё нет — есть одноразовая ссылка на 7 дней. В базе только отпечаток
+# ссылки: саму ссылку видит один раз тот, кто её выпустил.
+invitation: INVITATION {
+  shape: sql_table
+  class: new
+  id: uuid {constraint: primary_key}
+  token_hash: "sha256 ссылки" {constraint: unique}
+  name: "ФИО — как указал приглашающий"
+  email: string
+  phone: string
+  birth_year: "int — различать однофамильцев"
+  kind: "роль, на которую зовут"
+  scope: "система | регион | клуб — как у ROLE"
+  scope_id: uuid
+  status: "ждёт | принято | «это не я» | отозвано; срок вышел — по expires_at"
+  created_by: uuid {constraint: foreign_key}
+  expires_at: datetime
+  accepted_by: "uuid — чья учётка приняла" {constraint: foreign_key}
+}
+
+# Журнал действий ✳ 30.11.2026 (flows/01 Э1.7, ТЗ §12; ACCESS.md): кто, под
+# какой ролью, что сделал и над чем, «было → стало». Строки не правятся и не
+# удаляются — запрет триггером в базе. Ключей на людей нет: имя и роль автора —
+# снимок на момент действия.
+audit_entry: AUDIT_ENTRY {
+  shape: sql_table
+  style: { fill: "#ef4444"; stroke: "#fee2e2"; stroke-width: 2 }
+  id: bigint {constraint: primary_key}
+  created_at: datetime
+  actor_id: "uuid — автор; пусто — не вошедший"
+  actor_name: "имя на момент действия"
+  actor_role: "роль, под которой действовал"
+  action: "выдал роль | отозвал | выключил учётку | пригласил | завёл турнир | …"
+  category: "роли | учётные записи | турниры | рейтинг"
+  object: "тип, id и подпись — турнир, человек"
+  subject_id: "uuid — кого касается: «Действия по человеку»"
+  details: "список «поле: было → стало»"
 }
 
 club: CLUB {
@@ -837,6 +882,11 @@ judge_appeal: JUDGE_APPEAL {
 }
 
 user.id -> role.user_id: имеет
+user.id -> role.granted_by: выдал
+user.id -> invitation.created_by: приглашает
+invitation.accepted_by -> user.id: принята учёткой
+# Без внешнего ключа (строка журнала переживает учётку) — пунктиром.
+audit_entry.subject_id -> user.id: кого касается {style.stroke-dash: 3}
 user.club_id -> club.id
 club.id -> application.club_id: подаёт
 user.id -> application.submitted_by: автор

@@ -1069,6 +1069,10 @@ sequenceDiagram
 ```mermaid
 erDiagram
     USER ||--o{ ROLE : "имеет"
+    USER ||--o{ ROLE : "выдал"
+    USER ||--o{ INVITATION : "приглашает"
+    INVITATION }o--o| USER : "принята учёткой"
+    AUDIT_ENTRY }o--o| USER : "кого касается (без ключа)"
     TOURNAMENT ||--o{ ROLE : "область роли"
     CLUB ||--o{ ROLE : "область роли"
     TOURNAMENT_TABLE ||--o{ ROLE : "область роли"
@@ -1174,6 +1178,36 @@ erDiagram
         string scope "система | регион | турнир | клуб | стол"
         uuid scopeId "id области"
         string region "у роли с областью «регион»"
+        string ageGroup "у тренера сборной: кадеты | юноши | взрослые"
+        uuid grantedBy FK "кто выдал; пусто — команда обслуживания"
+        datetime createdAt
+    }
+    INVITATION {
+        uuid id PK
+        string tokenHash "sha256 одноразовой ссылки"
+        string name "ФИО, как указал приглашающий"
+        string email
+        string phone
+        int birthYear
+        string kind "роль, на которую зовут"
+        string scope "система | регион | клуб"
+        uuid scopeId
+        string status "ждёт | принято | это не я | отозвано"
+        uuid createdBy FK
+        datetime expiresAt "7 дней"
+        uuid acceptedBy FK
+    }
+    AUDIT_ENTRY {
+        bigint id PK
+        datetime createdAt
+        uuid actorId "без ключа: строка переживает учётку"
+        string actorName "снимок"
+        string actorRole "роль, под которой действовал"
+        string action
+        string category "роли | учётные записи | турниры | рейтинг"
+        string object "тип, id, подпись"
+        uuid subjectId "кого касается"
+        json details "поле: было → стало"
     }
     CLUB {
         uuid id PK
