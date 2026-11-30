@@ -780,12 +780,14 @@ export type Schedule = {
   playoff: PlayoffMap;
   /** Править черновик — главный судья и главный секретарь ✳ (24.11.2026), пока не отправлено. */
   canEdit: boolean;
-  /** Отправить (запереть и начать турнир) — только главный судья. */
-  canFinalize: boolean;
-  /** Секретарь передал черновик главному судье — когда; правка черновика отзывает. */
+  /** Утвердить (запереть и начать турнир) или вернуть с замечанием — председатель ГСК ✳ (01.12.2026), когда прислано. */
+  canApprove: boolean;
+  /** Отправлено на согласование ГСК — когда; правка черновика отзывает. */
   submittedAt: string | null;
-  /** Передать черновик главному судье — только секретарь, пока не передан. */
+  /** «На согласование» — собравший (главный судья, секретарь с разрешения), пока не отправлено. */
   canSubmit: boolean;
+  /** Замечание ГСК к возвращённому расписанию. */
+  returnNote: string | null;
   /** Смотрящий ведёт ход турнира сейчас — у него полномочия главного судьи (правка счёта). */
   canRun: boolean;
   /** Править подтверждённый счёт ✳ (30.11.2026): до закрытия протокола — держатель полномочий, после — только
@@ -837,12 +839,13 @@ export type ManualMatch = {
 
 type RawSchedule = Omit<
   Schedule,
-  | 'canEdit' | 'canFinalize' | 'submittedAt' | 'canSubmit' | 'canRun' | 'canCorrect' | 'settings' | 'matches' | 'canManual' | 'canBuild'
+  | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'settings' | 'matches' | 'canManual' | 'canBuild'
   | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
-  can_finalize?: boolean;
+  can_approve?: boolean;
   submitted_at?: string | null;
   can_submit?: boolean;
+  return_note?: string | null;
   can_run?: boolean;
   can_correct?: boolean;
   games_to_win: number;
@@ -867,9 +870,10 @@ const toSchedule = (r: RawSchedule): Schedule => ({
   status: r.status,
   playoff: r.playoff,
   canEdit: r.can_edit,
-  canFinalize: r.can_finalize ?? false,
+  canApprove: r.can_approve ?? false,
   submittedAt: r.submitted_at ?? null,
   canSubmit: r.can_submit ?? false,
+  returnNote: r.return_note ?? null,
   canRun: r.can_run ?? false,
   canCorrect: r.can_correct ?? false,
   settings: {
@@ -981,14 +985,19 @@ export async function unfinishManualResults(id: string): Promise<Schedule> {
   return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'manual/unfinish/'), 'POST'));
 }
 
-/** Отправить: расписание и состав запираются, турнир начинается. */
+/** «Утвердить» — председатель ГСК ✳ (01.12.2026): расписание и состав запираются, турнир начинается. */
 export async function finalizeSchedule(id: string): Promise<Schedule> {
   return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'finalize/'), 'POST'));
 }
 
-/** Секретарь передаёт черновик главному судье на проверку ✳ (24.11.2026). */
+/** «На согласование» председателю ГСК ✳ (01.12.2026) — собравший расписание. */
 export async function submitSchedule(id: string): Promise<Schedule> {
   return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'submit/'), 'POST'));
+}
+
+/** Председатель ГСК возвращает расписание с замечанием. */
+export async function returnSchedule(id: string, note: string): Promise<Schedule> {
+  return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'return/'), 'POST', { note }));
 }
 
 export const useSchedule = (id: string) => useAsync(() => fetchSchedule(id), id);

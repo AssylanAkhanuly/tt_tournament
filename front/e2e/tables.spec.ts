@@ -33,6 +33,8 @@ test('главный судья: «Столы» — идущий матч на �
         data: { tables: 2, match_minutes: 30, days: [{ date: '2026-11-24', start: '10:00', end: '18:00' }] },
       })).status(),
     ).toBe(200);
+    // На согласование — и утверждает ГСК ✳ (01.12.2026): у E2E-администратора права председателя.
+    expect((await page.request.post(`/api/tournaments/${id}/schedule/submit/`)).status()).toBe(200);
     expect((await page.request.post(`/api/tournaments/${id}/schedule/finalize/`)).status()).toBe(200);
     const sched = (await (await page.request.get(`/api/tournaments/${id}/schedule/`)).json()) as {
       matches: { id: number; table: number; player1: { name: string }; player2: { name: string } }[];

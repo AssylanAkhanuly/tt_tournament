@@ -29,6 +29,9 @@ async function activeHolderId(x: Exec, t: Tournament): Promise<string | null> {
   return role && DELEGATES.includes(role.kind) ? t.authorityHolderId : null;
 }
 
+/** Передал ли главный судья этому человеку полномочия (вкладка «Судьи», «Доступ к правке»). */
+export const holdsAuthority = async (x: Exec, t: Tournament, user: User | null) => !!user && (await activeHolderId(x, t)) === user.id;
+
 /** Ведёт ли человек ход турнира сейчас (правит счёт). */
 export async function canRun(x: Exec, t: Tournament, user: User | null): Promise<boolean> {
   if (!user) return false;

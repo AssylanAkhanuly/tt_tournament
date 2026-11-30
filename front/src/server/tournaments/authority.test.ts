@@ -134,13 +134,14 @@ describe('one person corrects the score', () => {
   });
 });
 
-describe('schedule: the secretary builds, the chief sends', () => {
+describe('schedule: the secretary builds once given the powers, the GSK approves', () => {
   const act = (a: 'build' | 'submit' | 'finalize', user: string, body: Record<string, unknown> = {}) =>
     callJson(routes.scheduleActionRoute(a), { user, body, params: { pk: w.t.id } });
+  beforeEach(async () => { await authority.transfer(db(), await fresh(), asUser(w.chief), w.secretary.id); });
 
-  it('the secretary builds and hands over but does not send', async () => {
+  it('the secretary builds and sends to the GSK but does not approve', async () => {
     const snap = (await callJson(routes.scheduleRoute, { user: w.secretary.id, params: { pk: w.t.id } })).data;
-    expect([snap.can_build, snap.can_finalize]).toEqual([true, false]);
+    expect([snap.can_build, snap.can_approve]).toEqual([true, false]);
     let r = await act('build', w.secretary.id, { tables: 2, match_minutes: 30, days: DAY });
     expect([r.status, r.data.status, r.data.can_submit, r.data.submitted_at]).toEqual([200, 'draft', true, null]);
     expect((await act('finalize', w.secretary.id)).status).toBe(403);
@@ -150,7 +151,8 @@ describe('schedule: the secretary builds, the chief sends', () => {
     expect(r.data.can_submit).toBe(false);
     const chief = (await callJson(routes.scheduleRoute, { user: w.chief.id, params: { pk: w.t.id } })).data;
     expect(chief.submitted_at).toBeTruthy();
-    expect(chief.can_finalize).toBe(true);
+    expect(chief.can_approve).toBe(false);
+    expect((await callJson(routes.scheduleRoute, { user: w.admin.id, params: { pk: w.t.id } })).data.can_approve).toBe(true);
   });
 
   it('rebuilding recalls the handed-over schedule', async () => {

@@ -884,6 +884,8 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	authorityHolderId: uuid("authority_holder_id"),
 	authoritySince: timestamp("authority_since", { withTimezone: true, mode: 'string' }),
 	scheduleSubmittedAt: timestamp("schedule_submitted_at", { withTimezone: true, mode: 'string' }),
+	// Согласование расписания с ГСК ✳ (01.12.2026, миграция 0013).
+	scheduleReturnNote: varchar("schedule_return_note", { length: 1000 }).default('').notNull(),
 	protocolClosedAt: timestamp("protocol_closed_at", { withTimezone: true, mode: 'string' }),
 	protocolClosedById: uuid("protocol_closed_by_id"),
 	cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: 'string' }),

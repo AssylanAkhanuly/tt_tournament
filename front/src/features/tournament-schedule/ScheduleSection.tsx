@@ -18,8 +18,8 @@
    щелчок по сыгранному матчу — «Исправить счёт» с основанием тому, кто правит (`canCorrect`); в полосе —
    итоговый протокол (`ProtocolDrawer`). */
 
-import { AlertDialog, Button, Chip, Drawer, NumberField, toast } from '@heroui/react';
-import { ArrowLeft, ArrowRight, CalendarClock, Clock3, LayoutGrid, PenLine, Send, SlidersHorizontal, UserCheck } from 'lucide-react';
+import { AlertDialog, Button, Chip, Drawer, Label, NumberField, TextArea, TextField, toast } from '@heroui/react';
+import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Clock3, LayoutGrid, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
@@ -28,6 +28,7 @@ import {
   editScheduledMatch,
   finalizeSchedule,
   setManualResults,
+  returnSchedule,
   submitSchedule,
   useSchedule,
   type Schedule,
@@ -150,6 +151,68 @@ function Setting({ icon, label, hint, children }: { icon: ReactNode; label: stri
       </span>
       {children}
     </div>
+  );
+}
+
+/** Председатель ГСК: «Вернуть» с замечанием и «Утвердить» ✳ (01.12.2026). */
+function ApproveActions({ busy, onReturn, onApprove }: { busy: boolean; onReturn: (note: string) => Promise<void>; onApprove: () => void }) {
+  const [note, setNote] = useState('');
+  return (
+    <>
+      <AlertDialog>
+        <Button variant="outline" size="sm" className="rounded-xl" isDisabled={busy} data-testid="schedule-return">
+          <Undo2 size={16} /> Вернуть
+        </Button>
+        <AlertSheet className="rounded-xl" testId="schedule-return-dialog">
+          <AlertDialog.Header>
+            <AlertDialog.Heading>Вернуть расписание</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body>
+            <TextField value={note} onChange={setNote} autoFocus>
+              <Label>Что исправить</Label>
+              <TextArea className="rounded-xl" rows={3} data-testid="schedule-return-note" />
+            </TextField>
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button slot="close" variant="tertiary" className="rounded-xl">
+              Отмена
+            </Button>
+            <Button
+              slot="close"
+              variant="primary"
+              className="rounded-xl"
+              isDisabled={!note.trim()}
+              onPress={() => void onReturn(note.trim()).then(() => setNote(''))}
+              data-testid="schedule-return-send"
+            >
+              Вернуть
+            </Button>
+          </AlertDialog.Footer>
+        </AlertSheet>
+      </AlertDialog>
+      <AlertDialog>
+        <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} data-testid="schedule-approve">
+          <CheckCircle2 size={16} /> Утвердить
+        </Button>
+        <AlertSheet className="rounded-xl" testId="schedule-approve-confirm">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status="warning" />
+            <AlertDialog.Heading>Утвердить расписание?</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body>
+            <p className="text-[14px]">После утверждения расписание и состав не изменить — турнир начнётся.</p>
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            <Button slot="close" variant="tertiary" className="rounded-xl">
+              Отмена
+            </Button>
+            <Button slot="close" variant="primary" className="rounded-xl" onPress={onApprove} data-testid="schedule-approve-send">
+              Утвердить
+            </Button>
+          </AlertDialog.Footer>
+        </AlertSheet>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -414,6 +477,7 @@ export function ScheduleSection({
               <Stepper steps={names} current={at - first} onPick={(i) => setStep(i + first)} testId="schedule-steps" />
             </div>
 
+
             {at === 0 && (
               <div className="grid w-full gap-4 sm:grid-cols-2" data-testid="results-way">
                 {(
@@ -506,21 +570,21 @@ export function ScheduleSection({
     <>
       {s.status === 'final' && (
         <Chip size="sm" variant="soft" color="success" data-testid="schedule-status">
-          Отправлено
+          Утверждено
         </Chip>
       )}
       {s.status === 'final' && <ProtocolDrawer tournamentId={tournamentId} rev={rev} onChanged={refresh} />}
-      {/* Секретарь передал черновик главному судье ✳ (24.11.2026, flows/07):
-          правка черновика отзывает переданное — значок пропадает сам. */}
+      {/* Замечание ГСК к возвращённому — тому, кто собирает ✳ (01.12.2026). */}
+      {s.returnNote && (
+        <span className="max-w-md truncate rounded-xl bg-amber-50 px-3 py-1.5 text-[13px] text-amber-800 ring-1 ring-amber-200" title={s.returnNote} data-testid="schedule-return-note-view">
+          ГСК вернул: {s.returnNote}
+        </span>
+      )}
+      {/* На согласовании у ГСК ✳ (01.12.2026): правка черновика отзывает отправленное — значок пропадает сам. */}
       {s.status === 'draft' && s.submittedAt && (
         <Chip size="sm" variant="soft" color="accent" data-testid="schedule-submitted">
-          У главного судьи
+          На согласовании у ГСК
         </Chip>
-      )}
-      {s.canSubmit && (
-        <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => submitSchedule(tournamentId))} data-testid="schedule-submit">
-          <UserCheck size={16} /> Передать главному судье
-        </Button>
       )}
       {s.canEdit && (
         <>
@@ -565,36 +629,24 @@ export function ScheduleSection({
               </SideContent>
             </Drawer.Backdrop>
           </Drawer>
-          {s.canFinalize && (
-          <AlertDialog>
-            <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} data-testid="schedule-finalize">
-              <Send size={16} /> Отправить
+          {s.canSubmit && (
+            <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => submitSchedule(tournamentId))} data-testid="schedule-submit">
+              <Send size={16} /> На согласование
             </Button>
-            <AlertSheet className="rounded-xl" testId="schedule-finalize-confirm">
-                  <AlertDialog.Header>
-                    <AlertDialog.Icon status="warning" />
-                    <AlertDialog.Heading>Отправить расписание?</AlertDialog.Heading>
-                  </AlertDialog.Header>
-                  <AlertDialog.Body>
-                    <p className="text-[14px]">После отправки расписание и состав не изменить.</p>
-                  </AlertDialog.Body>
-                  <AlertDialog.Footer>
-                    <Button slot="close" variant="tertiary" className="rounded-xl">
-                      Отмена
-                    </Button>
-                    <Button slot="close" variant="primary" className="rounded-xl" onPress={() => void run(() => finalizeSchedule(tournamentId))}>
-                      Отправить
-                    </Button>
-                  </AlertDialog.Footer>
-                </AlertSheet>
-          </AlertDialog>
           )}
         </>
+      )}
+      {s.canApprove && (
+        <ApproveActions
+          busy={busy}
+          onReturn={(note) => run(() => returnSchedule(tournamentId, note))}
+          onApprove={() => void run(() => finalizeSchedule(tournamentId))}
+        />
       )}
     </>
   );
   // Черновик без права правки — кнопок нет, пустой полосы тоже.
-  const toolbarStrip = (s.status === 'final' || s.canEdit) && (
+  const toolbarStrip = (s.status === 'final' || s.canEdit || s.canApprove) && (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-b border-neutral-200 px-6 py-3">{toolbar}</div>
   );
 

@@ -126,6 +126,8 @@ test('«Мой матч»: следующий по расписанию, зат�
       data: { tables: 1, match_minutes: 30, days: [{ date: '2026-11-30', start: '10:00', end: '18:00' }] },
     });
     expect(built.status(), await built.text()).toBe(200);
+    // На согласование — и утверждает ГСК ✳ (01.12.2026): у E2E-администратора права председателя.
+    expect((await request.post(`/api/tournaments/${id}/schedule/submit/`)).status()).toBe(200);
     expect((await request.post(`/api/tournaments/${id}/schedule/finalize/`)).status()).toBe(200);
     const sched = (await (await request.get(`/api/tournaments/${id}/schedule/`)).json()) as {
       matches: { id: number; player1: { id: string; name: string }; player2: { id: string; name: string } }[];

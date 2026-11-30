@@ -7,17 +7,17 @@ import {
   tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsTournament as tournaments,
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, usersUser,
 } from '../db/schema';
-import type { User } from '../auth/session';
+import { isGskChairman, type User } from '../auth/session';
 import { fileUrl } from '../files/storage';
 import { isoPy, localDateOf, localToday, nowMicro } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
-import { canRun } from './authority';
+import { canRun, holdsAuthority } from './authority';
 import { canCorrect } from './protocol';
 import { byRating, FINISHED, insertGroupMatch, LETTERS, PENDING, standardSeedOrder } from './bracket';
 import * as manual from './manualResults';
 import { playing } from './medical';
-import { isChief, isSecretary, referees } from './roles';
+import { isChief, referees } from './roles';
 import { applyAbsence } from './standings';
 
 /* Расписание турнира «группы + плей-офф» ✳ (перенос back/tournaments/schedule.py и playoff.py —
@@ -146,8 +146,9 @@ export const aware = (local: string) => `${local}+05:00`;
 
 // ── Роли ─────────────────────────────────────────────────────────────
 
-/** Собирать и править черновик: главный судья и главный секретарь; отправляет только главный судья. */
-export const canWork = async (x: Exec, t: Tournament, user: User | null) => (await isChief(x, t.id, user)) || (await isSecretary(x, t.id, user));
+/** Собирать и править черновик ✳ (01.12.2026, решение владельца продукта): главный судья и тот, кому он передал
+ *  полномочия во вкладке «Судьи» («Доступ к правке» — секретарь или заместитель). Утверждает — председатель ГСК. */
+export const canWork = async (x: Exec, t: Tournament, user: User | null) => (await isChief(x, t.id, user)) || (await holdsAuthority(x, t, user));
 
 /** Судьи стола турнира — они и судят матчи. */
 export const tableReferees = async (x: Exec, t: Tournament) => (await referees(x, t.id)).filter((r) => r.kind === 'referee').map((r) => r.user);
@@ -156,7 +157,7 @@ export const tableReferees = async (x: Exec, t: Tournament) => (await referees(x
 
 const setTournament = (x: Exec, t: Tournament, values: Partial<Tournament>) => x.update(tournaments).set(values).where(eq(tournaments.id, t.id));
 
-/** Правка черновика отзывает переданное главному судье. */
+/** Правка черновика отзывает его с согласования ГСК. */
 async function recall(x: Exec, t: Tournament) {
   if (t.scheduleSubmittedAt !== null) await setTournament(x, t, { scheduleSubmittedAt: null });
 }
@@ -166,11 +167,35 @@ function draftOnly(t: Tournament) {
   if (t.scheduleStatus !== DRAFT) throw new ScheduleError('Черновика расписания ещё нет.');
 }
 
-/** Секретарь передаёт черновик главному судье на проверку. */
+/** «На согласование» ✳ (01.12.2026): собравший отправляет черновик председателю ГСК; у всех матчей — время и судья. */
 export async function submit(x: Exec, t: Tournament) {
   draftOnly(t);
-  if (t.scheduleSubmittedAt !== null) throw new ScheduleError('Черновик уже у главного судьи.');
-  await setTournament(x, t, { scheduleSubmittedAt: nowMicro() });
+  if (t.scheduleSubmittedAt !== null) throw new ScheduleError('Расписание уже на согласовании у ГСК.');
+  await complete(x, t);
+  await setTournament(x, t, { scheduleSubmittedAt: nowMicro(), scheduleReturnNote: '' });
+}
+
+/** У каждого матча черновика есть время и судья — иначе ни согласовывать, ни утверждать нечего. */
+async function complete(x: Exec, t: Tournament) {
+  if ((await tournamentMatches(x, t, or(isNull(groupMatches.refereeId), isNull(groupMatches.scheduledAt))).limit(1)).length) {
+    throw new ScheduleError('Не у всех матчей есть время и судья.');
+  }
+}
+
+/** Председатель ГСК утверждает присланное расписание — оно запирается, турнир начинается (`finalize`). */
+export async function approve(x: Exec, t: Tournament) {
+  draftOnly(t);
+  if (t.scheduleSubmittedAt === null) throw new ScheduleError('Расписание ещё не отправлено на согласование.');
+  await finalize(x, t);
+}
+
+/** Председатель ГСК возвращает расписание с замечанием — оно снова черновик у собиравшего. */
+export async function sendBack(x: Exec, t: Tournament, note: unknown) {
+  draftOnly(t);
+  if (t.scheduleSubmittedAt === null) throw new ScheduleError('Расписание не на согласовании.');
+  const text = typeof note === 'string' ? note.trim() : '';
+  if (!text) throw new ScheduleError('Напишите, что исправить.');
+  await setTournament(x, t, { scheduleSubmittedAt: null, scheduleReturnNote: text.slice(0, 1000) });
 }
 
 /** Пары группы заново — по кругам, по посеву внутри группы. */
@@ -344,10 +369,8 @@ export async function editMatch(x: Exec, t: Tournament, matchIn: GroupMatch, o: 
 /** Отправить: расписание и состав запираются, турнир начинается; отмеченные неявкой — сразу неявкой. */
 export async function finalize(x: Exec, t: Tournament) {
   draftOnly(t);
-  if ((await tournamentMatches(x, t, or(isNull(groupMatches.refereeId), isNull(groupMatches.scheduledAt))).limit(1)).length) {
-    throw new ScheduleError('Не у всех матчей есть время и судья.');
-  }
-  await setTournament(x, t, { scheduleStatus: FINAL, status: 'in_progress' });
+  await complete(x, t);
+  await setTournament(x, t, { scheduleStatus: FINAL, status: 'in_progress', scheduleReturnNote: '' });
   const [fresh] = await x.select().from(tournaments).where(eq(tournaments.id, t.id));
   const absent = await x.select({ u: participants.userId }).from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.isAbsent, true)));
   for (const { u } of absent) await applyAbsence(x, fresh, u, true);
@@ -476,9 +499,12 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
   return {
     status: t.scheduleStatus,
     can_edit: t.scheduleStatus !== FINAL && work,
-    can_finalize: draft && (await isChief(x, t.id, user)),
+    // Согласование с ГСК ✳ (01.12.2026): отправляет собравший, утверждает или возвращает председатель ГСК.
+    can_approve: draft && t.scheduleSubmittedAt !== null && (await isGskChairman(user)),
     submitted_at: draft && t.scheduleSubmittedAt ? isoPy(t.scheduleSubmittedAt) : null,
-    can_submit: draft && t.scheduleSubmittedAt === null && (await isSecretary(x, t.id, user)),
+    can_submit: draft && t.scheduleSubmittedAt === null && work,
+    // Замечание ГСК видит только тот, кто собирает ✳ (01.12.2026).
+    return_note: draft && work && t.scheduleReturnNote ? t.scheduleReturnNote : null,
     can_run: t.scheduleStatus === FINAL && (await canRun(x, t, user)),
     can_correct: t.scheduleStatus === FINAL && (await canCorrect(x, t, user)),
     mode: t.resultsMode,

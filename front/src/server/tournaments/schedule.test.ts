@@ -9,6 +9,7 @@ import { callJson } from '../testing/http';
 import { enroll, RATING_TABLES, reload, tournament } from '../testing/rating';
 import { updateRoute } from './core';
 import { participantAddRoute, participantsRoute } from './roster';
+import { authorityPostRoute } from './authority';
 import * as routes from './scheduleRoutes';
 import { recomputeGroupStandings } from './standings';
 
@@ -51,8 +52,13 @@ const build = (over: Record<string, unknown> = {}, user = w.chief.id) =>
 const get = (user: string) => callJson(routes.scheduleRoute, { user, params: { pk: w.t.id } });
 const patch = (matchId: number, body: Record<string, unknown>) =>
   callJson(routes.scheduleMatchRoute, { user: w.chief.id, method: 'PATCH', body, params: { pk: w.t.id, matchId: String(matchId) } });
-const post = (action: 'move' | 'finalize' | 'submit', body: Record<string, unknown> = {}) =>
-  callJson(routes.scheduleActionRoute(action), { user: w.chief.id, body, params: { pk: w.t.id } });
+const post = (action: 'move' | 'finalize' | 'submit' | 'return', body: Record<string, unknown> = {}, user = w.chief.id) =>
+  callJson(routes.scheduleActionRoute(action), { user, body, params: { pk: w.t.id } });
+/** Согласование ✳ (01.12.2026): главный судья отправляет, председатель ГСК утверждает. */
+const approve = async () => {
+  await post('submit');
+  return post('finalize', {}, w.chair.id);
+};
 /** Местное время Алматы (+05:00) метки из ответа. */
 const local = (iso: string) => new Date(Date.parse(iso) + 5 * 3600000).toISOString().slice(0, 16);
 
@@ -190,7 +196,7 @@ describe('schedule', () => {
 
   it('finalize locks the schedule and the roster and starts the tournament', async () => {
     const d = (await build()).data;
-    const r = await post('finalize');
+    const r = await approve();
     expect(r.status).toBe(200);
     const t = await reload(w.t.id);
     expect([t.scheduleStatus, t.status]).toEqual(['final', 'in_progress']);
@@ -199,22 +205,44 @@ describe('schedule', () => {
     expect((await patch(m.id, { table: 1 })).status).toBe(400);
     expect((await build()).status).toBe(400);
     expect((await post('move', { user_id: m.player1.id, group_id: d.groups[1].id })).status).toBe(400);
-    expect((await post('finalize')).status).toBe(400);
+    expect((await post('finalize', {}, w.chair.id)).status).toBe(400);
     const late = await makeUser({ name: 'Опоздавший', roles: ['player'] });
     expect((await callJson(participantAddRoute, { user: w.admin.id, body: { user_id: late.id }, params: { pk: w.t.id } })).status).toBe(400);
   });
 
-  it('no finalize without a draft', async () => {
-    expect((await post('finalize')).status).toBe(400);
+  it('no approval without a draft or before it is sent; the chief does not approve', async () => {
+    expect((await post('finalize', {}, w.chair.id)).status).toBe(400);
+    await build();
+    expect((await post('finalize', {}, w.chair.id)).status).toBe(400);
+    await post('submit');
+    expect((await post('finalize')).status).toBe(403);
   });
 
-  it('the secretary submits, the chief finalizes; an edit recalls the submission', async () => {
+  it('the GSK chairman returns the schedule with a note; the chief sends it again', async () => {
+    await build();
+    expect((await get(w.chair.id)).data.can_approve).toBe(false);
+    const sent = await post('submit');
+    expect([sent.status, sent.data.can_submit, sent.data.can_approve]).toEqual([200, false, false]);
+    expect((await get(w.chair.id)).data.can_approve).toBe(true);
+    expect((await post('return', { note: ' ' }, w.chair.id)).status).toBe(400);
+    expect((await post('return', { note: 'x' })).status).toBe(403);
+    const back = await post('return', { note: 'Финал позже, после обеда' }, w.chair.id);
+    expect(back.status).toBe(200);
+    const d = (await get(w.chief.id)).data;
+    expect([d.submitted_at, d.return_note, d.can_submit]).toEqual([null, 'Финал позже, после обеда', true]);
+    expect((await approve()).status).toBe(200);
+    expect((await reload(w.t.id)).scheduleStatus).toBe('final');
+  });
+
+  it('the secretary builds once the chief hands over the powers (Судьи → Доступ к правке) and sends to the GSK; an edit recalls it', async () => {
     const secretary = await makeUser({ name: 'Секретарь' });
     await grant(secretary.id, 'chief_secretary', 'tournament', w.t.id);
+    expect((await build({}, secretary.id)).status).toBe(403);
+    const handed = await callJson(authorityPostRoute, { user: w.chief.id, body: { action: 'transfer', user_id: secretary.id }, params: { pk: w.t.id } });
+    expect(handed.status).toBe(200);
     const d = (await build({}, secretary.id)).data;
     expect(d.can_submit).toBe(true);
     expect((await callJson(routes.scheduleActionRoute('finalize'), { user: secretary.id, params: { pk: w.t.id }, body: {} })).status).toBe(403);
-    expect((await post('submit')).status).toBe(403);
     const sent = await callJson(routes.scheduleActionRoute('submit'), { user: secretary.id, params: { pk: w.t.id }, body: {} });
     expect(sent.status).toBe(200);
     expect(sent.data.submitted_at).not.toBeNull();
@@ -238,7 +266,7 @@ describe('schedule', () => {
 
   it('the schedule returns match scores and the group table', async () => {
     await build();
-    await post('finalize');
+    await approve();
     const [group] = await db().select().from(groups).where(eq(groups.tournamentId, w.t.id)).orderBy(asc(groups.order));
     const [m1, m2] = await db().select().from(groupMatches).where(eq(groupMatches.groupId, group.id)).orderBy(asc(groupMatches.matchNumber)).limit(2);
     await db().update(groupMatches).set({ score1: 3, score2: 1, winnerId: m1.player1Id, status: 'finished' }).where(eq(groupMatches.id, m1.id));
@@ -289,7 +317,7 @@ describe('schedule', () => {
     await build();
     const absent = w.players[0].id;
     await db().update(parts).set({ isAbsent: true }).where(and(eq(parts.tournamentId, w.t.id), eq(parts.userId, absent)));
-    expect((await post('finalize')).status).toBe(200);
+    expect((await approve()).status).toBe(200);
     const d = (await get(w.chief.id)).data;
     const mine = (d.matches as SMatch[]).filter((m) => [m.player1.id, m.player2.id].includes(absent));
     expect(mine).toHaveLength(3);

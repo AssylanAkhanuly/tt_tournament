@@ -67,6 +67,8 @@ test('плей-офф после групп, правка с основание�
       expect((await page.request.post(`/api/tournaments/${id}/referees/`, { data: { user_id: u.id, position } })).status()).toBe(201);
     }
     expect((await page.request.post(`/api/tournaments/${id}/schedule/build/`, { data: { tables: 2, match_minutes: 30, days: [DAY] } })).status()).toBe(200);
+    // На согласование — и утверждает ГСК ✳ (01.12.2026): у E2E-администратора права председателя.
+    expect((await page.request.post(`/api/tournaments/${id}/schedule/submit/`)).status()).toBe(200);
     expect((await page.request.post(`/api/tournaments/${id}/schedule/finalize/`)).status()).toBe(200);
 
     // ── Судья стола подтверждает группы — плей-офф заводится сам ─────────────

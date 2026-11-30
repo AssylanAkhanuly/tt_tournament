@@ -4,13 +4,13 @@ import { and, eq } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import { tournamentsGroupmatch as groupMatches, tournamentsTournamentgroup as groups } from '../db/schema';
-import { denied, withLogin, type User } from '../auth/session';
+import { denied, isGskChairman, withLogin, type User } from '../auth/session';
 import { json, notFound, readData } from '../http/drf';
 import { truthy } from '../http/py';
 import type { Tournament } from './admission';
 import * as manual from './manualResults';
 import { settleIfDue } from './protocol';
-import { isSecretary, isChief, canSee } from './roles';
+import { canSee } from './roles';
 import * as schedule from './schedule';
 import { tournamentRow } from './wire';
 
@@ -22,18 +22,22 @@ type MatchCtx = { params: Promise<{ pk: string; matchId: string }> };
 
 class NotFound extends Error {}
 
-/** Черновик правят главный судья и секретарь, отправляет только главный судья, передаёт — секретарь;
-    смотрят ещё заместитель, председатель ГСК и администратор. */
-async function gate(x: Exec, t: Tournament, user: User, edit: false | true | 'finalize' | 'submit') {
-  if (edit === 'finalize' && !(await isChief(x, t.id, user))) return denied(user, 'Отправляет расписание только главный судья турнира.');
-  if (edit === 'submit' && !(await isSecretary(x, t.id, user))) return denied(user, 'Передаёт расписание главному судье секретарь турнира.');
-  if (edit && !(await schedule.canWork(x, t, user))) return denied(user, 'Расписание правят главный судья и главный секретарь турнира.');
+/** Черновик собирают и отправляют «На согласование» главный судья и тот, кому он передал полномочия
+    («Доступ к правке» во вкладке «Судьи»); утверждает или возвращает председатель ГСК ✳ (01.12.2026);
+    смотрят ещё заместитель и администратор. */
+async function gate(x: Exec, t: Tournament, user: User, edit: Edit) {
+  if (edit === 'approve' && !(await isGskChairman(user))) return denied(user, 'Утверждает расписание председатель ГСК.');
+  if (edit === 'approve') return null;
+  if (edit && !(await schedule.canWork(x, t, user)))
+    return denied(user, 'Расписание собирает главный судья турнира или тот, кому он передал полномочия.');
   if (!edit && !(await canSee(x, t.id, user))) return denied(user, 'Нет прав.');
   return null;
 }
 
+type Edit = false | true | 'approve';
+
 async function run(
-  pk: string, user: User, edit: true | 'finalize' | 'submit',
+  pk: string, user: User, edit: Exclude<Edit, false>,
   action: (x: Exec, t: Tournament) => Promise<unknown>,
 ) {
   const x = db();
@@ -60,15 +64,16 @@ export const scheduleRoute = withLogin(async (_request, ctx: PkCtx, user) => {
   return (await gate(x, t, user, false)) ?? json(await schedule.snapshot(x, await settleIfDue(t), user));
 });
 
-/** POST /api/tournaments/<pk>/schedule/<build|move|submit|finalize>/ */
-export const scheduleActionRoute = (action: 'build' | 'move' | 'submit' | 'finalize') =>
+/** POST /api/tournaments/<pk>/schedule/<build|move|submit|finalize|return>/ — `finalize` — «Утвердить» ГСК. */
+export const scheduleActionRoute = (action: 'build' | 'move' | 'submit' | 'finalize' | 'return') =>
   withLogin(async (request, ctx: PkCtx, user) => {
     const { pk } = await ctx.params;
     const d = await readData(request);
     if (action === 'build') return run(pk, user, true, (x, t) => schedule.build(x, t, { tables: d.tables, matchMinutes: d.match_minutes, days: d.days }));
     if (action === 'move') return run(pk, user, true, (x, t) => schedule.move(x, t, d.user_id, d.group_id));
-    if (action === 'submit') return run(pk, user, 'submit', (x, t) => schedule.submit(x, t));
-    return run(pk, user, 'finalize', (x, t) => schedule.finalize(x, t));
+    if (action === 'submit') return run(pk, user, true, (x, t) => schedule.submit(x, t));
+    if (action === 'return') return run(pk, user, 'approve', (x, t) => schedule.sendBack(x, t, d.note));
+    return run(pk, user, 'approve', (x, t) => schedule.approve(x, t));
   });
 
 /** PATCH /api/tournaments/<pk>/schedule/matches/<id>/ {referee_id, table, scheduled_at} — правка в черновике. */

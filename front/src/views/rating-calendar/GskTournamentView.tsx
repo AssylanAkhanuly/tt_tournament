@@ -49,9 +49,13 @@ export function GskTournamentView({ id, section }: { id: string; section: Tourna
   }, [loading, isGskChairman, router, id, section]);
 
   return (
+    // Слева всегда главное меню кабинета ✳ (01.12.2026, решение владельца продукта); разделы турнира — вкладками
+    // сверху, виды раздела («Матчи», «День»…) — переключателем, как у главного судьи.
     <RatingShell
-      active={page.active}
-      nav={page.nav.map(({ label, href, icon, children }) => [label, href, icon, children])}
+      active="Календарь"
+      sections={page.nav.map(({ label, href }) => ({ label, href }))}
+      section={page.active}
+      sub={page.nav.find((n) => n.label === page.active)?.children}
       home={page.home}
       actions={isGskChairman && section === 'info' ? <ChairmanBar id={id} /> : undefined}
       bleed

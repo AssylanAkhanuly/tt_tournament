@@ -230,21 +230,25 @@ test('главный судья: черновик расписания, прав
     await page.getByTestId('nav-sub').filter({ hasText: 'Матчи' }).click();
     await expect(матчи).toHaveCount(13);
 
-    // «Отправить» — с подтверждением; после — без правки.
-    await page.getByTestId('schedule-finalize').click();
-    await page.getByTestId('schedule-finalize-confirm').getByRole('button', { name: 'Отправить' }).click();
+    // «На согласование» ✳ (01.12.2026) — председатель ГСК (права у администратора) утверждает с подтверждением;
+    // после — без правки.
+    await page.getByTestId('schedule-submit').click();
+    await expect(page.getByTestId('schedule-submitted')).toHaveText('На согласовании у ГСК');
+    await админ.reload();
+    await админ.getByTestId('schedule-approve').click();
+    await админ.getByTestId('schedule-approve-send').click();
+    await expect(админ.getByTestId('schedule-status')).toHaveText('Утверждено');
+    await page.reload();
     await expect(расписание).toHaveAttribute('data-status', 'final');
-    await expect(page.getByTestId('schedule-status')).toHaveText('Отправлено');
-    await expect(page.getByTestId('schedule-finalize')).toHaveCount(0);
+    await expect(page.getByTestId('schedule-status')).toHaveText('Утверждено');
+    await expect(page.getByTestId('schedule-submit')).toHaveCount(0);
     await expect(page.getByTestId('schedule-params')).toHaveCount(0);
     await матчи.first().click();
     await expect(page.getByTestId('schedule-match-drawer')).toHaveCount(0);
 
-    // Администратор видит отправленное, без правки.
-    await админ.reload();
-    await expect(админ.getByTestId('schedule-status')).toHaveText('Отправлено');
+    // Администратор видит утверждённое, без правки.
     await expect(админ.getByTestId('schedule-match')).toHaveCount(13);
-    await expect(админ.getByTestId('schedule-finalize')).toHaveCount(0);
+    await expect(админ.getByTestId('schedule-approve')).toHaveCount(0);
 
     // Результаты: администратор записывает счёт и неявку — таблица группы их
     // показывает со стороны каждого игрока, итог (победа 2, поражение 1, неявка 0)

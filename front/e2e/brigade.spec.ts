@@ -93,20 +93,25 @@ test('секретарь передаёт расписание судье; по�
     await expect(sec.locator('[data-testid="referee-row"][data-position="chief_secretary"]')).toContainText('Секретарь (проверки)');
     await expect(sec.getByRole('button', { name: 'Добавить' })).toHaveCount(0);
     await expect(sec.getByTestId('nav-sub')).toHaveCount(0);
+    // Секретарь собирает, когда главный судья передал ему полномочия («Судьи» → «Доступ к правке») ✳ (01.12.2026).
+    expect((await sec.request.post(`/api/tournaments/${id}/schedule/build/`, { data: { tables: 1, match_minutes: 30, days: DAY } })).status()).toBe(403);
+    const [secUser] = await candidates('referee', E2E_SECRETARY.email);
+    expect((await page.request.post(`/api/tournaments/${id}/authority/`, { data: { action: 'transfer', user_id: secUser.id } })).status()).toBe(200);
     const built = await sec.request.post(`/api/tournaments/${id}/schedule/build/`, { data: { tables: 1, match_minutes: 30, days: DAY } });
     expect(built.status(), await built.text()).toBe(200);
     await sec.goto(`/secretary/tournaments/${id}/schedule`);
-    await expect(sec.getByTestId('schedule-finalize')).toHaveCount(0);
+    await expect(sec.getByTestId('schedule-approve')).toHaveCount(0);
     await sec.getByTestId('schedule-submit').click();
-    await expect(sec.getByTestId('schedule-submitted')).toHaveText('У главного судьи');
+    await expect(sec.getByTestId('schedule-submitted')).toHaveText('На согласовании у ГСК');
     await expect(sec.getByTestId('schedule-submit')).toHaveCount(0);
     await sec.screenshot({ path: 'test-results/brigade/secretary-schedule.png' });
 
-    // ── Главный судья видит переданное и отправляет ─────────────────────────
-    const snap = (await (await page.request.get(`/api/tournaments/${id}/schedule/`)).json()) as { submitted_at: string | null; can_finalize: boolean };
+    // ── Председатель ГСК (права у E2E-администратора) утверждает; полномочия — обратно главному судье ──
+    const snap = (await (await page.request.get(`/api/tournaments/${id}/schedule/`)).json()) as { submitted_at: string | null; can_approve: boolean };
     expect(snap.submitted_at).not.toBeNull();
-    expect(snap.can_finalize).toBe(true);
+    expect(snap.can_approve).toBe(true);
     expect((await page.request.post(`/api/tournaments/${id}/schedule/finalize/`)).status()).toBe(200);
+    expect((await page.request.post(`/api/tournaments/${id}/authority/`, { data: { action: 'return' } })).status()).toBe(200);
     const sched = (await (await page.request.get(`/api/tournaments/${id}/schedule/`)).json()) as { matches: { id: number }[] };
     const match = sched.matches[0];
 
