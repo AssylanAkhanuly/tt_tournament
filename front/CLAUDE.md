@@ -1286,6 +1286,17 @@ flows/06 Э6.6): четвёртый раздел турнира в кабине�
 published`) — для проверок; ручки `publish/` и `publications/` у турнира остались (история хранится). Проверки —
 `server/tournaments/publication.test.ts`, `e2e/publication.spec.ts`.
 
+**Страница турнира спортсмена — «шторкой» по образцу Deuce** ✳ (30.11.2026, решения владельца продукта; образцы —
+pinterest.com/pin/35254809579435495 и …/281263939223866267). `widgets/player-tournament/PlayerTournament`
+(`/player/tournaments/<id>`, `PlayerTournamentView`): фото зала во всю ширину (`public/tournament/hall.webp`,
+`player-hero`) с круглой «назад» (`player-back`), на нём белый лист со скруглённым верхом (`player-sheet`) — название,
+место и даты, четыре плитки одним словом (игроки, «до N побед», система, уровень; полное — в подсказке), мой
+ближайший матч (`player-next-match`), вкладки «О турнире · Расписание · Участники» (`player-tab-*`). Расписание —
+«Предстоящие / Сыгранные», день заголовком, матчи карточками (`player-schedule-match`, свои — `data-mine`). Заявка —
+полосой внизу (`SelfApplicationBar`). Данные — опубликованное, как у гостя: `GET /api/site/competitions/<id>/`
+(`server/site/competition.ts`, у матча — `player1Id`/`player2Id`). В меню спортсмена «Мой матч» и «Аналитика» больше
+нет (решение владельца продукта), страницы — по адресу.
+
 **Вид соревнования — значок и выбор при заведении** ✳ (19.11.2026,
 [ADMISSION.md](../ADMISSION.md)). «Новый турнир» первым полем спрашивает вид
 (`Picker`, `tournament-kind-picker`; список — `useTemplates()` →

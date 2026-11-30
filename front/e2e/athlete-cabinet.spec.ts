@@ -134,8 +134,8 @@ test('«Мой матч»: следующий по расписанию, зат�
 
     await signIn(page, E2E_PLAYER);
     await page.waitForURL((u) => u.pathname === '/player');
-    await page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Мой матч', exact: true }).click();
-    await page.waitForURL((u) => u.pathname === '/player/match');
+    // Раздела «Мой матч» в меню нет ✳ (30.11.2026) — страница по адресу.
+    await page.goto('/player/match');
     const next = page.locator('[data-testid="my-match"][data-kind="next"]');
     await expect(next).toHaveAttribute('data-match', String(match.id));
     await expect(next.getByTestId('my-match-table')).toHaveText('Стол 1');

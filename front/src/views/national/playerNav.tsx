@@ -6,18 +6,17 @@
    ✳ (30.11.2026, flows/14 Э14.5, Э14.6): «Мой матч» и «Аналитика». Во флоу
    приложения аналитика — строка профиля, а матч — первая строка списка
    турниров; у веб-кабинета списка турниров «моих» нет (календарь общий), и
-   оба экрана стоят разделами меню — на телефоне это вкладки плавающей панели
-   (их три и «Меню»). */
+   оба экрана стояли разделами меню. ✳ (30.11.2026, решение владельца продукта: «убрать „Аналитику“ и „Мой
+   матч“») — из меню убраны: свой матч теперь на странице турнира (`widgets/player-tournament`, карточка на
+   фото зала); страницы `/player/match` и `/player/analytics` остались по адресу. */
 
-import { ChartColumn, CalendarDays, PenLine, Swords } from 'lucide-react';
+import { CalendarDays, PenLine } from 'lucide-react';
 
 import { HeroLink } from '@/shared/ui/HeroLink';
 import type { RoleNavItem } from '@/views/workspace';
 
 export const PLAYER_NAV: RoleNavItem[] = [
   { label: 'Календарь', href: '/player/calendar', icon: <CalendarDays size={16} /> },
-  { label: 'Мой матч', href: '/player/match', icon: <Swords size={16} /> },
-  { label: 'Аналитика', href: '/player/analytics', icon: <ChartColumn size={16} /> },
 ];
 
 /** Свой профиль — пункт «Профиль» в меню человека. */

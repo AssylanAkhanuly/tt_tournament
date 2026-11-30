@@ -670,6 +670,14 @@ export function usePendingRefereeApplications(id: string, enabled: boolean): num
 
 /** Поле сведений в изменениях — имя поля ответа турнира; `template` — название вида. */
 export type PublicationChange = { field: string; before: unknown; after: unknown };
+/** Опубликованное соревнование — то, что видит гость (`/competitions/<id>`) ✳ (30.11.2026): кабинет спортсмена
+ *  строит по нему страницу турнира (состав, группы, матчи с расписанием). */
+export type { Competition, CompetitionMatch, CompetitionParticipant } from '@/server/site/competition';
+export async function fetchCompetition(id: string): Promise<import('@/server/site/competition').Competition> {
+  return getJson(`/api/site/competitions/${id}/`, 'Соревнование');
+}
+export const useCompetition = (id: string) => useAsync(() => fetchCompetition(id), 'competition:' + id);
+
 /** Неопубликованное в календаре ✳ (30.11.2026): черновик или опубликованный турнир с правкой, и что изменилось. */
 export type PendingPublication = { id: string; name: string; startsAt: Date | null; draft: boolean; changes: PublicationChange[] };
 type RawPending = { id: string; name: string; starts_at: string | null; draft: boolean; changes: PublicationChange[] };

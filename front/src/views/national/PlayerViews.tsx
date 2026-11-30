@@ -26,12 +26,13 @@ import type { ReactNode } from 'react';
 import { fetchNationalMe, useLoad } from '@/entities/national';
 import { ROLE_PLAYER, useMyProfile, useSession } from '@/entities/session';
 import { useTournament } from '@/entities/tournament';
-import { SelfApplicationBar } from '@/features/self-application';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
 import { PlayerProfile } from '@/widgets/national';
-import { boardViews, TournamentBoard, TournamentOverview, useBoardView } from '@/widgets/tournament-board';
+import { SelfApplicationBar } from '@/features/self-application';
+import { PlayerTournament } from '@/widgets/player-tournament';
+import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
 import { NationalMemberView } from './NationalViews';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
@@ -90,10 +91,12 @@ export function PlayerCalendarView() {
 }
 
 export function PlayerTournamentView({ id }: { id: string }) {
+  const router = useRouter();
   const tournament = useTournament(id);
   const { user } = useSession();
   const t = tournament.data;
   return (
+    // Страница по образцу Deuce ✳ (30.11.2026, `widgets/player-tournament`); заявка — полосой внизу.
     <PlayerShell active="Календарь" actions={t && user && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
@@ -102,8 +105,8 @@ export function PlayerTournamentView({ id }: { id: string }) {
       ) : !t ? (
         <Spinner className="m-auto" />
       ) : (
-        <div className="h-full overflow-y-auto">
-          <TournamentOverview t={t} />
+        <div className="h-full overflow-y-auto bg-white">
+          {user && <PlayerTournament t={t} me={user.id} onBack={() => (history.length > 1 ? router.back() : router.push('/player/calendar'))} />}
         </div>
       )}
     </PlayerShell>
