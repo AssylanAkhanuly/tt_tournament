@@ -1,10 +1,6 @@
-/* Кабинет судьи: «Мой стол» ✳ (22.11.2026, flows/09 Э9.2). */
-
-import type { Metadata } from 'next';
-import { RefereeTableView } from '@/views/referee';
-
-export const metadata: Metadata = { title: 'Мой стол — ФНТ РК' };
+/* «Мой стол» снят ✳ (01.12.2026, решение владельца продукта): матч стола — на главной судьи. Старый адрес ведёт туда. */
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <RefereeTableView />;
+  redirect('/referee');
 }

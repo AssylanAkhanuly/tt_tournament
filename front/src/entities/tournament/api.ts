@@ -1323,6 +1323,10 @@ const toScoring = (r: RawScoring): ScoringMatch => ({
 });
 
 /** Партия по правилам: до 11, при 10 : 10 — до разрыва в два (то же правило, что на сервере). */
+/** Больше скольких очков у стороны быть не может при `other` у соперника ✳ (01.12.2026): до 11, при 10 : 10 —
+ *  до разрыва в два (13 : 0 не бывает, 13 : 11 — бывает). */
+export const gameCap = (other: number) => (other <= 9 ? 11 : other + 2);
+
 export function validGame(a: number, b: number): boolean {
   if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return false;
   const hi = Math.max(a, b);
