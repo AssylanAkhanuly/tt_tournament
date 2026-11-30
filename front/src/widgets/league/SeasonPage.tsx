@@ -3,8 +3,9 @@
 /* Сезон Евразийской лиги ✳ (19.11.2026, LEAGUE.md «Сезон») — разделы:
    «Лиги» (строки-сводки `LeagueSummary`: полоска туров, ближайший тур, раскрытие туров; «Новая лига») и
    «Команды» (все команды сезона с клубом, лигой, составом и состоянием
-   заявки; строка открывает решение по заявке клуба — `TeamDecision`; «Настройки» — регистрация команд и «Сезон завершён», как
-   приём заявок у спортсменов турнира, решение владельца продукта). Без обёрток
+   заявки; строка открывает решение по заявке клуба — `TeamDecision`; «Настройки» — регистрация команд, как
+   приём заявок у спортсменов турнира, решение владельца продукта) и
+   «Итоги» ✳ (30.11.2026: места, переходы, «Закрыть сезон» — `SeasonResults`). Без обёрток
    и полей: таблицы от края до края. Что можно — решает сервер (завершённый сезон отбивает
    правку); экран прячет «Новую лигу» у завершённого, чтобы не звать на отказ.
    HeroUI + Tailwind. */
@@ -26,12 +27,15 @@ import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
 
 import { LeagueSummary } from './LeagueSummary';
+import { SeasonResults } from './SeasonResults';
 import { TeamStatusChip } from './SquadDialog';
 
-export type SeasonSection = 'leagues' | 'teams';
+export type SeasonSection = 'leagues' | 'teams' | 'results';
 export const SEASON_SECTIONS: { id: SeasonSection; label: string }[] = [
   { id: 'leagues', label: 'Лиги' },
   { id: 'teams', label: 'Команды' },
+  // Итоги сезона и «Закрыть сезон» ✳ (30.11.2026, LEAGUE.md «Итоги сезона»).
+  { id: 'results', label: 'Итоги' },
 ];
 
 function NewLeagueDialog({ seasonId, onCreated }: { seasonId: string; onCreated: () => void }) {
@@ -165,6 +169,7 @@ export function SeasonPage({
   onOpenTour: (tourId: string) => void;
   onChanged: () => void;
 }) {
+  if (section === 'results') return <SeasonResults seasonId={season.id} canEdit onChanged={onChanged} />;
   if (section === 'teams') {
     // Все команды сезона; «Настройки» — регистрация и завершение сезона, как
     // приём заявок у спортсменов турнира; строка — решение по заявке клуба.

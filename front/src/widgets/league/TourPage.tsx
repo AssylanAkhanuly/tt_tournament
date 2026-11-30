@@ -6,13 +6,21 @@
    X, Y, Z) и личные встречи по порядку из правил; строки после решённой
    встречи неактивны — встреча кончается на `winsNeeded`-й победе. Проверку
    делает сервер (движок), окно лишь не даёт набрать лишнего.
-   HeroUI + Tailwind. */
 
-import { Button, Modal } from '@heroui/react';
+   Протокол тура ✳ (30.11.2026, LEAGUE.md «Протокол тура») — в полосе над
+   встречами: состояние, главный судья, до какого времени правка, у главного
+   судьи сыгранного тура — «Закрыть протокол». Кто вносит счёт, решает сервер
+   (`protocol.canScore`): федерация и главный судья, после закрытия — сутки
+   только он, после завершения тура — никто. HeroUI + Tailwind. */
+
+import { AlertDialog, Button, Chip, Modal } from '@heroui/react';
+import { Gavel, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import {
+  closeTourProtocol,
   fetchTeamMatch,
+  TOUR_PROTOCOL_LABEL,
   saveNoShow,
   saveResult,
   useLoad,
@@ -22,7 +30,7 @@ import {
 } from '@/entities/league';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { Picker } from '@/shared/ui/Picker';
-import { ModalSheet } from '@/shared/ui/ModalSheet';
+import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 
 const SIDE_A = ['A', 'B', 'C', 'D', 'E'];
 const SIDE_B = ['X', 'Y', 'Z', 'U', 'V'];
@@ -194,8 +202,69 @@ function MatchDialog({ matchId, canEdit, onClose, onSaved }: { matchId: number |
   );
 }
 
-export function TourPage({ tour, canEdit, onChanged }: { tour: TourDetail; canEdit: boolean; onChanged: () => void }) {
+const STATE_COLOR = { playing: 'default', played: 'warning', closed: 'accent', final: 'success' } as const;
+
+const stamp = (d: Date) =>
+  d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+
+/** Полоса протокола тура: состояние, главный судья, окно правки, «Закрыть протокол». */
+function ProtocolBar({ tour, onChanged }: { tour: TourDetail; onChanged: () => void }) {
+  const p = tour.protocol;
+  const [error, setError] = useState<string | null>(null);
+
+  async function close() {
+    setError(null);
+    try {
+      await closeTourProtocol(tour.id);
+      onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2" data-testid="tour-protocol">
+      {error && <span className="text-[13px] text-red-600">{error}</span>}
+      {p.chief && (
+        <span className="flex items-center gap-1.5 text-[13px] text-neutral-600" data-testid="tour-protocol-chief">
+          <Gavel size={14} /> {p.chief.name}
+        </span>
+      )}
+      {p.state === 'closed' && p.editableUntil && (
+        <span className="text-[13px] text-neutral-600" data-testid="tour-protocol-until">
+          Правка до {stamp(p.editableUntil)}
+        </span>
+      )}
+      <Chip size="sm" variant="soft" color={STATE_COLOR[p.state]} data-testid="tour-protocol-state" data-state={p.state}>
+        {TOUR_PROTOCOL_LABEL[p.state]}
+      </Chip>
+      {p.canClose && (
+        <AlertDialog>
+          <Button variant="primary" size="sm" className="rounded-xl" data-testid="tour-protocol-close">
+            <Lock size={15} /> Закрыть протокол
+          </Button>
+          <AlertSheet testId="tour-protocol-close-confirm">
+            <AlertDialog.Header>
+              <AlertDialog.Heading>Закрыть протокол тура?</AlertDialog.Heading>
+            </AlertDialog.Header>
+            <AlertDialog.Footer>
+              <Button slot="close" variant="tertiary" className="rounded-xl">
+                Отмена
+              </Button>
+              <Button slot="close" variant="primary" className="rounded-xl" onPress={() => void close()} data-testid="tour-protocol-close-ok">
+                Закрыть протокол
+              </Button>
+            </AlertDialog.Footer>
+          </AlertSheet>
+        </AlertDialog>
+      )}
+    </div>
+  );
+}
+
+export function TourPage({ tour, onChanged }: { tour: TourDetail; onChanged: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
+  const canEdit = tour.protocol.canScore;
   return (
     <>
       <DataTable
@@ -205,6 +274,7 @@ export function TourPage({ tour, canEdit, onChanged }: { tour: TourDetail; canEd
         columns={COLUMNS}
         getId={(m) => String(m.id)}
         empty="Встреч нет"
+        actions={<ProtocolBar tour={tour} onChanged={onChanged} />}
         onRowAction={(m) => setOpen(m.id)}
         rowProps={(m) => ({ 'data-testid': 'match-row', 'data-match': m.teamA.name + ' — ' + m.teamB.name })}
       />

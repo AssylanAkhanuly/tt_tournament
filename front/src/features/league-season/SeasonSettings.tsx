@@ -5,8 +5,8 @@
    панель справа (HeroUI `Drawer`): заголовок отделён чертой, настройки —
    строками «подпись слева, поле справа». «Регистрация команд» — окно, в
    которое клуб заявляет команду сам; у открытой строкой ниже — необязательный
-   срок «до» (включительно). Ниже чертой — «Сезон завершён»: закрывает сезон
-   для любых изменений (LEAGUE.md «Сезон»).
+   срок «до» (включительно). «Сезон завершён» отсюда снят ✳ (30.11.2026):
+   сезон закрывается с итогами в разделе «Итоги» (LEAGUE.md «Итоги сезона»).
 
    Правки — черновик, как у приёма заявок турнира: на сервер уходят разом по
    «Сохранить», «Отменить» возвращает сохранённое, обе неактивны без правок;
@@ -20,8 +20,8 @@ import { updateSeason, type Season } from '@/entities/league';
 import { DateInput } from '@/shared/ui/DateInput';
 import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
 
-type Draft = { open: boolean; until: string | null; closed: boolean };
-const draftOf = (s: Season): Draft => ({ open: s.registration.open, until: s.registration.until, closed: s.closed });
+type Draft = { open: boolean; until: string | null };
+const draftOf = (s: Season): Draft => ({ open: s.registration.open, until: s.registration.until });
 
 function SettingSwitch({ label, value, onChange, testId }: { label: string; value: boolean; onChange: (v: boolean) => void; testId: string }) {
   return (
@@ -49,7 +49,7 @@ export function SeasonSettings({ season, onChanged }: { season: Season; onChange
       }
     },
   });
-  const changed = draft.open !== saved.open || draft.until !== saved.until || draft.closed !== saved.closed;
+  const changed = draft.open !== saved.open || draft.until !== saved.until;
 
   async function save() {
     setBusy(true);
@@ -59,7 +59,6 @@ export function SeasonSettings({ season, onChanged }: { season: Season; onChange
         registrationOpen: draft.open,
         // У закрытой регистрации срока нет: ему нечего ограничивать.
         registrationUntil: draft.open ? draft.until : null,
-        closed: draft.closed,
       });
       onChanged();
       state.close();
@@ -110,14 +109,6 @@ export function SeasonSettings({ season, onChanged }: { season: Season; onChange
                     Без срока
                   </Button>
                 )}
-                <div className="border-t border-neutral-200 pt-4">
-                  <SettingSwitch
-                    label="Сезон завершён"
-                    value={draft.closed}
-                    onChange={(closed) => setDraft((d) => ({ ...d, closed }))}
-                    testId="season-closed-switch"
-                  />
-                </div>
                 {error && (
                   <p className="text-[13px] text-red-600" data-testid="season-error">
                     {error}

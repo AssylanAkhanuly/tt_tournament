@@ -1,0 +1,154 @@
+'use client';
+
+/* Страницы Лиги — одни на кабинеты ✳ (30.11.2026): сезон («Лиги · Команды ·
+   Итоги») → лига («Таблица · Команды · Туры») → тур («Встречи · Судьи ·
+   Расписание»). Хук отдаёт заголовок, вкладки, куда ведёт знак и тело
+   страницы; оболочку кладёт кабинет — администратор федерации (`/dashboard/league`)
+   и председатель ГСК (`/gsk/league`), как `useTournamentPage` у турнира.
+   Адреса строятся от `base` кабинета. */
+
+import { Spinner } from '@heroui/react';
+import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
+
+import { fetchDivision, fetchRules, fetchSeason, fetchTour, useLoad } from '@/entities/league';
+
+import { DIVISION_SECTIONS, DivisionPage, type DivisionSection } from './DivisionPage';
+import { SEASON_SECTIONS, SeasonPage, type SeasonSection } from './SeasonPage';
+import { TourPage } from './TourPage';
+import { TourReferees } from './TourReferees';
+import { TourSchedule, type TourScheduleView } from './TourSchedule';
+
+export type TourSection = 'matches' | 'referees' | 'schedule';
+
+/** Адреса Лиги в кабинете с корнем `base` (`/dashboard/league`, `/gsk/league`). */
+export const leagueHrefs = (base: string) => ({
+  season: (id: string, section = 'leagues') => `${base}/seasons/${id}/${section}`,
+  division: (id: string, section = 'table') => `${base}/${id}/${section}`,
+  tour: (id: string, section: TourSection = 'matches') => `${base}/tours/${id}/${section}`,
+});
+
+export type LeaguePage = {
+  title: string;
+  sections: { label: string; href: string }[];
+  section: string;
+  sub?: { label: string; href: string; active: boolean }[];
+  /** Куда ведёт знак в шапке — уровнем выше; нет — кабинет. */
+  home?: string;
+  body: ReactNode;
+};
+
+function Failed({ error }: { error: string }) {
+  return (
+    <p className="p-6 text-[13px] text-red-600" data-testid="league-error">
+      {error}
+    </p>
+  );
+}
+
+const seasonLabel = (name: string) => 'Евразийская лига · ' + name;
+
+export function useSeasonPage({ id, section, base }: { id: string; section: SeasonSection; base: string }): LeaguePage {
+  const router = useRouter();
+  const href = leagueHrefs(base);
+  const season = useLoad(() => fetchSeason(id), id);
+  return {
+    title: season.data ? seasonLabel(season.data.name) : '',
+    sections: SEASON_SECTIONS.map((s) => ({ label: s.label, href: href.season(id, s.id) })),
+    section: SEASON_SECTIONS.find((s) => s.id === section)!.label,
+    body: season.error ? (
+      <Failed error={season.error} />
+    ) : !season.data ? (
+      <Spinner className="m-auto" />
+    ) : (
+      <SeasonPage
+        season={season.data}
+        section={section}
+        onOpenDivision={(divisionId, divisionSection) => router.push(href.division(divisionId, divisionSection))}
+        onOpenTour={(tourId) => router.push(href.tour(tourId))}
+        onChanged={season.reload}
+      />
+    ),
+  };
+}
+
+export function useDivisionPage({ id, section, base }: { id: string; section: DivisionSection; base: string }): LeaguePage {
+  const router = useRouter();
+  const href = leagueHrefs(base);
+  const division = useLoad(() => fetchDivision(id), id);
+  const rules = useLoad(fetchRules, 'rules');
+  const d = division.data;
+  return {
+    title: d?.name ?? '',
+    sections: DIVISION_SECTIONS.map((s) => ({ label: s.label, href: href.division(id, s.id) })),
+    section: DIVISION_SECTIONS.find((s) => s.id === section)!.label,
+    home: d ? href.season(d.seasonId) : undefined,
+    body: division.error ? (
+      <Failed error={division.error} />
+    ) : !d ? (
+      <Spinner className="m-auto" />
+    ) : (
+      <DivisionPage
+        division={d}
+        section={section}
+        canEdit
+        squadMax={rules.data?.squadMax ?? 8}
+        onOpenTour={(tourId) => router.push(href.tour(tourId))}
+        onChanged={division.reload}
+      />
+    ),
+  };
+}
+
+const TOUR_SECTIONS: { id: TourSection; label: string }[] = [
+  { id: 'matches', label: 'Встречи' },
+  { id: 'referees', label: 'Судьи' },
+  { id: 'schedule', label: 'Расписание' },
+];
+
+const tourTitle = (t: { number: number; city: string }) => 'Тур ' + t.number + (t.city ? ' · ' + t.city : '');
+
+/** Тур: «Встречи» (счёт и протокол), «Судьи» (главный и судьи стола), «Расписание» — у него виды
+ *  «Список · День» (`?view=day`). `sections` — какие вкладки показать (кабинету судьи — только встречи). */
+export function useTourPage({
+  id,
+  section,
+  base,
+  view,
+  sections = TOUR_SECTIONS.map((s) => s.id),
+}: {
+  id: string;
+  section: TourSection;
+  base: string;
+  view: TourScheduleView;
+  sections?: TourSection[];
+}): LeaguePage {
+  const href = leagueHrefs(base);
+  const tour = useLoad(() => fetchTour(id), id);
+  const t = tour.data;
+  const at = (s: TourSection) => href.tour(id, s);
+  return {
+    title: t ? tourTitle(t) : '',
+    sections: TOUR_SECTIONS.filter((s) => sections.includes(s.id)).map((s) => ({ label: s.label, href: at(s.id) })),
+    section: TOUR_SECTIONS.find((s) => s.id === section)!.label,
+    sub:
+      section === 'schedule' && t && t.schedule.status !== 'none'
+        ? [
+            { label: 'Список', href: at('schedule'), active: view === 'list' },
+            { label: 'День', href: at('schedule') + '?view=day', active: view === 'day' },
+          ]
+        : undefined,
+    home: t ? href.division(t.division.id, 'tours') : undefined,
+    body: tour.error ? (
+      <Failed error={tour.error} />
+    ) : !t ? (
+      <Spinner className="m-auto" />
+    ) : section === 'schedule' ? (
+      <TourSchedule tour={t} view={view} onChanged={tour.reload} />
+    ) : section === 'referees' ? (
+      <TourReferees tour={t} onChanged={tour.reload} />
+    ) : (
+      <TourPage tour={t} onChanged={tour.reload} />
+    ),
+  };
+}

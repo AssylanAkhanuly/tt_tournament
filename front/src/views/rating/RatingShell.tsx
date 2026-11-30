@@ -66,6 +66,8 @@ export function RatingShell({
   sub,
   context,
   home = '/gsk/calendar',
+  sections,
+  section,
   children,
 }: {
   /** Заголовок — только когда он и есть содержание (имя спортсмена). */
@@ -84,6 +86,11 @@ export function RatingShell({
   context?: ReactNode;
   /** Куда ведёт знак в шапке — календарь турниров председателя. */
   home?: string;
+  /** Страница внутри кабинета (сезон, лига, тур Лиги) ✳ (30.11.2026): разделы
+   *  вкладками под заголовком, сайдбар остаётся разделами кабинета (как
+   *  `sections` у `RoleShell`); `sub` тогда — виды выбранной вкладки. */
+  sections?: { label: string; href: string }[];
+  section?: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -111,7 +118,14 @@ export function RatingShell({
         role={{ title: 'Председатель ГСК' }}
         roles={workspacesOf(user)}
         person={{ name: user.name, email: user.email }}
-        nav={nav.map(([label, , icon, children]) => ({ label, short: TAB[label], secondary: SECONDARY.has(label), icon, children: label === active && sub ? sub : children }))}
+        nav={nav.map(([label, , icon, children]) => ({
+          label,
+          short: TAB[label],
+          secondary: SECONDARY.has(label),
+          icon,
+          children: label === active && sub && !sections ? sub : children,
+        }))}
+        tabs={sections?.map((s) => ({ label: s.label, href: s.href, active: s.label === section, views: s.label === section ? sub : undefined }))}
         active={active}
         title={title}
         actions={actions}

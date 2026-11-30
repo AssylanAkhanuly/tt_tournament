@@ -184,6 +184,29 @@ export type TourSchedule = {
   canEdit: boolean;
 };
 
+/** Протокол тура ✳ (30.11.2026, LEAGUE.md «Протокол тура»): идёт → сыгран →
+ *  закрыт главным судьёй (сутки правит только он) → тур завершён, личные
+ *  встречи в рейтинге. Что можно смотрящему — решает сервер. */
+export type TourProtocolState = 'playing' | 'played' | 'closed' | 'final';
+export type TourProtocol = {
+  state: TourProtocolState;
+  chief: { id: string; name: string } | null;
+  closedAt: Date | null;
+  closedBy: string | null;
+  editableUntil: Date | null;
+  finalizedAt: Date | null;
+  canClose: boolean;
+  canScore: boolean;
+  canAssign: boolean;
+};
+
+export const TOUR_PROTOCOL_LABEL: Record<TourProtocolState, string> = {
+  playing: 'Идёт',
+  played: 'Сыгран',
+  closed: 'Протокол закрыт',
+  final: 'Тур завершён',
+};
+
 export type TourDetail = {
   id: string;
   number: number;
@@ -192,6 +215,32 @@ export type TourDetail = {
   division: Division;
   matches: TeamMatch[];
   schedule: TourSchedule;
+  protocol: TourProtocol;
+};
+
+/** Итоги сезона ✳ (30.11.2026, LEAGUE.md «Итоги сезона»): место, очки и
+ *  переход каждой команды; `nextName` — лига этого уровня в сезоне. */
+export type Movement = 'up' | 'down' | 'stay';
+export type SeasonResultRow = {
+  teamId: string;
+  team: string;
+  club: string;
+  place: number;
+  points: number;
+  played: number;
+  movement: Movement;
+  nextLevel: number;
+  nextName: string;
+};
+export type SeasonResults = {
+  closed: boolean;
+  /** Итоги записаны (сезон закрыт с итогами); иначе — предпросмотр. */
+  recorded: boolean;
+  closedAt: Date | null;
+  closedBy: string | null;
+  /** Несыгранных встреч — пока они есть, сезон не закрыть. */
+  pending: number;
+  divisions: { id: string; name: string; gender: LeagueGender; level: number; rows: SeasonResultRow[] }[];
 };
 
 // ── Разбор ответа ───────────────────────────────────────────────────────────
@@ -432,6 +481,18 @@ export type MyLeague = {
   seasons: OpenSeason[];
   matches: ParticipantMatch[];
   judging: ParticipantMatch[];
+  /** Туры, где человек — главный судья ✳ (30.11.2026). */
+  chiefTours: ChiefTour[];
+};
+
+export type ChiefTour = {
+  id: string;
+  number: number;
+  city: string;
+  startsOn: string | null;
+  divisionName: string;
+  seasonName: string;
+  state: TourProtocolState;
 };
 
 export async function fetchMyLeague(): Promise<MyLeague> {
@@ -452,6 +513,15 @@ export async function fetchMyLeague(): Promise<MyLeague> {
     })),
     matches: ((d.matches as Raw[]) ?? []).map(participantMatch),
     judging: ((d.judging as Raw[]) ?? []).map(participantMatch),
+    chiefTours: ((d.chief_tours as Raw[]) ?? []).map((t) => ({
+      id: String(t.id),
+      number: Number(t.number),
+      city: String(t.city ?? ''),
+      startsOn: (t.starts_on as string | null) ?? null,
+      divisionName: String((t.division as Raw)?.name ?? ''),
+      seasonName: String(t.season_name ?? ''),
+      state: t.state as TourProtocolState,
+    })),
     seasons: (d.seasons as Raw[]).map((s) => ({
       id: String(s.id),
       name: String(s.name),
@@ -495,8 +565,62 @@ export async function fetchTour(id: string): Promise<TourDetail> {
     division: division(t.division as Raw),
     matches: (t.matches as Raw[]).map(match),
     schedule: schedule(t.schedule as Raw),
+    protocol: tourProtocol(t.protocol as Raw),
   };
 }
+
+const when = (v: unknown) => (v ? new Date(String(v)) : null);
+
+const tourProtocol = (p: Raw): TourProtocol => ({
+  state: p.state as TourProtocolState,
+  chief: (p.chief as { id: string; name: string } | null) ?? null,
+  closedAt: when(p.closed_at),
+  closedBy: (p.closed_by as string | null) ?? null,
+  editableUntil: when(p.editable_until),
+  finalizedAt: when(p.finalized_at),
+  canClose: Boolean(p.can_close),
+  canScore: Boolean(p.can_score),
+  canAssign: Boolean(p.can_assign),
+});
+
+// ── Главный судья и протокол тура ✳ (30.11.2026) ──
+
+export const fetchChiefCandidates = async (tourId: string, q: string) =>
+  request<{ id: string; name: string }[]>(`/api/league/tours/${tourId}/chief/candidates/?q=${encodeURIComponent(q)}`);
+export const setTourChief = async (tourId: string, userId: string | null) =>
+  tourProtocol(await post<Raw>(`/api/league/tours/${tourId}/chief/`, { user_id: userId }));
+export const closeTourProtocol = async (tourId: string) => tourProtocol(await post<Raw>(`/api/league/tours/${tourId}/protocol/close/`, {}));
+
+// ── Итоги сезона ✳ (30.11.2026) ──
+
+const seasonResults = (d: Raw): SeasonResults => ({
+  closed: Boolean(d.closed),
+  recorded: Boolean(d.recorded),
+  closedAt: when(d.closed_at),
+  closedBy: (d.closed_by as string | null) ?? null,
+  pending: Number(d.pending ?? 0),
+  divisions: ((d.divisions as Raw[]) ?? []).map((v) => ({
+    id: String(v.id),
+    name: String(v.name),
+    gender: v.gender as LeagueGender,
+    level: Number(v.level),
+    rows: (v.rows as Raw[]).map((r) => ({
+      teamId: String(r.team_id),
+      team: String(r.team),
+      club: String(r.club ?? ''),
+      place: Number(r.place),
+      points: Number(r.points),
+      played: Number(r.played),
+      movement: r.movement as Movement,
+      nextLevel: Number(r.next_level),
+      nextName: String(r.next_name ?? ''),
+    })),
+  })),
+});
+
+export const fetchSeasonResults = async (id: string) => seasonResults(await request<Raw>(`/api/league/seasons/${id}/results/`));
+export const closeSeason = async (id: string) => seasonResults(await post<Raw>(`/api/league/seasons/${id}/close/`, {}));
+export const reopenSeason = async (id: string) => seasonResults(await post<Raw>(`/api/league/seasons/${id}/reopen/`, {}));
 
 const schedule = (s: Raw): TourSchedule => ({
   status: s.status as TourSchedule['status'],

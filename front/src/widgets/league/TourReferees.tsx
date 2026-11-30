@@ -5,19 +5,46 @@
    турнира. Кандидаты — учётки с ролью «судья», кроме игроков составов этого
    сезона (их отсекает сервер). Убрать судью — его встречи в черновике
    остаются без судьи до правки или нового «Сформировать». После отправки
-   расписания судей не меняют. HeroUI + Tailwind. */
+   расписания судей не меняют. Над таблицей — главный судья тура ✳ (30.11.2026,
+   LEAGUE.md «Протокол тура»): назначает федерация, пока протокол не закрыт;
+   кандидаты — те же «судьи, не игроки сезона». HeroUI + Tailwind. */
 
 import { Button, ListBox, Modal, SearchField, Spinner, useOverlayState } from '@heroui/react';
-import { Plus, UserMinus, UserPlus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Gavel, Plus, UserMinus, UserPlus } from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
-import { addTourReferee, fetchTourRefereeCandidates, removeTourReferee, type TourDetail } from '@/entities/league';
+import {
+  addTourReferee,
+  fetchChiefCandidates,
+  fetchTourRefereeCandidates,
+  removeTourReferee,
+  setTourChief,
+  type TourDetail,
+} from '@/entities/league';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 type Ref = { id: string; name: string };
 
-function AddReferee({ tourId, onAdded }: { tourId: string; onAdded: () => void }) {
+/** Выбор судьи из кандидатов сервера: поиск по имени, щелчок — назначить. */
+function PickReferee({
+  title,
+  trigger,
+  testId,
+  ids,
+  closeOnPick,
+  search,
+  onPick,
+}: {
+  title: string;
+  trigger: ReactNode;
+  testId: string;
+  /** Начало `data-testid` поиска и строк кандидатов. */
+  ids: string;
+  closeOnPick?: boolean;
+  search: (q: string) => Promise<Ref[]>;
+  onPick: (id: string) => Promise<unknown>;
+}) {
   const state = useOverlayState();
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Ref[] | null>(null);
@@ -27,7 +54,7 @@ function AddReferee({ tourId, onAdded }: { tourId: string; onAdded: () => void }
     if (!state.isOpen) return;
     let live = true;
     const t = setTimeout(() => {
-      fetchTourRefereeCandidates(tourId, q)
+      search(q)
         .then((list) => live && setFound(list))
         .catch(() => live && setFound([]));
     }, 250);
@@ -35,14 +62,14 @@ function AddReferee({ tourId, onAdded }: { tourId: string; onAdded: () => void }
       live = false;
       clearTimeout(t);
     };
-  }, [state.isOpen, tourId, q]);
+  }, [state.isOpen, search, q]);
 
-  async function add(id: string) {
+  async function pick(id: string) {
     setError(null);
     try {
-      await addTourReferee(tourId, id);
+      await onPick(id);
       setFound((list) => (list ?? []).filter((r) => r.id !== id));
-      onAdded();
+      if (closeOnPick) state.close();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -50,19 +77,17 @@ function AddReferee({ tourId, onAdded }: { tourId: string; onAdded: () => void }
 
   return (
     <Modal state={state}>
-      <Button variant="primary" size="sm" className="rounded-xl" data-testid="tour-referee-add-open">
-        <Plus size={16} /> Добавить
-      </Button>
-      <ModalSheet size="sm" testId="tour-referee-add">
+      {trigger}
+      <ModalSheet size="sm" testId={testId}>
         <Modal.CloseTrigger />
         <Modal.Header>
-          <Modal.Heading className="text-lg font-semibold">Судья стола</Modal.Heading>
+          <Modal.Heading className="text-lg font-semibold">{title}</Modal.Heading>
         </Modal.Header>
         <Modal.Body className="flex flex-col gap-3">
           <SearchField aria-label="Поиск судей" value={q} onChange={setQ}>
             <SearchField.Group className="rounded-xl">
               <SearchField.SearchIcon />
-              <SearchField.Input placeholder="Фамилия или имя" data-testid="tour-referee-search" />
+              <SearchField.Input placeholder="Фамилия или имя" data-testid={ids + '-search'} />
               <SearchField.ClearButton />
             </SearchField.Group>
           </SearchField>
@@ -73,10 +98,10 @@ function AddReferee({ tourId, onAdded }: { tourId: string; onAdded: () => void }
               <ListBox
                 aria-label="Кандидаты в судьи"
                 renderEmptyState={() => <p className="py-4 text-center text-[13px] text-neutral-500">Никого не найдено</p>}
-                onAction={(id) => void add(String(id))}
+                onAction={(id) => void pick(String(id))}
               >
                 {found.map((r) => (
-                  <ListBox.Item key={r.id} id={r.id} textValue={r.name} className="rounded-xl" data-testid="tour-referee-candidate" data-name={r.name}>
+                  <ListBox.Item key={r.id} id={r.id} textValue={r.name} className="rounded-xl" data-testid={ids + '-candidate'} data-name={r.name}>
                     <span className="flex items-center gap-2">
                       <UserPlus size={15} className="text-brand-600" />
                       {r.name}
@@ -93,10 +118,47 @@ function AddReferee({ tourId, onAdded }: { tourId: string; onAdded: () => void }
   );
 }
 
+/** Главный судья тура: имя и — федерации, пока протокол не закрыт, — выбор. */
+function ChiefReferee({ tour, onChanged }: { tour: TourDetail; onChanged: () => void }) {
+  const { chief, canAssign } = tour.protocol;
+  const search = useCallback((q: string) => fetchChiefCandidates(tour.id, q), [tour.id]);
+  const label = (
+    <>
+      <Gavel size={15} /> {chief ? chief.name : 'Главный судья'}
+    </>
+  );
+  if (!canAssign) {
+    return chief ? (
+      <span className="flex items-center gap-1.5 text-[13px] font-medium" data-testid="tour-chief" data-name={chief.name}>
+        {label}
+      </span>
+    ) : null;
+  }
+  return (
+    <PickReferee
+      title="Главный судья тура"
+      testId="tour-chief-pick"
+      ids="tour-chief"
+      closeOnPick
+      search={search}
+      onPick={async (id) => {
+        await setTourChief(tour.id, id);
+        onChanged();
+      }}
+      trigger={
+        <Button variant="outline" size="sm" className="rounded-xl" data-testid="tour-chief" data-name={chief?.name ?? ''}>
+          {label}
+        </Button>
+      }
+    />
+  );
+}
+
 export function TourReferees({ tour, onChanged }: { tour: TourDetail; onChanged: () => void }) {
   const { referees, canEdit } = tour.schedule;
   const [error, setError] = useState<string | null>(null);
   const load = (r: Ref) => tour.matches.filter((m) => m.referee?.id === r.id).length;
+  const searchTable = useCallback((q: string) => fetchTourRefereeCandidates(tour.id, q), [tour.id]);
 
   async function remove(id: string) {
     setError(null);
@@ -144,7 +206,24 @@ export function TourReferees({ tour, onChanged }: { tour: TourDetail; onChanged:
       actions={
         <>
           {error && <span className="text-[13px] text-red-600">{error}</span>}
-          {canEdit && <AddReferee tourId={tour.id} onAdded={onChanged} />}
+          <ChiefReferee tour={tour} onChanged={onChanged} />
+          {canEdit && (
+            <PickReferee
+              title="Судья стола"
+              testId="tour-referee-add"
+              ids="tour-referee"
+              search={searchTable}
+              onPick={async (id) => {
+                await addTourReferee(tour.id, id);
+                onChanged();
+              }}
+              trigger={
+                <Button variant="primary" size="sm" className="rounded-xl" data-testid="tour-referee-add-open">
+                  <Plus size={16} /> Добавить
+                </Button>
+              }
+            />
+          )}
         </>
       }
       rowProps={(r) => ({ 'data-testid': 'tour-referee-row', 'data-name': r.name })}
