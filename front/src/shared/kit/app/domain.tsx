@@ -757,8 +757,10 @@ export function FilterMenu({ groups, label = 'Фильтры' }: { groups: Filte
                   <ChevronRight size={14} className="shrink-0 text-neutral-400" />
                 </Dropdown.Item>
                 <Dropdown.Popover className={MENU_BOX}>
+                  {/* Длинный список значений (регионы — 29 пунктов ✳ 30.11.2026)
+                      прокручивается внутри подменю, а не уходит за край окна. */}
                   <Dropdown.Menu
-                    className={MENU_LIST}
+                    className={MENU_LIST + ' max-h-[min(60vh,26rem)] overflow-y-auto'}
                     selectionMode="single"
                     selectedKeys={[g.active]}
                     onSelectionChange={(keys) => {

@@ -8,6 +8,9 @@
    в одном месте. */
 
 import type {
+  AthletePatch,
+  ListColumn,
+  ListImportResult,
   NewAthlete,
   NewMatch,
   NewTournament,
@@ -111,6 +114,57 @@ export async function removeFromRating(userId: string, reason = ''): Promise<Rat
 /** Вернуть удалённого в рейтинг — с тем же значением и историей. */
 export async function restoreToRating(userId: string): Promise<RatingEntry> {
   return toEntry(await request<Record<string, unknown>>('/' + userId + '/remove/', { method: 'DELETE' }));
+}
+
+/** Личные данные спортсмена ✳ (30.11.2026): ФИО, пол, дата или год рождения,
+    регион. Уходит только присланное; что изменилось, сервер пишет в журнал. */
+export async function updateAthlete(userId: string, patch: AthletePatch): Promise<RatingProfile> {
+  const body: Record<string, unknown> = {};
+  if (patch.name !== undefined) body.name = patch.name;
+  if (patch.sex !== undefined) body.sex = patch.sex;
+  if (patch.birthDate !== undefined) body.birth_date = patch.birthDate;
+  if (patch.birthYear !== undefined) body.birth_year = patch.birthYear;
+  if (patch.region !== undefined) body.region = patch.region;
+  return toProfile(await request<RawProfile>('/' + userId + '/', { method: 'PATCH', body: JSON.stringify(body) }));
+}
+
+/** Адрес выгрузки истории карточки в Excel ✳ (30.11.2026) — ссылка, файл
+    собирает сервер, как у листа. */
+export const ratingCardExportUrl = (userId: string) => BASE + '/' + userId + '/export/';
+
+/** Адрес выгрузки изменений рейтинга по турниру ✳ (30.11.2026). */
+export const protocolExportUrl = (id: string) => BASE + '/protocols/' + id + '/export/';
+
+/** Загрузка рейтинг-листа федерации из Excel ✳ (30.11.2026): сначала
+    `dryRun` — что будет, потом те же файлы без него — заведение. */
+export async function importRatingList(
+  files: File[],
+  o: { column: ListColumn; updateRegions: boolean; dryRun: boolean },
+): Promise<ListImportResult> {
+  const form = new FormData();
+  for (const f of files) form.append('files', f);
+  form.append('column', o.column);
+  if (o.updateRegions) form.append('update_regions', '1');
+  if (o.dryRun) form.append('dry_run', '1');
+  const r = await request<Record<string, unknown>>('/import/', { method: 'POST', body: form });
+  return {
+    dryRun: Boolean(r.dry_run),
+    rows: n(r.rows),
+    existing: n(r.existing),
+    created: n(r.created),
+    athletes: ((r.athletes as Record<string, unknown>[]) ?? []).map((a) => ({
+      name: String(a.name ?? ''),
+      birthDate: (a.birth_date as string) ?? null,
+      region: String(a.region ?? ''),
+      sex: String(a.sex ?? ''),
+      value: n(a.value),
+    })),
+    regions: ((r.regions as Record<string, unknown>[]) ?? []).map((x) => ({
+      userId: String(x.user_id ?? ''),
+      name: String(x.name ?? ''),
+      region: String(x.region ?? ''),
+    })),
+  };
 }
 
 /* ── Протоколы турниров: уровень и места (п. 10, 13) ✳ (11.09.2026) ─── */
@@ -288,4 +342,11 @@ export function addProtocolMatch(id: string, m: NewMatch): Promise<ProtocolDetai
 
 export function removeProtocolMatch(id: string, matchId: string): Promise<ProtocolDetail> {
   return protocolCall(id + '/matches/' + matchId + '/', 'DELETE');
+}
+
+/** Заменить возрастные категории турнира ✳ (30.11.2026): весь список разом. */
+export function setAgeCategories(id: string, categories: { name: string; bornFrom: string; bornTo: string }[]): Promise<ProtocolDetail> {
+  return protocolCall(id + '/age-categories/', 'PUT', {
+    age_categories: categories.map((c) => ({ name: c.name, born_from: c.bornFrom, born_to: c.bornTo })),
+  });
 }

@@ -3,15 +3,41 @@
 /* Страница турнира в кабинете председателя ГСК — `/gsk/tournaments/<id>/<раздел>`
    ✳ (30.10.2026). Разделы и содержимое — общие с администратором
    (`useTournamentPage`), оболочка — кабинета председателя (`RatingShell`).
-   Не председателя уводим на вход; права всё равно проверяет сервер. */
+   Не председателя уводим на вход; права всё равно проверяет сервер.
 
+   В «Сведениях» внизу — то, что у турнира ведёт только председатель ✳
+   (30.11.2026): «Возрастные категории» (правка после заведения, RATING.md 3.10)
+   и, когда турнир учтён в рейтинге, «Изменения рейтинга в Excel». Это полоса
+   его кабинета, а не общей страницы турнира: у администратора и главного судьи
+   её нет. Категории и учёт берутся со страницы протокола (`protocols/<id>/`). */
+
+import { Button } from '@heroui/react';
+import { Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
+import { protocolExportUrl, useProtocol } from '@/entities/rating';
 import { useSession } from '@/entities/session';
 import { tournamentHref } from '@/entities/tournament';
+import { AgeCategoriesDialog } from '@/features/rating-admin';
+import { downloadFile } from '@/shared/lib/download';
 import { RatingShell } from '@/views/rating';
 import { useTournamentPage, type TournamentSectionId } from '@/widgets/tournament-board';
+
+function ChairmanBar({ id }: { id: string }) {
+  const protocol = useProtocol(id);
+  if (!protocol.data) return null;
+  return (
+    <span className="flex items-center gap-2" data-testid="gsk-tournament-bar">
+      {protocol.data.applied && (
+        <Button variant="outline" className="rounded-xl" onPress={() => downloadFile(protocolExportUrl(id))} data-testid="protocol-export">
+          <Download size={15} /> Изменения рейтинга в Excel
+        </Button>
+      )}
+      <AgeCategoriesDialog tournamentId={id} categories={protocol.data.ageCategories} onSaved={protocol.reload} />
+    </span>
+  );
+}
 
 export function GskTournamentView({ id, section }: { id: string; section: TournamentSectionId }) {
   const router = useRouter();
@@ -27,6 +53,7 @@ export function GskTournamentView({ id, section }: { id: string; section: Tourna
       active={page.active}
       nav={page.nav.map(({ label, href, icon, children }) => [label, href, icon, children])}
       home={page.home}
+      actions={isGskChairman && section === 'info' ? <ChairmanBar id={id} /> : undefined}
       bleed
     >
       {isGskChairman && page.body}

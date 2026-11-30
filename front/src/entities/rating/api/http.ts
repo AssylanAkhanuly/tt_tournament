@@ -29,7 +29,9 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(BASE + path, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      // Форма с файлами (загрузка листа ✳ 30.11.2026) — без своего заголовка:
+      // границу частей `multipart/form-data` ставит сам браузер.
+      headers: init?.body instanceof FormData ? init.headers : { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
       credentials: 'same-origin',
     });
   } catch {

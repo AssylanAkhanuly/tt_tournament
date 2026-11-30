@@ -43,6 +43,7 @@ const KINDS: [string, RatingEntryKind | undefined][] = [
   ['Объединение карточек', 'merge'],
   ['Удаление из рейтинга', 'remove'],
   ['Возврат в рейтинг', 'restore'],
+  ['Личные данные', 'details'],
 ];
 
 function what(e: RatingJournalEntry): string {

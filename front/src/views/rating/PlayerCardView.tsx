@@ -22,12 +22,15 @@
    и страницы человека — шапка с фигурой и местом, показатели, динамика,
    личные встречи; ниже — история изменений таблицей со слагаемыми. */
 
+import { Download, MoreHorizontal, UserPen } from 'lucide-react';
 import { useState } from 'react';
 
-import { num2, signed2, useRatingCard, type RatingEntry } from '@/entities/rating';
+import { num2, ratingCardExportUrl, signed2, useRatingCard, type RatingEntry } from '@/entities/rating';
 import { useSession } from '@/entities/session';
-import { CorrectionDialog, RemoveDialog, RestoreButton } from '@/features/rating-admin';
+import { AthleteEditDialog, CorrectionDialog, RemoveDialog, RestoreButton } from '@/features/rating-admin';
 import { EmptyBox } from '@/shared/kit/app';
+import { downloadFile } from '@/shared/lib/download';
+import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { PlayerProfileView } from '@/widgets/national';
 import { CardHistory } from '@/widgets/rating';
 import { RatingShell } from './RatingShell';
@@ -37,6 +40,7 @@ export function PlayerCardView({ userId }: { userId: string }) {
   const { data, loading, error, reload } = card;
   const { isGskChairman } = useSession();
   const [done, setDone] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const finish = (entry: RatingEntry) => {
     // Удаление и возврат полосой «Записано» не отмечаются ✳ (27.11.2026,
@@ -49,12 +53,39 @@ export function PlayerCardView({ userId }: { userId: string }) {
   // «Редактировать» ✳ (03.11.2026) и «Удалить из рейтинга» ✳ (27.11.2026,
   // решение владельца продукта). Удалённому — только «Вернуть в рейтинг».
   const removed = Boolean(data?.profile.removedAt);
+  // Редкие действия — в «⋯» ✳ (30.11.2026): личные данные и выгрузка истории в
+  // Excel. Главные кнопки полосы остаются прежними: «Редактировать» значение и
+  // «Удалить из рейтинга».
+  const more = data && (
+    <ActionMenu
+      trigger={<MoreHorizontal size={18} />}
+      ariaLabel="Ещё"
+      title="Действия"
+      testId="card-more"
+      items={[
+        ...(removed
+          ? []
+          : [{ id: 'details', label: 'Личные данные', icon: <UserPen size={16} />, testId: 'athlete-edit-open', onAction: () => setEditing(true) }]),
+        {
+          id: 'export',
+          label: 'Выгрузить в Excel',
+          icon: <Download size={16} />,
+          testId: 'card-export',
+          onAction: () => downloadFile(ratingCardExportUrl(userId)),
+        },
+      ]}
+    />
+  );
   const actions =
     data && isGskChairman ? (
       removed ? (
-        <RestoreButton userId={userId} onDone={finish} />
+        <span className="flex items-center gap-2">
+          {more}
+          <RestoreButton userId={userId} onDone={finish} />
+        </span>
       ) : (
         <span className="flex items-center gap-2">
+          {more}
           <RemoveDialog userId={userId} name={data.profile.name} onDone={finish} />
           <CorrectionDialog userId={userId} name={data.profile.name} current={data.profile.value} onDone={finish} />
         </span>
@@ -91,6 +122,17 @@ export function PlayerCardView({ userId }: { userId: string }) {
             <CardHistory history={data.history} />
           </section>
         </PlayerProfileView>
+      )}
+      {data && isGskChairman && (
+        <AthleteEditDialog
+          profile={data.profile}
+          isOpen={editing}
+          onOpenChange={setEditing}
+          onSaved={() => {
+            setDone(null);
+            reload();
+          }}
+        />
       )}
     </RatingShell>
   );

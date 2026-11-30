@@ -22,10 +22,10 @@ import type { ColumnFiltersState, OnChangeFn, PaginationState, SortingState } fr
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
-import { createAthlete, ratingExportUrl, useRatingList, type NewAthlete } from '@/entities/rating';
+import { createAthlete, ratingExportUrl, useRatingList, useRegions, type NewAthlete } from '@/entities/rating';
 import { useSession } from '@/entities/session';
-import { AthleteDialog } from '@/features/rating-admin';
-import { RatingTable, type RatingFacets } from '@/widgets/rating';
+import { AthleteDialog, ImportListDialog } from '@/features/rating-admin';
+import { ALL_REGIONS, RatingTable, type RatingFacets } from '@/widgets/rating';
 import { RatingShell } from './RatingShell';
 
 /** Подписи отбора → значения запроса. Перевод один и в одном месте. */
@@ -66,7 +66,11 @@ export function RatingListView() {
     router.push('/rating/' + created.userId);
   };
 
-  const [facets, setFacets] = useState<RatingFacets>({ sex: 'Все', age: 'Все возрасты', status: 'Активные' });
+  // «Загрузить из Excel» ✳ (30.11.2026) — окно председателя; после загрузки лист перечитывается.
+  const [importing, setImporting] = useState(false);
+  const regions = useRegions();
+
+  const [facets, setFacets] = useState<RatingFacets>({ sex: 'Все', age: 'Все возрасты', status: 'Активные', region: ALL_REGIONS });
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
@@ -78,6 +82,7 @@ export function RatingListView() {
     () => ({
       sex: SEX_QUERY[facets.sex],
       age: facets.age === 'Все возрасты' ? undefined : facets.age,
+      region: facets.region === ALL_REGIONS ? undefined : facets.region,
       q: q.trim() || undefined,
       sort,
       ...STATUS_QUERY[facets.status],
@@ -87,7 +92,7 @@ export function RatingListView() {
     [facets, q, sort, pagination],
   );
 
-  const { data, loading, error } = useRatingList(query);
+  const { data, loading, error, reload } = useRatingList(query);
 
   /** Сменили отбор или сортировку — страница снова первая: на седьмой
       странице нового отбора может не быть ни одной строки. */
@@ -122,6 +127,9 @@ export function RatingListView() {
         exportHref={ratingExportUrl(query)}
         onAddAthlete={isGskChairman ? () => setAdding(true) : undefined}
         onCreateAthlete={isGskChairman ? create : undefined}
+        onImport={isGskChairman ? () => setImporting(true) : undefined}
+        onImported={isGskChairman ? reload : undefined}
+        regions={regions.data ?? []}
         onFacets={(patch) => {
           setFacets((f) => ({ ...f, ...patch }));
           toFirstPage();
@@ -136,6 +144,7 @@ export function RatingListView() {
           onSubmit={create}
         />
       )}
+      {isGskChairman && <ImportListDialog isOpen={importing} onOpenChange={setImporting} onDone={reload} />}
     </RatingShell>
   );
 }

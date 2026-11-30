@@ -22,15 +22,16 @@
    выгрузка и «Добавить спортсмена» — в меню «⋯» справа над таблицей. */
 
 import type { ColumnFiltersState, OnChangeFn, PaginationState, SortingState } from '@tanstack/react-table';
-import { Download, UserPlus } from 'lucide-react';
+import { Download, FileUp, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-import { fio, num2, type NewAthlete, type RatingList, type RatingProfile } from '@/entities/rating';
+import { fio, num2, type ListImportResult, type NewAthlete, type RatingList, type RatingProfile } from '@/entities/rating';
 import { useNarrow } from '@/shared/kit/app';
+import { downloadFile } from '@/shared/lib/download';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { TableTools, type TableAction } from '@/shared/ui/TableTools';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
-import { AthleteForm } from '@/features/rating-admin';
+import { AthleteForm, ImportListForm } from '@/features/rating-admin';
 
 import { RatingCards } from './RatingCards';
 import { Button } from '@heroui/react';
@@ -38,20 +39,14 @@ import { Button } from '@heroui/react';
 export const SEX_ITEMS = ['Все', 'Мужчины', 'Женщины'];
 export const AGE_ITEMS = ['Все возрасты', 'U11', 'U13', 'U15', 'U17', 'U19', 'U21'];
 export const STATUS_ITEMS = ['Активные', 'Неактивные', 'Все'];
+/** Первый пункт отбора по региону — «без отбора»; сами регионы приходят с сервера ✳ (30.11.2026). */
+export const ALL_REGIONS = 'Все регионы';
 
-/** Отбор, которого нет в колонках: пол, возрастная ступень, статус. Поиск —
-    фильтр колонки «Фамилия Имя Отчество»: он про неё и есть. */
-export type RatingFacets = { sex: string; age: string; status: string };
+/** Отбор, которого нет в колонках: пол, возрастная ступень, статус, регион
+    ✳ (30.11.2026). Поиск — фильтр колонки «Фамилия Имя Отчество»: он про неё и есть. */
+export type RatingFacets = { sex: string; age: string; status: string; region: string };
 
-/** Скачать файл по адресу, не уходя со страницы: сервер отдаёт его вложением. */
-function download(href: string) {
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = '';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
+const download = downloadFile;
 
 function columns(narrow: boolean, offset: number): DataColumn<RatingProfile>[] {
   const num: DataColumn<RatingProfile> = {
@@ -131,6 +126,9 @@ export function RatingTable({
   exportHref,
   onAddAthlete,
   onCreateAthlete,
+  onImport,
+  onImported,
+  regions = [],
   onFacets,
   onSortingChange,
   onColumnFiltersChange,
@@ -151,6 +149,12 @@ export function RatingTable({
   onAddAthlete?: () => void;
   /** Завести спортсмена из панели настроек на телефоне ✳ (03.11.2026). */
   onCreateAthlete?: (athlete: NewAthlete) => Promise<void>;
+  /** «Загрузить из Excel» ✳ (30.11.2026) — только председателю ГСК; нет — пункта нет. */
+  onImport?: () => void;
+  /** Лист загружен из панели настроек на телефоне — экран перечитывает лист. */
+  onImported?: (result: ListImportResult) => void;
+  /** Регионы для отбора — список сервера ✳ (30.11.2026); пусто — группы нет. */
+  regions?: string[];
   facets: RatingFacets;
   sorting: SortingState;
   columnFilters: ColumnFiltersState;
@@ -172,6 +176,11 @@ export function RatingTable({
     { label: 'Пол', items: SEX_ITEMS, active: facets.sex, onPick: (v: string) => onFacets({ sex: v }) },
     { label: 'Возраст', items: AGE_ITEMS, active: facets.age, onPick: (v: string) => onFacets({ age: v }) },
     { label: 'Статус', items: STATUS_ITEMS, active: facets.status, onPick: (v: string) => onFacets({ status: v }) },
+    // Регион ✳ (30.11.2026): закреплённый список сервера. Прежние написания
+    // («БҚО») в него не входят и этим отбором не находятся (вопрос 5.21).
+    ...(regions.length
+      ? [{ label: 'Регион', items: [ALL_REGIONS, ...regions], active: facets.region, onPick: (v: string) => onFacets({ region: v }) }]
+      : []),
   ];
   // Редкие действия — не на виду ✳ (28.10.2026). Пустой отбор выгружать
   // незачем. На телефоне у каждого — свой вид в панели ✳ (03.11.2026): форма
@@ -196,6 +205,18 @@ export function RatingTable({
                   />
                 )
               : undefined,
+          },
+        ]
+      : []),
+    ...(onImport
+      ? [
+          {
+            id: 'import',
+            label: 'Загрузить из Excel',
+            icon: <FileUp size={16} />,
+            testId: 'rating-import',
+            onAction: onImport,
+            panel: onImported ? () => <ImportListForm onDone={onImported} /> : undefined,
           },
         ]
       : []),

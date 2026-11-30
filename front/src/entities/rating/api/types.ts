@@ -39,7 +39,7 @@ export type RatingProfile = {
   removedAt: string | null;
 };
 
-export type RatingEntryKind = 'start' | 'match' | 'prize' | 'no_show' | 'correction' | 'void' | 'merge' | 'remove' | 'restore';
+export type RatingEntryKind = 'start' | 'match' | 'prize' | 'no_show' | 'correction' | 'void' | 'merge' | 'remove' | 'restore' | 'details';
 
 /** Строка истории — колонки таблицы п. 20 плюс слагаемые изменения. */
 export type RatingEntry = {
@@ -239,6 +239,31 @@ export type RatingJournalPage = {
   page: number;
   pageSize: number;
   results: RatingJournalEntry[];
+};
+
+/* ── Председатель ГСК: загрузка листа, личные данные ✳ (30.11.2026) ── */
+
+/** Правка личных данных спортсмена: присланное поле меняется. Дата — ISO или
+    null («не указана»); год без даты — только когда даты нет. */
+export type AthletePatch = {
+  name?: string;
+  sex?: '' | 'm' | 'f';
+  birthDate?: string | null;
+  birthYear?: number | null;
+  region?: string;
+};
+
+/** Колонка рейтинга в листе федерации: «Rж» или «Rи». */
+export type ListColumn = 'rj' | 'ri';
+
+/** Ответ загрузки листа: пробный (`dryRun`) — что будет, иначе — что сделано. */
+export type ListImportResult = {
+  dryRun: boolean;
+  rows: number;
+  existing: number;
+  created: number;
+  athletes: { name: string; birthDate: string | null; region: string; sex: string; value: number }[];
+  regions: { userId: string; name: string; region: string }[];
 };
 
 export type ParamSource = { fixed: boolean; clause: string };

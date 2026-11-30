@@ -24,6 +24,7 @@ const KIND_TONE: Record<RatingEntry['kind'], string> = {
   merge: 'text-brand-700',
   remove: 'text-red-600',
   restore: 'text-brand-700',
+  details: 'text-neutral-500',
 };
 
 const right = (text: string) => <span className="block text-right">{text}</span>;
