@@ -27,7 +27,7 @@ import { tournamentRow } from '../tournaments/wire';
      final`): черновик расписания главного судьи гостю не показывается.
    - Отменённый турнир показывается с причиной отмены (TZ.md §4.3: остаётся в календаре с отметкой). */
 
-export type CompetitionParticipant = { id: string; name: string; region: string; birthYear: number | null; rating: number | null; place: number | null };
+export type CompetitionParticipant = { id: string; name: string; region: string; birthYear: number | null; rating: number | null; place: number | null; sex: string };
 export type CompetitionGroup = { name: string; rows: { id: string; name: string; wins: number; losses: number; points: number }[] };
 export type CompetitionMatch = {
   key: string;
@@ -112,7 +112,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
   const people = roster
     .map(({ p: part, name, prof }) => ({
       id: part.userId, name: fio(name), region: prof?.region ?? '', birthYear: prof?.birthYear ?? null,
-      rating: prof && !prof.removedAt ? num(prof.value) : null, place: part.place,
+      rating: prof && !prof.removedAt ? num(prof.value) : null, place: part.place, sex: prof?.sex ?? '',
     }))
     .sort((a, b) => (a.place ?? 1e9) - (b.place ?? 1e9) || (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name, 'ru'));
 
