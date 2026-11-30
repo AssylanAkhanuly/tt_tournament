@@ -116,9 +116,8 @@ describe('protocols API', () => {
     const row = list.data.find((p: { id: string }) => p.id === t.id);
     expect([row.name, row.level, row.applied]).toEqual(['Кубок области', 'republic', true]);
     expect(new Set(row.participants.map((p: { name: string }) => p.name))).toEqual(new Set(['Победитель', 'Соперник']));
-    const d = await callJson(r.approveRoute, { user: ch.id, body: { level: 'top', places: { [a.id]: 1 }, no_third_place_match: false }, params: { pk: t.id } });
-    expect(d.status).toBe(200);
-    expect(d.data.level).toBe('top');
+    await set(t, 'top', { [a.id]: 1 });
+    expect((await callJson(r.protocolRoute, { user: ch.id, params: { pk: t.id } })).data.level).toBe('top');
     expect(await value(a.id)).toBe('20.43');
   });
 
@@ -140,9 +139,8 @@ describe('protocols API', () => {
     const a = await athlete('Победитель');
     const b = await athlete('Соперник');
     const t = await withMatch(a.id, b.id);
-    const pr = await callJson(r.protocolPreviewRoute, { user: (await chairman()).id, body: { level: 'top', places: { [a.id]: 1 }, no_third_place_match: false }, params: { pk: t.id } });
-    expect(pr.status).toBe(200);
-    expect(pr.data.participants.find((p: { name: string }) => p.name === 'Победитель').change).toBe('0.43');
+    const pr = { data: await s.previewProtocol(x(), t, { level: 'top', places: { [a.id]: 1 }, noThirdPlaceMatch: false }) };
+    expect(pr.data.participants.find((p: { name: string }) => p.name === 'Победитель')!.change).toBe('0.43');
     expect(pr.data.level).toBe('top');
     expect(await value(a.id)).toBe('20.30');
     expect((await reload(t.id)).level).toBe('republic');
@@ -157,6 +155,6 @@ describe('protocols API', () => {
     await withMatch(a.id, c.id, 'republic', 'Второй');
     const ch = await chairman();
     expect((await callJson(r.protocolRoute, { user: ch.id, params: { pk: first.id } })).data.blocked).toMatch(/другие/);
-    expect((await callJson(r.protocolPreviewRoute, { user: ch.id, body: { level: 'top', places: {} }, params: { pk: first.id } })).data.blocked).toMatch(/другие/);
+    expect((await s.previewProtocol(x(), first, { level: 'top', places: {}, noThirdPlaceMatch: false })).blocked).toMatch(/другие/);
   });
 });

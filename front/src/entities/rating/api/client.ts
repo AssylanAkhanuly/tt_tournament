@@ -12,7 +12,6 @@ import type {
   NewMatch,
   NewTournament,
   ProtocolDetail,
-  ProtocolInput,
   ProtocolMatchSide,
   RatingCard,
   RatingEntry,
@@ -200,29 +199,13 @@ const toProtocolDetail = (r: Record<string, unknown>): ProtocolDetail => ({
   })),
 });
 
-const protocolBody = (body: ProtocolInput) =>
-  JSON.stringify({ level: body.level, places: body.places, no_third_place_match: body.noThirdPlaceMatch });
-
 /** Страница протокола: участники с изменением рейтинга и матчи. */
 export async function fetchProtocol(id: string): Promise<ProtocolDetail> {
   return toProtocolDetail(await request<Record<string, unknown>>('/protocols/' + id + '/'));
 }
 
-/** Предпросмотр: сервер считает утверждение по-настоящему и откатывает —
-    числа те же, что дало бы сохранение. Ничего не сохраняет. */
-export async function previewProtocol(id: string, body: ProtocolInput): Promise<ProtocolDetail> {
-  return toProtocolDetail(
-    await request<Record<string, unknown>>('/protocols/' + id + '/preview/', { method: 'POST', body: protocolBody(body) }),
-  );
-}
-
-/** Утвердить протокол: уровень, места, «матча за 3-е место не было» — и пересчёт.
-    Турнир вручную при этом завершается и учитывается в рейтинге. */
-export async function saveProtocol(id: string, body: ProtocolInput): Promise<ProtocolDetail> {
-  return toProtocolDetail(
-    await request<Record<string, unknown>>('/protocols/' + id + '/', { method: 'POST', body: protocolBody(body) }),
-  );
-}
+/* Утверждение протокола председателем, его предпросмотр и возврат на доработку сняты ✳ (30.11.2026, RATING.md §5
+   «Итоговый протокол»): протокол закрывает главный судья — `closeProtocol` в `entities/tournament`. */
 
 /* ── Заведение председателем ГСК ✳ (11.09.2026) ─────────────────── */
 
@@ -305,9 +288,4 @@ export function addProtocolMatch(id: string, m: NewMatch): Promise<ProtocolDetai
 
 export function removeProtocolMatch(id: string, matchId: string): Promise<ProtocolDetail> {
   return protocolCall(id + '/matches/' + matchId + '/', 'DELETE');
-}
-
-/** Вернуть на доработку: учёт турнира снимается, участники и матчи снова правятся. */
-export function reworkProtocol(id: string): Promise<ProtocolDetail> {
-  return protocolCall(id + '/rework/', 'POST');
 }

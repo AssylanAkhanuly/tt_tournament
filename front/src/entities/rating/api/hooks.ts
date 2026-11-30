@@ -15,11 +15,10 @@ import {
   fetchProtocols,
   fetchRatingCard,
   fetchRatingList,
-  previewProtocol,
   type CandidateQuery,
   type RatingListQuery,
 } from './client';
-import type { ProtocolDetail, ProtocolInput, RatingCard, RatingList, RatingProfile } from './types';
+import type { ProtocolDetail, RatingCard, RatingList, RatingProfile } from './types';
 import { fetchRatingParams } from './calibration';
 import { fetchJournal, type JournalQuery } from './journal';
 import type { RatingJournalPage, RatingParams } from './types';
@@ -93,40 +92,6 @@ export function useProtocols() {
 /** Страница протокола: участники, матчи, причина отказа. */
 export function useProtocol(id: string): AsyncState<ProtocolDetail> {
   return useAsync(() => fetchProtocol(id), [id]);
-}
-
-/** Предпросмотр утверждения — с задержкой: сервер считает по-настоящему и
-    откатывает. `enabled` — есть что предпросчитать; `rev` — счётчик правок
-    состава и матчей: при тех же уровне и местах числа другие. */
-export function useProtocolPreview(id: string, input: ProtocolInput, enabled: boolean, rev = 0, delayMs = 250) {
-  // Ответ помнит, на какой запрос он пришёл: «грузится» — это когда последний
-  // ответ не на текущий запрос. Состояние в самом эффекте не трогаем.
-  const [result, setResult] = useState<{ key: string; data: ProtocolDetail | null } | null>(null);
-  const key = JSON.stringify([id, input, rev]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true; // ответ на устаревший запрос не перетирает свежий
-    const timer = setTimeout(() => {
-      previewProtocol(id, input)
-        .then((data) => {
-          if (live) setResult({ key, data });
-        })
-        .catch(() => {
-          if (live) setResult({ key, data: null });
-        });
-    }, delayMs);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, enabled, delayMs]);
-
-  return {
-    data: enabled && result ? result.data : null,
-    loading: enabled && result?.key !== key,
-  };
 }
 
 /* ── Журнал и калибровка ✳ (восстановлены 03.11.2026) ── */

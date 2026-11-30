@@ -7,6 +7,7 @@ import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson, type Route } from '../testing/http';
 import { card, knownParams, RATING_TABLES, reload, tournament, x } from '../testing/rating';
+import * as manual from './manual';
 import * as r from './routes';
 import * as s from './services';
 
@@ -40,7 +41,21 @@ async function add(tid: string, userId: string) {
   return res.data;
 }
 const match = (tid: string, a: string, b: string, sa = 3, sb = 1) => api(r.matchAddRoute, { a, b, score_a: sa, score_b: sb }, { pk: tid });
-const approve = (tid: string) => api(r.approveRoute, { level: 'republic', places: {} }, { pk: tid });
+/** Утверждение и возврат — теперь только расчёт, без ручек председателя ✳ (30.11.2026, RATING.md §5): проверяем
+    те же правила вызовом сервиса, ответ — как у прежней ручки. */
+async function service(work: () => Promise<unknown>, tid: string) {
+  try {
+    await work();
+  } catch (e) {
+    if (e instanceof s.RatingError) return { status: 400, data: { detail: e.message } };
+    throw e;
+  }
+  return api(r.protocolRoute, undefined, { pk: tid });
+}
+const approve = async (tid: string) =>
+  service(async () => manual.approve(x(), (await reload(tid))!, { level: 'republic', places: {}, noThirdPlaceMatch: false }), tid);
+const rework = async (tid: string) => service(async () => manual.returnForRework(x(), (await reload(tid))!), tid);
+const preview = async (tid: string) => ({ status: 200, data: await manual.preview(x(), (await reload(tid))!, { level: 'republic', places: {}, noThirdPlaceMatch: false }) });
 const value = async (id: string) => (await card(id)).value;
 
 describe('create', () => {
@@ -144,7 +159,7 @@ describe('participants and matches → approval', () => {
     const closed = await match(t.id, b.id, a.id);
     expect(closed.status).toBe(400);
     expect(closed.data.detail).toContain('доработку');
-    const res = await api(r.reworkRoute, {}, { pk: t.id });
+    const res = await rework(t.id);
     expect(res.status).toBe(200);
     expect([res.data.applied, res.data.editable]).toEqual([false, true]);
     expect(await value(a.id)).toBe('20.00');
@@ -177,11 +192,11 @@ describe('preview and rework', () => {
     await add(t.id, a.id);
     await add(t.id, b.id);
     expect((await match(t.id, a.id, b.id)).status).toBe(200);
-    const res = await api(r.protocolPreviewRoute, { level: 'republic', places: {} }, { pk: t.id });
+    const res = await preview(t.id);
     expect(res.status).toBe(200);
     expect(res.data.blocked).toBeNull();
     const row = res.data.participants.find((p: { name: string }) => p.name === 'А');
-    expect([row.change, row.after]).toEqual(['0.30', '20.30']);
+    expect([row!.change, row!.after]).toEqual(['0.30', '20.30']);
     const d = (await api(r.protocolRoute, undefined, { pk: t.id })).data;
     expect([d.applied, d.editable, d.status]).toEqual([false, true, 'open']);
     expect(await value(a.id)).toBe('20.00');
@@ -189,7 +204,7 @@ describe('preview and rework', () => {
 
   it('an empty draft preview names the reason', async () => {
     const t = await create();
-    const res = await api(r.protocolPreviewRoute, { level: 'republic', places: {} }, { pk: t.id });
+    const res = await preview(t.id);
     expect(res.status).toBe(200);
     expect(res.data.blocked).toContain('матч');
   });
@@ -197,7 +212,7 @@ describe('preview and rework', () => {
   it('a bracket tournament does not go back for rework', async () => {
     const owner = await makeUser({ name: 'Организатор' });
     const t = await tournament(owner.id, { name: 'Турнир из сетки', format: 'single_elimination' });
-    const res = await api(r.reworkRoute, {}, { pk: t.id });
+    const res = await rework(t.id);
     expect(res.status).toBe(400);
     expect(res.data.detail).toContain('вручную');
   });
@@ -211,7 +226,7 @@ describe('preview and rework', () => {
     await match(t.id, a.id, b.id);
     expect((await approve(t.id)).status).toBe(200);
     await s.registerCorrection(x(), a.id, 25, 'Техническая ошибка');
-    const res = await api(r.reworkRoute, {}, { pk: t.id });
+    const res = await rework(t.id);
     expect(res.status).toBe(400);
     expect(res.data.detail).toBeTruthy();
     const d = (await api(r.protocolRoute, undefined, { pk: t.id })).data;
@@ -240,7 +255,7 @@ describe('dates and games to win', () => {
     expect(res.data.detail).toContain('после даты');
     expect(res.data.detail).toContain('А');
     expect(await value(a.id)).toBe(afterLate);
-    expect((await api(r.protocolPreviewRoute, { level: 'republic', places: {} }, { pk: early.id })).data.blocked).toContain('после даты');
+    expect((await preview(early.id)).data.blocked).toContain('после даты');
   });
 
   it('the score follows the number of games to win', async () => {

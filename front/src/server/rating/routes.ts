@@ -315,58 +315,16 @@ export const protocolCreateRoute = chairman(async (request, _ctx, user) => {
 
 type PkCtx = { params: Promise<{ pk: string }> };
 
-function placesFrom(data: Record<string, unknown>): Record<string, number> | null {
-  const out: Record<string, number> = {};
-  for (const [uid, place] of Object.entries((data.places as Record<string, unknown>) ?? {})) {
-    if (place === null || place === undefined || place === '') continue;
-    const n = typeof place === 'number' ? place : /^\s*-?\d+\s*$/.test(String(place)) ? Number(place) : NaN;
-    if (!Number.isInteger(n)) return null;
-    out[uid] = n;
-  }
-  return out;
-}
 
 export const protocolRoute = chairman<PkCtx>(async (_request, { params }) => {
   const t = await services.tournamentById(db(), (await params).pk);
   return t ? json(await services.protocolDetail(db(), t)) : missing();
 });
 
-/** POST protocols/<pk>/ — утвердить: уровень, места, пересчёт (у турнира вручную — ещё и завершить). */
-export const approveRoute = chairman<PkCtx>(async (request, { params }, user) => {
-  const t = await services.tournamentById(db(), (await params).pk);
-  if (!t) return missing();
-  const data = await readData(request);
-  const places = placesFrom(data);
-  if (!places) return bad('Место — целое число');
-  try {
-    await manual.approve(db(), t, { level: String(data.level || t.level), places, noThirdPlaceMatch: Boolean(data.no_third_place_match), actorId: user.id });
-  } catch (e) {
-    if (e instanceof services.RatingError) return bad(e.message);
-    throw e;
-  }
-  return detail(t.id);
-});
-
-export const protocolPreviewRoute = chairman<PkCtx>(async (request, { params }) => {
-  const t = await services.tournamentById(db(), (await params).pk);
-  if (!t) return missing();
-  const data = await readData(request);
-  const places = placesFrom(data);
-  if (!places) return bad('Место — целое число');
-  return json(await manual.preview(db(), t, { level: String(data.level || t.level), places, noThirdPlaceMatch: Boolean(data.no_third_place_match) }));
-});
-
-export const reworkRoute = chairman<PkCtx>(async (_request, { params }, user) => {
-  const t = await services.tournamentById(db(), (await params).pk);
-  if (!t) return missing();
-  try {
-    await manual.returnForRework(db(), t, user.id);
-  } catch (e) {
-    if (e instanceof services.RatingError) return bad(e.message);
-    throw e;
-  }
-  return detail(t.id);
-});
+/* Утверждение протокола председателем ГСК, его предпросмотр и возврат на доработку ✳ (сняты 30.11.2026,
+   RATING.md §5 «Итоговый протокол»; решение совещания 04.11.2026): итоговый протокол закрывает главный судья
+   (`tournaments/protocol.ts`), председатель его не утверждает и не возвращает. Расчёт (`manual.approve`,
+   `manual.returnForRework`, `setProtocol`) остался для засева и команд. */
 
 /** GET protocols/<pk>/candidates/ — кандидаты из листа: по категориям, полу и поиску, по убыванию рейтинга. */
 export const candidatesRoute = chairman<PkCtx>(async (request, { params }) => {
