@@ -1354,3 +1354,58 @@ export const tournamentsPublication = pgTable("tournaments_publication", {
 		}).onDelete("set null"),
 	unique("tournaments_publication_number_uniq").on(table.number, table.tournamentId),
 ]);
+
+export const usersInvitation = pgTable("users_invitation", {
+	id: uuid().primaryKey().notNull(),
+	tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+	name: varchar({ length: 150 }).notNull(),
+	email: varchar({ length: 254 }).default('').notNull(),
+	phone: varchar({ length: 20 }).default('').notNull(),
+	birthYear: smallint("birth_year"),
+	kind: varchar({ length: 32 }).notNull(),
+	scope: varchar({ length: 16 }).notNull(),
+	scopeId: uuid("scope_id"),
+	region: varchar({ length: 120 }).default('').notNull(),
+	ageGroup: varchar("age_group", { length: 16 }).default('').notNull(),
+	status: varchar({ length: 16 }).default('pending').notNull(),
+	createdById: uuid("created_by_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	acceptedById: uuid("accepted_by_id"),
+	acceptedAt: timestamp("accepted_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("users_invitation_created_at_idx").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.createdById],
+			foreignColumns: [usersUser.id],
+			name: "users_invitation_created_by_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.acceptedById],
+			foreignColumns: [usersUser.id],
+			name: "users_invitation_accepted_by_id_fkey"
+		}).onDelete("set null"),
+	unique("users_invitation_token_hash_key").on(table.tokenHash),
+	check("users_invitation_status_check", sql`(status)::text = ANY ((ARRAY['pending'::character varying, 'accepted'::character varying, 'declined'::character varying, 'revoked'::character varying])::text[])`),
+]);
+
+export const auditEntry = pgTable("audit_entry", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "audit_entry_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	actorId: uuid("actor_id"),
+	actorName: varchar("actor_name", { length: 150 }).default('').notNull(),
+	actorRole: varchar("actor_role", { length: 32 }).default('').notNull(),
+	action: varchar({ length: 48 }).notNull(),
+	category: varchar({ length: 16 }).notNull(),
+	objectType: varchar("object_type", { length: 24 }).default('').notNull(),
+	objectId: varchar("object_id", { length: 64 }).default('').notNull(),
+	objectLabel: varchar("object_label", { length: 300 }).default('').notNull(),
+	subjectId: uuid("subject_id"),
+	details: jsonb().default([]).notNull(),
+}, (table) => [
+	index("audit_entry_actor_idx").using("btree", table.actorId.asc().nullsLast().op("uuid_ops")),
+	index("audit_entry_category_idx").using("btree", table.category.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("text_ops")),
+	index("audit_entry_created_at_idx").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops"), table.id.desc().nullsFirst().op("timestamptz_ops")),
+	index("audit_entry_subject_idx").using("btree", table.subjectId.asc().nullsLast().op("uuid_ops")),
+]);

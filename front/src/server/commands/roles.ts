@@ -2,40 +2,34 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { clubsClub, clubsClubadmin, tournamentsTournament, usersRole, usersUser } from '../db/schema';
+import { clubsClub, tournamentsTournament, usersRole, usersUser } from '../db/schema';
 import { makePassword } from '../auth/password';
-import { REGIONS } from '../rating/regions';
+import { GrantError, grantRole, scopeFor, type GrantInput } from '../users/grants';
 import { ROLE_LABELS } from '../users/service';
 import { CommandError, type Args, type Out } from './cli';
 
 /* Учётка с ролью и входом по почте и паролю ✳ (перенос users/management/commands/_role_account.py и
-   create_* — 29.11.2026). Экрана выдачи ролей нет, поэтому учётки с ролью заводят команды. Есть
-   пользователь с такой почтой — ему выдаётся роль и, если передан, меняется пароль; нет — заводится
-   (нужен пароль). Вход по паролю — временный (ТЗ §2, до Smart Bridge). */
+   create_* — 29.11.2026). Есть пользователь с такой почтой — ему выдаётся роль и, если передан, меняется
+   пароль; нет — заводится (нужен пароль). Вход по паролю — временный (ТЗ §2, до Smart Bridge).
+   Правило выдачи роли — общее с экраном «Пользователи и роли» ✳ (30.11.2026): `users/grants.ts`;
+   здесь только разбор параметров команды и заведение учётки. */
 
 interface RoleSpec {
   kind: string;
-  /** Область роли и её поля; по умолчанию — вся система. */
-  scope?: (a: Args) => { scope: string; region?: string; ageGroup?: string };
-  /** Донастроить пользователя сверх роли. */
-  extra?: (x: Exec, user: typeof usersUser.$inferSelect, a: Args, out: Out) => Promise<void>;
+  /** Область роли из параметров команды; по умолчанию — вся система. */
+  input?: (a: Args) => Omit<GrantInput, 'kind'>;
+  /** Подготовить область до выдачи (клуб по названию). */
+  prepare?: (x: Exec, user: typeof usersUser.$inferSelect, a: Args, out: Out) => Promise<Omit<GrantInput, 'kind'>>;
   options?: string[];
 }
 
-const AGE_GROUPS = ['cadet', 'junior', 'adult'];
-
 export const ROLE_COMMANDS: Record<string, RoleSpec> = {
   create_gsk_chairman: { kind: 'gsk_chairman' },
-  create_federation_admin: {
-    kind: 'federation_admin',
-    // Администратор получает и `is_staff` + `is_superuser` — как у Django (админка, staff-права в ручках).
-    extra: async (x, user) => {
-      if (!(user.isStaff && user.isSuperuser)) await x.update(usersUser).set({ isStaff: true, isSuperuser: true }).where(eq(usersUser.id, user.id));
-    },
-  },
+  // Администратор получает и `is_staff` + `is_superuser` — это делает `grantRole`.
+  create_federation_admin: { kind: 'federation_admin' },
   create_player: { kind: 'player' },
   create_referee: { kind: 'referee' },
   create_national_head_coach: { kind: 'national_head_coach' },
@@ -43,38 +37,26 @@ export const ROLE_COMMANDS: Record<string, RoleSpec> = {
   create_national_doctor: { kind: 'national_doctor' },
   create_national_psychologist: { kind: 'national_psychologist' },
   create_personal_coach: { kind: 'personal_coach' },
-  create_national_team_coach: {
-    kind: 'national_team_coach',
-    options: ['age-group'],
-    scope: (a) => {
-      const group = a['age-group'];
-      if (!group || !AGE_GROUPS.includes(group)) throw new CommandError(`--age-group: одно из ${AGE_GROUPS.join(', ')}`);
-      return { scope: 'system', ageGroup: group };
-    },
-  },
-  create_regional_head_coach: {
-    kind: 'regional_head_coach',
-    options: ['region'],
-    scope: (a) => {
-      const region = (a.region ?? '').trim();
-      if (!REGIONS.includes(region)) throw new CommandError(`Регион — из списка: ${REGIONS.join(', ')}`);
-      return { scope: 'region', region };
-    },
-  },
+  create_national_team_coach: { kind: 'national_team_coach', options: ['age-group'], input: (a) => ({ ageGroup: a['age-group'] }) },
+  create_regional_head_coach: { kind: 'regional_head_coach', options: ['region'], input: (a) => ({ region: a.region }) },
   create_club_admin: {
     kind: 'club_admin',
     options: ['club'],
-    // Клуб — по названию; нет такого — заводится. Членство — `clubs_clubadmin`, роль — пропуск в кабинет.
-    extra: async (x, user, a, out) => {
+    // Клуб — по названию; нет такого — заводится. Членство в клубе ставит `grantRole`.
+    prepare: async (x, user, a, out) => {
       const name = (a.club ?? '').trim();
       let [club] = await x.select().from(clubsClub).where(eq(clubsClub.name, name)).limit(1);
       const created = !club;
       if (!club) [club] = await x.insert(clubsClub).values({ id: randomUUID(), name, description: '', createdAt: new Date().toISOString(), createdById: user.id, photo: null }).returning();
-      const member = await x.select({ id: clubsClubadmin.id }).from(clubsClubadmin).where(and(eq(clubsClubadmin.clubId, club.id), eq(clubsClubadmin.userId, user.id))).limit(1);
-      if (!member.length) await x.insert(clubsClubadmin).values({ clubId: club.id, userId: user.id, addedAt: new Date().toISOString(), addedById: null });
       out((created ? 'Заведён клуб: ' : 'Клуб: ') + club.name);
+      return { clubId: club.id };
     },
   },
+};
+
+const failed = (e: unknown): never => {
+  if (e instanceof GrantError) throw new CommandError(e.message);
+  throw e;
 };
 
 /** Выполнить команду роли: `--email --name [--password] [--phone]` и параметры роли. */
@@ -83,7 +65,14 @@ export async function roleAccount(x: Exec, command: string, a: Args, out: Out) {
   for (const required of ['email', 'name', ...(spec.options ?? [])]) {
     if (!a[required]) throw new CommandError(`Нужен параметр --${required}`);
   }
-  const scope = spec.scope ? spec.scope(a) : { scope: 'system' };
+  // Область проверяется до заведения учётки: неверный регион не должен оставить человека без роли.
+  if (!spec.prepare) {
+    try {
+      scopeFor({ kind: spec.kind, ...spec.input?.(a) });
+    } catch (e) {
+      failed(e);
+    }
+  }
   const email = a.email!.trim().toLowerCase();
   let [user] = await x.select().from(usersUser).where(sql`lower(${usersUser.email}) = ${email}`).limit(1);
   if (!user) {
@@ -99,20 +88,9 @@ export async function roleAccount(x: Exec, command: string, a: Args, out: Out) {
     await x.update(usersUser).set({ password: makePassword(a.password) }).where(eq(usersUser.id, user.id));
     out(`Пароль обновлён: ${user.name} <${email}>`);
   }
-  const match = and(
-    eq(usersRole.userId, user.id), eq(usersRole.kind, spec.kind), eq(usersRole.scope, scope.scope), isNull(usersRole.scopeId),
-    ...(scope.region !== undefined ? [eq(usersRole.region, scope.region)] : []),
-    ...(scope.ageGroup !== undefined ? [eq(usersRole.ageGroup, scope.ageGroup)] : []),
-  );
-  const exists = (await x.select({ id: usersRole.id }).from(usersRole).where(match).limit(1)).length > 0;
-  if (!exists) {
-    await x.insert(usersRole).values({
-      id: randomUUID(), userId: user.id, kind: spec.kind, scope: scope.scope, scopeId: null, region: scope.region ?? '', ageGroup: scope.ageGroup ?? '',
-      grantedById: null, createdAt: new Date().toISOString(),
-    });
-  }
-  if (spec.extra) await spec.extra(x, user, a, out);
-  out(`${exists ? 'Роль уже была' : 'Роль выдана'}: ${ROLE_LABELS[spec.kind] ?? spec.kind}`);
+  const extra = spec.prepare ? await spec.prepare(x, user, a, out) : (spec.input?.(a) ?? {});
+  const { created } = await grantRole(x, user.id, { kind: spec.kind, ...extra }, null).catch(failed);
+  out(`${created ? 'Роль выдана' : 'Роль уже была'}: ${ROLE_LABELS[spec.kind] ?? spec.kind}`);
 }
 
 /** `grant_tournament_role --email --tournament "Название" [--kind referee]` — должность в турнире (роль с

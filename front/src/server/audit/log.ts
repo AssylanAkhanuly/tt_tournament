@@ -1,0 +1,129 @@
+import 'server-only';
+
+import { and, count, desc, eq, gte, ilike, inArray, or, type SQL } from 'drizzle-orm';
+
+import type { Exec } from '../db/client';
+import { auditEntry, usersRole } from '../db/schema';
+import type { User } from '../auth/session';
+import { roleLabel } from '../users/service';
+
+/* Журнал действий ✳ (30.11.2026, flows/01 Э1.7, ТЗ §12; ACCESS.md «Журнал»). Система именная: важное
+   действие оставляет строку — кто, под какой ролью, что сделал и над чем, «было → стало». Пишет сервер в
+   той же транзакции, что и само действие: не записалось действие — нет и строки, и наоборот. Строки не
+   правятся и не удаляются (триггер в миграции 0004). */
+
+/** Разделы отбора «Тип» на экране журнала. Взносов и результатов матчей пока нет — нет и разделов. */
+export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating'] as const;
+export type AuditCategory = (typeof CATEGORIES)[number];
+
+/** Действие → подпись в журнале и раздел. Новое действие — строка здесь и вызов `audit` в его ручке. */
+export const ACTIONS: Record<string, { label: string; category: AuditCategory }> = {
+  role_granted: { label: 'Выдал роль', category: 'roles' },
+  role_revoked: { label: 'Отозвал роль', category: 'roles' },
+  account_deactivated: { label: 'Выключил учётную запись', category: 'accounts' },
+  account_activated: { label: 'Включил учётную запись', category: 'accounts' },
+  invitation_created: { label: 'Пригласил', category: 'accounts' },
+  invitation_revoked: { label: 'Отозвал приглашение', category: 'accounts' },
+  invitation_accepted: { label: 'Принял приглашение', category: 'accounts' },
+  invitation_declined: { label: 'Отказался от приглашения', category: 'accounts' },
+  registered: { label: 'Зарегистрировался', category: 'accounts' },
+  tournament_created: { label: 'Завёл турнир', category: 'tournaments' },
+  tournament_updated: { label: 'Изменил сведения турнира', category: 'tournaments' },
+  tournament_published: { label: 'Опубликовал турнир', category: 'tournaments' },
+  tournament_deleted: { label: 'Удалил турнир', category: 'tournaments' },
+  rating_corrected: { label: 'Исправил рейтинг', category: 'rating' },
+};
+
+/** «Было → стало» одного поля; `null` — не было (выдача) или не стало (отзыв). */
+export type Change = { label: string; before: string | null; after: string | null };
+
+export type AuditInput = {
+  /** Кто действовал; без учётки (приглашённый до входа) — `id: null` и имя из приглашения. */
+  actor: { id: string | null; name: string } | null;
+  /** Роль, под которой действовал (`Role.kind`), или `staff` — служебная учётка без роли. */
+  role: string;
+  action: keyof typeof ACTIONS;
+  object?: { type: string; id: string; label: string };
+  /** Человек, которого касается действие, — для «Действий по человеку». */
+  subjectId?: string | null;
+  details?: Change[];
+};
+
+/** Записать действие. Вызывается внутри транзакции действия. */
+export async function audit(x: Exec, e: AuditInput) {
+  const meta = ACTIONS[e.action];
+  if (!meta) throw new Error('audit: неизвестное действие ' + e.action);
+  await x.insert(auditEntry).values({
+    actorId: e.actor?.id ?? null,
+    actorName: e.actor?.name ?? '',
+    actorRole: e.role,
+    action: e.action,
+    category: meta.category,
+    objectType: e.object?.type ?? '',
+    objectId: e.object?.id ?? '',
+    objectLabel: (e.object?.label ?? '').slice(0, 300),
+    subjectId: e.subjectId ?? null,
+    details: e.details ?? [],
+  });
+}
+
+/** Под какой ролью человек действовал: первая из подходящих ролей, что у него есть. Сервер не знает,
+ *  из какого кабинета пришёл запрос, поэтому роль — та, что дала право на действие, по старшинству
+ *  `kinds`. Служебная учётка без такой роли — `staff`. */
+export async function actingRole(x: Exec, user: Pick<User, 'id' | 'isStaff'>, kinds: string[]): Promise<string> {
+  const held = new Set((await x.select({ kind: usersRole.kind }).from(usersRole).where(and(eq(usersRole.userId, user.id), inArray(usersRole.kind, kinds)))).map((r) => r.kind));
+  return kinds.find((k) => held.has(k)) ?? (user.isStaff ? 'staff' : '');
+}
+
+export const actorRoleLabel = (role: string) => (role === 'staff' ? 'Служебная учётка' : role ? roleLabel(role) : '');
+
+/** Период отбора: 7 и 30 дней от сегодня; сезон — с 1 января текущего года (сезон = календарный год,
+ *  как обнуление баллов рейтинга, TZ.md §7; значение наше). */
+export type Period = '7' | '30' | 'season';
+
+export function periodStart(period: Period | undefined, now = new Date()): Date | null {
+  if (period === '7' || period === '30') return new Date(now.getTime() - Number(period) * 24 * 3600 * 1000);
+  if (period === 'season') return new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+  return null;
+}
+
+export type AuditQuery = {
+  category?: string;
+  period?: Period;
+  /** Касается этого человека: он автор или над ним действовали. */
+  person?: string;
+  q?: string;
+  page: number;
+  pageSize: number;
+  now?: Date;
+};
+
+const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+
+/** Страница журнала, новые сверху, и сколько всего под отбором. */
+export async function listAudit(x: Exec, query: AuditQuery) {
+  const where: SQL[] = [];
+  if (query.category && (CATEGORIES as readonly string[]).includes(query.category)) where.push(eq(auditEntry.category, query.category));
+  const since = periodStart(query.period, query.now);
+  if (since) where.push(gte(auditEntry.createdAt, since.toISOString()));
+  if (query.person) where.push(or(eq(auditEntry.subjectId, query.person), eq(auditEntry.actorId, query.person))!);
+  const q = (query.q ?? '').trim();
+  if (q) where.push(or(ilike(auditEntry.actorName, like(q)), ilike(auditEntry.objectLabel, like(q)))!);
+  const cond = where.length ? and(...where) : undefined;
+  const [{ n }] = await x.select({ n: count() }).from(auditEntry).where(cond);
+  const rows = await x.select().from(auditEntry).where(cond).orderBy(desc(auditEntry.createdAt), desc(auditEntry.id))
+    .limit(query.pageSize).offset((query.page - 1) * query.pageSize);
+  return { count: n, results: rows.map(wire) };
+}
+
+const wire = (r: typeof auditEntry.$inferSelect) => ({
+  id: r.id,
+  at: new Date(r.createdAt).toISOString(),
+  actor: { id: r.actorId, name: r.actorName, role: r.actorRole, role_label: actorRoleLabel(r.actorRole) },
+  action: r.action,
+  action_label: ACTIONS[r.action]?.label ?? r.action,
+  category: r.category,
+  object: r.objectType ? { type: r.objectType, id: r.objectId, label: r.objectLabel } : null,
+  subject_id: r.subjectId,
+  details: (r.details as Change[]) ?? [],
+});

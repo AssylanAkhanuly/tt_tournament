@@ -16,6 +16,7 @@ import { freshTournament } from './model';
 import { cleanPlace, directory } from './places';
 import { isChief } from './roles';
 import { accessOf, history, publish, PublicationError, visible } from './publication';
+import { auditTournament, tournamentChanges } from './trail';
 import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
 
 /* Турнир: список, заведение, сведения, удаление; справочники ✳ (перенос back/tournaments/views.py и
@@ -92,6 +93,7 @@ export const createRoute = withUser(async (request, _ctx, user) => {
       const tables = await tx.select().from(clubsClubtable).where(and(eq(clubsClubtable.clubId, created.clubId), eq(clubsClubtable.isActive, true))).orderBy(asc(clubsClubtable.number));
       if (tables.length) await tx.insert(tournamentsTournamenttable).values(tables.map((ct) => ({ tournamentId: created.id, number: ct.number, name: ct.name, isActive: true })));
     }
+    await auditTournament(tx, user, 'tournament_created', created);
     return created;
   });
   return json(await serializeTournament(x, t, request, user), { status: 201 });
@@ -123,7 +125,14 @@ export const publishRoute = withLogin<PkCtx>(async (request, { params }, user) =
   if (!t) return notFound();
   if (!(await accessOf(x, user)).edits(t)) return json({ detail: 'Нет прав.' }, { status: 403 });
   try {
-    await publish(x, t, user, (await readData(request)).note);
+    const note = (await readData(request)).note;
+    await x.transaction(async (raw) => {
+      const tx = raw as unknown as Exec;
+      const p = await publish(tx, t, user, note);
+      await auditTournament(tx, user, 'tournament_published', t, [
+        { label: 'Версия', before: p.number > 1 ? String(p.number - 1) : null, after: String(p.number) },
+      ]);
+    });
   } catch (e) {
     if (e instanceof PublicationError) return json({ detail: e.message }, { status: 400 });
     throw e;
@@ -234,7 +243,14 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   // Вид — засев только при смене: «Сведения» шлют его и без правки.
   if ('template' in a && (template?.id ?? null) !== t.templateId) Object.assign(set, template ? seeded(template) : { templateId: null, category: '' });
   for (const [k, val] of Object.entries(a)) if (k !== 'template') (set as Record<string, unknown>)[CAMEL[k]] = val;
-  const [saved] = Object.keys(set).length ? await x.update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning() : [t];
+  const saved = !Object.keys(set).length ? t : await x.transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    const [row] = await tx.update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning();
+    // «Сведения» шлют и неизменённые поля — в журнал идёт только то, что поменялось.
+    const changes = tournamentChanges(t, row);
+    if (changes.length) await auditTournament(tx, user, 'tournament_updated', row, changes);
+    return row;
+  });
   return json(await serializeTournament(x, saved, request, user));
 });
 
@@ -248,6 +264,7 @@ export const deleteRoute = withLogin<PkCtx>(async (_request, { params }, user) =
     await tx.delete(tournaments).where(eq(tournaments.id, t.id));
     // У роли нет внешнего ключа на турнир (`scope_id`) — снимаем сами (как signals.py).
     await tx.delete(usersRole).where(and(eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, t.id)));
+    await auditTournament(tx as unknown as Exec, user, 'tournament_deleted', t);
   });
   return noContent();
 });

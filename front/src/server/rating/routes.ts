@@ -10,6 +10,7 @@ import {
 } from '../db/schema';
 import { denied, GSK_MESSAGE, hasRole, isGskChairman, withUser, type User } from '../auth/session';
 import { workbook, XLSX_TYPE } from '../files/xlsx';
+import { actingRole, audit } from '../audit/log';
 import { bool, choice, decimal, fields, int, text } from '../http/fields';
 import { isoUtc, isUuid, json, localDateOf, localToday, nowMicro, readData } from '../http/drf';
 import { anyCategory, parseDate } from './ages';
@@ -192,7 +193,21 @@ export const correctionRoute = chairman(async (request, _ctx, user) => {
   if (!Number.isFinite(value)) return bad('Нужно исправленное значение рейтинга');
   const userId = await userExists(data.user_id);
   if (!userId) return json({ detail: 'Спортсмен не найден' }, { status: 404 });
-  const e = await db().transaction((tx) => services.registerCorrection(tx as unknown as Exec, userId, value, reason, user.id));
+  const e = await db().transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    const entry = await services.registerCorrection(tx, userId, value, reason, user.id);
+    // Журнал действий ✳ (30.11.2026, ACCESS.md): исправление — «было → стало» и основание.
+    const [athlete] = await tx.select({ name: users.name }).from(users).where(eq(users.id, userId));
+    await audit(tx, {
+      actor: user, role: await actingRole(tx, user, ['gsk_chairman', 'federation_admin']), action: 'rating_corrected',
+      object: { type: 'athlete', id: userId, label: athlete?.name ?? '' }, subjectId: userId,
+      details: [
+        { label: 'Рейтинг', before: String(entry.before).replace('.', ','), after: String(entry.after).replace('.', ',') },
+        { label: 'Основание', before: null, after: reason },
+      ],
+    });
+    return entry;
+  });
   return entryResponse(e, 201);
 });
 
