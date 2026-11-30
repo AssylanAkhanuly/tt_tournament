@@ -65,6 +65,9 @@ describe('league season', () => {
     const tour = await w.api.post(r.divisionToursRoute, { number: 1, city: 'Астана' }, w.division);
     expect(tour.status).toBe(201);
     const [match] = await db().select().from(teamMatches).where(eq(teamMatches.tourId, tour.data.id));
+    // Закрывается сезон только сыгранный ✳ (30.11.2026, LEAGUE.md «Итоги сезона»).
+    expect((await w.api.patch(r.seasonPatchRoute, { closed: true }, w.season)).status).toBe(400);
+    expect((await w.api.post(r.matchNoShowRoute, { absent: 'b' }, String(match.id))).status).toBe(200);
     const s = await patch({ closed: true });
     expect([s.closed, s.registration.active]).toEqual([true, false]);
     const refused = [

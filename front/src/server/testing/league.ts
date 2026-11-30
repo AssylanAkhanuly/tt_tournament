@@ -10,6 +10,7 @@ import { callJson } from './http';
 export const LEAGUE_TABLES = [
   'users_user', 'users_role', 'clubs_club', 'clubs_clubadmin', 'rating_ratingprofile', 'league_leaguerules', 'league_leagueseason',
   'league_leaguedivision', 'league_team', 'league_teammember', 'league_leaguetour', 'league_leaguetour_referees', 'league_teammatch',
+  'league_seasonresult',
 ];
 
 export async function club(name: string, adminId?: string) {

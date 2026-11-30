@@ -9,8 +9,10 @@ import {
 } from '../db/schema';
 import { denied, isGskChairman, withLogin, withUser, type User } from '../auth/session';
 import { isoPy, json, noContent, notFound, readData } from '../http/drf';
-import { pyInt } from '../http/py';
+import { pyInt, truthy } from '../http/py';
+import * as closing from './closing';
 import * as engine from './engine';
+import * as protocol from './protocol';
 import * as schedule from './schedule';
 import * as s from './services';
 
@@ -217,8 +219,40 @@ export const seasonPatchRoute = withLogin(async (request, ctx: Ctx, user) => {
   const season = await s.seasonOf(db(), (await ctx.params).pk);
   if (!season) return notFound();
   const d = await readData(request);
-  return run(async (x) => json(await seasonRow(x, await s.updateSeason(x, season, d, user))));
+  // «Завершён» — тем же путём, что «Закрыть сезон» и «Вернуть сезон»: с итогами (LEAGUE.md «Итоги сезона»).
+  const { closed, ...rest } = d;
+  return run(async (x) => {
+    let current = season;
+    if (closed !== undefined && !truthy(closed)) current = await closing.setClosed(x, current, false, user);
+    current = await s.updateSeason(x, current, rest, user);
+    if (closed !== undefined && truthy(closed)) current = await closing.setClosed(x, current, true, user);
+    return json(await seasonRow(x, current));
+  });
 });
+
+/** GET /api/league/seasons/<id>/results/ — итоги сезона: записанные или предпросмотр. */
+export const seasonResultsRoute = withUser(async (_request, ctx: Ctx) => {
+  const x = db();
+  const season = await s.seasonOf(x, (await ctx.params).pk);
+  if (!season) return notFound();
+  return json(await closing.resultsView(x, season));
+});
+
+const seasonAction = (work: (x: Exec, season: s.Season, user: User) => Promise<unknown>) =>
+  withLogin(async (_request, ctx: Ctx, user) => {
+    const season = await s.seasonOf(db(), (await ctx.params).pk);
+    if (!season) return notFound();
+    return run(async (x) => {
+      await work(x, season, user);
+      return json(await closing.resultsView(x, (await s.seasonOf(x, season.id))!));
+    });
+  });
+
+/** POST /api/league/seasons/<id>/close/ — закрыть сезон с итогами. */
+export const seasonCloseRoute = seasonAction((x, season, user) => closing.closeSeason(x, season, user));
+
+/** POST /api/league/seasons/<id>/reopen/ — вернуть сезон: итоги стираются. */
+export const seasonReopenRoute = seasonAction((x, season, user) => closing.reopenSeason(x, season, user));
 
 /** GET /api/league/divisions/?season=<год> */
 export const divisionsRoute = withUser(async (request) => {
@@ -389,6 +423,7 @@ export const myRoute = withLogin(async (_request, _ctx, user) => {
     teams: teamsOut,
     matches: await participantMatch(x, sched.matches),
     judging: await participantMatch(x, sched.judging),
+    chief_tours: await protocol.chiefTours(x, user),
     seasons: seasonsOut,
   });
 });
@@ -398,11 +433,47 @@ export const myRoute = withLogin(async (_request, _ctx, user) => {
 /** GET /api/league/tours/<id>/ — тур, встречи, расписание. */
 export const tourRoute = withUser(async (_request, ctx: Ctx, user) => {
   const x = db();
-  const c = await schedule.tourContext(x, (await ctx.params).pk);
-  if (!c) return notFound();
+  const found = await schedule.tourContext(x, (await ctx.params).pk);
+  if (!found) return notFound();
+  const c = await protocol.settleIfDue(found);
   return json({
     id: c.tour.id, number: c.tour.number, city: c.tour.city, starts_on: c.tour.startsOn, division: divisionData(c.division, c.season),
     matches: await matchData(x, await matchesOfTours(x, [c.tour.id])), schedule: await schedule.snapshot(x, c, user),
+    protocol: await protocol.view(x, c, user),
+  });
+});
+
+/** POST /api/league/tours/<id>/chief/ {user_id | null} — главный судья тура (федерация). */
+export const tourChiefRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const c = await schedule.tourContext(db(), (await ctx.params).pk);
+  if (!c) return notFound();
+  const data = await readData(request);
+  const id = data.user_id;
+  const [target] = typeof id === 'string' && /^[0-9a-f-]{32,36}$/i.test(id) ? await db().select().from(usersUser).where(eq(usersUser.id, id)) : [];
+  if (id !== null && id !== undefined && id !== '' && !target) return notFound();
+  return run(async (x) => {
+    await protocol.setChief(x, c, target ?? null, user);
+    return json(await protocol.view(x, (await schedule.tourContext(x, c.tour.id))!, user));
+  });
+});
+
+/** GET /api/league/tours/<id>/chief/candidates/?q= — федерации. */
+export const tourChiefCandidatesRoute = withLogin(async (request, ctx: Ctx, user) => {
+  const x = db();
+  const c = await schedule.tourContext(x, (await ctx.params).pk);
+  if (!c) return notFound();
+  if (!(await s.isLeagueStaff(user))) return json({ detail: 'Главного судью тура назначает федерация.' }, { status: 403 });
+  return json((await protocol.chiefCandidates(x, c, new URL(request.url).searchParams.get('q') ?? '')).map((u) => ({ id: u.id, name: u.name })));
+});
+
+/** POST /api/league/tours/<id>/protocol/close/ — закрыть протокол тура (главный судья тура). */
+export const tourProtocolCloseRoute = withLogin(async (_request, ctx: Ctx, user) => {
+  const c = await schedule.tourContext(db(), (await ctx.params).pk);
+  if (!c) return notFound();
+  return run(async (x) => {
+    const [locked] = await x.select().from(tours).where(eq(tours.id, c.tour.id)).for('update');
+    await protocol.closeProtocol(x, { ...c, tour: locked }, user);
+    return json(await protocol.view(x, (await schedule.tourContext(x, c.tour.id))!, user));
   });
 });
 

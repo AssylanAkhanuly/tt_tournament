@@ -143,11 +143,58 @@ export function standings<T>(teams: T[], matches: PlayedMatch<T>[], rules: Rules
 }
 
 /** Кто по итогам сезона идёт вверх и вниз; из Суперлиги вверх некуда, из нижней лиги — вниз. */
-export function movements<T>(table: T[], rules: Rules, o: { topDivision: boolean; bottomDivision: boolean }): [T[], T[]] {
+export function movements<T>(table: T[], rules: Pick<Rules, 'promote' | 'relegate'>, o: { topDivision: boolean; bottomDivision: boolean }): [T[], T[]] {
   const up = o.topDivision ? [] : table.slice(0, rules.promote);
   // Срез как в Python: `table[len - relegate:]`, отрицательное начало отсчитывается с конца.
   let from = table.length - rules.relegate;
   if (from < 0) from = Math.max(0, table.length + from);
   const down = o.bottomDivision || !rules.relegate ? [] : table.slice(from);
   return [up, down];
+}
+
+// ── Итоги сезона ✳ (30.11.2026, LEAGUE.md «Итоги сезона») ──────────────
+
+export type Move = 'up' | 'down' | 'stay';
+
+/** Лига сезона с готовой таблицей: команды по местам. */
+export interface DivisionTable<T> { id: string; gender: string; level: number; table: T[] }
+
+export interface Outcome<T> { division: string; team: T; place: number; movement: Move; nextLevel: number }
+
+/** Кто куда переходит по итогам сезона и в лигу какого уровня. Розыгрыши (мужчины, женщины) — раздельно:
+    верхняя лига розыгрыша — с наименьшим уровнем, нижняя — с наибольшим. Вверх — в ближайшую лигу выше из
+    заведённых в сезоне, вниз — в ближайшую ниже (пропущенный уровень перешагивается). Команда, попавшая и
+    в повышение, и в понижение (лига меньше `promote + relegate`), идёт вверх: место выше важнее. Числа —
+    `promote`, `relegate` из правил (ТЗ §4.10 ✳). */
+export function seasonOutcome<T>(divisions: DivisionTable<T>[], rules: Pick<Rules, 'promote' | 'relegate'>): Outcome<T>[] {
+  const out: Outcome<T>[] = [];
+  for (const d of divisions) {
+    const levels = [...new Set(divisions.filter((o) => o.gender === d.gender).map((o) => o.level))].sort((a, b) => a - b);
+    const i = levels.indexOf(d.level);
+    const above = i > 0 ? levels[i - 1] : null;
+    const below = i < levels.length - 1 ? levels[i + 1] : null;
+    const [up, down] = movements(d.table, rules, { topDivision: above === null, bottomDivision: below === null });
+    const ups = new Set(up);
+    const downs = new Set(down.filter((t) => !ups.has(t)));
+    d.table.forEach((team, k) => {
+      const movement: Move = ups.has(team) ? 'up' : downs.has(team) ? 'down' : 'stay';
+      out.push({ division: d.id, team, place: k + 1, movement, nextLevel: movement === 'up' ? above! : movement === 'down' ? below! : d.level });
+    });
+  }
+  return out;
+}
+
+// ── Личные встречи → матчи рейтинга ✳ (30.11.2026, LEAGUE.md «Личные встречи в рейтинг») ──
+
+export interface RubberPlay<P> { a: P; b: P; games: [number, number] }
+
+/** Сыгранные личные встречи командной как матчи одиночного разряда: игроки — по расстановке сторон и
+    порядку встреч из правил. Неявка матчей не даёт (Положение п. 14.3, 16.3). */
+export function rubberPlays<P>(
+  m: { lineupA: P[]; lineupB: P[]; rubbers: [number, number][]; noShow: 'a' | 'b' | null },
+  rules: Pick<Rules, 'order'>,
+): RubberPlay<P>[] {
+  if (m.noShow) return [];
+  const order = rubberOrder(rules);
+  return m.rubbers.map((games, i) => ({ a: m.lineupA[order[i][0]], b: m.lineupB[order[i][1]], games: [games[0], games[1]] as [number, number] }));
 }

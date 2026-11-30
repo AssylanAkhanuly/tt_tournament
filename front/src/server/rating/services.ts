@@ -187,6 +187,38 @@ export async function applyTournament(x: Exec, t: Tournament, actorId: string | 
   return written;
 }
 
+/** Матчи соревнования без строк `Tournament` — личные встречи тура Евразийской лиги ✳ (30.11.2026,
+    LEAGUE.md «Личные встречи в рейтинг»). Тот же расчёт, что у турнира (`runSeries`), места нет (P = 1,00),
+    у строки журнала нет турнира — её подпись в `reason`. Повтор не защищён здесь: вызывающий пишет это
+    один раз (тур Лиги завершается под блокировкой строки). Возвращает число строк журнала. */
+export async function applySeries(x: Exec, o: {
+  key: string; name: string; level: string; date: string; reason: string; actorId: string | null;
+  plays: { id: string; a: string; b: string; games: [number, number] }[];
+}): Promise<number> {
+  const ids = [...new Set(o.plays.flatMap((m) => [m.a, m.b]))];
+  if (!ids.length) return 0;
+  const named = new Map((await x.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids))).map((u) => [u.id, u.name]));
+  const ep = toEngine(await activeParams(x));
+  const profileOf = new Map<string, ProfileRow>();
+  const players: engine.LabPlayer[] = [];
+  for (const id of ids) {
+    const profile = await getOrCreateProfile(x, id);
+    profileOf.set(id, profile);
+    players.push({ id, name: named.get(id) ?? id, origin: profile.origin, start: num(profile.value), played: profile.matchesPlayed });
+  }
+  const result = engine.runSeries(players, [{ id: o.key, name: o.name, level: o.level, places: {} }], o.plays.map((m) => ({ ...m, tournament: o.key })), ep);
+  for (const row of result.history) {
+    await x.insert(entries).values(entry({
+      profileId: profileOf.get(row.player)!.id, kind: 'match', occurredAt: o.date, opponentId: row.opponent,
+      score: row.score, won: row.won, before: quantize(row.before), delta: quantize(row.delta), after: quantize(row.after),
+      expected: quantize(row.expected, 4), d: quantize(ep.d), k: quantize(row.k, 3), c: quantize(row.c), p: quantize(row.p),
+      capped: row.capped, transition: row.transition, reason: o.reason, createdById: o.actorId,
+    }));
+  }
+  for (const profile of profileOf.values()) await recalcProfile(x, profile.id);
+  return result.history.length;
+}
+
 /** Откатить рейтинг турнира: строки помечаются отменёнными (п. 21.6), карточки пересобираются. */
 export async function revertTournament(x: Exec, t: Tournament, actorId: string | null = null): Promise<number> {
   const rows = await x.select().from(entries).where(and(eq(entries.tournamentId, t.id), eq(entries.isReverted, false)));

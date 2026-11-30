@@ -288,9 +288,25 @@ export type MatchContext = NonNullable<Awaited<ReturnType<typeof matchContext>>>
 
 const teamById = async (x: Exec, id: string) => (await x.select().from(teams).where(eq(teams.id, id)))[0];
 
+/** Кто вносит счёт встречи тура ✳ (30.11.2026, LEAGUE.md «Протокол тура»; как у турнира — TZ §4.8): до
+    закрытия протокола — федерация (председатель ГСК, администратор) и главный судья тура; сутки после
+    закрытия — только главный судья; тур завершён — никто. `null` — может; иначе `[причина, статус]`. */
+export async function scoreRefusal(c: { tour: Tour; season: Season }, user: User | null): Promise<[string, number] | null> {
+  if (c.season.closed) return ['Сезон завершён — изменения закрыты.', 400];
+  if (c.tour.finalizedAt) return ['Тур завершён — счёт не меняется.', 400];
+  const chief = !!user && c.tour.chiefRefereeId === user.id;
+  if (c.tour.protocolClosedAt) return chief ? null : ['Протокол тура закрыт — счёт правит главный судья тура.', 403];
+  if (chief || (await isLeagueStaff(user))) return null;
+  return ['Счёт встречи вносит председатель ГСК или главный судья тура.', 403];
+}
+
+async function scoreCheck(c: MatchContext, by: User) {
+  const refusal = await scoreRefusal(c, by);
+  if (refusal) throw new LeagueError(...refusal);
+}
+
 export async function recordResult(x: Exec, c: MatchContext, lineupA: unknown, lineupB: unknown, rubbers: unknown, by: User) {
-  if (!(await isLeagueStaff(by))) throw new LeagueError('Счёт встречи вносит председатель ГСК.', 403);
-  open(c.season);
+  await scoreCheck(c, by);
   const rules = toRules(await activeRules(x));
   const a = await checkLineup(x, await teamById(x, c.match.teamAId), lineupA, rules);
   const b = await checkLineup(x, await teamById(x, c.match.teamBId), lineupB, rules);
@@ -310,8 +326,7 @@ export async function recordResult(x: Exec, c: MatchContext, lineupA: unknown, l
 }
 
 export async function recordNoShow(x: Exec, c: MatchContext, absent: unknown, by: User) {
-  if (!(await isLeagueStaff(by))) throw new LeagueError('Неявку фиксирует председатель ГСК.', 403);
-  open(c.season);
+  await scoreCheck(c, by);
   if (absent !== 'a' && absent !== 'b') throw new LeagueError('Не явилась команда «a» или «b».');
   const res = engine.noShowResult(absent, toRules(await activeRules(x)));
   return apply(x, c.match, { lineupA: [], lineupB: [], rubbers: [], noShow: absent }, res, by);

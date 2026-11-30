@@ -137,6 +137,11 @@ export const leagueLeaguetour = pgTable("league_leaguetour", {
 	scheduleMatchMinutes: smallint("schedule_match_minutes").notNull(),
 	scheduleStatus: varchar("schedule_status", { length: 8 }).notNull(),
 	scheduleTables: smallint("schedule_tables").notNull(),
+	// Судейский контур тура ✳ (0009_league_season_close.sql).
+	chiefRefereeId: uuid("chief_referee_id"),
+	protocolClosedAt: timestamp("protocol_closed_at", { withTimezone: true, mode: 'string' }),
+	protocolClosedById: uuid("protocol_closed_by_id"),
+	finalizedAt: timestamp("finalized_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("league_leaguetour_division_id_e449f609").using("btree", table.divisionId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
@@ -180,6 +185,9 @@ export const leagueLeagueseason = pgTable("league_leagueseason", {
 	registrationUntil: date("registration_until"),
 	closed: boolean().notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	// Итоги сезона ✳ (0009_league_season_close.sql).
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+	closedById: uuid("closed_by_id"),
 }, (table) => [
 	check("league_leagueseason_year_check", sql`year >= 0`),
 ]);
@@ -1462,4 +1470,40 @@ export const siteNews = pgTable("site_news", {
 		}).onDelete("set null"),
 	unique("site_news_slug_key").on(table.slug),
 	check("site_news_lang_check", sql`(lang)::text = ANY ((ARRAY['ru'::character varying, 'kz'::character varying, 'en'::character varying])::text[])`),
+]);
+
+// Итоги сезона Лиги ✳ (0009_league_season_close.sql, LEAGUE.md «Итоги сезона»).
+export const leagueSeasonresult = pgTable("league_seasonresult", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "league_seasonresult_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	seasonId: uuid("season_id").notNull(),
+	divisionId: uuid("division_id").notNull(),
+	teamId: uuid("team_id").notNull(),
+	place: smallint().notNull(),
+	points: smallint().notNull(),
+	played: smallint().notNull(),
+	movement: varchar({ length: 4 }).notNull(),
+	nextLevel: smallint("next_level").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("league_seasonresult_season_idx").using("btree", table.seasonId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.seasonId],
+			foreignColumns: [leagueLeagueseason.id],
+			name: "league_seasonresult_season_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.divisionId],
+			foreignColumns: [leagueLeaguedivision.id],
+			name: "league_seasonresult_division_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.teamId],
+			foreignColumns: [leagueTeam.id],
+			name: "league_seasonresult_team_id_fkey"
+		}).onDelete("cascade"),
+	unique("league_seasonresult_team_uniq").on(table.teamId),
+	check("league_seasonresult_place_check", sql`place >= 1`),
+	check("league_seasonresult_movement_check", sql`(movement)::text = ANY ((ARRAY['up'::character varying, 'down'::character varying, 'stay'::character varying])::text[])`),
+	check("league_seasonresult_next_level_check", sql`next_level >= 1`),
 ]);

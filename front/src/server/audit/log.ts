@@ -45,6 +45,11 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   news_published: { label: 'Опубликовал новость', category: 'site' },
   news_unpublished: { label: 'Снял новость с публикации', category: 'site' },
   news_deleted: { label: 'Удалил новость', category: 'site' },
+  // Евразийская лига ✳ (30.11.2026, LEAGUE.md «Итоги сезона», «Протокол тура»).
+  league_season_closed: { label: 'Закрыл сезон Лиги', category: 'tournaments' },
+  league_season_reopened: { label: 'Вернул сезон Лиги', category: 'tournaments' },
+  league_tour_chief_set: { label: 'Назначил главного судью тура Лиги', category: 'tournaments' },
+  league_tour_protocol_closed: { label: 'Закрыл протокол тура Лиги', category: 'tournaments' },
 };
 
 /** «Было → стало» одного поля; `null` — не было (выдача) или не стало (отзыв). */

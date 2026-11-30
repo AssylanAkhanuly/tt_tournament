@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_RULES as RULES, movements, noShowResult, rubberOrder, RubberError, standings, teamMatchResult, type PlayedMatch } from './engine';
+import {
+  DEFAULT_RULES as RULES, movements, noShowResult, rubberOrder, RubberError, rubberPlays, seasonOutcome, standings, teamMatchResult, type PlayedMatch,
+} from './engine';
 
 /* Перенос back/league/tests/test_engine.py ✳ (29.11.2026) — движок Лиги по TDD: порядок встреч, счёт
    командной встречи до трёх побед, таблица с тай-брейками, переходы между лигами. */
@@ -93,5 +95,66 @@ describe('movements', () => {
     const t = ['T1', 'T2', 'T3', 'T4'];
     expect(movements(t, RULES, { topDivision: true, bottomDivision: false })).toEqual([[], ['T3', 'T4']]);
     expect(movements(t, RULES, { topDivision: false, bottomDivision: true })).toEqual([['T1', 'T2'], []]);
+  });
+});
+
+/* Итоги сезона ✳ (30.11.2026, LEAGUE.md «Итоги сезона») — по TDD: кто куда переходит и в лигу какого
+   уровня. Таблицы дивизионов уже упорядочены по местам (`standings`). */
+describe('season outcome', () => {
+  const div = (id: string, level: number, table: string[], gender = 'm') => ({ id, gender, level, table });
+  const moves = (o: ReturnType<typeof seasonOutcome<string>>) => Object.fromEntries(o.map((r) => [r.team, [r.movement, r.nextLevel]]));
+
+  it('two up from the second league, two down from the Superleague', () => {
+    const o = seasonOutcome([div('S', 1, ['T1', 'T2', 'T3', 'T4']), div('L2', 2, ['U1', 'U2', 'U3', 'U4'])], RULES);
+    expect(moves(o)).toEqual({
+      T1: ['stay', 1], T2: ['stay', 1], T3: ['down', 2], T4: ['down', 2],
+      U1: ['up', 1], U2: ['up', 1], U3: ['stay', 2], U4: ['stay', 2],
+    });
+    expect(o.filter((r) => r.division === 'L2').map((r) => r.place)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('men and women are separate draws: a single women league stays put', () => {
+    const o = seasonOutcome([div('S', 1, ['T1', 'T2']), div('L2', 2, ['U1', 'U2']), div('W', 1, ['W1', 'W2', 'W3'], 'f')], RULES);
+    expect(o.filter((r) => r.division === 'W').every((r) => r.movement === 'stay' && r.nextLevel === 1)).toBe(true);
+  });
+
+  it('a promoted team is never relegated in a small middle league', () => {
+    const o = seasonOutcome([div('S', 1, ['A', 'B', 'C', 'D']), div('L2', 2, ['M1', 'M2', 'M3']), div('L3', 3, ['Z1', 'Z2', 'Z3', 'Z4'])], RULES);
+    const m = moves(o);
+    expect([m.M1, m.M2, m.M3]).toEqual([['up', 1], ['up', 1], ['down', 3]]);
+  });
+
+  it('skips a missing level: down from 1 goes to the next league that exists', () => {
+    const m = moves(seasonOutcome([div('S', 1, ['A', 'B', 'C']), div('L3', 3, ['Z1', 'Z2', 'Z3'])], { ...RULES, promote: 1, relegate: 1 }));
+    expect([m.C, m.Z1]).toEqual([['down', 3], ['up', 1]]);
+  });
+
+  it('the numbers are settings: nobody down when relegate is 0', () => {
+    const o = seasonOutcome([div('S', 1, ['A', 'B', 'C', 'D']), div('L2', 2, ['M1', 'M2', 'M3', 'M4'])], { ...RULES, relegate: 0, promote: 1 });
+    expect(o.filter((r) => r.movement === 'down')).toEqual([]);
+    expect(o.filter((r) => r.movement === 'up').map((r) => r.team)).toEqual(['M1']);
+  });
+});
+
+/* Личные встречи → матчи одиночного разряда для рейтинга ✳ (30.11.2026, LEAGUE.md «Личные встречи в
+   рейтинг»): игроки по расстановке и порядку встреч, неявка и несыгранные — не матчи (п. 14.3, 16.3). */
+describe('rubber plays', () => {
+  const m = (rubbers: [number, number][], noShow: 'a' | 'b' | null = null) => ({ lineupA: ['a1', 'a2', 'a3'], lineupB: ['b1', 'b2', 'b3'], rubbers, noShow });
+
+  it('maps each played rubber to the two players of its pair', () => {
+    expect(rubberPlays(m([[3, 1], [1, 3], [3, 2], [3, 0]]), RULES)).toEqual([
+      { a: 'a1', b: 'b1', games: [3, 1] },
+      { a: 'a2', b: 'b2', games: [1, 3] },
+      { a: 'a3', b: 'b3', games: [3, 2] },
+      { a: 'a1', b: 'b2', games: [3, 0] },
+    ]);
+  });
+
+  it('a no-show gives no rating matches', () => {
+    expect(rubberPlays(m([], 'a'), RULES)).toEqual([]);
+  });
+
+  it('follows the order from the rules', () => {
+    expect(rubberPlays(m([[3, 0]]), { ...RULES, order: 'C-Y' })).toEqual([{ a: 'a3', b: 'b2', games: [3, 0] }]);
   });
 });
