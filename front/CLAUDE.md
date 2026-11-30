@@ -1438,6 +1438,38 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 причиной, «Принять», «Открыть лигу»). Проверка — `e2e/club.spec.ts`, учётка —
 `E2E_CLUB_ADMIN` в `e2e/global-setup.ts`.
 
+**Кабинеты ролей 3–4, 15, 23–25** ✳ (30.11.2026; права и чего нет — [ACCESS.md](../ACCESS.md) «Кабинеты ролей»).
+Каждый — `RoleShell` своей роли (у роли списком — `kind` массивом, `home` задан явно), строки в `WORKSPACES`:
+- **`/manager`** — менеджеры-наблюдатели (роли 3–4, `views/manager`): «Обзор» (`manager-overview`: счётчики
+  `overview-season|today|soon|recruiting` — `StatTile`, списки `overview-running` / `overview-upcoming` со строками
+  `overview-tournament`), «Календарь» (`TournamentBoard canCreate={false}`), «Рейтинг» (`RatingListView` с `shell` —
+  лист в оболочке кабинета, без правки председателя). Турнир `/manager/tournaments/<id>/<раздел>` — как у бригады
+  (`useTournamentPage` с `readOnly`), плюс `observe`: «Судьи» показывают и «Заявки» — на чтение (`Applications`
+  без `onAssigned`: ни полосы, ни карточки). Кабинет турнира в ссылке «поделиться» — `manager` (`cabinetFor`).
+- **`/region-referees`** — председатель коллегии региона (роль 15, `views/regional`, транспорт `entities/regional`):
+  «Судьи региона» (`region-referees` с `data-region`, строки `region-referee`, назначение `referee-current`; выбор
+  региона `region-pick`, если их несколько), карточка `/region-referees/referees/<id>` (`RefereeProfile`), «Наряды»
+  (`region-brigade` с `data-editable`, `brigade-member`; `features/regional-brigade`: `brigade-add-open` → окно
+  `brigade-add` — судья `brigade-add-referee` с поиском и `PositionPicker`, `brigade-add-submit`; `brigade-remove` →
+  `brigade-remove-ok`).
+- **`/club-head`** — руководитель клуба (роль 23, `views/club-head`, транспорт `entities/organization`):
+  «Организация» (`club-head-overview` с `data-club`, `org-queue`, `org-team`, `org-card`), «Команды» (`fetchMyLeague`
+  + `ApplyTeamDialog` + `SquadDialog` — как у администратора клуба, состав на чтение: `canEdit` с сервера),
+  «Сотрудники» (`club-staff`, строка `staff-row` с `data-kind`, команды `staff-row-teams`;
+  `features/club-staff`: `staff-grant-open` → `staff-grant` — `staff-contact`, `staff-kind`, флажки `staff-team`,
+  `staff-grant-submit`; `staff-teams-open`; `staff-revoke` → `staff-revoke-ok`). Клуб — `?club=`, выбор `club-pick`.
+- **`/club-coach`** — тренер и главный тренер клуба (роль 24, `views/club-coach`): «Мои команды» (`coach-team`) →
+  `/club-coach/teams/<id>` (`coach-squad`, `coach-player`) → `/club-coach/players/<id>?team=` (`PlayerProfileView`,
+  `coach-player-prev|next`). На телефоне таблицы — две колонки.
+- **`/lawyer`** — юрист (роль 25, `views/lawyer`, транспорт `entities/legal`): «Шаблоны» (`templates`, строка
+  `template-row` с `data-kind`, `template-current` — ссылка на файл; `features/template-upload`: скрытый
+  `template-file` за кнопкой `template-upload`, версии `template-versions-open` → `template-versions`).
+Общее: счётчики и панели сводок — `shared/ui/StatTile` (`StatTile`, `StatTiles`, `Panel`); запрос новых транспортов
+— `shared/lib/http.ts` (JSON, куки, отказ текстом сервера). Проверка — `e2e/role-cabinets.spec.ts`, учётки —
+`E2E_SPORTS_MANAGER`, `E2E_COMPETITIONS_MANAGER`, `E2E_REGION_CHAIR` (+ `E2E_REGION_REFEREE`), `E2E_CLUB_HEAD`
+(+ `E2E_CLUB_COACH` — заводится спортсменом, доступ выдаёт руководитель в проверке), `E2E_LAWYER` в
+`e2e/global-setup.ts`.
+
 **Расписание тура Лиги** ✳ (19.11.2026, LEAGUE.md «Расписание тура»): страница
 тура — разделы «Встречи» и «Расписание» (`/dashboard/league/tours/<id>/matches|schedule`,
 `AdminTourView`). `widgets/league/TourSchedule`: без расписания — параметры
