@@ -11,16 +11,19 @@ import { CompetitionsSection } from './CompetitionsSection';
 import { LandingFooter } from './LandingFooter';
 import { LandingHeader } from './LandingHeader';
 import { LandingHero } from './LandingHero';
+import { LandingNews } from './NewsCards';
 import { PartnersBand } from './PartnersBand';
 import { RatingLeaders } from './RatingLeaders';
 
 export function LandingView({ data }: { data: LandingData }) {
-  const featured = data.upcoming[0] ?? data.recent[0] ?? null;
+  // Отменённый в баннер не попадает ✳ 30.11.2026 — в списке он остаётся с отметкой.
+  const featured = data.upcoming.find((t) => t.status !== 'cancelled') ?? data.recent[0] ?? null;
   return (
     <div className="min-h-screen bg-white text-neutral-900" data-testid="site-landing">
       <LandingHeader />
       <main>
         <LandingHero featured={featured} live={featured?.status === 'in_progress'} stats={data.stats} />
+        <LandingNews news={data.news} />
         <CompetitionsSection upcoming={data.upcoming} recent={data.recent} />
         <RatingLeaders men={data.leaders.men} women={data.leaders.women} />
         <PartnersBand />

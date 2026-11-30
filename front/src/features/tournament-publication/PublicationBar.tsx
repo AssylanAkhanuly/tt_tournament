@@ -8,7 +8,7 @@
 
 import { Button, Chip, Drawer, Label, Spinner, TextArea, TextField, useOverlayState } from '@heroui/react';
 import { History, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { publishTournament, usePublications, type PublicationChange, type TournamentSummary } from '@/entities/tournament';
 import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
@@ -111,12 +111,14 @@ function Panel({ t, onPublished }: { t: TournamentSummary; onPublished: () => vo
   );
 }
 
-export function PublicationBar({ t, onPublished }: { t: TournamentSummary; onPublished: () => void }) {
+/** `before` — слева от состояния (отметка «Отменён»), `actions` — рядом с кнопками (отмена и перенос ✳ 30.11.2026). */
+export function PublicationBar({ t, onPublished, before, actions }: { t: TournamentSummary; onPublished: () => void; before?: ReactNode; actions?: ReactNode }) {
   const state = useOverlayState();
   const draft = !t.publication;
   const dirty = t.canPublish && !!t.hasUnpublishedChanges;
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="publication-bar" data-state={draft ? 'draft' : dirty ? 'changed' : 'published'}>
+      {before}
       {draft ? (
         <Chip size="sm" variant="soft" color="warning" data-testid="publication-status">
           Черновик
@@ -132,6 +134,7 @@ export function PublicationBar({ t, onPublished }: { t: TournamentSummary; onPub
         </Chip>
       )}
       <span className="ml-auto flex gap-2">
+        {actions}
         <Drawer state={state}>
           {t.canPublish && (draft || dirty) ? (
             <Button size="sm" variant="primary" className="rounded-xl" data-testid="publication-open">

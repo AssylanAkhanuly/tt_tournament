@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dateRange, dateTile } from './format';
+import { dateRange, dateTile, matchTime, newsDate } from './format';
 
 describe('landing dates', () => {
   it('formats one day, a range inside a month, across months and across years', () => {
@@ -14,5 +14,10 @@ describe('landing dates', () => {
   it('date tile: day number and short month', () => {
     expect(dateTile('2026-12-05')).toEqual({ day: '5', month: 'дек' });
     expect(dateTile(null)).toBeNull();
+  });
+
+  it('news date and match time (Almaty)', () => {
+    expect(newsDate('2026-11-30')).toBe('30 ноября 2026');
+    expect(matchTime('2026-12-15T05:30:00Z')).toBe('15 дек, 10:30');
   });
 });

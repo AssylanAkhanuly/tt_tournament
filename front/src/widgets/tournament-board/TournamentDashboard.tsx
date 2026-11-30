@@ -40,6 +40,7 @@ import {
   type TournamentSummary,
 } from '@/entities/tournament';
 import { PlaceSelect, infoOf } from '@/features/tournament-info';
+import { CancelledNote, CancelPostpone } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
 import { useNarrow } from '@/shared/kit/app';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
@@ -693,7 +694,7 @@ function PhoneOverview({ t, s, kpis, base, map, params, players, dates, publicat
 /** `readOnly` ✳ (24.11.2026) — тот же обзор бригаде турнира (главный секретарь,
     заместитель): поля и календарь только видны, место с карты не выбирается —
     сведения правят главный судья, председатель ГСК и администратор. */
-export function TournamentDashboard({ id, readOnly = false }: { id: string; readOnly?: boolean }) {
+export function TournamentDashboard({ id, readOnly: viewOnly = false }: { id: string; readOnly?: boolean }) {
   const narrow = useNarrow();
   const tournament = useTournament(id);
   const participants = useParticipants(id);
@@ -701,6 +702,8 @@ export function TournamentDashboard({ id, readOnly = false }: { id: string; read
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [datesError, setDatesError] = useState<string | null>(null);
   const t = tournament.data;
+  // Отменённый турнир сведений не правит ✳ 30.11.2026 (сервер их и не примет — `core.ts`).
+  const readOnly = viewOnly || t?.status === 'cancelled';
   const s = schedule.data;
 
   const top = useMemo<RatingCardData[]>(
@@ -756,7 +759,15 @@ export function TournamentDashboard({ id, readOnly = false }: { id: string; read
   const params = <Params t={t} onSaved={() => tournament.reload()} readOnly={readOnly} />;
   const players = top.length > 0 && <TopPlayers players={top} allHref={base + '/players'} swipe={narrow} />;
   // Публикация сведений ✳ (30.11.2026): состояние и «Опубликовать» — над обзором.
-  const publication = <PublicationBar t={t} onPublished={() => tournament.reload()} />;
+  // Отмена и перенос ✳ (30.11.2026, TZ.md §4.3) — в той же полосе.
+  const publication = (
+    <PublicationBar
+      t={t}
+      onPublished={() => tournament.reload()}
+      before={<CancelledNote t={t} />}
+      actions={<CancelPostpone t={t} onChanged={() => tournament.reload()} />}
+    />
+  );
 
   return (
     <div

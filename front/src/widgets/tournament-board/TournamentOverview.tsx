@@ -18,6 +18,7 @@
 import type { ReactNode } from 'react';
 
 import { num2 } from '@/entities/rating/lib/format';
+import { CancelledNote } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
 import {
   ageRange,
@@ -72,7 +73,7 @@ export function TournamentOverview({ t }: { t: TournamentSummary }) {
       </h1>
       {/* Номер опубликованной версии и её история ✳ (30.11.2026); здесь сведения только смотрят. */}
       <div className="border-b border-neutral-200 px-6 py-3">
-        <PublicationBar t={t} onPublished={() => {}} />
+        <PublicationBar t={t} onPublished={() => {}} before={<CancelledNote t={t} />} />
       </div>
       {/* `m-0` — глобального сброса нет, у `dl`/`dd` браузерные отступы. */}
       <dl className="m-0 text-[14px]" data-testid="tournament-facts">

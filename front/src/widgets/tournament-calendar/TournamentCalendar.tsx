@@ -34,12 +34,15 @@ const STATUS_TONE: Record<TournamentStatus, string> = {
   open: 'bg-brand-50 text-brand-700 hover:bg-brand-100',
   in_progress: 'bg-green-50 text-green-700 hover:bg-green-100',
   finished: 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200',
+  // Отменённый остаётся в календаре с отметкой ✳ 30.11.2026 (TZ.md §4.3): зачёркнут.
+  cancelled: 'bg-neutral-50 text-neutral-400 line-through hover:bg-neutral-100',
 };
 
 const STATUS_DOT: Record<TournamentStatus, string> = {
   open: 'bg-brand-600',
   in_progress: 'bg-green-600',
   finished: 'bg-neutral-400',
+  cancelled: 'bg-red-500',
 };
 
 /** Линия «сейчас» в сегодняшней клетке: доля прошедших суток, сдвигается раз в

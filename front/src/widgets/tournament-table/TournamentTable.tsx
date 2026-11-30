@@ -18,10 +18,11 @@ import {
 } from '@/entities/tournament';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 
-const STATUS_COLOR: Record<TournamentStatus, 'accent' | 'success' | 'default'> = {
+const STATUS_COLOR: Record<TournamentStatus, 'accent' | 'success' | 'default' | 'danger'> = {
   open: 'accent',
   in_progress: 'success',
   finished: 'default',
+  cancelled: 'danger',
 };
 
 const shortDate = (d: Date) => d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });

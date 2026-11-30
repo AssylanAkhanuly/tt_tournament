@@ -23,7 +23,7 @@ export function LandingFooter() {
         </div>
         <nav aria-label="Разделы сайта" className="flex flex-col gap-3 text-sm">
           {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="text-white/70 hover:text-white">{s.label}</a>
+            <a key={s.href} href={s.href} className="text-white/70 hover:text-white">{s.label}</a>
           ))}
           <Link href="/rating" className="text-white/70 hover:text-white">Рейтинг-лист</Link>
         </nav>

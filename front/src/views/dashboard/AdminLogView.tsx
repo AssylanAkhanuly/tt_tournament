@@ -28,6 +28,7 @@ const TYPES: [string, string | undefined][] = [
   ['Учётные записи', 'accounts'],
   ['Турниры', 'tournaments'],
   ['Рейтинг', 'rating'],
+  ['Сайт', 'site'],
 ];
 const PERIODS: [string, string | undefined][] = [
   ['За всё время', undefined],
@@ -117,6 +118,7 @@ function target(e: AuditEntry): string | null {
   if (e.object.type === 'tournament' && e.action !== 'tournament_deleted') return tournamentHref('dashboard', e.object.id);
   if (e.object.type === 'user') return '/dashboard/users?user=' + e.object.id;
   if (e.object.type === 'athlete') return '/rating/' + e.object.id;
+  if (e.object.type === 'news' && e.action !== 'news_deleted') return '/dashboard/news/' + e.object.id;
   return null;
 }
 

@@ -4,7 +4,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-export type TournamentStatus = 'open' | 'in_progress' | 'finished';
+/** ✳ 30.11.2026: `cancelled` — «Отменён» (TZ.md §4.3). */
+export type TournamentStatus = 'open' | 'in_progress' | 'finished' | 'cancelled';
 export type TournamentFormat = 'single_elimination' | 'group_playoff' | 'manual';
 
 export type TournamentSummary = {
@@ -60,6 +61,10 @@ export type TournamentSummary = {
   publication: { version: number; publishedAt: Date } | null;
   hasUnpublishedChanges: boolean | null;
   canPublish: boolean;
+  /** Отмена ✳ (30.11.2026, TZ.md §4.3): причина (пусто — не отменён) и может ли человек отменить или
+   *  перенести турнир — решает сервер (председатель ГСК, администратор федерации). */
+  cancelReason: string;
+  canCancel: boolean;
   /** Сезон Евразийской лиги в календаре ✳ (19.11.2026, решение владельца
    *  продукта: Лига — не отдельный раздел, а строка рядом с турнирами). Есть —
    *  это не турнир: у него лиги, команды, туры и встречи, а формат, уровень и
@@ -169,6 +174,7 @@ export const STATUS_LABEL: Record<TournamentStatus, string> = {
   open: 'Открыт',
   in_progress: 'Идёт',
   finished: 'Завершён',
+  cancelled: 'Отменён',
 };
 
 type Raw = {
@@ -209,6 +215,8 @@ type Raw = {
   publication?: { version: number; published_at: string } | null;
   has_unpublished_changes?: boolean | null;
   can_publish?: boolean;
+  cancel_reason?: string;
+  can_cancel?: boolean;
 };
 
 type RawParticipant = {
@@ -262,6 +270,8 @@ const toSummary = (t: Raw): TournamentSummary => ({
   publication: t.publication ? { version: t.publication.version, publishedAt: new Date(t.publication.published_at) } : null,
   hasUnpublishedChanges: t.has_unpublished_changes ?? null,
   canPublish: t.can_publish ?? false,
+  cancelReason: t.cancel_reason ?? '',
+  canCancel: t.can_cancel ?? false,
 });
 
 /** Правка сведений турнира (`PATCH /api/tournaments/<id>/update/`). Дата начала —
@@ -697,6 +707,17 @@ export async function publishTournament(id: string, note: string): Promise<Publi
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((body as { detail?: string }).detail ?? 'Не опубликовано (' + res.status + ')');
   return toHistory(body as RawHistory);
+}
+
+/** Отменить турнир ✳ (30.11.2026, TZ.md §4.3): причина обязательна. */
+export async function cancelTournament(id: string, reason: string): Promise<TournamentSummary> {
+  return toSummary(await send<Raw>(`/api/tournaments/${id}/cancel/`, 'POST', { reason }));
+}
+
+/** Перенести: новый день начала (`ГГГГ-ММ-ДД`, время — полдень, как в «Сведениях»), окончание, причина. */
+export async function postponeTournament(id: string, startsOn: string, endsOn: string | null, reason: string): Promise<TournamentSummary> {
+  const [y, m, d] = startsOn.split('-').map(Number);
+  return toSummary(await send<Raw>(`/api/tournaments/${id}/postpone/`, 'POST', { starts_at: new Date(y, m - 1, d, 12).toISOString(), ends_at: endsOn, reason }));
 }
 
 export const usePublications = (id: string) => useAsync(() => fetchPublications(id), id);

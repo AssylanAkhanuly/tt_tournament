@@ -5,7 +5,7 @@
    какой роли смотрят — `entities/tournament/href.ts`). Ссылка только ведёт в
    кабинет того, кто открыл, — старшей из его ролей со страницей турнира;
    раздел сохраняется, где он есть (у судьи разделов нет). Без такой роли — на
-   вход. */
+   страницу соревнования сайта `/competitions/<id>` ✳ (30.11.2026; до того — на вход). */
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -21,8 +21,9 @@ export function TournamentLinkView({ id, section }: { id: string; section?: Tour
     if (loading) return;
     const cabinet = cabinetFor(user?.roles ?? [], id);
     router.replace(
+      // ✳ 30.11.2026: без кабинета со страницей турнира (гость, спортсмен) — страница соревнования сайта.
       cabinet === null
-        ? '/login?next=' + encodeURIComponent('/tournaments/' + id + (section ? '/' + section : ''))
+        ? '/competitions/' + id
         : tournamentHref(
             cabinet,
             id,

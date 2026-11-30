@@ -51,6 +51,8 @@ export function seasonRow(s: Season): TournamentSummary {
     publication: null,
     hasUnpublishedChanges: null,
     canPublish: false,
+    cancelReason: '',
+    canCancel: false,
     league: {
       leagues: s.leagues,
       registration: registrationLabel(s),

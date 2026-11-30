@@ -6,10 +6,12 @@ import { Brand } from '@/shared/kit/brand';
 /* Шапка сайта: знак, переходы к разделам главной и вход в платформу. Переключателя языков пока нет —
    переводов главной нет, пустой переключатель обещал бы то, чего нет (SITE.md «Чего ещё нет»). */
 
+/** Разделы сайта. Адреса — от корня (`/#…`): шапка та же на страницах новостей и соревнования ✳ 30.11.2026. */
 export const SECTIONS = [
-  { id: 'competitions', label: 'Соревнования' },
-  { id: 'rating', label: 'Рейтинг' },
-  { id: 'partners', label: 'Партнёры' },
+  { href: '/news', label: 'Новости' },
+  { href: '/#competitions', label: 'Соревнования' },
+  { href: '/#rating', label: 'Рейтинг' },
+  { href: '/#partners', label: 'Партнёры' },
 ] as const;
 
 export function LandingHeader() {
@@ -21,7 +23,7 @@ export function LandingHeader() {
         </Link>
         <nav aria-label="Разделы" className="hidden flex-1 items-center gap-6 md:flex">
           {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="text-sm font-medium text-white/70 transition-colors hover:text-white">
+            <a key={s.href} href={s.href} className="text-sm font-medium text-white/70 transition-colors hover:text-white">
               {s.label}
             </a>
           ))}

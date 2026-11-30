@@ -4,7 +4,7 @@
    администратора и разделами кабинета. Новая страница кабинета оборачивается
    сюда. */
 
-import { CalendarDays, ScrollText, UsersRound } from 'lucide-react';
+import { CalendarDays, Newspaper, ScrollText, UsersRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { ROLE_FEDERATION_ADMIN } from '@/entities/session';
@@ -19,6 +19,8 @@ const NAV: RoleNavItem[] = [
   // Пользователи и роли, журнал действий ✳ (30.11.2026, flows/01 Э1.5, Э1.7; ACCESS.md).
   { label: 'Пользователи', href: '/dashboard/users', icon: <UsersRound size={16} />, group: 'Управление' },
   { label: 'Журнал', href: '/dashboard/log', icon: <ScrollText size={16} />, group: 'Управление', secondary: true },
+  // Новости сайта ✳ (30.11.2026, flows/01 Э1.8, Э1.14; SITE.md «Новости»).
+  { label: 'Новости', href: '/dashboard/news', icon: <Newspaper size={16} />, group: 'Сайт' },
 ];
 
 export function AdminShell({
