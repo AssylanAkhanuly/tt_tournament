@@ -770,6 +770,25 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       registration_open: "bool — окно регистрации команд"
       registration_until: "date — срок, включительно; пусто — без срока"
       closed: "bool — завершён: изменений нет"
+      closed_at: "datetime — закрыт с итогами ✳ 30.11.2026"
+      closed_by: "uuid — кто закрыл" {constraint: foreign_key}
+    }
+
+    # Итоги сезона ✳ 30.11.2026 (LEAGUE.md «Итоги сезона»): «Закрыть сезон» — строка
+    # на команду: место, очки, переход и уровень лиги на следующий сезон.
+    # «Вернуть сезон» строки стирает.
+    season_result: LEAGUE_SEASON_RESULT {
+      shape: sql_table
+      class: new
+      id: int {constraint: primary_key}
+      season_id: uuid {constraint: foreign_key}
+      division_id: uuid {constraint: foreign_key}
+      team_id: "uuid — одна строка на команду" {constraint: foreign_key}
+      place: int
+      points: int
+      played: int
+      movement: "вверх | вниз | остаётся"
+      next_level: "int — уровень лиги в следующем сезоне"
     }
 
     division: LEAGUE_DIVISION {
@@ -778,8 +797,8 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       id: uuid {constraint: primary_key}
       season_id: "uuid — лига сезона" {constraint: foreign_key}
       gender: "мужской | женский — розыгрыши раздельные"
-      name: "Суперлига | 2 лига … 6 лига"
-      level: "int — 1 = Суперлига; мужских 6, женских 2"
+      name: "Суперлига | 2 лига … 4 лига"
+      level: "int — 1 = Суперлига; мужских 4, женских 2 (федерация, 30.11.2026)"
     }
 
     tour: LEAGUE_TOUR {
@@ -795,6 +814,11 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       schedule_match_minutes: "int — минут на встречу (120 ✳)"
       schedule_days: "json — [{date, start, end}]"
       referees: "m2m user — судьи стола тура"
+      # Протокол тура ✳ 30.11.2026 (LEAGUE.md «Протокол тура»): как у турнира.
+      chief_referee_id: "uuid — главный судья тура" {constraint: foreign_key}
+      protocol_closed_at: "datetime — главный судья закрыл протокол"
+      protocol_closed_by: "uuid" {constraint: foreign_key}
+      finalized_at: "datetime — сутки прошли: тур завершён, встречи в рейтинге"
     }
 
     team: TEAM {

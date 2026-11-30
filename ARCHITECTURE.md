@@ -1110,6 +1110,9 @@ erDiagram
     USER ||--o{ TEAM_MEMBER : "заявлен за команду"
     LEAGUE_TOUR |o--o{ TEAM_MEMBER : "состав на тур"
     LEAGUE_TOUR ||--o{ TEAM_MATCH : "встречи тура"
+    USER |o--o{ LEAGUE_TOUR : "главный судья тура"
+    LEAGUE_SEASON ||--o{ LEAGUE_SEASON_RESULT : "итоги сезона"
+    TEAM ||--o| LEAGUE_SEASON_RESULT : "место и переход"
     TEAM ||--o{ TEAM_MATCH : "сторона встречи"
     TEAM_MATCH ||--|{ MATCH : "личные встречи внутри командной"
 
@@ -1351,13 +1354,26 @@ erDiagram
         boolean registrationOpen "окно регистрации команд"
         date registrationUntil "срок включительно; пусто — без срока"
         boolean closed "завершён: изменений нет"
+        datetime closedAt "закрыт с итогами"
+        uuid closedById FK "кто закрыл"
+    }
+    LEAGUE_SEASON_RESULT {
+        int id PK
+        uuid seasonId FK
+        uuid divisionId FK
+        uuid teamId FK "одна строка на команду"
+        int place
+        int points
+        int played
+        string movement "вверх | вниз | остаётся"
+        int nextLevel "уровень лиги в следующем сезоне"
     }
     LEAGUE_DIVISION {
         uuid id PK
         uuid seasonId FK
         string gender "мужской | женский — розыгрыши раздельные"
-        string name "Суперлига | 2 лига … 6 лига"
-        int level "1 = Суперлига; мужских 6, женских 2"
+        string name "Суперлига | 2 лига … 4 лига"
+        int level "1 = Суперлига; мужских 4, женских 2 (федерация, 30.11.2026)"
     }
     LEAGUE_TOUR {
         uuid id PK
@@ -1370,6 +1386,10 @@ erDiagram
         int scheduleMatchMinutes "минут на встречу"
         json scheduleDays "игровые дни"
         m2m referees "судьи стола тура"
+        uuid chiefRefereeId FK "главный судья тура"
+        datetime protocolClosedAt "протокол закрыт"
+        uuid protocolClosedById FK
+        datetime finalizedAt "тур завершён, встречи в рейтинге"
     }
     TEAM {
         uuid id PK

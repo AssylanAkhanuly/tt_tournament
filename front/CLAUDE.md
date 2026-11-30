@@ -1427,6 +1427,28 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 (`views/club/ClubScheduleView`, `ClubShell`) и у судьи — страница `/referee/league`
 (`views/referee/RefereeLeagueView`; пункта «Лига» в меню судьи нет ✳ 23.11.2026, решение владельца продукта).
 
+**Страницы Лиги — одни на кабинеты** ✳ (30.11.2026, LEAGUE.md «Лига у председателя
+ГСК»): `widgets/league/useLeaguePages` (`useSeasonPage`, `useDivisionPage`,
+`useTourPage`) отдаёт заголовок, вкладки, `home` и тело от корня кабинета
+(`leagueHrefs(base)`); оболочку кладёт кабинет, как `useTournamentPage` у турнира.
+Администратор — `AdminLeagueViews` (`/dashboard/league/…`), председатель ГСК —
+`views/rating-calendar/GskLeagueViews` (`/gsk/league/seasons/<id>/leagues|teams|results`,
+`/gsk/league/<id>/table|teams|tours`, `/gsk/league/tours/<id>/matches|referees|schedule`);
+сезоны стоят в его «Календаре» (`CalendarView` передаёт `leaguePath`). `RatingShell`
+получил `sections` / `section` — разделы страницы вкладками, как у `RoleShell`.
+У сезона вкладка **«Итоги»** (`widgets/league/SeasonResults`: таблица мест и
+переходов `season-result-row` с `data-movement`, `season-results-state`,
+`season-results-pending`, «Закрыть сезон» / «Вернуть сезон» — `season-close`,
+`season-reopen` с подтверждением `…-ok`); переключатель «Сезон завершён» из
+`SeasonSettings` снят. Тур: над встречами — полоса протокола (`tour-protocol`:
+`tour-protocol-chief`, `tour-protocol-state` с `data-state`, `tour-protocol-until`,
+«Закрыть протокол» `tour-protocol-close`); окно счёта правится по
+`protocol.canScore` с сервера, а не по кабинету; в «Судьях» — главный судья
+(`tour-chief`, выбор `tour-chief-pick`, `tour-chief-candidate`). Главный судья
+тура: в кабинете судьи на «Лиге» — таблица «Главный судья»
+(`referee-chief-tour`), тур — `/referee/league/tours/<id>` (`RefereeChiefTourView`,
+только «Встречи»). Проверка — `e2e/league-closing.spec.ts`.
+
 **Календарь: сегодня и тесные дни** ✳ (29.10.2026, образец владельца продукта —
 Google Календарь). Сегодняшняя клетка подсвечена рамкой (`data-today`), поперёк
 неё — красная линия «сейчас» на доле прошедших суток со значком времени слева
