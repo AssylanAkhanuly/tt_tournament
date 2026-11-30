@@ -751,7 +751,8 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
 рейтинговой карточке, без медкарты и плана), открывается пунктом «Профиль» в меню
 человека (`profileHref` у `RoleShell`/`AppShell`; отдельного раздела нет); в меню
 разделов — «Календарь» (`TournamentBoard` без «Нового турнира», «Подробнее» —
-`/player/tournaments/<id>`, сведения турнира). Виды — `views/national/PlayerViews.tsx`. Куда вести после входа и что в «Работать
+`/player/tournaments/<id>`, сведения турнира), ✳ (30.11.2026) «Мой матч» и «Аналитика» (ниже, у
+«Кабинета судьи»). Виды — `views/national/PlayerViews.tsx`. Куда вести после входа и что в «Работать
 как» — список `WORKSPACES` в `entities/session/api.ts` (старшинство:
 администратор, председатель ГСК, судья, спортсмен). Страница маршрута —
 серверный компонент и не импортирует `@/entities/session`: там клиентские хуки,
@@ -775,6 +776,45 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
 снова. Задуманный кабинет
 судьи шире (Э0.8, `flows/00j-kabinet-sudi.md`: назначения, карточка в реестре,
 рейтинг, аттестация) — этих разделов пока нет. Проверка — `e2e/workspaces.spec.ts`.
+**Своя карточка судьи** ✳ (30.11.2026, Э0.8): «Профиль» в меню человека
+(`profileHref` у `RefereeShell` — `REFEREE_PROFILE`) ведёт на `/referee/profile`
+(`views/referee/RefereeProfileView`) — `RefereeProfile` из `widgets/national`, тот же, что на
+`/people/<id>`, с «Изменить данные» на шапке (`actions` → `contacts` у `ProfileHero`,
+`profile-edit-data`); `/referee/data` — `MyDataBoard` (ниже). Проверка — `e2e/referee-profile.spec.ts`.
+
+**Кабинет спортсмена: заявка, «Мой матч», «Аналитика», свои данные** ✳ (30.11.2026, flows/14
+Э14.3–Э14.6, Э14.9). Меню (`views/national/playerNav.tsx`) — «Календарь», «Мой матч», «Аналитика».
+- **Заявка** — `features/self-application/SelfApplicationBar`, полоса внизу страницы турнира
+  (`actions` у `PlayerShell`; `self-application` с `data-state` `open | entered | closed`): срок
+  приёма (`self-recruitment`), почему нельзя (`self-closed`), «Подать заявку» (`self-apply` →
+  `applySelf` — та же ручка `applications/` с заявителем `self`), отказ допуска — причины сервера
+  (`self-error`), «Заявка подана» / «Допущен» / «Не допущен» (`self-entry-state`), кто заявил
+  (`self-entry-by`), «Отозвать заявку» с подтверждением (`self-withdraw` → `self-withdraw-ok`). Что
+  можно — с сервера (`useMyEntry` → `GET …/my-entry/`), правил в полосе нет.
+- **«Мой матч»** — `widgets/athlete/MyMatchBoard` (`/player/match`): карточки `my-match` с `data-kind`
+  `current | next | last` и `data-match`; табло — я сверху (`my-match-me`), соперник снизу
+  (`my-match-them`), партии `my-match-game`, счёт `my-match-score-me/-them`, стол и время
+  (`my-match-table`, `my-match-time`), соперник — рейтинг и личные встречи (`my-match-h2h`). Данные —
+  `useMyMatches` (опрос 15 с) → `GET /api/tournaments/my-match/`; партии разворачиваются под спортсмена.
+- **«Аналитика»** — `widgets/athlete/AnalyticsBoard` (`/player/analytics`): сезон —
+  `ToggleButtonGroup` (`analytics-seasons`), показатели (`analytics-matches`, `analytics-share` с
+  `analytics-wl`, `analytics-delta`, форма `analytics-form` и серия `analytics-streak`), графики —
+  `SplitBars` кита (новый: победы и поражения стопкой, `horizontal` — полосы лёжа; цвет —
+  `--c-success`/`--c-danger` с запасными `--success`/`--danger`), полосы силы списком
+  (`analytics-band` с `data-band`), «История турниров» — `DataTable` (`analytics-tournament`; на
+  телефоне — три колонки). Данные — `useAnalytics` в `entities/rating` → `GET /api/rating/<id>/analytics/`
+  (RATING.md раздел 12).
+- **Свои данные** — `widgets/my-data/MyDataBoard` (`/player/data`, у судьи `/referee/data`): фото
+  (`ImageDialog` из `widgets/national` — теперь принимает `save`, а не id члена сборной; свой —
+  `setMyAvatar`), контакты — `features/my-contacts/ContactsForm` (черновик, `contacts-phone`,
+  `contacts-email`, отказ под полем `…-error`, `contacts-save`, `contacts-saved`; `validationBehavior`
+  `aria`: при родной проверке отказ сервера держит поле невалидным и форма больше не уходит), ФИО и
+  регион на чтение. Транспорт — `entities/session/profile.ts`. Вход — «Изменить данные»
+  (`shared/ui/HeroLink`) на шапке своего профиля: `PlayerProfile` (`name`, `avatar`, `actions`; без
+  рейтинговой карточки — шапка с именем и «Рейтинговой карточки нет»), `MemberProfile` (`heroActions`)
+  у члена сборной, `RefereeProfile` (`actions`).
+Проверка — `e2e/athlete-cabinet.spec.ts` (заявка с отказом и отзывом, матч вживую, аналитика,
+свои данные с фото и журналом; десктоп и телефон).
 
 **Все таблицы — `shared/ui/DataTable`** ✳ (28.10.2026, решение владельца
 продукта: таблицы одинаковые). HeroUI `Table` без обёртки на всю область;
