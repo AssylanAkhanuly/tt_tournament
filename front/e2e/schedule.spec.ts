@@ -233,7 +233,7 @@ test('главный судья: черновик расписания, прав
     // «На согласование» ✳ (01.12.2026) — председатель ГСК (права у администратора) утверждает с подтверждением;
     // после — без правки.
     await page.getByTestId('schedule-submit').click();
-    await expect(page.getByTestId('schedule-submitted')).toHaveText('На согласовании у ГСК');
+    await expect(page.getByTestId('schedule')).toHaveAttribute('data-submitted', 'yes');
     await админ.reload();
     await админ.getByTestId('schedule-approve').click();
     await админ.getByTestId('schedule-approve-send').click();

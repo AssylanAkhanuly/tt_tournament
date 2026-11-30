@@ -38,6 +38,7 @@ import {
 import { shortName } from '@/shared/lib/name';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { Picker } from '@/shared/ui/Picker';
+import { PageFooter } from '@/shared/ui/PageFooter';
 import { Stepper } from '@/shared/ui/Stepper';
 
 import { groupTone } from './groupTone';
@@ -160,7 +161,7 @@ function ApproveActions({ busy, onReturn, onApprove }: { busy: boolean; onReturn
   return (
     <>
       <AlertDialog>
-        <Button variant="outline" size="sm" className="rounded-xl" isDisabled={busy} data-testid="schedule-return">
+        <Button variant="outline" className="rounded-xl" isDisabled={busy} data-testid="schedule-return">
           <Undo2 size={16} /> Вернуть
         </Button>
         <AlertSheet className="rounded-xl" testId="schedule-return-dialog">
@@ -191,7 +192,7 @@ function ApproveActions({ busy, onReturn, onApprove }: { busy: boolean; onReturn
         </AlertSheet>
       </AlertDialog>
       <AlertDialog>
-        <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} data-testid="schedule-approve">
+        <Button variant="primary" className="rounded-xl" isDisabled={busy} data-testid="schedule-approve">
           <CheckCircle2 size={16} /> Утвердить
         </Button>
         <AlertSheet className="rounded-xl" testId="schedule-approve-confirm">
@@ -429,6 +430,8 @@ export function ScheduleSection({
     setBusy(true);
     try {
       setFresh(await action());
+      // Точка «ждёт действия» на вкладке перечитывается.
+      window.dispatchEvent(new Event('tt:schedule'));
     } catch (e) {
       // Ошибки — тостом, не строкой под формой ✳ (01.12.2026, решение владельца продукта).
       toast.danger((e as Error).message);
@@ -580,12 +583,6 @@ export function ScheduleSection({
           ГСК вернул: {s.returnNote}
         </span>
       )}
-      {/* На согласовании у ГСК ✳ (01.12.2026): правка черновика отзывает отправленное — значок пропадает сам. */}
-      {s.status === 'draft' && s.submittedAt && (
-        <Chip size="sm" variant="soft" color="accent" data-testid="schedule-submitted">
-          На согласовании у ГСК
-        </Chip>
-      )}
       {s.canEdit && (
         <>
           <Drawer>
@@ -629,29 +626,36 @@ export function ScheduleSection({
               </SideContent>
             </Drawer.Backdrop>
           </Drawer>
-          {s.canSubmit && (
-            <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => submitSchedule(tournamentId))} data-testid="schedule-submit">
-              <Send size={16} /> На согласование
-            </Button>
-          )}
         </>
-      )}
-      {s.canApprove && (
-        <ApproveActions
-          busy={busy}
-          onReturn={(note) => run(() => returnSchedule(tournamentId, note))}
-          onApprove={() => void run(() => finalizeSchedule(tournamentId))}
-        />
       )}
     </>
   );
   // Черновик без права правки — кнопок нет, пустой полосы тоже.
-  const toolbarStrip = (s.status === 'final' || s.canEdit || s.canApprove) && (
+  const toolbarStrip = (s.status === 'final' || s.canEdit) && (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-b border-neutral-200 px-6 py-3">{toolbar}</div>
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status={s.status}>
+    <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status={s.status} data-submitted={s.submittedAt ? 'yes' : undefined}>
+      {/* Решения по расписанию — в нижней полосе действий ✳ (01.12.2026, решение владельца продукта): собравшему —
+          «На согласование», председателю ГСК — «Вернуть» и «Утвердить». Значка «На согласовании» нет: кому нужно
+          действовать, тому жёлтая точка на вкладке «Расписание». */}
+      {(s.canSubmit || s.canApprove) && (
+        <PageFooter>
+          {s.canSubmit && (
+            <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => submitSchedule(tournamentId))} data-testid="schedule-submit">
+              <Send size={16} /> На согласование
+            </Button>
+          )}
+          {s.canApprove && (
+            <ApproveActions
+              busy={busy}
+              onReturn={(note) => run(() => returnSchedule(tournamentId, note))}
+              onApprove={() => void run(() => finalizeSchedule(tournamentId))}
+            />
+          )}
+        </PageFooter>
+      )}
       {view === 'matches' ? (
         <DataTable
           ariaLabel="Матчи"

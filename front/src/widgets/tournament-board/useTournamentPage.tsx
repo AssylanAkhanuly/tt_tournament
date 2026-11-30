@@ -9,10 +9,12 @@
    сюда она не попадает, и ветвлений по ролям здесь нет. */
 
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 
 import {
   tournamentHref,
   usePendingRefereeApplications,
+  useSchedule,
   useTournament,
   type TournamentCabinet,
 } from '@/entities/tournament';
@@ -58,10 +60,20 @@ export function useTournamentPage({
   const params = useSearchParams();
   const view = params.get('view');
   const pending = usePendingRefereeApplications(id, (observe || (!readOnly && !refereesReadOnly)) && (!sections || sections.includes('referees')));
+  // Ждёт ли расписание действия смотрящего ✳ (01.12.2026) — точка у вкладки; экран расписания после своих
+  // действий шлёт `tt:schedule`, и точка перечитывается.
+  const sched = useSchedule(id);
+  const reloadSchedule = sched.reload;
+  useEffect(() => {
+    const on = () => reloadSchedule();
+    window.addEventListener('tt:schedule', on);
+    return () => window.removeEventListener('tt:schedule', on);
+  }, [reloadSchedule]);
   const at: SectionView = {
     tab: params.get('tab') === 'applications' ? 'applications' : 'roster',
     view: view === 'day' || view === 'groups' || view === 'bracket' || view === 'table' ? view : 'matches',
     pending,
+    scheduleDot: !!sched.data && (sched.data.canApprove || (!!sched.data.returnNote && sched.data.canSubmit)),
   };
   return {
     /** Название турнира — для хлебных крошек кабинета; до ответа — пусто. */

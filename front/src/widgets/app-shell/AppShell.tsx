@@ -18,6 +18,8 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { PageFooterSlot } from '@/shared/ui/PageFooter';
+
 import { useNarrow } from '@/shared/kit/app';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
@@ -41,12 +43,14 @@ export type ShellSubItem = { label: string; href: string; active?: boolean; badg
  *  образце Visitly), `badge` — красный счётчик справа. */
 /** `short` — подпись во вкладке панели телефона, когда полная не помещается («Рейтинг игроков» → «Рейтинг»). */
 /** `secondary` — на телефоне раздел не во вкладках, а в «Меню» (журнал, калибровка). */
-export type ShellNavItem = { label: string; short?: string; icon?: ReactNode; children?: ShellSubItem[]; group?: string; badge?: number; secondary?: boolean };
+export type ShellNavItem = { label: string; short?: string; icon?: ReactNode; children?: ShellSubItem[]; group?: string; badge?: number; secondary?: boolean;
+  /** Жёлтая точка в углу — в разделе ждут действия смотрящего ✳ (01.12.2026). */
+  dot?: boolean };
 export type ShellRole = { title: string; to: string };
 /** Вкладка страницы ✳ (21.11.2026): разделы страницы (турнира, сезона, лиги,
  *  тура) — вкладками под заголовком, а не в сайдбаре; у выбранной — её виды
  *  («Матчи · День») справа в той же полосе. */
-export type ShellTab = { label: string; href: string; icon?: ReactNode; active?: boolean; views?: ShellSubItem[] };
+export type ShellTab = { label: string; href: string; icon?: ReactNode; active?: boolean; views?: ShellSubItem[]; dot?: boolean };
 
 /** Вкладки страницы на телефоне — внутри экрана ✳ (24.11.2026, решение владельца
  *  продукта: на «Сведениях» турнира вкладки встают в шапку экрана вместо
@@ -148,6 +152,7 @@ export function AppShell({
   // Экран забрал вкладки себе (`usePageTabs`) — на телефоне полосы над ним нет.
   const [tabsTaken, setTabsTaken] = useState(false);
   const [corner, setCorner] = useState<HTMLDivElement | null>(null);
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const [pageTabs] = useState(() => ({ claim: setTabsTaken }));
   // Телефон: виды текущего раздела (подпункты сайдбара) — над содержимым.
   const phoneViews = nav.find((n) => n.label === active)?.children;
@@ -173,6 +178,7 @@ export function AppShell({
   return (
     <PageTabsContext.Provider value={{ tabs: tabs ?? [], open: (href) => onOpen?.(href), claim: pageTabs.claim }}>
     <PageCornerContext.Provider value={corner}>
+    <PageFooterSlot value={footer}>
     {/* `hero-scope` — локальный сброс вместо preflight; `relative` — диалоги
         рабочей области рисуются абсолютным слоем внутри. */}
     <div
@@ -270,6 +276,7 @@ export function AppShell({
                       >
                         {item.icon}
                         <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
+                        {item.dot && !item.badge && <span aria-label="ждёт действия" className="ml-auto size-2 rounded-full bg-amber-400" data-testid="nav-dot" />}
                         {!!item.badge && (
                           <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-md bg-red-600 px-1 text-[10.5px] font-semibold tabular-nums text-white">
                             {item.badge}
@@ -443,12 +450,14 @@ export function AppShell({
                       aria-current={t.active || undefined}
                       onClick={() => onOpen?.(t.href)}
                       className={
-                        'flex h-10 shrink-0 items-center gap-2 border-b-2 text-[14px] font-medium ' +
+                        'relative flex h-10 shrink-0 items-center gap-2 border-b-2 text-[14px] font-medium ' +
                         (t.active ? 'border-shell-active-ink text-shell-ink' : 'border-transparent text-shell-muted hover:text-shell-ink')
                       }
+                      data-dot={t.dot || undefined}
                     >
                       {t.icon}
                       {t.label}
+                      {t.dot && <span aria-label="ждёт действия" className="absolute top-1.5 -right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-white" data-testid="tab-dot" />}
                     </button>
                   ))}
                 </nav>
@@ -540,11 +549,10 @@ export function AppShell({
               </>
             )}
           </div>
-          {actions && (
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-shell-line bg-shell-page px-6 py-3">
-              {actions}
-            </div>
-          )}
+          {/* Полоса действий внизу: кнопки кабинета (`actions`) и экрана (`PageFooter`, порталом) ✳ (01.12.2026). */}
+          <div ref={setFooter} className="flex shrink-0 items-center justify-end gap-2 border-t border-shell-line bg-shell-page px-6 py-3 empty:hidden max-md:px-4" data-testid="page-footer">
+            {actions}
+          </div>
         </main>
       </div>
 
@@ -622,6 +630,7 @@ export function AppShell({
             </Modal.Body>
           </ModalSheet>
     </div>
+    </PageFooterSlot>
     </PageCornerContext.Provider>
     </PageTabsContext.Provider>
   );

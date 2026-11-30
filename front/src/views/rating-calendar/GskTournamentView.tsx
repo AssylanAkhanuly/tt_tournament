@@ -53,7 +53,7 @@ export function GskTournamentView({ id, section }: { id: string; section: Tourna
     // сверху, виды раздела («Матчи», «День»…) — переключателем, как у главного судьи.
     <RatingShell
       active="Календарь"
-      sections={page.nav.map(({ label, href }) => ({ label, href }))}
+      sections={page.nav.map(({ label, href, dot }) => ({ label, href, dot }))}
       section={page.active}
       sub={page.nav.find((n) => n.label === page.active)?.children}
       home={page.home}

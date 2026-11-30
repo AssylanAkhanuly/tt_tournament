@@ -67,6 +67,8 @@ export type SectionView = {
   tab: 'roster' | 'applications';
   view: 'matches' | 'day' | 'groups' | 'bracket' | 'table';
   pending: number;
+  /** Расписание ждёт действия смотрящего. */
+  scheduleDot?: boolean;
 };
 
 /** Разделы турнира для сайдбара: подпись, адрес, значок и подпункты. Каждый
@@ -99,6 +101,8 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
     href: pageHref + '/' + s.id,
     icon: s.icon,
     children: sub(s.id),
+    // Жёлтая точка — расписание ждёт действия смотрящего ✳ (01.12.2026): утвердить (ГСК) или исправить возвращённое.
+    dot: s.id === 'schedule' && !!at?.scheduleDot,
   }));
 }
 

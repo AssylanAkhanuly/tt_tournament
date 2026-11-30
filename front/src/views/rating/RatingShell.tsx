@@ -92,7 +92,7 @@ export function RatingShell({
   /** Страница внутри кабинета (сезон, лига, тур Лиги) ✳ (30.11.2026): разделы
    *  вкладками под заголовком, сайдбар остаётся разделами кабинета (как
    *  `sections` у `RoleShell`); `sub` тогда — виды выбранной вкладки. */
-  sections?: { label: string; href: string }[];
+  sections?: { label: string; href: string; dot?: boolean }[];
   section?: string;
   children: ReactNode;
 }) {
@@ -128,7 +128,7 @@ export function RatingShell({
           icon,
           children: label === active && sub && !sections ? sub : children,
         }))}
-        tabs={sections?.map((s) => ({ label: s.label, href: s.href, active: s.label === section, views: s.label === section ? sub : undefined }))}
+        tabs={sections?.map((s) => ({ label: s.label, href: s.href, dot: s.dot, active: s.label === section, views: s.label === section ? sub : undefined }))}
         active={active}
         title={title}
         actions={actions}

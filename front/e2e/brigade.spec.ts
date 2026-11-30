@@ -102,7 +102,7 @@ test('секретарь передаёт расписание судье; по�
     await sec.goto(`/secretary/tournaments/${id}/schedule`);
     await expect(sec.getByTestId('schedule-approve')).toHaveCount(0);
     await sec.getByTestId('schedule-submit').click();
-    await expect(sec.getByTestId('schedule-submitted')).toHaveText('На согласовании у ГСК');
+    await expect(sec.getByTestId('schedule')).toHaveAttribute('data-submitted', 'yes');
     await expect(sec.getByTestId('schedule-submit')).toHaveCount(0);
     await sec.screenshot({ path: 'test-results/brigade/secretary-schedule.png' });
 
@@ -130,7 +130,12 @@ test('секретарь передаёт расписание судье; по�
     await expect(bar).toHaveAttribute('data-holder', 'chief_referee');
     await expect(bar.getByTestId('authority-view-only')).toHaveCount(0);
     await expect(chief.getByTestId('tables-correct')).toHaveCount(1);
-    await chief.locator('[data-testid="authority-transfer"][data-to="deputy_chief_referee"]').click();
+    // Передают только во вкладке «Судьи» — «Доступ к правке» ✳ (01.12.2026): кнопок передачи на полосе нет.
+    await expect(bar.getByTestId('authority-transfer')).toHaveCount(0);
+    await chief.goto(`/chief/tournaments/${id}/referees`);
+    await chief.locator('[data-testid="referee-row"][data-position="deputy_chief_referee"] [data-testid="referee-access-switch"]').click();
+    await expect(chief.locator('[data-testid="referee-row"][data-position="deputy_chief_referee"] [data-testid="referee-access"]')).toHaveAttribute('data-access', 'run');
+    await chief.goto(`/chief/tournaments/${id}/tables`);
     await expect(bar).toHaveAttribute('data-holder', 'deputy_chief_referee');
     await expect(bar.getByTestId('authority-view-only')).toBeVisible();
     await expect(bar).toHaveAttribute('data-transferred', 'true');

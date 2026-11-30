@@ -5,8 +5,8 @@
    «Сведениях» бригады — в правом углу: «Только просмотр» тому, кто сейчас не
    правит, «Полномочия у вас» держателю; имя держателя — в подсказке.
 
-   - Главный судья передаёт их секретарю или заместителю своего турнира —
-     кнопкой на каждого; пока переданы, сам он только смотрит.
+   - Главный судья передаёт их секретарю или заместителю своего турнира — во вкладке «Судьи», переключателем
+     «Доступ к правке» ✳ (01.12.2026; кнопок передачи здесь нет); пока переданы, сам он только смотрит.
    - Вернуть может тот, у кого они, или главный судья.
    - «Журнал» — передачи и возвраты с временем.
    Кнопок нет у тех, кому действие недоступно (не серые — flows/08 ✳).
@@ -16,17 +16,11 @@ import { Button, Chip, Modal } from '@heroui/react';
 import { Eye, History, Undo2, UserRoundCog } from 'lucide-react';
 import { useState } from 'react';
 
-import { returnAuthority, transferAuthority, useAuthority, type Authority } from '@/entities/tournament';
+import { returnAuthority, useAuthority, type Authority } from '@/entities/tournament';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-
-/** Кому передать — подпись кнопки по должности. */
-const TO: Record<string, string> = {
-  chief_secretary: 'Передать секретарю',
-  deputy_chief_referee: 'Передать заместителю',
-};
 
 export function AuthorityBar({ tournamentId, onChange }: { tournamentId: string; onChange?: (a: Authority) => void }) {
   const loaded = useAuthority(tournamentId);
@@ -75,21 +69,7 @@ export function AuthorityBar({ tournamentId, onChange }: { tournamentId: string;
           <UserRoundCog size={13} /> Полномочия у вас
         </Chip>
       )}
-      {a.canTransfer &&
-        a.candidates.map((c) => (
-          <Button
-            key={c.id}
-            size="sm"
-            variant="secondary"
-            className="rounded-xl"
-            isDisabled={busy}
-            onPress={() => void run(() => transferAuthority(tournamentId, c.id))}
-            data-testid="authority-transfer"
-            data-to={c.position}
-          >
-            {TO[c.position] ?? 'Передать'} · {c.name}
-          </Button>
-        ))}
+      {/* Передают полномочия только во вкладке «Судьи» — «Доступ к правке» ✳ (01.12.2026, решение владельца продукта). */}
       {a.canReturn && (
         <Button size="sm" variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => returnAuthority(tournamentId))} data-testid="authority-return">
           <Undo2 size={14} /> Вернуть полномочия

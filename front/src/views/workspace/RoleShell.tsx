@@ -89,6 +89,7 @@ export function RoleShell({
         href: s.href,
         icon: s.icon,
         active: s.label === section,
+        dot: s.dot,
         views: s.label === section ? (sub ?? s.children) : undefined,
       }))}
       active={active}
