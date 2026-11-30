@@ -143,7 +143,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
       finished: m.status === 'finished', walkover: m.isWalkover,
     })),
     ...bMatches.filter((m) => (m.player1Id || m.player2Id) && shown(m.status === 'finished')).map((m): CompetitionMatch => ({
-      key: 'b' + m.id, stage: 'playoff', label: roundLabel(m.roundNumber, rounds, m.isConsolation, bracket), at: null, table: m.tableNumber,
+      key: 'b' + m.id, stage: 'playoff', label: roundLabel(m.roundNumber, rounds, m.isConsolation, bracket), at: isoDateTime(m.scheduledAt), table: m.tableNumber,
       player1: who(m.player1Id), player2: who(m.player2Id), score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
       finished: m.status === 'finished', walkover: m.isWalkover,
     })),

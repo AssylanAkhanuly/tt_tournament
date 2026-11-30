@@ -80,6 +80,14 @@ describe('cancelling', () => {
     expect((await w.cancel(w.chair.id, 'Поздно')).data.detail).toBe('Турнир завершён — отменить нельзя.');
   });
 
+  it('a tournament with a closed final protocol cannot be cancelled or postponed', async () => {
+    const w = await world();
+    await db().update(tournamentsTournament).set({ status: 'in_progress', protocolClosedAt: new Date().toISOString() }).where(eq(tournamentsTournament.id, w.pk));
+    expect((await w.cancel(w.chair.id, 'Поздно')).data.detail).toBe('Итоговый протокол закрыт — отменить нельзя.');
+    expect((await w.postpone(w.chair.id, { starts_at: '2027-01-10T07:00:00Z', ends_at: null, reason: 'x' })).data.detail).toBe('Итоговый протокол закрыт — перенести нельзя.');
+    expect((await callJson(core.detailRoute, { user: w.chair.id, params: { pk: w.pk } })).data.can_cancel).toBe(false);
+  });
+
   it('the guest page shows a cancelled tournament with its reason', async () => {
     const w = await world();
     await w.cancel(w.chair.id, 'Траур');

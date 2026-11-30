@@ -91,7 +91,7 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       // Отмена ✳ (30.11.2026, `cancellation.ts`): когда и почему — всем, кто видит турнир.
       cancelled_at: isoDateTime(t.cancelledAt),
       cancel_reason: t.cancelReason,
-      can_cancel: access.federation && t.status !== 'finished' && t.status !== 'cancelled',
+      can_cancel: access.federation && t.status !== 'finished' && t.status !== 'cancelled' && !t.protocolClosedAt,
     };
   });
 }
