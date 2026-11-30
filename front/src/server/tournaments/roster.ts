@@ -16,6 +16,7 @@ import { denied, GSK_MESSAGE, hasRole, notAuthenticated, withLogin, withUser, ty
 import { fileUrl } from '../files/storage';
 import { isoPy, isoUtc, isUuid, json, noContent, notFound, nowMicro, readData } from '../http/drf';
 import { getOrCreateProfile } from '../rating/services';
+import { countsAsJudged } from '../referees/registry';
 import { serializeUser } from '../users/service';
 import {
   AdmissionError, apply, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament,
@@ -187,10 +188,12 @@ export const refereeProfileRoute = withLogin<{ params: Promise<{ userId: string 
     position: r.kind, position_label: positionLabel(r.kind), matches: per.get(t.id) ?? 0,
   }));
   const isReferee = (await hasRole(target, 'referee')) || history.length > 0;
+  // «Турниров» и «последний» — наряд, как в реестре судей (REFEREES.md, QUESTIONS 17.4): врач и отменённые не в счёт.
+  const counted = history.filter((h) => countsAsJudged(h.position, h.tournament.status));
   return json({
-    user: person(target), is_referee: isReferee, tournaments: history.length,
-    as_chief: history.filter((h) => h.position === 'chief_referee').length,
-    matches: [...per.values()].reduce((s, n) => s + n, 0), last: history[0]?.tournament.starts_at ?? null, history,
+    user: person(target), is_referee: isReferee, tournaments: counted.length,
+    as_chief: counted.filter((h) => h.position === 'chief_referee').length,
+    matches: [...per.values()].reduce((s, n) => s + n, 0), last: counted[0]?.tournament.starts_at ?? null, history,
   });
 });
 

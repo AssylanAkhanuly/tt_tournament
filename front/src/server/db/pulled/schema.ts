@@ -1507,3 +1507,36 @@ export const leagueSeasonresult = pgTable("league_seasonresult", {
 	check("league_seasonresult_movement_check", sql`(movement)::text = ANY ((ARRAY['up'::character varying, 'down'::character varying, 'stay'::character varying])::text[])`),
 	check("league_seasonresult_next_level_check", sql`next_level >= 1`),
 ]);
+
+// Документы судьи на проверке ✳ (0012_referee_documents.sql, REFEREES.md).
+export const refereeDocument = pgTable("referee_document", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	kind: varchar({ length: 24 }).notNull(),
+	title: varchar({ length: 300 }).notNull(),
+	eventDate: date("event_date"),
+	category: varchar({ length: 24 }),
+	outsideRegion: boolean("outside_region").default(false).notNull(),
+	file: varchar({ length: 300 }).notNull(),
+	status: varchar({ length: 12 }).default('draft').notNull(),
+	points: numeric({ precision: 5, scale:  2 }),
+	reason: varchar({ length: 1000 }).default('').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	decidedById: uuid("decided_by_id"),
+}, (table) => [
+	index("referee_document_user_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	index("referee_document_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops"), table.submittedAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [usersUser.id],
+			name: "referee_document_user_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.decidedById],
+			foreignColumns: [usersUser.id],
+			name: "referee_document_decided_by_id_fkey"
+		}).onDelete("set null"),
+	check("referee_document_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'submitted'::character varying, 'accepted'::character varying, 'rejected'::character varying])::text[])`),
+]);

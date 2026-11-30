@@ -1073,6 +1073,8 @@ erDiagram
     USER ||--o{ INVITATION : "приглашает"
     INVITATION }o--o| USER : "принята учёткой"
     AUDIT_ENTRY }o--o| USER : "кого касается (без ключа)"
+    USER ||--o{ REFEREE_DOCUMENT : "судья подаёт"
+    REFEREE_DOCUMENT }o--o| USER : "решил председатель"
     TOURNAMENT ||--o{ ROLE : "область роли"
     CLUB ||--o{ ROLE : "область роли"
     TOURNAMENT_TABLE ||--o{ ROLE : "область роли"
@@ -1208,10 +1210,26 @@ erDiagram
         string actorName "снимок"
         string actorRole "роль, под которой действовал"
         string action
-        string category "роли | учётные записи | турниры | рейтинг | сайт"
+        string category "роли | учётные записи | турниры | рейтинг | сайт | судьи"
         string object "тип, id, подпись"
         uuid subjectId "кого касается"
         json details "поле: было → стало"
+    }
+    REFEREE_DOCUMENT {
+        uuid id PK
+        uuid userId FK
+        string kind "удостоверение | семинар | спикер | награда | ГСК | председатель региона"
+        string title
+        date eventDate
+        string category "у удостоверения"
+        bool outsideRegion "×1,5 у офлайн-семинара"
+        string file
+        string status "черновик | на проверке | принят | отклонён"
+        decimal points
+        string reason
+        datetime submittedAt
+        datetime decidedAt
+        uuid decidedById FK
     }
     CLUB {
         uuid id PK

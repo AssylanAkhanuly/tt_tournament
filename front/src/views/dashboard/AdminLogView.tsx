@@ -29,6 +29,7 @@ const TYPES: [string, string | undefined][] = [
   ['Турниры', 'tournaments'],
   ['Рейтинг', 'rating'],
   ['Сайт', 'site'],
+  ['Судьи', 'referees'],
 ];
 const PERIODS: [string, string | undefined][] = [
   ['За всё время', undefined],

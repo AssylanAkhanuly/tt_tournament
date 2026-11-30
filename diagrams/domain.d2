@@ -91,10 +91,33 @@ audit_entry: AUDIT_ENTRY {
   actor_name: "имя на момент действия"
   actor_role: "роль, под которой действовал"
   action: "выдал роль | отозвал | выключил учётку | пригласил | завёл турнир | …"
-  category: "роли | учётные записи | турниры | рейтинг | сайт"
+  category: "роли | учётные записи | турниры | рейтинг | сайт | судьи"
   object: "тип, id и подпись — турнир, человек, новость"
   subject_id: "uuid — кого касается: «Действия по человеку»"
   details: "список «поле: было → стало»"
+}
+
+# Документ судьи на проверке ✳ 30.11.2026 (flows/05 Э5.6, flows/00j Э0.11;
+# REFEREES.md): судья добавляет черновиком и подаёт, председатель ГСК принимает с
+# баллами или отклоняет с причиной. Категория судьи — категория последнего
+# принятого удостоверения, отдельно не хранится.
+referee_document: REFEREE_DOCUMENT {
+  shape: sql_table
+  style: { fill: "#0ea5e9"; stroke: "#e0f2fe"; stroke-width: 2 }
+  id: uuid {constraint: primary_key}
+  user_id: uuid {constraint: foreign_key}
+  kind: "удостоверение | семинар | спикер | награда | ГСК | председатель региона"
+  title: str
+  event_date: date
+  category: "у удостоверения"
+  outside_region: "офлайн-семинар вне региона, ×1,5"
+  file: str
+  status: "черновик | на проверке | принят | отклонён"
+  points: "решил председатель; подсказка — по таблицам Положения"
+  reason: "причина отказа"
+  submitted_at: datetime
+  decided_at: datetime
+  decided_by_id: uuid {constraint: foreign_key}
 }
 
 # Новость сайта ✳ 30.11.2026 (решение владельца продукта: контент сайта — своими
@@ -938,6 +961,8 @@ user.id -> invitation.created_by: приглашает
 invitation.accepted_by -> user.id: принята учёткой
 # Без внешнего ключа (строка журнала переживает учётку) — пунктиром.
 audit_entry.subject_id -> user.id: кого касается {style.stroke-dash: 3}
+referee_document.user_id -> user.id: судья
+referee_document.decided_by_id -> user.id: решил
 user.club_id -> club.id
 club.id -> application.club_id: подаёт
 user.id -> application.submitted_by: автор

@@ -797,6 +797,26 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
 и сборка падает; роль выбирает клиентская вью (`PlayerView`, `RefereeView`).
 Проверка — `e2e/workspaces.spec.ts`.
 
+**Реестр судей и документы** ✳ (30.11.2026, flows/05 Э5.5, Э5.6, Э5.12, flows/00j Э0.8, Э0.11;
+[REFEREES.md](../REFEREES.md)). Транспорт — `entities/referee` (единственное место, где фронт
+ходит в `/api/referees/`; чип состояния `DocumentStatusChip`), добавление документа —
+`features/referee-document-upload` (`upload-*`), разбор — `features/referee-document-review`
+(`review-panel`, `review-accept`, `review-reject` → `review-reason-input` →
+`review-reject-confirm`), блоки — `widgets/referees` (`RegistryTable`, `RegistryCard`,
+`DocumentsTable`, `MyDocumentsBoard`), композиция — `views/gsk-referees`.
+- `/gsk/referees` — реестр (`registry`, строка `registry-row` с `data-name`, `data-category`;
+  поиск `registry-search`, «Фильтры» — регион и категория с «Ждут подтверждения»),
+  `/gsk/referees/<id>` — карточка (`registry-card`, `registry-card-category|proof|region|since`,
+  документы судьи `card-documents`), `/gsk/documents` — очередь (`documents`, `document-row` с
+  `data-status`, `data-referee`, поиск `documents-search`). Меню `RatingShell`: «Судьи»,
+  «Документы» (второстепенный — на телефоне в «Меню»).
+- `/referee/documents` — «Документы» кабинета судьи (`my-documents`, `upload-open`,
+  `upload-certificate`, `my-document-row` с `data-status`, `my-document-submit`,
+  `my-document-delete`, `my-document-reason`).
+- «Тип» журнала администратора получил «Судьи» (`referees`).
+Проверка — `e2e/referee-registry.spec.ts`; первая сборка страниц и ручек dev-сервером
+(webpack в worktree) идёт десятки секунд — ожидания спеки длиннее обычных.
+
 **Кабинет судьи (`/referee`)** ✳ (29.10.2026, решение владельца продукта): один
 раздел — «Календарь», тот же `TournamentBoard`, что главная администратора, но
 без «Нового турнира» (`canCreate={false}`: заводить турниры сервер судье не

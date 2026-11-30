@@ -17,6 +17,7 @@ import { useSession } from '@/entities/session';
 import { tournamentHref } from '@/entities/tournament';
 import { HeroLink } from '@/shared/ui/HeroLink';
 import { MyDataBoard } from '@/widgets/my-data';
+import { MyDocumentsBoard } from '@/widgets/referees';
 import { RefereeProfile } from '@/widgets/national';
 
 import { REFEREE_PROFILE, RefereeShell } from './RefereeShell';
@@ -49,6 +50,15 @@ export function RefereeDataView() {
   return (
     <RefereeShell active="" bleed title="Изменение данных" back={{ label: 'Профиль', onPress: () => router.push(REFEREE_PROFILE) }}>
       <MyDataBoard />
+    </RefereeShell>
+  );
+}
+
+/** «Документы» кабинета судьи ✳ (30.11.2026, flows/00j Э0.8, Э0.11): своя строка реестра и документы. */
+export function RefereeDocumentsView() {
+  return (
+    <RefereeShell active="Документы" bleed>
+      <MyDocumentsBoard />
     </RefereeShell>
   );
 }

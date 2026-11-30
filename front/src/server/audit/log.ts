@@ -13,8 +13,8 @@ import { roleLabel } from '../users/service';
    правятся и не удаляются (триггер в миграции 0004). */
 
 /** Разделы отбора «Тип» на экране журнала. Взносов и результатов матчей пока нет — нет и разделов.
- *  ✳ 30.11.2026: `site` — новости сайта (SITE.md). */
-export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating', 'site'] as const;
+ *  ✳ 30.11.2026: `site` — новости сайта (SITE.md); `referees` — решения по документам судей (REFEREES.md). */
+export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating', 'site', 'referees'] as const;
 export type AuditCategory = (typeof CATEGORIES)[number];
 
 /** Действие → подпись в журнале и раздел. Новое действие — строка здесь и вызов `audit` в его ручке. */
@@ -50,6 +50,9 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   league_season_reopened: { label: 'Вернул сезон Лиги', category: 'tournaments' },
   league_tour_chief_set: { label: 'Назначил главного судью тура Лиги', category: 'tournaments' },
   league_tour_protocol_closed: { label: 'Закрыл протокол тура Лиги', category: 'tournaments' },
+  // Документы судей ✳ (30.11.2026, REFEREES.md «Документы», flows/05 Э5.6).
+  referee_document_accepted: { label: 'Принял документ судьи', category: 'referees' },
+  referee_document_rejected: { label: 'Отклонил документ судьи', category: 'referees' },
 };
 
 /** «Было → стало» одного поля; `null` — не было (выдача) или не стало (отзыв). */

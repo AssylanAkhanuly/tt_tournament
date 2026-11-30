@@ -19,7 +19,7 @@
    решение владельца продукта): между разделами ведут меню роли и шапка сайта. */
 
 import { Button } from '@heroui/react';
-import { BarChart3, CalendarDays, LogIn, ScrollText, SlidersHorizontal } from 'lucide-react';
+import { BarChart3, CalendarDays, FileCheck2, LogIn, ScrollText, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
@@ -45,10 +45,13 @@ const NAV: RatingNavItem[] = [
   ['Калибровка', '/gsk/calibration', <SlidersHorizontal size={16} key="k" />],
   // Тот же раздел, что главная у администратора федерации ✳ (28.10.2026).
   ['Календарь', '/gsk/calendar', <CalendarDays size={16} key="c" />],
+  // Реестр судей и документы на проверке ✳ (30.11.2026, flows/05 Э5.5, Э5.6; REFEREES.md).
+  ['Судьи', '/gsk/referees', <UsersRound size={16} key="s" />],
+  ['Документы', '/gsk/documents', <FileCheck2 size={16} key="d" />],
 ];
 
 /** Второстепенные разделы: на телефоне — в «Меню», а не во вкладках ✳ (23.11.2026). */
-const SECONDARY = new Set(['Журнал', 'Калибровка']);
+const SECONDARY = new Set(['Журнал', 'Калибровка', 'Документы']);
 
 /** Подписи разделов в полосе вкладок телефона — одним словом. */
 const TAB: Record<string, string> = { 'Рейтинг игроков': 'Рейтинг' };

@@ -69,11 +69,13 @@ export function RefereeHistory({ profile, tournamentHref }: { profile: Profile; 
   );
 }
 
-export function RefereeProfile({ userId, tournamentHref, actions, children, fallback }: {
+export function RefereeProfile({ userId, tournamentHref, actions, lead, children, fallback }: {
   userId: string;
   tournamentHref: (id: string) => string;
   /** Кнопки на шапке — у своей карточки судьи «Изменить данные» ✳ (30.11.2026, flows/00j Э0.8). */
   actions?: ReactNode;
+  /** Блок между показателями и историей — у председателя «В реестре судей» ✳ (30.11.2026, flows/05 Э5.12). */
+  lead?: ReactNode;
   children?: ReactNode;
   fallback?: ReactNode;
 }) {
@@ -96,6 +98,7 @@ export function RefereeProfile({ userId, tournamentHref, actions, children, fall
           <Kpi label="Матчей судьёй стола" value={p.matches} note="подтверждённых" testId="kpi-matches" />
           <Kpi label="Последний турнир" value={day(p.last)} testId="kpi-last" />
         </div>
+        {lead}
         <RefereeHistory profile={p} tournamentHref={tournamentHref} />
         {children}
       </div>
