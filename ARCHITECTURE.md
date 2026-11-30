@@ -1235,6 +1235,8 @@ erDiagram
         uuid authorityHolderId FK "у кого полномочия главного судьи; пусто — у него"
         datetime authoritySince "с какого времени"
         datetime scheduleSubmittedAt "секретарь передал черновик судье; правка отзывает"
+        datetime protocolClosedAt "главный судья закрыл итоговый протокол; сутки на правку"
+        uuid protocolClosedBy FK "кто закрыл"
         string venue "место проведения: зал, адрес"
         int ageMin "возраст от, лет; пусто — без границы"
         int ageMax "возраст до, лет; пусто — без границы"
