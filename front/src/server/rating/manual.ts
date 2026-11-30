@@ -10,6 +10,7 @@ import {
 } from '../db/schema';
 import { localToday, nowMicro } from '../http/drf';
 import { freshParticipant, freshTournament } from '../tournaments/model';
+import { publishAtOnce } from '../tournaments/publication';
 import { ageLabel, parseDate } from './ages';
 import * as engine from './engine';
 import {
@@ -82,6 +83,8 @@ export async function createManualTournament(x: Exec, o: { name: string; date: s
     const [t] = await tx.insert(tournaments).values(freshTournament({
       name, createdById: o.actorId, startsAt, level: o.level, isRating: true, format: 'manual', status: 'open', gamesToWin: g,
     })).returning();
+    // Сыгранный турнир, внесённый протоколом, черновиком не бывает — публикуется сразу (publication.ts).
+    await publishAtOnce(tx as unknown as Exec, t, o.actorId);
     if (categories.length) {
       await tx.insert(ageCats).values(categories.map(([label, a, b], i) => ({ tournamentId: t.id, name: label, bornFrom: a, bornTo: b, order: i })));
     }

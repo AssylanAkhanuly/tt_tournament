@@ -31,7 +31,15 @@ async function createMainStart(request: APIRequestContext, name: string): Promis
     data: { name, starts_at: new Date().toISOString(), format: 'single_elimination', template: 'main_start' },
   });
   expect(r.status(), await r.text()).toBe(201);
-  return ((await r.json()) as { id: string }).id;
+  const id = ((await r.json()) as { id: string }).id;
+  await publish(request, id);
+  return id;
+}
+
+/** Заявки принимает только опубликованный турнир и по опубликованным условиям ✳ (30.11.2026, TZ.md §4.3). */
+async function publish(request: APIRequestContext, id: string) {
+  const r = await request.post(`/api/tournaments/${id}/publish/`, { data: {} });
+  expect(r.status(), await r.text()).toBe(201);
 }
 
 async function createAthlete(request: APIRequestContext, name: string) {
@@ -96,6 +104,7 @@ test('настройки допуска: засев вида, правка и с
   // Первая заявка (администратор записался сам — теперь самозапись разрешена)
   // замораживает условия: поля неактивны, у заголовка замок.
   // Пол и ценз действуют: администратор без рейтинговой карточки не проходит.
+  await publish(request, id);
   const refused = await request.post(`/api/tournaments/${id}/participants/join/`);
   expect(refused.status()).toBe(400);
   expect(await refused.text()).toContain('Ценз по рейтингу');
@@ -103,6 +112,7 @@ test('настройки допуска: засев вида, правка и с
     data: { sex: '', rating_min: null, rating_max: null },
   });
   expect(relaxed.status(), await relaxed.text()).toBe(200);
+  await publish(request, id);
   const join = await request.post(`/api/tournaments/${id}/participants/join/`);
   expect(join.status(), await join.text()).toBe(201);
   await page.reload();

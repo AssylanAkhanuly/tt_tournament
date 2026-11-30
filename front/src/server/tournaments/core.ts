@@ -15,6 +15,7 @@ import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, see
 import { freshTournament } from './model';
 import { cleanPlace, directory } from './places';
 import { isChief } from './roles';
+import { accessOf, history, publish, PublicationError, visible } from './publication';
 import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
 
 /* Турнир: список, заведение, сведения, удаление; справочники ✳ (перенос back/tournaments/views.py и
@@ -41,7 +42,7 @@ export const listRoute = withUser(async (request, _ctx, user) => {
   const rows = await x.select().from(tournaments)
     .where(clubId ? eq(tournaments.clubId, /^[0-9a-f-]{36}$/i.test(clubId) ? clubId : '00000000-0000-0000-0000-000000000000') : undefined)
     .orderBy(desc(tournaments.createdAt), desc(tournaments.id));
-  return json(await serializeTournaments(x, rows, request, user));
+  return json(await serializeTournaments(x, await visible(x, user, rows), request, user));
 });
 
 const FORMATS = ['single_elimination', 'group_playoff', 'manual'];
@@ -101,16 +102,43 @@ export const myRoute = withLogin(async (request, _ctx, user) => {
   const x = db();
   const ids = (await x.select({ id: participants.tournamentId }).from(participants).where(eq(participants.userId, user.id))).map((r) => r.id);
   const rows = ids.length ? await x.select().from(tournaments).where(inArray(tournaments.id, ids)).orderBy(desc(tournaments.createdAt), desc(tournaments.id)) : [];
-  return json(await serializeTournaments(x, rows, request, user));
+  return json(await serializeTournaments(x, await visible(x, user, rows), request, user));
 });
 
-/** GET /api/tournaments/<pk>/ — открыто всем. Не UUID — адреса такого турнира нет (соседние адреса из
- *  одного слова — `score-log/`, `my-table/` — свои маршруты). */
+/** GET /api/tournaments/<pk>/ — открыто всем, кроме черновика (его видят правящие и судьи). Не UUID —
+ *  адреса такого турнира нет (соседние адреса из одного слова — `score-log/`, `my-table/` — свои маршруты). */
 export const detailRoute = withUser<PkCtx>(async (request, { params }, user) => {
   const { pk } = await params;
   if (!isUuid(pk)) return notFound();
   const t = await tournamentRow(db(), pk);
-  return t ? json(await serializeTournament(db(), t, request, user)) : notFound();
+  if (!t || !(await visible(db(), user, [t])).length) return notFound();
+  return json(await serializeTournament(db(), t, request, user));
+});
+
+/** POST /api/tournaments/<pk>/publish/ — опубликовать сведения новой версией (`note` — по желанию). Правят
+ *  те же, кто правит сведения. */
+export const publishRoute = withLogin<PkCtx>(async (request, { params }, user) => {
+  const x = db();
+  const t = await tournamentRow(x, (await params).pk);
+  if (!t) return notFound();
+  if (!(await accessOf(x, user)).edits(t)) return json({ detail: 'Нет прав.' }, { status: 403 });
+  try {
+    await publish(x, t, user, (await readData(request)).note);
+  } catch (e) {
+    if (e instanceof PublicationError) return json({ detail: e.message }, { status: 400 });
+    throw e;
+  }
+  return json(await history(x, t, true), { status: 201 });
+});
+
+/** GET /api/tournaments/<pk>/publications/ — версии с изменениями; правящему — ещё и неопубликованное. */
+export const publicationsRoute = withUser<PkCtx>(async (_request, { params }, user) => {
+  const x = db();
+  const { pk } = await params;
+  if (!isUuid(pk)) return notFound();
+  const t = await tournamentRow(x, pk);
+  if (!t || !(await visible(x, user, [t])).length) return notFound();
+  return json(await history(x, t, (await accessOf(x, user)).edits(t)));
 });
 
 const ADMISSION_FIELDS = ['applicant_kinds', 'participant_limit', 'region_quota', 'sex', 'rating_min', 'rating_max'] as const;

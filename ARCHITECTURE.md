@@ -1088,6 +1088,7 @@ erDiagram
 
     TOURNAMENT ||--o{ TOURNAMENT_TABLE : "имеет"
     TOURNAMENT ||--o{ TOURNAMENT_AGE_CATEGORY : "возрастные ограничения"
+    TOURNAMENT ||--o{ TOURNAMENT_PUBLICATION : "версии публикации"
     TOURNAMENT ||--o{ ENTRY : "составы и посев"
     TOURNAMENT ||--o{ MATCH : "содержит"
 
@@ -1222,6 +1223,15 @@ erDiagram
         string applicantKinds "кто подаёт: спортсмен сам | старший тренер региона"
         int participantLimit "предел участников; пусто — без предела"
         int regionQuota "квота региона; пусто — без квоты"
+    }
+    TOURNAMENT_PUBLICATION {
+        uuid id PK
+        uuid tournamentId FK
+        int number "версия по порядку внутри турнира"
+        json data "снимок сведений на момент публикации"
+        string note "комментарий публикующего"
+        uuid publishedBy FK "кто опубликовал"
+        datetime publishedAt
     }
     TOURNAMENT_AGE_CATEGORY {
         uuid id PK

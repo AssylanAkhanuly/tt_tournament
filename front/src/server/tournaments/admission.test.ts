@@ -51,20 +51,32 @@ async function makeWorld() {
   const astana = await person('Астанин Арман', 'Астана', '2010-05-05');
   const res = await callJson(core.createRoute, { user: chairman.id, body: { name: 'Чемпионат РК', template: 'main_start' } });
   expect(res.status).toBe(201);
+  expect((await callJson(core.publishRoute, { user: chairman.id, method: 'POST', body: {}, params: { pk: res.data.id } })).status).toBe(201);
   return { t: await reload(res.data.id), chairman, coach, almaty, astana };
 }
 beforeEach(async () => { w = await makeWorld(); });
 
-const submit = (userId: string, athletes: { id: string }[], as = COACH, tid = w.t.id) =>
-  callJson(r.applicationsRoute, { user: userId, body: { as, athlete_ids: athletes.map((a) => a.id) }, params: { pk: tid } });
+/** Заявки проверяются по опубликованному (publication.ts): правку условий, сделанную тестом напрямую или
+ *  через сведения, председатель публикует перед заявкой; без изменений публикация — 400, это не мешает. */
+const publish = (tid = w.t.id) => callJson(core.publishRoute, { user: w.chairman.id, method: 'POST', body: {}, params: { pk: tid } });
+const submit = async (userId: string, athletes: { id: string }[], as = COACH, tid = w.t.id) => {
+  await publish(tid);
+  return callJson(r.applicationsRoute, { user: userId, body: { as, athlete_ids: athletes.map((a) => a.id) }, params: { pk: tid } });
+};
 const entered = async (tid = w.t.id) =>
   new Set((await db().select({ name: usersUser.name }).from(parts).innerJoin(usersUser, eq(usersUser.id, parts.userId)).where(eq(parts.tournamentId, tid))).map((r2) => r2.name));
 const update = (payload: unknown) => callJson(core.updateRoute, { user: w.chairman.id, method: 'PATCH', body: payload, params: { pk: w.t.id } });
 const setT = (fields: Partial<typeof tournaments.$inferInsert>) => db().update(tournaments).set(fields).where(eq(tournaments.id, w.t.id));
 const setProfile = (userId: string, fields: Partial<typeof profiles.$inferInsert>) => db().update(profiles).set(fields).where(eq(profiles.userId, userId));
-const joinSelf = (userId: string) => callJson(r.joinSelfRoute, { user: userId, method: 'POST', params: { pk: w.t.id } });
+const joinSelf = async (userId: string) => {
+  await publish();
+  return callJson(r.joinSelfRoute, { user: userId, method: 'POST', params: { pk: w.t.id } });
+};
 const withdraw = (userId: string, athleteId: string) => callJson(r.entryRemoveRoute, { user: userId, method: 'DELETE', params: { pk: w.t.id, athleteId } });
-const candidates = (userId: string) => callJson(r.applicationCandidatesRoute, { user: userId, params: { pk: w.t.id }, url: `http://test/x/?as=${COACH}` });
+const candidates = async (userId: string) => {
+  await publish();
+  return callJson(r.applicationCandidatesRoute, { user: userId, params: { pk: w.t.id }, url: `http://test/x/?as=${COACH}` });
+};
 const errorIds = (data: { errors: { athlete_id: string }[] }) => data.errors.map((e) => e.athlete_id);
 
 describe('competition type (template)', () => {

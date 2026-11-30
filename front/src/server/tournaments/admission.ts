@@ -13,6 +13,7 @@ import { anyCategory } from '../rating/ages';
 import { ageCategoriesOf } from '../rating/services';
 import { categoryLabel } from '../rating/ages';
 import { freshParticipant } from './model';
+import { latestOf, publishedRow } from './publication';
 
 /* Допуск заявки на турнир ✳ (19.11.2026, ТЗ §4.1, §8.2; перенос back/tournaments/admission — ADMISSION.md).
    Один путь для всех заявителей; заявка проходит целиком или не проходит вовсе. Порядок: заявитель
@@ -30,6 +31,7 @@ export class AdmissionError extends Error {
 
 export const PLAYERS_CLOSED = 'Приём заявок игроков закрыт.';
 export const LOCKED = 'Заявки уже поданы — условия допуска не меняются.';
+export const UNPUBLISHED = 'Турнир ещё не опубликован — заявки не принимаются.';
 
 const athleteError = (a: Pick<User, 'id' | 'name'>, detail: string): AthleteError => ({ athlete_id: a.id, name: a.name, detail });
 const commonError = (detail: string): AthleteError => ({ athlete_id: null, name: null, detail });
@@ -129,6 +131,8 @@ const hasGroups = async (x: Exec, tid: string) => (await x.select({ id: groups.i
 
 /** Принимает ли турнир заявки вообще — общее для всех заявителей. */
 export async function gate(x: Exec, t: Tournament) {
+  // ✳ 30.11.2026: черновик заявок не принимает (publication.ts).
+  if (!(await latestOf(x, [t.id])).has(t.id)) throw new AdmissionError(UNPUBLISHED);
   if (t.status === 'finished') throw new AdmissionError('Турнир завершён — нельзя зарегистрироваться.');
   if (!playersOpen(t)) throw new AdmissionError(PLAYERS_CLOSED);
   if (t.scheduleStatus === 'final') throw new AdmissionError('Расписание отправлено — состав не меняется.');
@@ -239,8 +243,10 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
   if (!athletes.length) throw new AdmissionError('В заявке нет спортсменов.');
   return x.transaction(async (raw) => {
     const tx = raw as unknown as Exec;
-    const [locked] = await tx.select().from(tournaments).where(eq(tournaments.id, t.id)).for('update');
-    await gate(tx, locked);
+    const [row] = await tx.select().from(tournaments).where(eq(tournaments.id, t.id)).for('update');
+    await gate(tx, row);
+    // Условия допуска — опубликованные, а не черновик правки (publication.ts).
+    const locked = await publishedRow(tx, row);
     const errors: AthleteError[] = [];
     for (const u of athletes) if (!(await a.owns(tx, by!, u))) errors.push(athleteError(u, a.notOwned));
     const already = new Set((await tx.select({ u: participants.userId }).from(participants)

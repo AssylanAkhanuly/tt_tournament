@@ -182,6 +182,20 @@ tournament: TOURNAMENT {
   region_quota: "int — квота региона; пусто — без квоты"
 }
 
+# Публикация сведений турнира ✳ 30.11.2026 (TZ §4.3): версия N — снимок сведений на
+# момент публикации. Турнир без публикаций — черновик; зрители видят последний снимок.
+tournament_publication: TOURNAMENT_PUBLICATION {
+  shape: sql_table
+  class: new
+  id: uuid {constraint: primary_key}
+  tournament_id: uuid {constraint: foreign_key}
+  number: "int — версия по порядку внутри турнира"
+  data: "json — снимок сведений (название, даты, место, система, допуск…)"
+  note: "string — комментарий публикующего"
+  published_by: "uuid → USER, кто опубликовал" {constraint: foreign_key}
+  published_at: datetime
+}
+
 # Возрастная категория соревнования ✳ 15.09.2026 (замечания федерации, ТЗ §4.1):
 # диапазон дат рождения, границы включительно; категорий у соревнования
 # несколько. «2009 г.р. и моложе» = 01.01.2009 — 14.09.2026, «Ветераны 40–49» =
@@ -829,6 +843,7 @@ user.id -> application.submitted_by: автор
 tournament_template.id -> tournament.template_id: засевает регламент
 user.id -> tournament_template.owner_id: кастомный шаблон
 tournament.id -> application.tournament_id: получает
+tournament.id -> tournament_publication.tournament_id: версии публикации
 tournament.id -> referee_application.tournament_id: конкурс судейства
 user.id -> referee_application.user_id: судья подаёт
 user.id -> fee.user_id: годовой взнос

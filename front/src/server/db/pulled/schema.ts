@@ -1331,3 +1331,26 @@ export const nextMigrations = pgTable("next_migrations", {
 	name: text().primaryKey().notNull(),
 	appliedAt: timestamp("applied_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
+
+export const tournamentsPublication = pgTable("tournaments_publication", {
+	id: uuid().primaryKey().notNull(),
+	tournamentId: uuid("tournament_id").notNull(),
+	number: integer().notNull(),
+	data: jsonb().notNull(),
+	note: varchar({ length: 500 }).default('').notNull(),
+	publishedById: uuid("published_by_id"),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	index("tournaments_publication_tournament_idx").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.tournamentId],
+			foreignColumns: [tournamentsTournament.id],
+			name: "tournaments_publication_tournament_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.publishedById],
+			foreignColumns: [usersUser.id],
+			name: "tournaments_publication_published_by_id_fkey"
+		}).onDelete("set null"),
+	unique("tournaments_publication_number_uniq").on(table.number, table.tournamentId),
+]);

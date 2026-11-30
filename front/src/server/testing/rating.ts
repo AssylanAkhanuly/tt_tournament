@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto';
+
 import { eq } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
-import { ratingRatingparams, ratingRatingprofile, tournamentsMatch, tournamentsTournament, tournamentsTournamentparticipant } from '../db/schema';
+import { ratingRatingparams, ratingRatingprofile, tournamentsMatch, tournamentsPublication, tournamentsTournament, tournamentsTournamentparticipant } from '../db/schema';
 import { activeParams } from '../rating/params';
 import { freshParticipant, freshTournament } from '../tournaments/model';
+import { snapshotOf } from '../tournaments/publication';
 import { makeUser } from './factories';
 
 /* Помощники тестов рейтинга ✳ (29.11.2026) — те же, что в back/rating/tests: игрок, турнир, участник,
@@ -25,10 +28,15 @@ export async function knownParams() {
 
 export const player = (name = 'Игрок', phone?: string) => makeUser({ name, phone });
 
-export async function tournament(ownerId: string, fields: Partial<typeof tournamentsTournament.$inferInsert> = {}) {
+/** Турнир для теста — опубликованный (версия 1), как всё, что заведено до публикаций ✳ 30.11.2026;
+ *  черновик — `{ draft: true }`. */
+export async function tournament(ownerId: string, fields: Partial<typeof tournamentsTournament.$inferInsert> = {}, opts: { draft?: boolean } = {}) {
   const [t] = await db().insert(tournamentsTournament).values(freshTournament({
     name: 'Чемпионат РК', createdById: ownerId, status: 'finished', level: 'republic', startsAt: new Date().toISOString(), ...fields,
   })).returning();
+  if (!opts.draft) {
+    await db().insert(tournamentsPublication).values({ id: randomUUID(), tournamentId: t.id, number: 1, data: snapshotOf(t), note: '', publishedById: null, publishedAt: new Date().toISOString() });
+  }
   return t;
 }
 

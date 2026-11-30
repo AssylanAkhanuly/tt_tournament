@@ -40,6 +40,7 @@ import {
   type TournamentSummary,
 } from '@/entities/tournament';
 import { PlaceSelect, infoOf } from '@/features/tournament-info';
+import { PublicationBar } from '@/features/tournament-publication';
 import { useNarrow } from '@/shared/kit/app';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
@@ -645,7 +646,7 @@ function PhoneTile({ label, value, testId }: { label: string; value: ReactNode; 
     названием, городом и вкладками разделов, белый лист внахлёст —
     полоса дней турнира (щелчок — выбор дат), ход турнира плитками и тёмная
     кнопка «Открыть сетку»; ниже — место на карте, параметры, лучшие по рейтингу. */
-function PhoneOverview({ t, s, kpis, base, map, params, players, dates }: {
+function PhoneOverview({ t, s, kpis, base, map, params, players, dates, publication }: {
   t: TournamentSummary;
   s: Schedule | null;
   kpis: { players: ReactNode; done: ReactNode; live: ReactNode; tables: ReactNode };
@@ -654,6 +655,7 @@ function PhoneOverview({ t, s, kpis, base, map, params, players, dates }: {
   params: ReactNode;
   players: ReactNode;
   dates: ReactNode;
+  publication: ReactNode;
 }) {
   const router = useRouter();
   const [datesOpen, setDatesOpen] = useState(false);
@@ -661,6 +663,7 @@ function PhoneOverview({ t, s, kpis, base, map, params, players, dates }: {
     <>
       <PhoneHero t={t} s={s} bracketHref={base + '/schedule?view=bracket'} />
       <div className="relative z-10 -mt-8 flex flex-col gap-5 rounded-t-[28px] bg-white px-4 pt-5 pb-28" data-testid="phone-sheet">
+        {publication}
         <div className="flex flex-col gap-2">
           <span className="text-center text-[12px] text-neutral-500">Дни турнира</span>
           <DayStrip t={t} onOpen={() => setDatesOpen(true)} />
@@ -752,6 +755,8 @@ export function TournamentDashboard({ id, readOnly = false }: { id: string; read
   const dates = <Dates t={t} onPick={(a, b) => void pickDates(a, b)} error={datesError} readOnly={readOnly} />;
   const params = <Params t={t} onSaved={() => tournament.reload()} readOnly={readOnly} />;
   const players = top.length > 0 && <TopPlayers players={top} allHref={base + '/players'} swipe={narrow} />;
+  // Публикация сведений ✳ (30.11.2026): состояние и «Опубликовать» — над обзором.
+  const publication = <PublicationBar t={t} onPublished={() => tournament.reload()} />;
 
   return (
     <div
@@ -770,9 +775,11 @@ export function TournamentDashboard({ id, readOnly = false }: { id: string; read
           params={params}
           players={players}
           dates={dates}
+          publication={publication}
         />
       ) : (
       <div className="flex flex-col gap-5 p-6 max-md:p-4">
+        {publication}
         {/* Показатели — во всю ширину; ниже карта широко, справа стопкой даты и параметры ✳ (23.11.2026). */}
         <div className="@container">
           <div className="grid grid-cols-2 gap-4 @[640px]:grid-cols-4 @[640px]:gap-0 @[640px]:divide-x @[640px]:divide-neutral-200">

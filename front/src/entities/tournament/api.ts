@@ -54,6 +54,12 @@ export type TournamentSummary = {
   /** Ценз по рейтингу, границы включительно; null — без границы. */
   ratingMin: number | null;
   ratingMax: number | null;
+  /** Публикация ✳ (30.11.2026): последняя опубликованная версия (null — черновик). Правящему сведения
+   *  приходят живыми, `hasUnpublishedChanges` — есть ли правка после последней публикации; остальным —
+   *  опубликованные, флаг — null. `canPublish` — может ли человек публиковать. */
+  publication: { version: number; publishedAt: Date } | null;
+  hasUnpublishedChanges: boolean | null;
+  canPublish: boolean;
   /** Сезон Евразийской лиги в календаре ✳ (19.11.2026, решение владельца
    *  продукта: Лига — не отдельный раздел, а строка рядом с турнирами). Есть —
    *  это не турнир: у него лиги, команды, туры и встречи, а формат, уровень и
@@ -200,6 +206,9 @@ type Raw = {
   sex: TournamentSex;
   rating_min: string | null;
   rating_max: string | null;
+  publication?: { version: number; published_at: string } | null;
+  has_unpublished_changes?: boolean | null;
+  can_publish?: boolean;
 };
 
 type RawParticipant = {
@@ -250,6 +259,9 @@ const toSummary = (t: Raw): TournamentSummary => ({
   sex: t.sex ?? '',
   ratingMin: t.rating_min == null ? null : Number(t.rating_min),
   ratingMax: t.rating_max == null ? null : Number(t.rating_max),
+  publication: t.publication ? { version: t.publication.version, publishedAt: new Date(t.publication.published_at) } : null,
+  hasUnpublishedChanges: t.has_unpublished_changes ?? null,
+  canPublish: t.can_publish ?? false,
 });
 
 /** Правка сведений турнира (`PATCH /api/tournaments/<id>/update/`). Дата начала —
@@ -643,6 +655,51 @@ export function usePendingRefereeApplications(id: string, enabled: boolean): num
   }, [reload]);
   return (r.data ?? []).filter((a) => a.status === 'pending').length;
 }
+
+// ── Публикация ✳ (30.11.2026, TZ.md §4.3) ─────────────────────────────────────
+
+/** Поле сведений в изменениях — имя поля ответа турнира; `template` — название вида. */
+export type PublicationChange = { field: string; before: unknown; after: unknown };
+export type PublicationVersion = {
+  version: number;
+  publishedAt: Date;
+  publishedBy: string | null;
+  note: string;
+  /** Первая публикация: в изменениях — всё заполненное, «было» нет. */
+  first: boolean;
+  changes: PublicationChange[];
+};
+/** История публикаций, новые первыми. `pending` — правка после последней публикации (только правящему). */
+export type PublicationHistory = { draft: boolean; pending: PublicationChange[] | null; versions: PublicationVersion[] };
+
+type RawHistory = {
+  draft: boolean;
+  pending: PublicationChange[] | null;
+  versions: { version: number; published_at: string; published_by: string | null; note: string; first: boolean; changes: PublicationChange[] }[];
+};
+const toHistory = (h: RawHistory): PublicationHistory => ({
+  draft: h.draft,
+  pending: h.pending,
+  versions: h.versions.map((v) => ({ version: v.version, publishedAt: new Date(v.published_at), publishedBy: v.published_by, note: v.note, first: v.first, changes: v.changes })),
+});
+
+export async function fetchPublications(id: string): Promise<PublicationHistory> {
+  return toHistory(await getJson<RawHistory>(`/api/tournaments/${id}/publications/`, 'Публикации'));
+}
+
+export async function publishTournament(id: string, note: string): Promise<PublicationHistory> {
+  const res = await fetch(`/api/tournaments/${id}/publish/`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body as { detail?: string }).detail ?? 'Не опубликовано (' + res.status + ')');
+  return toHistory(body as RawHistory);
+}
+
+export const usePublications = (id: string) => useAsync(() => fetchPublications(id), id);
 
 export const useRefereeApplications = (id: string) => useAsync(() => fetchRefereeApplications(id), id);
 export const useMyRefereeApplication = (id: string) => useAsync(() => fetchMyRefereeApplication(id), id);

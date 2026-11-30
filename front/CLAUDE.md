@@ -1091,6 +1091,20 @@ flows/06 Э6.6): четвёртый раздел турнира в кабине�
 Проверка — `e2e/dashboard.spec.ts`: файл `Протокол — <название>.pdf`, начинается
 с `%PDF-`.
 
+**Публикация турнира и её версии** ✳ (30.11.2026, решение владельца продукта; TZ.md §4.3 «Публикация
+сведений»). Заведённый турнир — черновик: его видят правящие сведения и судьи, остальным его нет (сервер —
+`server/tournaments/publication.ts`, таблица `tournaments_publication`, миграция `0003`). На «Сведениях»
+сверху — `features/tournament-publication/PublicationBar` (`publication-bar`, `data-state` `draft | changed |
+published`): значок «Черновик» или «Версия N · дата» (`publication-status`), «Есть неопубликованные изменения»
+(`publication-dirty`) и кнопка (`publication-open`): «Опубликовать» / «Опубликовать изменения» правящему,
+«Публикации» остальным. Панель справа (`publication-panel`): что уйдёт в версию строками «было → стало»
+(`publication-pending`, строка — `publication-change` с `data-field`), «Комментарий» (`publication-note`),
+«Опубликовать» (`publication-submit`); ниже все версии, новые первыми (`publication-version`, `data-version`).
+Подписи полей и значений — `labels.ts`. Зрителю (судья, тренер, спортсмен — `TournamentOverview`) — номер версии и
+история без кнопки. Правящему сведения приходят живыми, остальным — из последней публикации; заявки — только у
+опубликованного и по опубликованным условиям. Проверки — `server/tournaments/publication.test.ts`,
+`e2e/publication.spec.ts`.
+
 **Вид соревнования — значок и выбор при заведении** ✳ (19.11.2026,
 [ADMISSION.md](../ADMISSION.md)). «Новый турнир» первым полем спрашивает вид
 (`Picker`, `tournament-kind-picker`; список — `useTemplates()` →

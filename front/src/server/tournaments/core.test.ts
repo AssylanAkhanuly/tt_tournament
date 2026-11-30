@@ -59,11 +59,13 @@ describe('tournament info', () => {
   }
 
   it('the chairman edits the info and it is returned', async () => {
-    const { t, edit } = await world();
+    const { chair, t, edit } = await world();
     const r = await edit({ ends_at: '2026-11-23', city: 'Астана', venue: 'Дворец спорта «Казахстан»', age_min: 12, age_max: 18, format: 'group_playoff', group_size: 5, games_to_win: 4, level: 'top', is_rating: false, description: 'Отбор на чемпионат Азии' });
     expect(r.status).toBe(200);
-    const d = (await callJson(core.detailRoute, { params: { pk: t.id } })).data;
+    // Правящий видит правку сразу; гость — после публикации (publication.ts).
+    const d = (await callJson(core.detailRoute, { user: chair.id, params: { pk: t.id } })).data;
     expect([d.ends_at, d.city, d.region, d.venue]).toEqual(['2026-11-23', 'Астана', 'Астана', 'Дворец спорта «Казахстан»']);
+    expect((await callJson(core.detailRoute, { params: { pk: t.id } })).data.city).not.toBe('Астана');
     expect([d.age_min, d.age_max]).toEqual([12, 18]);
     expect([d.format, d.group_size, d.games_to_win, d.level, d.is_rating]).toEqual(['group_playoff', 5, 4, 'top', false]);
     expect(d.description).toBe('Отбор на чемпионат Азии');

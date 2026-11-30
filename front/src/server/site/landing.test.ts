@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { db } from '../db/client';
-import { ratingRatingprofile as profiles } from '../db/schema';
+import { ratingRatingprofile as profiles, tournamentsTournament as tournaments } from '../db/schema';
 import { getOrCreateProfile } from '../rating/services';
 import { withTestDatabase } from '../testing/db';
 import { RATING_TABLES, player, tournament } from '../testing/rating';
@@ -35,6 +35,15 @@ describe('landing data', () => {
     expect(d.upcoming[1]).toMatchObject({ startsOn: '2026-12-15', endsOn: '2026-12-17' });
     expect(d.recent.map((t) => t.name)).toEqual(['Ноябрьский', 'Осенний']);
     expect(d.stats.tournaments).toBe(3);
+  });
+
+  it('drafts are not shown; an unpublished edit is not shown either', async () => {
+    const owner = await player('Организатор');
+    await tournament(owner.id, { name: 'Черновик', status: 'open', startsAt: '2026-12-15T05:00:00Z' }, { draft: true });
+    const t = await tournament(owner.id, { name: 'Кубок', status: 'open', startsAt: '2026-12-20T05:00:00Z' });
+    await db().update(tournaments).set({ name: 'Кубок (правка)' }).where(eq(tournaments.id, t.id));
+    const d = await landingData(TODAY);
+    expect(d.upcoming.map((x) => x.name)).toEqual(['Кубок']);
   });
 
   it('leaders: by sex, highest first, without removed or inactive; names as on the list', async () => {

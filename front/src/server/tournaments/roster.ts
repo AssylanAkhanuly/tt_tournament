@@ -24,6 +24,7 @@ import { canManage } from './core';
 import { freshParticipant } from './model';
 import { canSee, isChief, isFederation, POSITIONS, positionLabel, REFEREE_POSITIONS, refereeRole, referees, SINGLE, type Referee } from './roles';
 import { serializeParticipants, serializeTournament, tournamentRow } from './wire';
+import { PublicationError, publishedRow } from './publication';
 
 /* Состав турнира, приём заявок судей, заявки на участие и запись по ссылке ✳ (перенос back/tournaments:
    roster.py, recruitment.py, views.py — 29.11.2026). */
@@ -465,8 +466,14 @@ export const entryRemoveRoute = withLogin<{ params: Promise<{ pk: string; athlet
 /** GET applications/candidates/?as=&q= — кого заявитель может заявить, без уже заявленных; проходящие пол, ценз, возраст. */
 export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { params }, user) => {
   const x = db();
-  const t = await loadTournament(params);
-  if (!t) return notFound();
+  const row = await loadTournament(params);
+  if (!row) return notFound();
+  // Отбор — по опубликованным условиям; у черновика кандидатов нет (publication.ts).
+  let t: Tournament;
+  try { t = await publishedRow(x, row); } catch (e) {
+    if (e instanceof PublicationError) return json({ detail: e.message }, { status: 400 });
+    throw e;
+  }
   const q = new URL(request.url).searchParams;
   let a;
   try {

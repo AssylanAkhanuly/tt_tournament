@@ -47,6 +47,10 @@ export function seasonRow(s: Season): TournamentSummary {
     sex: '',
     ratingMin: null,
     ratingMax: null,
+    // У сезона Лиги публикации нет — у него свой ход (регистрация, туры).
+    publication: null,
+    hasUnpublishedChanges: null,
+    canPublish: false,
     league: {
       leagues: s.leagues,
       registration: registrationLabel(s),

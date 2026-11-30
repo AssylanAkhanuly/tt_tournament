@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+
+import { db } from '../db/client';
+import { getOrCreateProfile } from '../rating/services';
+import { withTestDatabase } from '../testing/db';
+import { grant, makeUser } from '../testing/factories';
+import { callJson } from '../testing/http';
+import { RATING_TABLES, tournament } from '../testing/rating';
+import { AdmissionError, apply } from './admission';
+import * as core from './core';
+import { changesBetween, snapshotOf } from './publication';
+
+/* Публикация турнира и её версии ✳ (30.11.2026, решение владельца продукта; publication.ts, TZ.md §4.3). */
+
+withTestDatabase([...RATING_TABLES, 'tournaments_tournamenttable', 'clubs_club', 'clubs_clubtable', 'tournaments_tournamenttemplate']);
+
+const START = '2026-12-15T05:00:00Z';
+
+async function world() {
+  const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
+  const athlete = await makeUser({ name: 'Спортсмен', roles: ['player'] });
+  const referee = await makeUser({ name: 'Судья', roles: ['referee'] });
+  const created = await callJson(core.createRoute, { user: chair.id, body: { name: 'Кубок черновик', starts_at: START, format: 'single_elimination' } });
+  expect(created.status).toBe(201);
+  const pk = created.data.id as string;
+  const as = (who: string | undefined) => ({
+    list: async () => ((await callJson(core.listRoute, { user: who })).data as { id: string; name: string }[]).find((t) => t.id === pk),
+    detail: () => callJson(core.detailRoute, { user: who, params: { pk } }),
+    publish: (note?: string) => callJson(core.publishRoute, { user: who, method: 'POST', body: note ? { note } : {}, params: { pk } }),
+    versions: () => callJson(core.publicationsRoute, { user: who, params: { pk } }),
+    edit: (body: Record<string, unknown>) => callJson(core.updateRoute, { user: who, method: 'PATCH', body, params: { pk } }),
+  });
+  return { chair, athlete, referee, pk, gsk: as(chair.id), player: as(athlete.id), judge: as(referee.id), guest: as(undefined) };
+}
+
+describe('a new tournament is a draft', () => {
+  it('the organiser and referees see it; an athlete and a guest do not', async () => {
+    const w = await world();
+    const mine = await w.gsk.detail();
+    expect(mine.data.publication).toBeNull();
+    expect(mine.data.has_unpublished_changes).toBe(true);
+    expect(mine.data.can_publish).toBe(true);
+    expect((await w.gsk.list())?.name).toBe('Кубок черновик');
+    expect((await w.judge.list())?.name).toBe('Кубок черновик');
+    expect(await w.player.list()).toBeUndefined();
+    expect((await w.player.detail()).status).toBe(404);
+    expect((await w.guest.detail()).status).toBe(404);
+    expect((await w.player.versions()).status).toBe(404);
+  });
+
+  it('only those who edit the details may publish', async () => {
+    const w = await world();
+    expect((await w.player.publish()).status).toBe(403);
+    expect((await w.judge.publish()).status).toBe(403);
+    expect((await w.guest.publish()).status).toBe(401);
+  });
+});
+
+describe('publishing and versions', () => {
+  it('the first publication opens the tournament to everyone as version 1', async () => {
+    const w = await world();
+    const r = await w.gsk.publish('Положение утверждено');
+    expect(r.status).toBe(201);
+    expect(r.data.draft).toBe(false);
+    expect(r.data.versions).toHaveLength(1);
+    expect(r.data.versions[0]).toMatchObject({ version: 1, first: true, note: 'Положение утверждено', published_by: 'Председатель' });
+    expect(r.data.versions[0].changes.map((c: { field: string }) => c.field)).toContain('name');
+    expect(r.data.pending).toEqual([]);
+    const seen = await w.player.detail();
+    expect(seen.status).toBe(200);
+    expect(seen.data.publication.version).toBe(1);
+    expect(seen.data.has_unpublished_changes).toBeNull();
+    expect(seen.data.can_publish).toBe(false);
+  });
+
+  it('an edit after publishing waits: viewers see the published version until the next publish', async () => {
+    const w = await world();
+    await w.gsk.publish();
+    expect((await w.gsk.edit({ name: 'Кубок РК', ends_at: '2026-12-17' })).status).toBe(200);
+
+    expect((await w.gsk.detail()).data).toMatchObject({ name: 'Кубок РК', has_unpublished_changes: true });
+    expect((await w.player.detail()).data).toMatchObject({ name: 'Кубок черновик', ends_at: null });
+    expect((await w.player.list())?.name).toBe('Кубок черновик');
+    const pending = (await w.gsk.versions()).data.pending;
+    expect(pending).toEqual([
+      { field: 'name', before: 'Кубок черновик', after: 'Кубок РК' },
+      { field: 'ends_at', before: null, after: '2026-12-17' },
+    ]);
+    expect((await w.player.versions()).data.pending).toBeNull();
+
+    const again = await w.gsk.publish();
+    expect(again.status).toBe(201);
+    expect(again.data.versions.map((v: { version: number }) => v.version)).toEqual([2, 1]);
+    expect(again.data.versions[0].changes).toEqual(pending);
+    expect((await w.player.detail()).data).toMatchObject({ name: 'Кубок РК', ends_at: '2026-12-17', publication: { version: 2 } });
+    expect((await w.gsk.detail()).data.has_unpublished_changes).toBe(false);
+  });
+
+  it('publishing without changes is refused', async () => {
+    const w = await world();
+    await w.gsk.publish();
+    const r = await w.gsk.publish();
+    expect(r.status).toBe(400);
+    expect(r.data.detail).toMatch(/не менялись/);
+  });
+
+  it('the tournament\'s chief referee publishes their own tournament', async () => {
+    const w = await world();
+    const chief = await makeUser({ name: 'Главный судья', roles: ['referee'] });
+    await grant(chief.id, 'chief_referee', 'tournament', w.pk);
+    expect((await callJson(core.publishRoute, { user: chief.id, method: 'POST', body: {}, params: { pk: w.pk } })).status).toBe(201);
+  });
+});
+
+describe('applications follow the published version', () => {
+  async function entrant(sex: 'm' | 'f') {
+    const u = await makeUser({ name: 'Заявитель', roles: ['player'] });
+    await getOrCreateProfile(db(), u.id, { sex, region: 'Алматы', birthYear: 2000, birthDate: '2000-01-01' });
+    return u;
+  }
+
+  it('a draft takes no applications', async () => {
+    const chair = await makeUser({ roles: ['gsk_chairman'] });
+    const t = await tournament(chair.id, { status: 'open', playerRecruitmentOpen: true, applicantKinds: ['self'] }, { draft: true });
+    const u = await entrant('m');
+    await expect(apply(db(), t, u, 'self', [u])).rejects.toThrow(AdmissionError);
+    await expect(apply(db(), t, u, 'self', [u])).rejects.toThrow(/не опубликован/);
+  });
+
+  it('an unpublished change of admission conditions does not apply yet', async () => {
+    const chair = await makeUser({ roles: ['gsk_chairman'] });
+    const t = await tournament(chair.id, { status: 'open', playerRecruitmentOpen: true, applicantKinds: ['self'], sex: 'f' });
+    expect((await callJson(core.updateRoute, { user: chair.id, method: 'PATCH', body: { sex: '' }, params: { pk: t.id } })).status).toBe(200);
+    const man = await entrant('m');
+    // Опубликовано «женщины» — мужчина не проходит, хотя в черновике пол уже снят.
+    await expect(apply(db(), t, man, 'self', [man])).rejects.toThrow(AdmissionError);
+    expect((await callJson(core.publishRoute, { user: chair.id, method: 'POST', body: {}, params: { pk: t.id } })).status).toBe(201);
+    expect(await apply(db(), t, man, 'self', [man])).toHaveLength(1);
+  });
+});
+
+describe('snapshot', () => {
+  it('lists only changed fields, in the order of the details', () => {
+    const base = { name: 'А', sex: '', applicant_kinds: ['self'] };
+    expect(changesBetween(base, { ...base, applicant_kinds: ['self'] })).toEqual([]);
+    expect(changesBetween(base, { ...base, sex: 'f', name: 'Б' })).toEqual([
+      { field: 'name', before: 'А', after: 'Б' },
+      { field: 'sex', before: '', after: 'f' },
+    ]);
+  });
+
+  it('the start time is stored in UTC, whatever the offset it came with', async () => {
+    const chair = await makeUser({ roles: ['gsk_chairman'] });
+    const t = await tournament(chair.id, { startsAt: '2026-12-15 10:00:00+05' }, { draft: true });
+    expect(snapshotOf(t).starts_at).toBe('2026-12-15T05:00:00.000Z');
+  });
+});

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, count, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, notInArray, sql } from 'drizzle-orm';
 
 import { db } from '../db/client';
 import { ratingRatingprofile as profiles, tournamentsTournament as tournaments, usersUser as users } from '../db/schema';
@@ -8,6 +8,7 @@ import { localDateOf, localToday } from '../http/drf';
 import { num } from '../rating/decimal';
 import * as engine from '../rating/engine';
 import { fio } from '../rating/routes';
+import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 
 /* Данные главной страницы сайта ✳ (30.11.2026, «ТЗ новый сайт», §4 «Главная страница»; SITE.md). Только то,
    что платформа уже ведёт и что открыто гостю: соревнования, рейтинг-лист, цифры. Новостей, медиа, баннера и
@@ -60,7 +61,12 @@ async function leadersOf(sex: 'm' | 'f'): Promise<LandingLeader[]> {
 export async function landingData(today = localToday()): Promise<LandingData> {
   const x = db();
   const all = await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
-  const wired = all.map(tournamentWire);
+  // Гостю — только опубликованное и в опубликованном виде: черновиков нет, правка ждёт публикации ✳ 30.11.2026.
+  const published = await latestOf(x, all.map((t) => t.id));
+  const wired = all.flatMap((t) => {
+    const p = published.get(t.id);
+    return p ? [tournamentWire(overlay(t, p.data as Snapshot))] : [];
+  });
   // Ближайшие — ещё не закончившиеся: идёт сейчас или начнётся (у турнира без окончания — по дню начала).
   const upcoming = wired.filter((t) => t.status !== 'finished' && (t.endsOn ?? t.startsOn ?? today) >= today).slice(0, UPCOMING);
   const recent = wired.filter((t) => t.status === 'finished').reverse().slice(0, RECENT);
@@ -68,6 +74,6 @@ export async function landingData(today = localToday()): Promise<LandingData> {
   const [{ athletes }] = await x.select({ athletes: count() }).from(profiles).where(listed());
   const [{ regions }] = await x.select({ regions: sql<number>`count(distinct ${profiles.region})::int` }).from(profiles)
     .where(and(listed(), sql`${profiles.region} <> ''`));
-  const [{ played }] = await x.select({ played: count() }).from(tournaments).where(inArray(tournaments.status, ['in_progress', 'finished']));
+  const played = all.filter((t) => published.has(t.id) && ['in_progress', 'finished'].includes(t.status)).length;
   return { upcoming, recent, leaders: { men, women }, stats: { athletes, regions, tournaments: played } };
 }

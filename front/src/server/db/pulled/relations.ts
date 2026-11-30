@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { clubsClub, clubsClubtable, usersUser, clubsClubadmin, leagueLeagueseason, leagueLeaguedivision, leagueLeaguetour, leagueTeam, leagueTeammember, leagueTeammatch, leagueLeaguetourReferees, tournamentsTournament, tournamentsTournamenttable, tournamentsTournamentgroup, tournamentsScorelog, tournamentsGroupparticipant, tournamentsGroupmatch, tournamentsMatch, tournamentsTournamentagecategory, ratingRatingprofile, tournamentsRefereeapplication, ratingRatingparams, ratingRatingentry, nationalNationalteammember, tournamentsTournamenttemplate, nationalMedicalrecord, tournamentsTournamentparticipant, nationalTrainingplan, nationalPlanitem, nationalTrainingevent, nationalTravelreport, nationalTravelreportAthletes, nationalSportrecord, nationalReportaction, nationalUmoexam, nationalUmovalue, scoreboardScoreboard, notificationsNotification, tournamentsAuthoritylog, usersRole } from "./schema";
+import { clubsClub, clubsClubtable, usersUser, clubsClubadmin, leagueLeagueseason, leagueLeaguedivision, leagueLeaguetour, leagueTeam, leagueTeammember, leagueTeammatch, leagueLeaguetourReferees, tournamentsTournament, tournamentsTournamenttable, tournamentsTournamentgroup, tournamentsScorelog, tournamentsGroupparticipant, tournamentsGroupmatch, tournamentsMatch, tournamentsTournamentagecategory, ratingRatingprofile, tournamentsRefereeapplication, ratingRatingparams, ratingRatingentry, nationalNationalteammember, tournamentsTournamenttemplate, nationalMedicalrecord, tournamentsTournamentparticipant, nationalTrainingplan, nationalPlanitem, nationalTrainingevent, nationalTravelreport, nationalTravelreportAthletes, nationalSportrecord, nationalReportaction, nationalUmoexam, nationalUmovalue, scoreboardScoreboard, notificationsNotification, tournamentsAuthoritylog, usersRole, tournamentsPublication } from "./schema";
 
 export const clubsClubtableRelations = relations(clubsClubtable, ({one}) => ({
 	clubsClub: one(clubsClub, {
@@ -146,6 +146,7 @@ export const usersUserRelations = relations(usersUser, ({many}) => ({
 	usersRoles_grantedById: many(usersRole, {
 		relationName: "usersRole_grantedById_usersUser_id"
 	}),
+	tournamentsPublications: many(tournamentsPublication),
 }));
 
 export const clubsClubadminRelations = relations(clubsClubadmin, ({one}) => ({
@@ -302,6 +303,7 @@ export const tournamentsTournamentRelations = relations(tournamentsTournament, (
 	scoreboardScoreboards: many(scoreboardScoreboard),
 	notificationsNotifications: many(notificationsNotification),
 	tournamentsAuthoritylogs: many(tournamentsAuthoritylog),
+	tournamentsPublications: many(tournamentsPublication),
 }));
 
 export const tournamentsTournamentgroupRelations = relations(tournamentsTournamentgroup, ({one, many}) => ({
@@ -711,5 +713,16 @@ export const usersRoleRelations = relations(usersRole, ({one}) => ({
 		fields: [usersRole.grantedById],
 		references: [usersUser.id],
 		relationName: "usersRole_grantedById_usersUser_id"
+	}),
+}));
+
+export const tournamentsPublicationRelations = relations(tournamentsPublication, ({one}) => ({
+	tournamentsTournament: one(tournamentsTournament, {
+		fields: [tournamentsPublication.tournamentId],
+		references: [tournamentsTournament.id]
+	}),
+	usersUser: one(usersUser, {
+		fields: [tournamentsPublication.publishedById],
+		references: [usersUser.id]
 	}),
 }));

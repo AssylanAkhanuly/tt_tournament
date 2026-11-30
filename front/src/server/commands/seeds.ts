@@ -19,6 +19,7 @@ import { applyTournament, getOrCreateProfile, registerNoShow } from '../rating/s
 import * as league from '../league/services';
 import { blankMatch } from '../tournaments/bracket';
 import { freshParticipant, freshTournament } from '../tournaments/model';
+import { publishAtOnce } from '../tournaments/publication';
 import { PARAMS, pyRound } from '../national/umo';
 import type { Args, Out } from './cli';
 
@@ -74,7 +75,9 @@ const MATCHES: [string, string, number, number][] = [
 const PLACES: Record<string, number> = { '01': 1, '02': 2, '03': 3, '06': 4 };
 
 async function finishedTournament(x: Exec, name: string, ownerId: string, level: string) {
-  return (await x.insert(tournaments).values(freshTournament({ name, createdById: ownerId, status: 'finished', level, startsAt: nowMicro() })).returning())[0];
+  const [t] = await x.insert(tournaments).values(freshTournament({ name, createdById: ownerId, status: 'finished', level, startsAt: nowMicro() })).returning();
+  await publishAtOnce(x, t, ownerId);
+  return t;
 }
 
 async function playedMatch(x: Exec, tournamentId: string, n: number, a: string, b: string, s1: number, s2: number) {

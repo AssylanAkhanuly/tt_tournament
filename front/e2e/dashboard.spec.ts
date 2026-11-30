@@ -786,6 +786,8 @@ test('«Спортсмены»: фото-заглушка в строке, ка�
   await expect(переключатель).not.toBeChecked();
   await настройки.getByTestId('settings-save').click();
   await expect(настройки).toHaveCount(0);
+  // Черновик заявок не принимает вовсе (TZ.md §4.3) — публикуем, чтобы проверить именно закрытый приём.
+  expect((await page.request.post(`/api/tournaments/${t.id}/publish/`, { data: {} })).status()).toBe(201);
   const сам = await browser.newContext({ baseURL: info.project.use.baseURL });
   expect((await сам.request.post('/api/auth/login/email/', { data: E2E_PLAYER })).status()).toBe(200);
   const запись = await сам.request.post(`/api/tournaments/${t.id}/participants/join/`);

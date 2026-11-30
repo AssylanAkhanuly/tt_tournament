@@ -11,12 +11,21 @@ import type { User } from '../auth/session';
 import { isoDateTime } from '../http/drf';
 import { serializeUsers } from '../users/service';
 import { actingKinds, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
+import { accessOf, changesBetween, latestOf, overlay, snapshotOf, type Snapshot } from './publication';
 
 /* Форма турнира в ответах — как `TournamentSerializer` и `ParticipantSerializer` ✳ (перенос
-   back/tournaments/serializers.py, 29.11.2026). Счётчики и «записан ли я» — одним запросом на список. */
+   back/tournaments/serializers.py, 29.11.2026). Счётчики и «записан ли я» — одним запросом на список.
+   ✳ (30.11.2026) Публикация: правящему сведения — живые, остальным — из последней публикации
+   (`publication.ts`); `publication` — номер и дата последней версии (null — черновик), `has_unpublished_changes`
+   и `can_publish` — только правящему. */
 
-export async function serializeTournaments(x: Exec, rows: Tournament[], request: Request, user: User | null) {
-  if (!rows.length) return [];
+export async function serializeTournaments(x: Exec, live: Tournament[], request: Request, user: User | null) {
+  if (!live.length) return [];
+  const [access, latest] = await Promise.all([accessOf(x, user), latestOf(x, live.map((t) => t.id))]);
+  const rows = live.map((t) => {
+    const p = latest.get(t.id);
+    return access.edits(t) || !p ? t : overlay(t, p.data as Snapshot);
+  });
   const ids = rows.map((t) => t.id);
   const [counts, creators, clubs, tpls, mine, acting] = await Promise.all([
     x.select({ id: participants.tournamentId, n: count() }).from(participants).where(inArray(participants.tournamentId, ids)).groupBy(participants.tournamentId),
@@ -31,9 +40,11 @@ export async function serializeTournaments(x: Exec, rows: Tournament[], request:
   const club = new Map(clubs.map((c) => [c.id, c.name]));
   const tpl = new Map(tpls.map((t) => [t.id, t]));
   const joined = new Set(mine.map((m) => m.id));
-  return rows.map((t) => {
+  return rows.map((t, i) => {
     const participantCount = n.get(t.id) ?? 0;
     const template = t.templateId !== null ? tpl.get(t.templateId) : undefined;
+    const p = latest.get(t.id);
+    const editor = access.edits(live[i]);
     return {
       id: t.id,
       name: t.name,
@@ -74,6 +85,9 @@ export async function serializeTournaments(x: Exec, rows: Tournament[], request:
       sex: t.sex,
       rating_min: t.ratingMin,
       rating_max: t.ratingMax,
+      publication: p ? { version: p.number, published_at: isoDateTime(p.publishedAt) } : null,
+      has_unpublished_changes: editor ? !p || changesBetween(p.data as Snapshot, snapshotOf(live[i])).length > 0 : null,
+      can_publish: editor,
     };
   });
 }
