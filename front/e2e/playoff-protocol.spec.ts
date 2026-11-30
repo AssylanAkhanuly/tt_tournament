@@ -112,7 +112,6 @@ test('плей-офф после групп, правка с основание�
     const view = page.getByTestId('protocol-view');
     await page.goto(`/dashboard/tournaments/${id}/protocol`);
     await expect(view).toHaveAttribute('data-state', 'closed');
-    await expect(view.getByTestId('protocol-until')).toBeVisible();
     await page.goto(`/chief/tournaments/${id}/schedule`);
 
     // ── «Исправить счёт» у финала: основание обязательно, правка — в протоколе ─
@@ -146,8 +145,7 @@ test('плей-офф после групп, правка с основание�
     expect(out).toContain('Завершено турниров: 1');
     await page.goto(`/dashboard/tournaments/${id}/protocol`);
     await expect(view).toHaveAttribute('data-state', 'final');
-    await expect(view.getByTestId('protocol-state-row')).toContainText('Закрыт окончательно');
-    await expect(view.getByTestId('protocol-rating-row')).toHaveCount(4);
+    await expect(view.getByTestId('results-row')).toHaveCount(4);
     await page.screenshot({ path: `${SHOTS}/protocol-final.png`, animations: 'disabled' });
     await page.goto(`/chief/tournaments/${id}/schedule`);
     await page.locator(`[data-testid="schedule-match"][data-id="${final.id}"]`).click();
@@ -159,7 +157,7 @@ test('плей-офф после групп, правка с основание�
     // ── Телефон: вкладка «Протокол» ──────────────────────────────────────────
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/dashboard/tournaments/${id}/protocol`);
-    await expect(view.getByTestId('protocol-rating-row')).toHaveCount(4);
+    await expect(view.getByTestId('results-row')).toHaveCount(4);
     await page.screenshot({ path: `${SHOTS}/phone-protocol.png`, animations: 'disabled' });
   } finally {
     await referee.dispose();

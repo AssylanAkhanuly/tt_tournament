@@ -1020,6 +1020,14 @@ export type TournamentProtocol = {
   corrections: ProtocolCorrection[];
   /** После завершения — изменение рейтинга участников. */
   ratingChanges: RatingChange[];
+  /** Итоговые места ✳ (01.12.2026): сетка, потом группы; призовые делятся (3-е — двоим). */
+  placings: Placing[];
+};
+export type Placing = {
+  place: number;
+  player: { id: string; name: string; avatar: string | null; region: string; figure: string | null };
+  wins: number;
+  losses: number;
 };
 type RawProtocol = {
   state: ProtocolState;
@@ -1030,6 +1038,7 @@ type RawProtocol = {
   is_rating: boolean;
   corrections: ProtocolCorrection[];
   rating_changes: { player: SchedulePerson; before: string; delta: string; after: string }[];
+  placings?: Placing[];
 };
 const toProtocol = (r: RawProtocol): TournamentProtocol => ({
   state: r.state,
@@ -1040,6 +1049,7 @@ const toProtocol = (r: RawProtocol): TournamentProtocol => ({
   isRating: r.is_rating,
   corrections: r.corrections,
   ratingChanges: r.rating_changes.map((c) => ({ player: c.player, before: Number(c.before), delta: Number(c.delta), after: Number(c.after) })),
+  placings: r.placings ?? [],
 });
 
 export async function fetchProtocol(id: string): Promise<TournamentProtocol> {

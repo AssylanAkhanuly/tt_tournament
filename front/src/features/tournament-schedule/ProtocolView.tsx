@@ -1,33 +1,53 @@
 'use client';
 
-/* Вкладка «Протокол» турнира ✳ (01.12.2026, решение владельца продукта: «сыгранный турнир уходит в ГСК — по
-   флоу», flows/05 Э5.10: «видит закрытый протокол на вкладке «Протокол» карточки турнира»). Главный судья
-   закрывает протокол — «Отправить в ГСК»; у председателя ГСК (и администратора) появляется эта вкладка: кто и
-   когда закрыл, до какого времени идёт правка, правки счёта с основаниями, после завершения — изменение рейтинга. */
+/* Вкладка «Результаты» турнира ✳ (01.12.2026, решения владельца продукта: «сыгранный турнир уходит в ГСК — по
+   флоу», flows/05 Э5.10; вид — как «Race Result» Formula E, pin 1124422231968969490).
+
+   ✳ (01.12.2026) Белое поле, как у остальных вкладок, без заголовка стоймя и фото фоном (решение владельца
+   продукта). Сверху — пьедестал: три плитки с фото (фигура из профиля сборной, иначе фото профиля) — 2 · 1 · 3, первая выше и светлая,
+   у каждой крупный номер места стоймя. Ниже — итоговые места строками: номер (первые три — в светлой плашке), фото,
+   имя и фамилия заглавными, регион; справа — изменение рейтинга (после завершения), иначе победы–поражения.
+   Внизу мелко — правки счёта, если были. */
 
 import { Spinner } from '@heroui/react';
-import type { ReactNode } from 'react';
 
-import { useProtocol, type ProtocolState } from '@/entities/tournament';
-import { DataTable } from '@/shared/ui/DataTable';
+import { useProtocol, type Placing } from '@/entities/tournament';
+import { placeholderFigure } from '@/shared/lib/figure';
 
-import { RATING_COLUMNS } from './ratingColumns';
+const POSTER = 'font-[family-name:var(--font-poster)]';
+const num = (v: number) => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',');
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const when = (d: Date) => pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-
-const STATE_LABEL: Record<ProtocolState, string> = {
-  playing: 'Идёт',
-  played: 'Сыгран',
-  closed: 'Закрыт, идёт правка',
-  final: 'Закрыт окончательно',
-};
-
-function Fact({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
+/** «Фамилия Имя Отчество» → имя сверху, ФАМИЛИЯ снизу (как «Maximilian / GÜNTHER»). */
+function Name({ name, big = false }: { name: string; big?: boolean }) {
+  const [surname, ...rest] = name.split(/\s+/);
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5 text-[14px]" data-testid={testId}>
-      <span className="text-neutral-500">{label}</span>
-      <span className="text-right font-medium">{children}</span>
+    <span className="flex min-w-0 flex-col leading-[1.05]">
+      <span className={'truncate ' + (big ? 'text-[13px]' : 'text-[12px]') + ' text-neutral-500'}>{rest.slice(0, 1).join(' ') || ' '}</span>
+      <span className={POSTER + ' truncate font-bold tracking-wide text-neutral-900 uppercase ' + (big ? 'text-[22px]' : 'text-[19px]')}>{surname}</span>
+    </span>
+  );
+}
+
+function Tile({ p, first = false }: { p: Placing | undefined; first?: boolean }) {
+  // Нет ни фигуры, ни фото — заглушка-контур, как у карточек игроков.
+  const src = p ? (p.player.figure ?? p.player.avatar ?? placeholderFigure(p.player.id)) : null;
+  return (
+    <div
+      className={'relative flex items-end overflow-hidden rounded-t-[14px] ' + (first ? 'h-52 bg-[#efe3c4]' : 'h-40 bg-neutral-100')}
+      data-testid="results-podium"
+      data-place={p?.place}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className={'absolute bottom-0 left-0 h-[112%] w-[78%] ' + (p?.player.figure || !p?.player.avatar ? 'object-contain object-bottom' : 'object-cover object-top')} />
+      ) : (
+        <span className="absolute inset-0 bg-neutral-200" />
+      )}
+      {p && (
+        <span className={POSTER + ' absolute top-2 right-1.5 text-[44px] leading-none font-bold text-neutral-900 [writing-mode:vertical-rl]'}>
+          {p.place}
+        </span>
+      )}
     </div>
   );
 }
@@ -37,70 +57,65 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
   const p = loaded.data;
   if (loaded.error) return <p className="p-6 text-[13px] text-red-600">{loaded.error}</p>;
   if (!p) return <Spinner className="m-auto" />;
+  const delta = new Map(p.ratingChanges.map((c) => [c.player.id, c.delta]));
+  const at = (place: number) => p.placings.find((x) => x.place === place);
+  const final = p.state === 'final';
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto bg-white p-6 max-md:p-4" data-testid="protocol-view" data-state={p.state}>
-      <div className="max-w-xl divide-y divide-neutral-100">
-        <Fact label="Состояние" testId="protocol-state-row">
-          {STATE_LABEL[p.state]}
-        </Fact>
-        {p.closedAt && (
-          <Fact label="Закрыл и отправил" testId="protocol-closed">
-            {p.closedBy ? p.closedBy + ' · ' : ''}
-            {when(p.closedAt)}
-          </Fact>
-        )}
-        {p.state === 'closed' && p.editableUntil && (
-          <Fact label="Правка до" testId="protocol-until">
-            {when(p.editableUntil)}
-          </Fact>
-        )}
-      </div>
+    <div className="min-h-0 flex-1 overflow-y-auto bg-white" data-testid="protocol-view" data-state={p.state}>
+      <div className="mx-auto flex w-full max-w-3xl px-6 py-8 max-md:px-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {p.placings.length > 0 ? (
+            <>
+              <div className="grid grid-cols-3 items-end gap-3" data-testid="results-podium-row">
+                <Tile p={at(2)} />
+                <Tile p={at(1)} first />
+                <Tile p={at(3)} />
+              </div>
+              <ol className="m-0 flex list-none flex-col p-0" data-testid="results-list">
+                {p.placings.map((x) => {
+                  const d = delta.get(x.player.id);
+                  return (
+                    <li key={x.player.id} className="flex h-16 items-center gap-3 border-b border-neutral-200" data-testid="results-row" data-place={x.place}>
+                      <span
+                        className={
+                          POSTER + ' grid size-9 shrink-0 place-items-center text-[20px] font-bold ' +
+                          (x.place <= 3 ? (x.place === 1 ? 'bg-[#efe3c4] text-neutral-900' : 'bg-neutral-100 text-neutral-900') : 'text-neutral-700')
+                        }
+                      >
+                        {x.place}
+                      </span>
+                      {x.player.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={x.player.avatar} alt="" className="size-9 shrink-0 rounded-[3px] object-cover" />
+                      ) : (
+                        <span className="size-9 shrink-0 rounded-[3px] bg-neutral-100" />
+                      )}
+                      <Name name={x.player.name} />
+                      {x.player.region && <span className="ml-auto truncate text-[12px] text-neutral-500 max-sm:hidden">{x.player.region}</span>}
+                      <span className={POSTER + ' w-20 shrink-0 text-right text-[24px] leading-none font-bold text-neutral-900 tabular-nums ' + (x.player.region ? '' : 'ml-auto')} data-testid="results-value">
+                        {final && d !== undefined ? num(d) : `${x.wins}–${x.losses}`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          ) : (
+            <p className="m-0 text-[14px] text-neutral-500">Итоговых мест нет — результаты вносились вручную.</p>
+          )}
 
-      <section className="max-w-xl" data-testid="protocol-corrections">
-        <h3 className="m-0 mb-2 text-[15px] font-semibold">Правки счёта</h3>
-        {p.corrections.length ? (
-          <ul className="m-0 flex list-none flex-col divide-y divide-neutral-100 p-0">
+          {/* Мелко внизу — только правки счёта, если были ✳ (01.12.2026: строки «кто закрыл» нет). */}
+          <div className="flex flex-col gap-1 text-[12px] text-neutral-500" data-testid="protocol-meta">
             {p.corrections.map((c, i) => (
-              <li key={i} className="flex flex-col gap-0.5 py-2 text-[13px]" data-testid="protocol-correction">
-                <span className="flex items-baseline gap-2">
-                  <span className="font-semibold">{c.match}</span>
-                  <span className="min-w-0 flex-1 truncate text-neutral-600">
-                    {c.player1} — {c.player2}
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {c.score1}:{c.score2}
-                  </span>
-                </span>
-                <span className="text-neutral-800" data-testid="protocol-correction-reason">
-                  {c.reason}
-                </span>
-                <span className="text-[12px] text-neutral-500">
-                  {c.by} · {when(new Date(c.at))}
-                </span>
-              </li>
+              <span key={i} data-testid="protocol-correction">
+                Правка: {c.match} · {c.player1} — {c.player2} {c.score1}:{c.score2} · <span data-testid="protocol-correction-reason">{c.reason}</span> · {c.by}
+              </span>
             ))}
-          </ul>
-        ) : (
-          <p className="m-0 text-[13px] text-neutral-500">Правок нет</p>
-        )}
-      </section>
-
-      {p.state === 'final' && (
-        <section className="-mx-6 flex min-h-48 flex-col max-md:-mx-4" data-testid="protocol-rating">
-          <h3 className="m-0 mb-1 px-6 text-[15px] font-semibold max-md:px-4">Рейтинг</h3>
-          <DataTable
-            ariaLabel="Изменение рейтинга"
-            testId="protocol-rating-table"
-            rows={p.ratingChanges}
-            columns={RATING_COLUMNS}
-            getId={(c) => c.player.id}
-            defaultSort={{ column: 'delta', direction: 'descending' }}
-            pageSize={50}
-            empty={p.isRating ? 'Изменений нет' : 'Турнир не рейтинговый'}
-            rowProps={(c) => ({ 'data-testid': 'protocol-rating-row', 'data-player': c.player.name })}
-          />
-        </section>
-      )}
+            {final && !p.isRating && <span>Турнир не рейтинговый</span>}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

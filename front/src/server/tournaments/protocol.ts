@@ -15,6 +15,7 @@ import type { Tournament } from './admission';
 import { canRun } from './authority';
 import { FINISHED } from './bracket';
 import { MANUAL, ratingChanges } from './manualResults';
+import { placings } from './placings';
 import { canSee, isChief } from './roles';
 import { tournamentRow } from './wire';
 
@@ -126,6 +127,8 @@ export async function view(x: Exec, t: Tournament, user: User) {
     is_rating: t.isRating,
     corrections: await corrections(x, t),
     rating_changes: state === 'final' ? await ratingChanges(x, t, (u) => (u ? { id: u.id, name: u.name, avatar: fileUrl(u.avatar) } : null)) : [],
+    // Итоговые места ✳ (01.12.2026) — вкладка «Результаты»; пока турнир играется — пусто.
+    placings: state === 'playing' ? [] : await placings(x, t),
   };
 }
 
