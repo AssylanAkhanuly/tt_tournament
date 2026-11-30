@@ -10,8 +10,8 @@
    «Вернуть на доработку», «Отклонить» — последние два с комментарием) или
    доработка автором. HeroUI + Tailwind. */
 
-import { Button, Chip, Drawer, Label, ListBox, Modal, SearchField, Spinner, TextArea, TextField, useOverlayState } from '@heroui/react';
-import { FileText, Plus } from 'lucide-react';
+import { Button, Drawer, Label, ListBox, Modal, SearchField, Spinner, TextArea, TextField, useOverlayState } from '@heroui/react';
+import { Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import {
@@ -22,14 +22,10 @@ import {
   fetchEvents,
   fetchReportCandidates,
   fetchReports,
-  REPORT_ACTION_LABEL,
-  REPORT_STATUS_LABEL,
-  reportFileUrl,
   resubmitReport,
   useLoad,
   type AgeGroup,
   type NationalPerson,
-  type ReportStatus,
   type TravelReport,
 } from '@/entities/national';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
@@ -37,21 +33,10 @@ import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
 
 import { FormDialog } from './PlanBoard';
+import { ReportHistory, ReportSheet, ReportStatusChip } from './ReportSheet';
 import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
 
-const STATUS_COLOR: Record<ReportStatus, 'warning' | 'danger' | 'success' | 'default'> = {
-  submitted: 'warning',
-  returned: 'danger',
-  rejected: 'default',
-  approved: 'success',
-};
 const GROUPS = (Object.keys(AGE_GROUP_LABEL) as AgeGroup[]).map((g) => ({ id: g, label: AGE_GROUP_LABEL[g] }));
-/** Время с сервера (UTC) — в местное: «19.11.2026 06:11». */
-const when = (iso: string) => {
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
 
 /** Выбор спортсменов для рапорта: поиск и отметка нескольких. */
 function AthletePicker({ value, onChange, initial }: { value: string[]; onChange: (ids: string[]) => void; initial?: NationalPerson[] }) {
@@ -285,62 +270,8 @@ function ReportDrawer({ report, onClose, onChanged }: { report: TravelReport | n
             <>
               <Drawer.Body className="flex flex-col gap-6">
                 {/* Лист рапорта: решают по тому, что в нём написано. */}
-                <article className="flex flex-col gap-3 border border-neutral-200 bg-white px-6 py-5 text-neutral-900" data-testid="report-sheet">
-                  <header className="text-right text-[13px] leading-snug">
-                    <div>Главному тренеру национальной команды</div>
-                    <div>от {r.author.name}</div>
-                  </header>
-                  <h3 className="m-0 text-center text-[15px] font-semibold">Рапорт</h3>
-                  <p className="m-0 text-[14px]">
-                    О командировании на «{r.event.title}» ({r.event.city || '—'}, {dmy(r.event.startsOn)} — {dmy(r.event.endsOn)}),
-                    возрастная группа — {AGE_GROUP_LABEL[r.ageGroup].toLowerCase()}.
-                  </p>
-                  {r.text && <p className="m-0 whitespace-pre-line text-[14px]" data-testid="report-text-view">{r.text}</p>}
-                  <div>
-                    <div className="text-[13px] font-semibold">Поимённый состав</div>
-                    {r.athletes.length ? (
-                      <ol className="m-0 mt-1 pl-5 text-[14px]" data-testid="report-athletes">
-                        {r.athletes.map((a) => (
-                          <li key={a.id}>
-                            {a.name}
-                            <span className="text-neutral-500"> · {[a.birthYear, a.region].filter(Boolean).join(' · ')}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="m-0 mt-1 text-[13px] text-red-700" data-testid="report-no-athletes">
-                        Состав не указан
-                      </p>
-                    )}
-                  </div>
-                  {r.fileName && (
-                    <a
-                      href={reportFileUrl(r.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-2 text-[14px] font-medium text-brand-700 underline"
-                      data-testid="report-file-link"
-                    >
-                      <FileText size={16} /> {r.fileName}
-                    </a>
-                  )}
-                  <footer className="text-right text-[13px] text-neutral-500">{dmy(r.createdAt)}</footer>
-                </article>
-
-                <section className="flex flex-col gap-2" data-testid="report-history">
-                  <h3 className="m-0 text-[13px] font-semibold">История согласования</h3>
-                  <ol className="m-0 flex list-none flex-col gap-2 p-0">
-                    {r.history.map((h, i) => (
-                      <li key={i} className="border-l-2 border-neutral-200 pl-3 text-[13px]" data-testid="report-history-row" data-action={h.action}>
-                        <div>
-                          <span className="font-medium">{REPORT_ACTION_LABEL[h.action]}</span>
-                          <span className="text-neutral-500"> · {h.by} · {when(h.at)}</span>
-                        </div>
-                        {h.comment && <div className="text-neutral-700">{h.comment}</div>}
-                      </li>
-                    ))}
-                  </ol>
-                </section>
+                <ReportSheet report={r} />
+                <ReportHistory report={r} />
                 {error && <p className="m-0 text-[13px] text-red-600">{error}</p>}
               </Drawer.Body>
               {(r.canDecide || r.canResubmit) && (
@@ -385,11 +316,7 @@ const COLUMNS: DataColumn<TravelReport>[] = [
     id: 'status',
     label: 'Состояние',
     sortValue: (r) => r.status,
-    render: (r) => (
-      <Chip size="sm" variant="soft" color={STATUS_COLOR[r.status]} data-testid="report-status" data-status={r.status}>
-        {REPORT_STATUS_LABEL[r.status]}
-      </Chip>
-    ),
+    render: (r) => <ReportStatusChip status={r.status} />,
   },
 ];
 

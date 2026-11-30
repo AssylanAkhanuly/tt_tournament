@@ -687,6 +687,17 @@ TypeScript-копия движка удалена вместе с её тест�
   справа внизу) — `InviteDialog` (`invite-dialog`): ФИО, год, телефон, почта, роль →
   «Получить ссылку» → ссылка один раз (`invite-link`, «Скопировать»). «Приглашения» —
   таблица (`invitation-row`, `data-state`), строка ждущего — «Отозвать».
+- `/dashboard/reports` (`AdminReportsView`) ✳ (30.11.2026, NATIONAL.md «Рапорт в федерацию») — группа
+  «Сборная» в `NAV`; подпункты «Рапорты» и «Сводный рапорт» (`?view=summary`). «Рапорты» —
+  `widgets/national/FederationReports`: `DataTable` (`fed-reports`, строка `fed-report-row` с `data-event` /
+  `data-status`, состояние — `ReportStatusChip`), «Фильтры» — «Состояние»; строка — панель `fed-report-drawer`
+  с тем же листом и историей, что у штаба (`ReportSheet` / `ReportHistory`, вынесены из `ReportsBoard`), в
+  подвале при `canReceive` — «Вернуть автору» (`fed-return-open` → окно `fed-return`, комментарий
+  `fed-return-comment` обязателен) и «Принять» (`fed-receive`). «Сводный рапорт» — `FederationSummary`:
+  мероприятия (`summary-row`, число спортсменов `summary-count`), «Фильтры» — «Период»; строка — лист
+  `summary-sheet` (группы `summary-group`, спортсмены `summary-athlete`, основания `summary-report`).
+  Транспорт — `fetchFederationReports`, `decideAsFederation`, `fetchFederationSummary` в `entities/national`.
+  На телефоне — одна колонка, панели снизу. Проверка — `e2e/national-federation.spec.ts`.
 - `/dashboard/log` (`AdminLogView`) — `DataTable` в серверном режиме (`log`,
   `log-row` с `data-action` / `data-category`): «Кто», «Что сделал», «Детали»
   (`log-before` зачёркнуто, `log-after` выделено), «Когда» справа; «Фильтры» — «Тип» и

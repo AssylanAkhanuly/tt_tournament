@@ -10,6 +10,7 @@ import { isoPy, json, localDateOf, localToday, noContent, notFound, readData } f
 import { truthy } from '../http/py';
 import { fromCents, toCents } from '../rating/decimal';
 import * as board from './board';
+import * as fed from './federation';
 import * as s from './services';
 import * as umo from './umo';
 
@@ -138,6 +139,7 @@ async function reportWire(x: Exec, r: s.Report, v: s.Viewer) {
     created_at: isoPy(r.createdAt), updated_at: isoPy(r.updatedAt),
     history: history.map((a) => ({ action: a.action, by: a.byId ? who.get(a.byId) ?? '' : '', comment: a.comment, at: isoPy(a.at) })),
     can_decide: s.isHeadStaff(v) && r.status === 'submitted', can_resubmit: r.authorId === v.user.id && r.status === 'returned',
+    can_receive: s.isFederation(v) && r.status === 'approved',
   };
 }
 
@@ -261,14 +263,15 @@ export const sportAddRoute = route(async (x, v, request, ctx: Ctx) => {
 /** DELETE /api/national/sport/<id>/ */
 export const sportDeleteRoute = route(async (x, v, _r, ctx: Ctx) => ((await s.deleteSportRecord(x, await pk(ctx), v)) ? noContent() : notFound()), true);
 
-/** GET /api/national/members/<id>/history/ — сборы и старты из согласованных рапортов и турниры с изменением рейтинга. */
+/** GET /api/national/members/<id>/history/ — сборы и старты из согласованных рапортов (ушедших в федерацию и принятых ею)
+ *  и турниры с изменением рейтинга. */
 export const historyRoute = route(async (x, v, _r, ctx: Ctx) => {
   const m = await memberOr404(x, ctx);
   s.requirePlans(m, v);
   type Row = { kind: string; date: string; ends_on: string | null; title: string; city: string; delta: number | null; wins?: number; losses?: number };
   const rows: Row[] = [];
   const approved = await x.select({ r: s.reports, e: s.events }).from(s.reports).innerJoin(s.reportAthletes, eq(s.reportAthletes.travelreportId, s.reports.id))
-    .innerJoin(s.events, eq(s.events.id, s.reports.eventId)).where(and(eq(s.reports.status, 'approved'), eq(s.reportAthletes.userId, m.userId)))
+    .innerJoin(s.events, eq(s.events.id, s.reports.eventId)).where(and(inArray(s.reports.status, fed.IN_FEDERATION), eq(s.reportAthletes.userId, m.userId)))
     .orderBy(desc(s.reports.createdAt), desc(s.reports.id));
   const seen = new Set<string>();
   for (const { r, e } of approved) {
@@ -498,6 +501,45 @@ export const reportDecideRoute = route(async (x, v, request, ctx: Ctx) => {
   await s.decideReport(x, r, d.decision, d.comment, v);
   return json(await reportWire(x, (await x.select().from(s.reports).where(eq(s.reports.id, r.id)))[0], v));
 }, true);
+
+// ── Рапорты в федерации ✳ (30.11.2026, `federation.ts`) ───────────────
+
+/** GET /api/national/federation/reports/ — рапорты, дошедшие до федерации. */
+export const federationReportsRoute = route(async (x, v) => {
+  const out = [];
+  for (const r of await fed.federationReports(x, v)) out.push(await reportWire(x, r, v));
+  return json(out);
+});
+
+/** POST /api/national/federation/reports/<id>/decide/ {decision: receive | return, comment} */
+export const federationDecideRoute = route(async (x, v, request, ctx: Ctx) => {
+  const r = await visibleReport(x, v, ctx);
+  const d = await readData(request);
+  await fed.decideAsFederation(x, r, d.decision, d.comment, v);
+  return json(await reportWire(x, (await x.select().from(s.reports).where(eq(s.reports.id, r.id)))[0], v));
+}, true);
+
+/** GET /api/national/federation/summary/?period=upcoming|past|all — сводный рапорт по мероприятиям. */
+export const federationSummaryRoute = route(async (x, v, request) => {
+  const raw = new URL(request.url).searchParams.get('period');
+  const period: fed.SummaryPeriod = raw === 'past' || raw === 'all' ? raw : 'upcoming';
+  const groups = await fed.federationSummary(x, v, period);
+  const wires = await eventWires(x, groups.map((g) => g.event));
+  const persons = await people(x, groups.flatMap((g) => g.athletes.map((a) => a.userId)));
+  const who = await names(x, groups.flatMap((g) => g.reports.map((r) => r.authorId)));
+  return json({
+    period,
+    events: groups.map((g, i) => {
+      const ageOf = new Map(g.reports.map((r) => [r.id, r.ageGroup]));
+      const authorOf = new Map(g.reports.map((r) => [r.id, who.get(r.authorId) ?? '']));
+      return {
+        event: wires[i],
+        reports: g.reports.map((r) => ({ id: r.id, age_group: r.ageGroup, status: r.status, author: who.get(r.authorId) ?? '' })),
+        athletes: g.athletes.map((a) => ({ ...persons.get(a.userId)!, age_group: ageOf.get(a.reportId), coach: authorOf.get(a.reportId), report_id: a.reportId })),
+      };
+    }),
+  });
+});
 
 const MIME: Record<string, string> = {
   pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { and, asc, desc, eq, ilike, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
@@ -457,9 +457,23 @@ export { memberPlans };
 
 export const canWriteReports = (v: Viewer) => v.regions.length > 0 || isHeadStaff(v) || v.teamGroups.length > 0;
 
+/** Администратор федерации и служебная учётка — получатель согласованных рапортов ✳ (30.11.2026, `federation.ts`). */
+export const isFederation = (v: Viewer) => v.kinds.has('federation_admin') || v.user.isStaff;
+
+/** Рапорт хоть раз уходил в федерацию: в истории есть согласование главного тренера. Возвращённый
+ *  федерацией и поданный снова остаётся у неё на виду — она видит, где он сейчас. */
+export const reachedFederationWhere = (x: Exec): SQL =>
+  exists(x.select({ id: actions.id }).from(actions).where(and(eq(actions.reportId, reports.id), eq(actions.action, 'approved'))));
+
+/** Рапорты, которые человек видит: штаб — все; автор — свои; тренер сборной — своей группы; федерация —
+ *  дошедшие до неё. */
 export async function visibleReports(x: Exec, v: Viewer) {
-  if (!canWriteReports(v)) throw new NationalError('Рапорты — тренерскому штабу и старшим тренерам регионов.', 403);
-  const where = isHeadStaff(v) ? undefined : or(eq(reports.authorId, v.user.id), v.teamGroups.length ? inArray(reports.ageGroup, v.teamGroups) : sql`false`);
+  const federation = isFederation(v);
+  if (!canWriteReports(v) && !federation) throw new NationalError('Рапорты — тренерскому штабу и старшим тренерам регионов.', 403);
+  const conds: SQL[] = [eq(reports.authorId, v.user.id)];
+  if (v.teamGroups.length) conds.push(inArray(reports.ageGroup, v.teamGroups));
+  if (federation) conds.push(reachedFederationWhere(x));
+  const where = isHeadStaff(v) ? undefined : or(...conds);
   return x.select().from(reports).where(where).orderBy(desc(reports.createdAt), desc(reports.id));
 }
 

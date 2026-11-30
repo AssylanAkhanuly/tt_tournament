@@ -644,7 +644,7 @@ travel_report: TRAVEL_REPORT {
   athletes: "поимённый состав (M2M к USER)"
   text: string
   file: "файл рапорта"
-  status: "ждёт решения | на доработке | отклонён | ушёл в федерацию"
+  status: "ждёт решения | на доработке | отклонён | ушёл в федерацию | принят федерацией"
 }
 
 report_action: REPORT_ACTION {
@@ -652,7 +652,7 @@ report_action: REPORT_ACTION {
   class: new
   id: uuid {constraint: primary_key}
   report_id: uuid {constraint: foreign_key}
-  action: "подан | подан повторно | возвращён | отклонён | согласован"
+  action: "подан | подан повторно | возвращён | отклонён | согласован | принят федерацией | возвращён федерацией"
   by: uuid {constraint: foreign_key}
   comment: "обязателен при возврате и отказе"
   at: datetime

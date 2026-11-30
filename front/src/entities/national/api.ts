@@ -12,8 +12,9 @@ export type MedicalKind = 'clearance' | 'umo' | 'illness' | 'injury' | 'restrict
 export type PlanItemKind = 'work' | 'camp' | 'start';
 export type PlanStatus = 'draft' | 'submitted' | 'approved' | 'returned';
 export type EventKind = 'camp' | 'start';
-export type ReportStatus = 'submitted' | 'returned' | 'rejected' | 'approved';
-export type ReportActionKind = 'submitted' | 'resubmitted' | 'returned' | 'rejected' | 'approved';
+/** `received` — принят федерацией ✳ (30.11.2026, NATIONAL.md «Рапорт в федерацию»). */
+export type ReportStatus = 'submitted' | 'returned' | 'rejected' | 'approved' | 'received';
+export type ReportActionKind = 'submitted' | 'resubmitted' | 'returned' | 'rejected' | 'approved' | 'received' | 'fed_returned';
 
 export const SQUAD_LABEL: Record<Squad, string> = { main: 'Основной', extended: 'Расширенный' };
 export const AGE_GROUP_LABEL: Record<AgeGroup, string> = { cadet: 'Кадеты', junior: 'Юноши', adult: 'Взрослые' };
@@ -37,6 +38,7 @@ export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
   returned: 'На доработке',
   rejected: 'Отклонён',
   approved: 'Ушёл в федерацию',
+  received: 'Принят федерацией',
 };
 export const REPORT_ACTION_LABEL: Record<ReportActionKind, string> = {
   submitted: 'Подан',
@@ -44,6 +46,8 @@ export const REPORT_ACTION_LABEL: Record<ReportActionKind, string> = {
   returned: 'Возвращён на доработку',
   rejected: 'Отклонён',
   approved: 'Согласован, ушёл в федерацию',
+  received: 'Принят федерацией',
+  fed_returned: 'Возвращён федерацией на доработку',
 };
 
 export type NationalPerson = { id: string; name: string; region: string; birthYear: number | null; rating: string | null; sex: 'm' | 'f' | '' };
@@ -157,6 +161,8 @@ export type TravelReport = {
   history: { action: ReportActionKind; by: string; comment: string; at: string }[];
   canDecide: boolean;
   canResubmit: boolean;
+  /** Федерация принимает или возвращает рапорт, который ушёл к ней ✳ (30.11.2026). */
+  canReceive: boolean;
 };
 
 export type HistoryRow = {
@@ -313,6 +319,7 @@ const report = (r: Raw): TravelReport => ({
   })),
   canDecide: Boolean(r.can_decide),
   canResubmit: Boolean(r.can_resubmit),
+  canReceive: Boolean(r.can_receive),
 });
 
 // ── Кто я в сборной ─────────────────────────────────────────────────────────
@@ -543,6 +550,35 @@ export const resubmitReport = async (id: string, d: { text: string; athleteIds: 
 export const decideReport = async (id: string, decision: 'approve' | 'return' | 'reject', comment = '') =>
   report(await send<Raw>('POST', `/api/national/reports/${id}/decide/`, { decision, comment }));
 export const reportFileUrl = (id: string) => `/api/national/reports/${id}/file/`;
+
+// ── Рапорты в федерации ✳ (30.11.2026, NATIONAL.md «Рапорт в федерацию») ─────
+
+export const fetchFederationReports = async () => (await request<Raw[]>('/api/national/federation/reports/')).map(report);
+export const decideAsFederation = async (id: string, decision: 'receive' | 'return', comment = '') =>
+  report(await send<Raw>('POST', `/api/national/federation/reports/${id}/decide/`, { decision, comment }));
+
+export type SummaryPeriod = 'upcoming' | 'past' | 'all';
+export type SummaryAthlete = NationalPerson & { ageGroup: AgeGroup; coach: string; reportId: string };
+export type SummaryEvent = {
+  event: TrainingEvent;
+  reports: { id: string; ageGroup: AgeGroup; status: ReportStatus; author: string }[];
+  athletes: SummaryAthlete[];
+};
+
+/** Сводный рапорт: мероприятия с рапортами, которые сейчас в федерации, — собирает сервер. */
+export async function fetchFederationSummary(period: SummaryPeriod): Promise<SummaryEvent[]> {
+  const body = await request<{ events: Raw[] }>(`/api/national/federation/summary/?period=${period}`);
+  return body.events.map((g) => ({
+    event: event(g.event as Raw),
+    reports: (g.reports as Raw[]).map((x) => ({
+      id: String(x.id),
+      ageGroup: x.age_group as AgeGroup,
+      status: x.status as ReportStatus,
+      author: String(x.author ?? ''),
+    })),
+    athletes: (g.athletes as Raw[]).map((a) => ({ ...person(a), ageGroup: a.age_group as AgeGroup, coach: String(a.coach ?? ''), reportId: String(a.report_id) })),
+  }));
+}
 
 /** «2026-11-19» → «19.11.2026». */
 export const dmy = (iso: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '—');

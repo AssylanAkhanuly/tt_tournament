@@ -1453,12 +1453,12 @@ erDiagram
         uuid authorId FK "ст. тренер региона или штаб"
         string text
         string file
-        string status "ждёт решения | на доработке | отклонён | ушёл в федерацию"
+        string status "ждёт решения | на доработке | отклонён | ушёл в федерацию | принят федерацией"
     }
     REPORT_ACTION {
         uuid id PK
         uuid reportId FK
-        string action "подан | подан повторно | возвращён | отклонён | согласован"
+        string action "подан | подан повторно | возвращён | отклонён | согласован | принят федерацией | возвращён федерацией"
         uuid by FK
         string comment "обязателен при возврате и отказе"
     }
