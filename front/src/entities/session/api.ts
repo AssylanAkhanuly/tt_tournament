@@ -123,7 +123,8 @@ export class SessionError extends Error {
 
 type RawRole = { kind?: unknown; label?: unknown; scope?: unknown; scope_id?: unknown };
 
-const toUser = (raw: Record<string, unknown>): SessionUser => ({
+/** Учётка из ответа сервера (вход, регистрация, принятие приглашения). */
+export const toUser = (raw: Record<string, unknown>): SessionUser => ({
   id: String(raw.id ?? ''),
   name: String(raw.name ?? ''),
   email: (raw.email as string | null) ?? null,

@@ -4,7 +4,7 @@
    администратора и разделами кабинета. Новая страница кабинета оборачивается
    сюда. */
 
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, ScrollText, UsersRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { ROLE_FEDERATION_ADMIN } from '@/entities/session';
@@ -16,6 +16,9 @@ const NAV: RoleNavItem[] = [
   // Евразийская лига — вид «Календаря», а не свой раздел ✳ (19.11.2026,
   // решение владельца продукта): `DashboardView`, `?view=league`.
   { label: 'Календарь', href: '/dashboard', icon: <CalendarDays size={16} />, group: 'Соревнования' },
+  // Пользователи и роли, журнал действий ✳ (30.11.2026, flows/01 Э1.5, Э1.7; ACCESS.md).
+  { label: 'Пользователи', href: '/dashboard/users', icon: <UsersRound size={16} />, group: 'Управление' },
+  { label: 'Журнал', href: '/dashboard/log', icon: <ScrollText size={16} />, group: 'Управление', secondary: true },
 ];
 
 export function AdminShell({
