@@ -69,7 +69,7 @@ test('расписание тура: судьи, сформировать, сп�
   const params = page.getByTestId('tour-schedule-params');
   await params.getByTestId('tour-schedule-tables').fill('2');
   await params.getByTestId('tour-schedule-minutes').fill('120');
-  await expect(params.getByTestId('play-day')).toHaveCount(1);
+  await expect(params.getByTestId('play-days-summary')).toContainText('1 день');
   await page.screenshot({ path: 'test-results/league-schedule/params.png' });
   await params.getByTestId('tour-schedule-build').click();
 

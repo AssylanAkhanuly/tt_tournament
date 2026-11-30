@@ -92,25 +92,31 @@ test('главный судья: черновик расписания, прав
     await page.getByRole('button', { name: 'Расписание', exact: true }).click();
     await page.waitForURL((url) => url.pathname === `/chief/tournaments/${id}/schedule`);
 
-    // «Автоматически» → параметры → «Сформировать»: два стола и два игровых дня.
+    // Шаги ✳ (01.12.2026): «Автоматически» → «Дни» (столы, минуты, даты щелчком) → «Время» (день → его часы)
+    // → «Проверка» → «Сформировать». Два стола и два игровых дня: 20.11 10:00–11:00, 21.11 15:00–18:00.
     await page.getByTestId('results-way-auto').click();
     const столов = page.getByTestId('schedule-tables');
     await столов.fill('2');
     await столов.press('Tab');
-    // Дни по умолчанию — даты турнира (один день, 20.11, 10:00–18:00).
-    const дни = page.getByTestId('play-day');
-    await expect(дни).toHaveCount(1);
-    await expect(дни.first().getByTestId('play-day-start')).toContainText('10');
-    const часы = async (day: number, which: 'start' | 'end', hhmm: string) => {
-      await дни.nth(day).getByTestId('play-day-' + which).getByRole('spinbutton').first().click();
-      await page.keyboard.type(hhmm);
+    // Дни по умолчанию — даты турнира (один день, 20.11, 10:00–18:00); 21.11 включается щелчком.
+    await expect(page.getByTestId('play-days-summary')).toContainText('1 день');
+    await page.locator('[data-testid="play-days-rail-item"][data-key$="-11-21"]').click();
+    await expect(page.getByTestId('play-days-summary')).toContainText('2 дня');
+    await page.getByTestId('schedule-next').click();
+    // Часы: у выбранного дня — отрезок 10:00–18:00 по умолчанию; ручки двигаются стрелками.
+    const ручка = async (which: 'from' | 'to', key: 'ArrowLeft' | 'ArrowRight', times: number) => {
+      await page.getByTestId('play-hours-rail-' + which).focus();
+      for (let i = 0; i < times; i++) await page.keyboard.press(key);
     };
-    await часы(0, 'end', '1100'); // первый день — час: два слота на двух столах
-    await page.getByTestId('play-day-add').click(); // следующий — 21.11 с теми же часами
-    await expect(дни).toHaveCount(2);
-    await часы(1, 'start', '1500');
-    await часы(1, 'end', '1800');
+    await page.getByTestId('play-hours-days-item').nth(0).click();
+    await ручка('to', 'ArrowLeft', 7);
+    await expect(page.getByTestId('play-hours-summary')).toHaveText('10:00 – 11:00');
+    await page.getByTestId('play-hours-days-item').nth(1).click();
+    await ручка('from', 'ArrowRight', 5);
+    await expect(page.getByTestId('play-hours-summary')).toHaveText('15:00 – 18:00');
     await page.screenshot({ path: 'test-results/schedule/play-days.png' });
+    await page.getByTestId('schedule-next').click();
+    await expect(page.getByTestId('schedule-review')).toBeVisible();
     await page.getByTestId('schedule-build').click();
     const расписание = page.getByTestId('schedule');
     await expect(расписание).toHaveAttribute('data-status', 'draft');
@@ -157,7 +163,7 @@ test('главный судья: черновик расписания, прав
     await карточка.getByTestId('schedule-match-table').click();
     await page.getByRole('option', { name: первыйСтол === '1' ? '2' : '1', exact: true }).click();
     await карточка.getByTestId('schedule-match-save').click();
-    await expect(карточка.getByTestId('schedule-match-error')).toHaveText('Этот стол в это время занят.');
+    await expect(page.getByText('Этот стол в это время занят.')).toBeVisible(); // ошибка — тостом ✳ (01.12.2026)
     // Время — на свободный слот (последний в списке — конец второго дня): сохраняется.
     await карточка.getByTestId('schedule-match-time').click();
     await page.getByRole('option').last().click();
