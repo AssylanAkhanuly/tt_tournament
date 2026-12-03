@@ -1,0 +1,27 @@
+import type { Metadata } from 'next';
+
+import { db } from '@/server/db/client';
+import { localToday } from '@/server/http/drf';
+import { siteCalendar } from '@/server/site/calendar';
+import { filterFromParams } from '@/server/site/calendarModel';
+import { CompetitionsListView } from '@/views/landing/CompetitionsListView';
+
+/* Список соревнований ✳ (03.12.2026, SITE.md «Соревнования, календарь, результаты, сборные»). Отбор — из адреса,
+   считает сервер; страница не кешируется: отмена и перенос видны сразу. */
+
+export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = { title: 'Соревнования — Федерация настольного тенниса Республики Казахстан' };
+
+type SP = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function CompetitionsPage({ searchParams }: { searchParams: SP }) {
+  const f = filterFromParams(await searchParams);
+  // Без отбора по датам, состоянию и названию — текущий сезон (с 1 января): календарь старого сайта, перенесённый
+  // целиком, — сотни строк за прошлые годы. Прошлые годы — периодом, «Завершёнными» или в «Результатах». Наше.
+  const season = !f.from && !f.to && !f.q && !f.status && !f.year ? { from: `${localToday().slice(0, 4)}-01-01` } : {};
+  const items = await siteCalendar(db(), { ...f, ...season });
+  const params = { status: f.status, category: f.category, age: f.age, from: f.from, to: f.to, q: f.q };
+  // Завершённые — новые первыми: их смотрят как архив.
+  return <CompetitionsListView items={f.status === 'finished' ? [...items].reverse() : items} params={params} />;
+}

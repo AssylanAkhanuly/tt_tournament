@@ -643,10 +643,10 @@ test('страница турнира — в кабинете роли; ссыл
     await page.goto(old);
     await page.waitForURL((url) => url.pathname === now);
   }
-  // Сам календарь председателя на месте — перенаправляются только страницы турниров.
-  // Прежний `/calendar` ведёт в кабинет ✳ (24.11.2026).
+  // Сам `/calendar` с 03.12.2026 — календарь сайта (SITE.md); до того вёл в кабинет председателя.
   await page.goto('/calendar');
-  await expect(page).toHaveURL(/\/gsk\/calendar$/);
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(page.getByTestId('site-calendar')).toBeVisible();
 });
 
 test('«Сведения»: возраст, город и адрес — на странице «Участники и место» черновиком, даты — календарём', async ({ page }) => {

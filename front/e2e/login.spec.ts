@@ -36,7 +36,7 @@ async function карточка(page: Page, имя: string) {
 
 test('гость видит шапку сайта с «Войти» и не видит правок на карточке', async ({ page }) => {
   await карточка(page, 'Ким Виктор');
-  await expect(page.getByTestId('login-link')).toBeVisible();
+  await expect(page.getByTestId('site-login')).toBeVisible();
   await expect(page.getByTestId('side-person')).toHaveCount(0);
   await expect(page.getByTestId('correction-open')).toHaveCount(0);
 });
@@ -125,5 +125,5 @@ test('выход из карточки человека возвращает г�
   await expect(page.getByTestId('side-person')).toHaveCount(0);
   // Публичный лист гостю открыт — шапка сайта с «Войти».
   await page.goto('/rating');
-  await expect(page.getByTestId('login-link')).toBeVisible();
+  await expect(page.getByTestId('site-login')).toBeVisible();
 });

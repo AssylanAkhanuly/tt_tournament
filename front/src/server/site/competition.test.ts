@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
+
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { db } from '../db/client';
-import { tournamentsMatch, tournamentsTournament } from '../db/schema';
+import { siteAlbum, siteTournamentCategory, siteVideo, tournamentsMatch, tournamentsTournament } from '../db/schema';
 import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson } from '../testing/http';
@@ -14,7 +16,7 @@ import { freshParticipant } from '../tournaments/model';
 
 /* Страница соревнования для гостя ✳ (30.11.2026, competition.ts; SITE.md). */
 
-withTestDatabase([...RATING_TABLES, 'tournaments_tournamenttable', 'clubs_club', 'clubs_clubtable', 'tournaments_tournamenttemplate']);
+withTestDatabase([...RATING_TABLES, 'tournaments_tournamenttable', 'clubs_club', 'clubs_clubtable', 'tournaments_tournamenttemplate', 'site_album', 'site_video', 'site_tournament_category']);
 
 async function world() {
   const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
@@ -63,5 +65,66 @@ describe('competition page', () => {
     await db().update(tournamentsTournament).set({ scheduleStatus: 'final' }).where(eq(tournamentsTournament.id, w.pk));
     page = (await competition(db(), w.pk))!;
     expect(page.matches.map((m) => [m.label, m.finished])).toEqual([['Полуфинал', true], ['Финал', false]]);
+  });
+});
+
+describe('competition page: results, bracket, photos, streams ✳ 03.12.2026', () => {
+  it('a finished bracket gives final places and the poster bracket; unpublished albums and videos are hidden', async () => {
+    const w = await world();
+    await w.publish();
+    const [a, b, c, d] = await Promise.all(['Алиев Али', 'Борисов Борис', 'Валиев Вали', 'Глебов Глеб'].map((name) => makeUser({ name })));
+    for (const u of [a, b, c, d]) await db().insert(tournamentsTournamentparticipant).values(freshParticipant({ tournamentId: w.pk, userId: u.id }));
+    const base = { tournamentId: w.pk, isConsolation: false, isWalkover: false, status: 'finished' };
+    await db().insert(tournamentsMatch).values([
+      { ...base, roundNumber: 1, matchNumber: 1, player1Id: a.id, player2Id: b.id, score1: 3, score2: 0, winnerId: a.id },
+      { ...base, roundNumber: 1, matchNumber: 2, player1Id: c.id, player2Id: d.id, score1: 1, score2: 3, winnerId: d.id },
+      { ...base, roundNumber: 2, matchNumber: 1, player1Id: a.id, player2Id: d.id, score1: 3, score2: 2, winnerId: a.id },
+    ]);
+    let page = (await competition(db(), w.pk))!;
+    // Пока турнир не завершён — мест нет, сетка есть.
+    expect(page.placings).toEqual([]);
+    expect(page.bracket.map((m) => [m.round, m.slot, m.a?.name, m.b?.name, m.winner, m.status])).toEqual([
+      [0, 0, 'АЛИЕВ Али', 'БОРИСОВ Борис', 'a', 'done'],
+      [0, 1, 'ВАЛИЕВ Вали', 'ГЛЕБОВ Глеб', 'b', 'done'],
+      [1, 0, 'АЛИЕВ Али', 'ГЛЕБОВ Глеб', 'a', 'done'],
+    ]);
+    await db().update(tournamentsTournament).set({ status: 'finished' }).where(eq(tournamentsTournament.id, w.pk));
+    page = (await competition(db(), w.pk))!;
+    expect(page.placings.map((p) => [p.place, p.name])).toEqual([[1, 'АЛИЕВ Али'], [2, 'ГЛЕБОВ Глеб'], [3, 'БОРИСОВ Борис'], [3, 'ВАЛИЕВ Вали']]);
+    expect(page.siteCategory).toBe('cup');
+
+    const album = { title: 'Фото финала', eventOn: '2026-12-15', tournamentId: w.pk, cover: 'gallery/finals.jpg' };
+    await db().insert(siteAlbum).values([
+      { id: randomUUID(), slug: 'finals', isPublished: true, ...album },
+      { id: randomUUID(), slug: 'hidden', isPublished: false, ...album, title: 'Скрытый' },
+    ]);
+    await db().insert(siteVideo).values([
+      { id: randomUUID(), title: 'Финал', youtubeId: 'dQw4w9WgXcQ', publishedOn: '2026-12-15', tournamentId: w.pk, isPublished: true },
+      { id: randomUUID(), title: 'Скрытое', youtubeId: 'xxxxxxxxxxx', publishedOn: '2026-12-15', tournamentId: w.pk, isPublished: false },
+    ]);
+    await db().insert(siteTournamentCategory).values({ tournamentId: w.pk, category: 'top12' });
+    page = (await competition(db(), w.pk))!;
+    expect(page.albums).toEqual([{ slug: 'finals', title: 'Фото финала', cover: '/media/gallery/finals.jpg', eventOn: '2026-12-15' }]);
+    expect(page.videos.map((v) => [v.title, v.youtubeId])).toEqual([['Финал', 'dQw4w9WgXcQ']]);
+    expect(page.siteCategory).toBe('top12');
+  });
+
+  it('matches entered as a list give no invented places; places of the final protocol are shown as recorded', async () => {
+    const w = await world();
+    await w.publish();
+    const [a, b, c, d] = await Promise.all(['Алиев Али', 'Борисов Борис', 'Валиев Вали', 'Глебов Глеб'].map((name) => makeUser({ name })));
+    for (const u of [a, b, c, d]) await db().insert(tournamentsTournamentparticipant).values(freshParticipant({ tournamentId: w.pk, userId: u.id }));
+    const base = { tournamentId: w.pk, isConsolation: false, isWalkover: false, status: 'finished', roundNumber: 1 };
+    await db().insert(tournamentsMatch).values([
+      { ...base, matchNumber: 1, player1Id: a.id, player2Id: b.id, score1: 3, score2: 0, winnerId: a.id },
+      { ...base, matchNumber: 2, player1Id: c.id, player2Id: d.id, score1: 1, score2: 3, winnerId: d.id },
+    ]);
+    await db().update(tournamentsTournament).set({ status: 'finished' }).where(eq(tournamentsTournament.id, w.pk));
+    let page = (await competition(db(), w.pk))!;
+    expect([page.placings, page.bracket]).toEqual([[], []]);
+    await db().update(tournamentsTournamentparticipant).set({ place: 2 }).where(eq(tournamentsTournamentparticipant.userId, a.id));
+    await db().update(tournamentsTournamentparticipant).set({ place: 1 }).where(eq(tournamentsTournamentparticipant.userId, d.id));
+    page = (await competition(db(), w.pk))!;
+    expect(page.placings.map((p) => [p.place, p.name, p.wins, p.losses])).toEqual([[1, 'ГЛЕБОВ Глеб', 1, 0], [2, 'АЛИЕВ Али', 1, 0]]);
   });
 });

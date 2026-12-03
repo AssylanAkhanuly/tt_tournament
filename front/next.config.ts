@@ -24,7 +24,8 @@ const nextConfig: NextConfig = {
       // /rating/<id> stay public pages.
       { source: "/rating/journal", destination: "/gsk/journal", permanent: true },
       { source: "/rating/calibration", destination: "/gsk/calibration", permanent: true },
-      { source: "/calendar", destination: "/gsk/calendar", permanent: true },
+      // /calendar itself is the site calendar since 03.12.2026 (SITE.md); it used to
+      // redirect to the chairman's calendar /gsk/calendar.
       // The tournament page lives in each role's cabinet since 30.10.2026
       // (product owner's decision): /dashboard/tournaments/<id>,
       // /gsk/tournaments/<id>, /referee/tournaments/<id>. The ГСК chairman's
