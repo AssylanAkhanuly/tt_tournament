@@ -150,8 +150,12 @@ export function AlbumView({ album }: { album: AlbumPage }) {
           )}
         </p>
       </SiteBand>
-      <div className="mx-auto max-w-7xl px-4 py-8 md:px-8 md:py-12">
-        {album.description && <p className="m-0 mb-6 max-w-3xl text-[17px] leading-relaxed whitespace-pre-line text-neutral-700">{album.description}</p>}
+      {album.description && (
+        <div className="mx-auto max-w-7xl px-4 pt-8 md:px-8">
+          <p className="m-0 max-w-3xl text-[17px] leading-relaxed whitespace-pre-line text-neutral-700">{album.description}</p>
+        </div>
+      )}
+      <div className="px-2 py-6 md:px-4 md:py-8">
         <PhotoGrid photos={album.items} title={album.title} />
       </div>
     </SiteFrame>

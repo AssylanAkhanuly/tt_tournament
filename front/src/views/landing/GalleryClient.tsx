@@ -18,6 +18,8 @@ import { youtubeEmbedUrl, youtubeThumbUrl } from '@/shared/lib/siteMedia';
 
 import { newsDate } from './format';
 
+/** Снимки альбома — сеткой «как в Pinterest» ✳ (04.12.2026, решение владельца продукта): колонки во всю ширину окна,
+ *  у каждого снимка свои пропорции, без обрезки; порядок — сверху вниз по колонкам. По нажатию — просмотр на весь экран. */
 export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const go = (by: number) => setOpen((i) => (i === null ? i : (i + by + photos.length) % photos.length));
@@ -36,18 +38,18 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
   const photo = open === null ? null : photos[open];
   return (
     <>
-      <ul className="m-0 grid list-none grid-cols-2 gap-1.5 p-0 sm:grid-cols-3 lg:grid-cols-4" data-testid="album-grid">
+      <ul className="m-0 list-none columns-2 gap-2 p-0 sm:columns-3 lg:columns-4 xl:columns-5 2xl:columns-6" data-testid="album-grid">
         {photos.map((p, i) => (
-          <li key={p.id} className="relative">
+          <li key={p.id} className="relative mb-2 break-inside-avoid">
             <button
               type="button"
               onClick={() => setOpen(i)}
-              className="group block aspect-[4/3] w-full overflow-hidden bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+              className="group block w-full overflow-hidden rounded-xl bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
               aria-label={p.caption || `${title}, фото ${i + 1}`}
               data-testid="album-photo-open"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или со старого сайта */}
-              <img src={p.url} alt={p.caption} loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
+              <img src={p.url} alt={p.caption} loading="lazy" className="block h-auto w-full transition-transform duration-300 group-hover:scale-[1.03]" />
             </button>
           </li>
         ))}
