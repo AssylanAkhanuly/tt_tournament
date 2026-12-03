@@ -58,6 +58,13 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   // Документы судей ✳ (30.11.2026, REFEREES.md «Документы», flows/05 Э5.6).
   referee_document_accepted: { label: 'Принял документ судьи', category: 'referees' },
   referee_document_rejected: { label: 'Отклонил документ судьи', category: 'referees' },
+  // Календарь сайта ✳ (03.12.2026, SITE.md «Соревнования, календарь, результаты, сборные»; site/events.ts).
+  site_event_created: { label: 'Завёл событие календаря сайта', category: 'site' },
+  site_event_updated: { label: 'Изменил событие календаря сайта', category: 'site' },
+  site_event_published: { label: 'Опубликовал событие календаря сайта', category: 'site' },
+  site_event_unpublished: { label: 'Снял событие календаря сайта', category: 'site' },
+  site_event_deleted: { label: 'Удалил событие календаря сайта', category: 'site' },
+  site_tournament_category_set: { label: 'Сменил категорию турнира на сайте', category: 'site' },
 };
 
 /** «Было → стало» одного поля; `null` — не было (выдача) или не стало (отзыв). */
