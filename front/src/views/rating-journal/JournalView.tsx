@@ -28,6 +28,7 @@ import { TableTools } from '@/shared/ui/TableTools';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { RatingShell } from '@/views/rating';
 import { useChairmanOnly } from '@/views/rating/useChairmanOnly';
+import { cardHref } from '@/views/rating/cardHref';
 
 const PAGE_SIZE = 50;
 
@@ -170,7 +171,7 @@ export function JournalView() {
               ]}
             />
           }
-          onRowAction={(e) => router.push('/rating/' + e.athleteId)}
+          onRowAction={(e) => router.push(cardHref(e.athleteId, true))}
           rowProps={(e) => ({
             'data-testid': 'journal-row',
             'data-player': e.athleteName,

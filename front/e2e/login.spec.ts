@@ -26,8 +26,9 @@ async function войти(page: Page, next = '/gsk') {
   await expect(page.getByTestId('side-person')).toContainText('Председатель ГСК (проверки)');
 }
 
-async function карточка(page: Page, имя: string) {
-  await page.goto('/rating');
+/** Публичный лист `/rating` — страница сайта для всех; председатель правит из кабинета `/gsk` ✳ 04.12.2026. */
+async function карточка(page: Page, имя: string, list = '/rating') {
+  await page.goto(list);
   await page.getByPlaceholder('Фамилия или регион').fill(имя);
   await строка(page, имя).click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
@@ -53,7 +54,13 @@ test('неверный пароль не пускает и говорит об �
 
 test('у председателя на карточке одна кнопка — «Редактировать»; без основания не сохранить', async ({ page }) => {
   await войти(page);
+  // Сайт и вошедшему — сайт ✳ 04.12.2026: публичная карточка без правки и без оболочки кабинета.
   await карточка(page, 'Оралбек Дана');
+  await expect(page.getByTestId('site-header')).toBeVisible();
+  await expect(page.getByTestId('correction-open')).toHaveCount(0);
+  await expect(page.getByTestId('side-person')).toHaveCount(0);
+  await карточка(page, 'Оралбек Дана', '/gsk');
+  await expect(page).toHaveURL(/\/gsk\/rating\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId('correction-open')).toHaveText(/Редактировать/);
   await expect(page.getByTestId('noshow-open')).toHaveCount(0);
   await expect(page.getByTestId('merge-open')).toHaveCount(0);
@@ -72,7 +79,7 @@ test('у председателя на карточке одна кнопка �
 
 test('председатель исправляет значение: оно становится ровно введённым', async ({ page }) => {
   await войти(page);
-  await карточка(page, 'Нурланов Данияр');
+  await карточка(page, 'Нурланов Данияр', '/gsk');
 
   await page.getByTestId('correction-open').click();
   await page.getByTestId('correction-value').fill('33,50');

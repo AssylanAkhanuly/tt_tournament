@@ -26,6 +26,7 @@ import { createAthlete, ratingExportUrl, useRatingList, useRegions, type NewAthl
 import { useSession } from '@/entities/session';
 import { AthleteDialog, ImportListDialog } from '@/features/rating-admin';
 import { ALL_REGIONS, RatingTable, type RatingFacets } from '@/widgets/rating';
+import { useCardHref } from './cardHref';
 import { RatingShell } from './RatingShell';
 
 /** Подписи отбора → значения запроса. Перевод один и в одном месте. */
@@ -52,20 +53,20 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
   // справа над листом ✳ (24.11.2026), как у состава турнира и сборной.
   const cards = useSearchParams().get('view') === 'cards';
   const setView = (c: boolean) => router.replace(path + (c ? '?view=cards' : ''), { scroll: false });
-  // Лист председателя — в его кабинете (`/gsk`) ✳ (24.11.2026), как у остальных
-  // ролей; `/rating` остаётся публичной страницей для гостей.
-  // Гостя из кабинета — на вход, как у остальных кабинетов.
-  const redirecting = (isGskChairman && path === '/rating') || (!sessionLoading && !isGskChairman && path === '/gsk');
+  // Лист председателя — в его кабинете (`/gsk`) ✳ (24.11.2026), как у остальных ролей. `/rating` — страница сайта
+  // для всех, и для вошедшего тоже ✳ (04.12.2026, решение владельца продукта: «гость платформы не видит, в неё —
+  // только через вход»): никуда не уводит и правки председателя не показывает. Гостя из кабинета — на вход.
+  const editor = isGskChairman && path !== '/rating';
+  const href = useCardHref();
+  const redirecting = !sessionLoading && !isGskChairman && path === '/gsk';
   useEffect(() => {
-    if (sessionLoading) return;
-    if (isGskChairman && path === '/rating') router.replace('/gsk' + window.location.search);
-    else if (!isGskChairman && path === '/gsk') router.replace('/login?next=/gsk');
-  }, [isGskChairman, sessionLoading, path, router]);
+    if (redirecting) router.replace('/login?next=/gsk');
+  }, [redirecting, router]);
   const [adding, setAdding] = useState(false);
   /** Завести и сразу открыть карточку — из окна и из панели на телефоне. */
   const create = async (athlete: NewAthlete) => {
     const created = await createAthlete(athlete);
-    router.push('/rating/' + created.userId);
+    router.push(href(created.userId));
   };
 
   // «Загрузить из Excel» ✳ (30.11.2026) — окно председателя; после загрузки лист перечитывается.
@@ -118,7 +119,8 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
     <Shell shell={shell}>
       <RatingTable
         cards={cards}
-        onView={isGskChairman ? setView : undefined}
+        onView={editor ? setView : undefined}
+        cardHref={href}
         data={data}
         loading={loading}
         error={error}
@@ -127,10 +129,10 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
         columnFilters={columnFilters}
         pagination={pagination}
         exportHref={ratingExportUrl(query)}
-        onAddAthlete={isGskChairman ? () => setAdding(true) : undefined}
-        onCreateAthlete={isGskChairman ? create : undefined}
-        onImport={isGskChairman ? () => setImporting(true) : undefined}
-        onImported={isGskChairman ? reload : undefined}
+        onAddAthlete={editor ? () => setAdding(true) : undefined}
+        onCreateAthlete={editor ? create : undefined}
+        onImport={editor ? () => setImporting(true) : undefined}
+        onImported={editor ? reload : undefined}
         regions={regions.data ?? []}
         onFacets={(patch) => {
           setFacets((f) => ({ ...f, ...patch }));
@@ -146,7 +148,7 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
           onSubmit={create}
         />
       )}
-      {isGskChairman && <ImportListDialog isOpen={importing} onOpenChange={setImporting} onDone={reload} />}
+      {editor && <ImportListDialog isOpen={importing} onOpenChange={setImporting} onDone={reload} />}
     </Shell>
   );
 }

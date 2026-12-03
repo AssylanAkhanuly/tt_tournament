@@ -102,6 +102,18 @@ export function RatingShell({
   const { user, loading, isGskChairman, signOut } = useSession();
   const inSite = useInSiteFrame();
 
+  // Рамка сайта ✳ (03.12.2026, SITE.md): шапку и подвал сайта положил макет маршрута (`app/rating/layout.tsx`),
+  // здесь — только тело. С 04.12.2026 — для всех, вошедших тоже, и сессию не ждёт (решение владельца продукта:
+  // «гость платформы не видит, в неё — только через вход»); тело — на всю ширину, без своей шапки; страница прокручивается целиком, как остальные страницы сайта.
+  if (inSite) {
+    return (
+      <div className="flex flex-col bg-white" data-testid="rating-site-body">
+        {title && <h1 className="mx-auto w-full max-w-7xl px-4 pt-6 pb-4 text-xl font-semibold tracking-tight md:px-8">{title}</h1>}
+        {children}
+      </div>
+    );
+  }
+
   // Пока сессия не известна — никакой оболочки ✳ (11.09.2026). Иначе председатель
   // сначала видел шапку сайта, потом страница пересобиралась в его оболочку, и
   // всё, что он успел открыть (выпадающий список, диалог), закрывалось: дерево под
@@ -144,17 +156,6 @@ export function RatingShell({
       >
         {children}
       </AppShell>
-    );
-  }
-
-  // Гость в рамке сайта ✳ (03.12.2026, SITE.md): шапку и подвал сайта положил макет маршрута (`app/rating/layout.tsx`),
-  // здесь — только тело: на всю ширину, без своей шапки; страница прокручивается целиком, как остальные страницы сайта.
-  if (inSite) {
-    return (
-      <div className="flex flex-col bg-white" data-testid="rating-site-body">
-        {title && <h1 className="mx-auto w-full max-w-7xl px-4 pt-6 pb-4 text-xl font-semibold tracking-tight md:px-8">{title}</h1>}
-        {children}
-      </div>
     );
   }
 

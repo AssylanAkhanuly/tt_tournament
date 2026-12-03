@@ -37,7 +37,7 @@ test('ГСК удаляет спортсмена из рейтинга подт�
   expect(a.region).toBe('Узбекистан');
   expect(await listed(page, name)).toBe(1);
 
-  await page.goto('/rating/' + a.user_id);
+  await page.goto('/gsk/rating/' + a.user_id);
   await page.getByTestId('remove-open').click();
   // Только подтверждение — поля основания нет.
   const dialog = page.getByTestId('remove-dialog');

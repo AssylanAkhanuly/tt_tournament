@@ -135,7 +135,10 @@ export function RatingTable({
   onPaginationChange,
   cards = false,
   onView,
+  cardHref = (id) => '/rating/' + id,
 }: {
+  /** Адрес карточки спортсмена по строке: на сайте — публичная, в кабинете председателя — его ✳ 04.12.2026. */
+  cardHref?: (userId: string) => string;
   /** Вид карточками ✳ (23.11.2026); нет — таблица. */
   cards?: boolean;
   /** «Карточки · Таблица» справа над листом ✳ (24.11.2026); нет — переключателя нет (гость). */
@@ -282,9 +285,9 @@ export function RatingTable({
           <TableTools place="actions" groups={groups} actions={actions} />
         </>
       }
-      onRowAction={(r) => router.push('/rating/' + r.userId)}
+      onRowAction={(r) => router.push(cardHref(r.userId))}
       rowProps={(r) => ({ 'data-testid': 'rating-row', 'data-player': r.name })}
-      cards={cards ? (shown) => <RatingCards rows={shown} first={pagination.pageIndex * pagination.pageSize} onOpen={(id) => router.push('/rating/' + id)} /> : undefined}
+      cards={cards ? (shown) => <RatingCards rows={shown} first={pagination.pageIndex * pagination.pageSize} onOpen={(id) => router.push(cardHref(id))} /> : undefined}
       server={{
         query,
         // Поиск — фильтр колонки «Фамилия Имя Отчество» (состояние экрана).

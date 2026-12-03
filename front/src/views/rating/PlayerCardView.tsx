@@ -23,13 +23,15 @@
    личные встречи; ниже — история изменений таблицей со слагаемыми. */
 
 import { Download, MoreHorizontal, UserPen } from 'lucide-react';
-import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 import { num2, ratingCardExportUrl, signed2, useRatingCard, type RatingEntry } from '@/entities/rating';
 import { useSession } from '@/entities/session';
 import { AthleteEditDialog, CorrectionDialog, RemoveDialog, RestoreButton } from '@/features/rating-admin';
 import { EmptyBox } from '@/shared/kit/app';
 import { downloadFile } from '@/shared/lib/download';
+import { useInSiteFrame } from '@/shared/lib/siteFrame';
 import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { PlayerProfileView } from '@/widgets/national';
 import { CardHistory } from '@/widgets/rating';
@@ -38,7 +40,17 @@ import { RatingShell } from './RatingShell';
 export function PlayerCardView({ userId }: { userId: string }) {
   const card = useRatingCard(userId);
   const { data, loading, error, reload } = card;
-  const { isGskChairman } = useSession();
+  const { isGskChairman, loading: sessionLoading } = useSession();
+  // Правка — только в кабинете председателя (`/gsk/rating/<id>`); публичная карточка `/rating/<id>` — страница сайта
+  // для всех, и для вошедшего тоже ✳ (04.12.2026, решение владельца продукта). Гостя из кабинета — на вход.
+  const inSite = useInSiteFrame();
+  const editor = isGskChairman && !inSite;
+  const router = useRouter();
+  const path = usePathname() ?? '';
+  const leave = !sessionLoading && !isGskChairman && path.startsWith('/gsk');
+  useEffect(() => {
+    if (leave) router.replace('/login?next=' + encodeURIComponent(path));
+  }, [leave, path, router]);
   const [done, setDone] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -77,7 +89,7 @@ export function PlayerCardView({ userId }: { userId: string }) {
     />
   );
   const actions =
-    data && isGskChairman ? (
+    data && editor ? (
       removed ? (
         <span className="flex items-center gap-2">
           {more}
@@ -123,7 +135,7 @@ export function PlayerCardView({ userId }: { userId: string }) {
           </section>
         </PlayerProfileView>
       )}
-      {data && isGskChairman && (
+      {data && editor && (
         <AthleteEditDialog
           profile={data.profile}
           isOpen={editing}

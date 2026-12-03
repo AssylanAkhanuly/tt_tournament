@@ -119,7 +119,7 @@ test('отбор листа по региону оставляет только 
 test('личные данные: регион и дата рождения правятся, правка — строкой истории; история — файлом Excel', async ({ page }) => {
   await signIn(page, '/gsk');
   const [ivan] = (await listed(page, IVAN)).results;
-  await page.goto('/rating/' + ivan.user_id);
+  await page.goto('/gsk/rating/' + ivan.user_id);
   await expect(page.getByTestId('player-card')).toBeVisible();
 
   await page.getByTestId('card-more').click();
