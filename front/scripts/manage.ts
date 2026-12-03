@@ -7,10 +7,12 @@
 import { closeDatabase, db } from '../src/server/db/client';
 import { CommandError, parseArgs, type Args, type Out } from '../src/server/commands/cli';
 import { importRatingList } from '../src/server/commands/importList';
+import { importOldEvents } from '../src/server/commands/importOldEvents';
 import { importOldNews } from '../src/server/commands/importOldNews';
 import { importRoster } from '../src/server/commands/importRoster';
 import { grantTournamentRole, ROLE_COMMANDS, roleAccount } from '../src/server/commands/roles';
 import { seedLeagueDemo, seedNationalDemo, seedRatingDemo } from '../src/server/commands/seeds';
+import { seedSiteDemo } from '../src/server/commands/siteDemo';
 import { refreshActivity } from '../src/server/rating/services';
 import { settleDue as settleTours } from '../src/server/league/protocol';
 import { settleDue } from '../src/server/tournaments/protocol';
@@ -29,6 +31,7 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
   grant_tournament_role: { help: '--email --tournament "Название" [--kind referee] — должность в турнире', run: (x, a, _f, out) => grantTournamentRole(x, a, out) },
   seed_rating_demo: { help: '[--reset] — показательный рейтинг', run: (x, a, _f, out) => seedRatingDemo(x, a, out) },
   seed_league_demo: { help: '— показательный сезон Лиги', run: (x, a, _f, out) => seedLeagueDemo(x, a, out) },
+  seed_site_demo: { help: '— показательные данные сайта: турнир с сеткой, альбом, видео, событие календаря', run: (x, a, _f, out) => seedSiteDemo(x, a, out) },
   seed_national_demo: { help: '[--extra 30] — показательные планы сборной', run: (x, a, _f, out) => seedNationalDemo(x, a, out) },
   import_rating_list: { help: 'файлы.xlsx [--column rj|ri] [--wipe] [--dry-run] [--update-regions]', run: (x, a, f, out) => importRatingList(x, a, f, out) },
   import_roster: { help: '[--file путь.json] [--reset] — состав сборной РК в рейтинговые карточки', run: (x, a, _f, out) => importRoster(x, a, out) },
@@ -43,6 +46,7 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
     },
   },
   import_old_news: { help: 'dump.sql [--origin https://ttfrk.kz] [--media <папка public старого сайта>] [--dry-run] — новости старого сайта', run: (x, a, f, out) => importOldNews(x, a, f, out) },
+  import_old_site_events: { help: 'dump.sql [--dry-run] — календарь старого сайта в события календаря сайта', run: (x, a, f, out) => importOldEvents(x, a, f, out) },
   refresh_activity: {
     help: '— пересчитать статусы активности (п. 18)',
     run: async (x, _a, _f, out) => {
