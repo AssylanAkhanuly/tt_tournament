@@ -85,7 +85,7 @@ test('на телефоне — вкладки разделов вместо б�
   const аккаунт = page.getByTestId('account-page');
   await expect(аккаунт).toContainText('Председатель ГСК (проверки)');
   await аккаунт.getByTestId('person-signout').click();
-  await expect(page.getByTestId('login-link')).toBeVisible();
+  await expect(page.getByTestId('site-login')).toBeVisible();
 });
 
 test('на телефоне таблицы и график — от края до края, без полей ✳ (03.11.2026)', async ({ page }) => {
