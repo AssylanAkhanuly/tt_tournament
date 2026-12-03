@@ -10,6 +10,7 @@ import {
   nationalNationalteammember as members, nationalPlanitem as items, nationalTrainingevent as events, nationalTrainingplan as plans,
   nationalTravelreport, nationalUmoexam as umoExams, nationalUmovalue as umoValues, ratingRatingparams, ratingRatingprofile as profiles,
   tournamentsMatch, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants, usersInvitation, usersRole, usersUser, siteNews, legalTemplateversion,
+  siteBanner, siteFeedback, siteLeader, sitePartner,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { localToday, nowMicro } from '../http/drf';
@@ -112,6 +113,11 @@ export async function seedRatingDemo(x: Exec, a: Args, out: Out) {
     await x.delete(usersInvitation).where(like(usersInvitation.name, '[e2e] %'));
     // Новости проверок ✳ (30.11.2026, e2e/news.spec.ts).
     await x.delete(siteNews).where(like(siteNews.title, '[e2e] %'));
+    // Руководство, партнёры, баннеры и обращения проверок ✳ (03.12.2026, e2e/site-federation.spec.ts).
+    await x.delete(siteLeader).where(like(siteLeader.lastName, '[e2e] %'));
+    await x.delete(sitePartner).where(like(sitePartner.name, '[e2e] %'));
+    await x.delete(siteBanner).where(like(siteBanner.title, '[e2e] %'));
+    await x.delete(siteFeedback).where(like(siteFeedback.name, '[e2e] %'));
     // Шаблоны документов, загруженные проверками ✳ (30.11.2026, e2e/role-cabinets.spec.ts): имя файла «[e2e] …».
     await x.delete(legalTemplateversion).where(like(legalTemplateversion.originalName, '[e2e] %'));
     await x.delete(usersUser).where(like(usersUser.name, '[e2e] %'));
