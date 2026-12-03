@@ -1,26 +1,21 @@
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { num2 } from '@/entities/rating/lib/format';
 import type { LandingLeader } from '@/server/site/sportBlock';
 
+import { SectionHead } from './SectionHead';
+
 /* Лидеры рейтинга: мужчины и женщины рядом. Колонки — те же, что у рейтинг-листа (ТЗ §3.2: №, рейтинг,
    ФИО, год рождения, регион); на телефоне год и регион уходят под фамилию, как в листе. Строка ведёт в
-   публичную карточку спортсмена. */
+   публичную карточку спортсмена. Заголовок — `SectionHead`, как у остальных блоков ✳ (03.12.2026). */
 
-const DISPLAY = 'font-[family-name:var(--font-poster)] uppercase';
 const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
 
 export function RatingLeaders({ men, women }: { men: LandingLeader[]; women: LandingLeader[] }) {
   return (
     <section id="rating" className="scroll-mt-16 bg-white" data-testid="site-rating">
       <div className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className={`${DISPLAY} text-3xl font-bold text-brand-600 md:text-5xl`}>Рейтинг игроков</h2>
-          <Link href="/rating" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-500" data-testid="rating-all">
-            Весь рейтинг <ArrowRight className="size-4" aria-hidden />
-          </Link>
-        </div>
+        <SectionHead title="Рейтинг игроков" href="/rating" link="Весь рейтинг" testId="rating-all" />
         <div className="mt-10 grid gap-10 lg:grid-cols-2">
           <Board title="Мужчины" rows={men} testId="leaders-men" />
           <Board title="Женщины" rows={women} testId="leaders-women" />
