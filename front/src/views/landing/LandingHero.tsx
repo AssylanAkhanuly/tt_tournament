@@ -83,7 +83,7 @@ export function LandingHero({
         Федерация настольного тенниса Республики Казахстан
       </h1>
       {/* Карусель во всю ширину окна ✳ 04.12.2026; «Календарь» на широком экране — карточкой поверх неё у правого края
-          колонки сайта, на узком — под ней. */}
+          окна с отступом, на узком — под ней. */}
       <div className="text-white">
         {banners.length ? (
           <Carousel
@@ -103,7 +103,7 @@ export function LandingHero({
         )}
       </div>
       <div className="px-4 pt-4 md:px-8 lg:pointer-events-none lg:absolute lg:inset-0 lg:p-0">
-        <div className="lg:mx-auto lg:flex lg:h-full lg:max-w-7xl lg:items-center lg:justify-end lg:px-8">
+        <div className="lg:flex lg:h-full lg:items-center lg:justify-end lg:pr-8 xl:pr-12">
           <div className="lg:pointer-events-auto lg:w-[22rem] lg:shadow-2xl lg:shadow-brand-950/30">
             <CalendarColumn events={events} />
           </div>
