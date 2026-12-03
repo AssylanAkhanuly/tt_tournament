@@ -1,0 +1,97 @@
+'use client';
+
+/* Форма обратной связи сайта ✳ (03.12.2026, «ТЗ новый сайт» — «Контакты»: «форма обратной связи»; §12 «Защита
+   форм от спама»; SITE.md). Имя, почта, телефон (нужно одно из двух), сообщение. Поле `website` — ловушка для
+   программ-рассыльщиков: его не видно и до него не дойти Tab-ом, человек оставляет его пустым. Остальная защита —
+   на сервере (`server/site/feedback.ts`): предел с одного адреса и длины полей. */
+
+import { Button, Input, Label, TextArea, TextField } from '@heroui/react';
+import { CheckCircle2, Send } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+
+import { sendFeedback, SiteRequestError } from '@/entities/site-federation';
+
+/** Поле сайта: прямые углы и видимая рамка — на белом фоне страницы поле без рамки теряется. */
+const FIELD = 'rounded-none border border-neutral-300 shadow-none focus:border-brand-500';
+
+const EMPTY = { name: '', email: '', phone: '', message: '', website: '' };
+/** Как на сервере (`MESSAGE_MAX`). */
+const MESSAGE_MAX = 3000;
+
+export function FeedbackForm() {
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const set = (k: keyof typeof EMPTY) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setErrors({});
+    try {
+      await sendFeedback(form);
+      setSent(true);
+      setForm(EMPTY);
+    } catch (err) {
+      const fields = err instanceof SiteRequestError ? err.fields : {};
+      setErrors(fields);
+      setError(fields.detail ?? (Object.keys(fields).length ? null : (err as Error).message));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="flex flex-col items-start gap-4 border border-brand-200 bg-brand-50 p-6" role="status" data-testid="feedback-sent">
+        <p className="m-0 flex items-center gap-2 font-semibold text-brand-700">
+          <CheckCircle2 className="size-5" aria-hidden /> Сообщение отправлено
+        </p>
+        <Button size="sm" variant="outline" onPress={() => setSent(false)} data-testid="feedback-again">
+          Написать ещё
+        </Button>
+      </div>
+    );
+  }
+
+  const field = (k: 'name' | 'email' | 'phone', label: string, type = 'text', autoComplete?: string) => (
+    <TextField value={form[k]} onChange={set(k)} isInvalid={!!errors[k]} type={type} autoComplete={autoComplete}>
+      <Label>{label}</Label>
+      <Input className={FIELD} maxLength={k === 'name' ? 150 : k === 'email' ? 254 : 32} data-testid={'feedback-' + k} />
+      {errors[k] && <span className="text-[12px] text-red-600" data-testid={'feedback-error-' + k}>{errors[k]}</span>}
+    </TextField>
+  );
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate data-testid="feedback-form" aria-label="Обратная связь">
+      {field('name', 'Имя', 'text', 'name')}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {field('email', 'E-mail', 'email', 'email')}
+        {field('phone', 'Телефон', 'tel', 'tel')}
+      </div>
+      <TextField value={form.message} onChange={set('message')} isInvalid={!!errors.message}>
+        <Label>Сообщение</Label>
+        <TextArea className={FIELD} rows={5} maxLength={MESSAGE_MAX} data-testid="feedback-message" />
+        {errors.message && <span className="text-[12px] text-red-600" data-testid="feedback-error-message">{errors.message}</span>}
+      </TextField>
+      {/* Ловушка: за пределами экрана, без Tab и подсказок браузера. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Сайт
+          <input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => set('website')(e.target.value)} data-testid="feedback-website" />
+        </label>
+      </div>
+      {error && (
+        <p className="m-0 text-[13px] text-red-600" role="alert" data-testid="feedback-error">
+          {error}
+        </p>
+      )}
+      <Button type="submit" variant="primary" className="self-start" isDisabled={busy} data-testid="feedback-submit">
+        <Send className="size-4" aria-hidden /> Отправить
+      </Button>
+    </form>
+  );
+}

@@ -19,9 +19,13 @@ test('корень — главная сайта: цифры и лидеры с�
   const rows = page.getByTestId('leaders-men').getByTestId('leader-row').getByRole('link');
   await expect(rows).toHaveCount(men.results.length - 1);
   for (const [i, r] of men.results.slice(1).entries()) await expect(rows.nth(i)).toHaveAttribute('href', `/rating/${r.user_id}`);
-  // Партнёры — все из эфирного списка.
-  await expect(page.getByTestId('site-partners').locator('li')).toHaveCount(9);
+  // Партнёры ✳ (03.12.2026) — опубликованные партнёры сайта, те же, что на странице «Партнёры» (site-federation.spec.ts
+  // проверяет, что публикация и снятие доходят до обеих).
+  const landingPartners = await page.getByTestId('site-partners').locator('li').count();
 
+  await page.goto('/partners');
+  expect(await page.getByTestId('partner-card').count()).toBe(landingPartners);
+  await page.goto('/');
   await page.getByTestId('rating-all').click();
   await page.waitForURL((url) => url.pathname === '/rating');
   await page.goto('/');

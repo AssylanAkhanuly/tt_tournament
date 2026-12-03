@@ -1,3 +1,5 @@
+'use client';
+
 import { buttonVariants } from '@heroui/react';
 import Link from 'next/link';
 
