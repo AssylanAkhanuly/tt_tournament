@@ -5,16 +5,25 @@
    опубликованное). Сверху — тёмная полоса: вид, название, даты и место; у отменённого — отметка и причина.
    Ниже: «Положение» (описание турнира), «Условия» (формат и допуск строками «поле — значение»), «Участники»,
    «Группы», «Матчи» — разделы без данных не показываются. Документа положения файлом и программы у
-   платформы нет — SITE.md «Чего ещё нет». */
+   платформы нет — SITE.md «Чего ещё нет».
 
-import { MapPin } from 'lucide-react';
-import type { ReactNode } from 'react';
+   ✳ 03.12.2026 (SITE.md «Соревнования, календарь, результаты, сборные»): у завершённого — «Результаты»
+   (итоговые места, призёры отмечены), у сетки на выбывание — «Сетка» плакатом `BracketPoster`, «Фото» (альбомы
+   галереи, привязанные к турниру) и «Трансляции» (видео YouTube: сначала обложка, плеер `youtube-nocookie.com`
+   — по нажатию), в полосе — «В календарь .ics». Категория в полосе — категория сайта. */
 
-import { CATEGORY_LABEL, FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentCategory, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
+import { Images, MapPin, Play } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+
+import type { Bracket } from '@/entities/bracket/model';
+import { FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
 import { num2 } from '@/entities/rating/lib/format';
-import type { Competition, CompetitionMatch } from '@/server/site/competition';
+import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
+import type { Competition, CompetitionAlbum, CompetitionBracketMatch, CompetitionMatch, CompetitionPlacing, CompetitionVideo } from '@/server/site/competition';
+import { BracketPoster } from '@/widgets/bracket/BracketPoster';
 
-import { dateRange, matchTime } from './format';
+import { IcsLink } from './calendarParts';
+import { dateRange, matchTime, newsDate } from './format';
 import { DISPLAY, NUM, SiteBand, SiteFrame } from './SiteFrame';
 
 /** Состояние на тёмной полосе — плашкой своего цвета: мягкий значок HeroUI на тёмном не читается. */
@@ -93,10 +102,116 @@ function MatchRow({ m }: { m: CompetitionMatch }) {
   );
 }
 
+const MEDAL: Record<number, string> = { 1: 'bg-amber-400 text-amber-950', 2: 'bg-neutral-300 text-neutral-800', 3: 'bg-orange-400 text-orange-950' };
+
+function Placings({ rows }: { rows: CompetitionPlacing[] }) {
+  return (
+    <table className="w-full border-collapse text-sm">
+      <thead className="sr-only md:not-sr-only">
+        <tr className="text-left text-xs text-neutral-500">
+          <th className="w-16 py-2 font-medium">Место</th>
+          <th className="py-2 font-medium">Фамилия Имя Отчество</th>
+          <th className="hidden py-2 font-medium md:table-cell">Регион</th>
+          <th className="w-24 py-2 text-right font-medium">Победы</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((p) => (
+          <tr key={p.id} className="border-t border-neutral-100" data-testid="competition-placing" data-place={p.place}>
+            <td className="py-3 pr-3">
+              <span className={`${NUM} inline-flex h-7 min-w-7 items-center justify-center px-1 text-lg ${MEDAL[p.place] ?? 'text-neutral-500'}`}>{p.place}</span>
+            </td>
+            <td className="py-3">
+              <a href={`/rating/${p.id}`} className={'text-neutral-900 hover:text-brand-600 ' + (p.place <= 3 ? 'font-semibold' : 'font-medium')}>{p.name}</a>
+              <span className="block text-xs text-neutral-500 md:hidden">{p.region}</span>
+            </td>
+            <td className="hidden py-3 text-neutral-600 md:table-cell">{p.region || '—'}</td>
+            <td className="py-3 text-right text-neutral-600 tabular-nums">
+              {p.wins}–{p.losses}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Сетка плакатом: модель `Bracket` из матчей сервера; плакат сам масштабируется по ширине блока. */
+function PlayoffPoster({ matches }: { matches: CompetitionBracketMatch[] }) {
+  const bracket = useMemo<Bracket>(
+    () => ({
+      format: 'single_elimination',
+      matches: matches.map((m) => ({
+        id: `${m.round}-${m.slot}`, round: m.round, slot: m.slot, a: m.a, b: m.b, scoreA: m.score1, scoreB: m.score2, winner: m.winner, status: m.status,
+      })),
+    }),
+    [matches],
+  );
+  return (
+    <div className="flex max-h-[80vh] flex-col overflow-hidden" data-testid="competition-bracket">
+      <BracketPoster bracket={bracket} fit="width" />
+    </div>
+  );
+}
+
+function Albums({ albums }: { albums: CompetitionAlbum[] }) {
+  return (
+    <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      {albums.map((a) => (
+        <li key={a.slug} className="flex">
+          <a href={`/gallery/${a.slug}`} className="group relative flex aspect-[4/3] w-full overflow-hidden bg-brand-950" data-testid="competition-album" data-slug={a.slug}>
+            {a.cover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={a.cover} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+            ) : (
+              <Images className="absolute top-1/2 left-1/2 size-10 -translate-1/2 text-white/30" aria-hidden />
+            )}
+            <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-[linear-gradient(transparent,color-mix(in_srgb,var(--color-brand-950)_90%,transparent))] p-4 pt-10">
+              <span className="font-semibold leading-snug text-white">{a.title}</span>
+              <span className="text-xs text-white/70">{newsDate(a.eventOn)}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Видео: сначала обложка YouTube, плеер (без куки, `youtube-nocookie.com`) — по нажатию. */
+function Video({ v }: { v: CompetitionVideo }) {
+  const [play, setPlay] = useState(false);
+  return (
+    <li className="flex flex-col gap-2" data-testid="competition-video" data-youtube={v.youtubeId}>
+      <div className="relative aspect-video w-full overflow-hidden bg-neutral-900">
+        {play ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1`}
+            title={v.title}
+            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 size-full border-0"
+            data-testid="competition-video-player"
+          />
+        ) : (
+          <button type="button" onClick={() => setPlay(true)} className="group absolute inset-0 size-full" aria-label={`Смотреть: ${v.title}`} data-testid="competition-video-play">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`} alt="" className="absolute inset-0 size-full object-cover opacity-90 group-hover:opacity-100" />
+            <span className="absolute top-1/2 left-1/2 flex size-14 -translate-1/2 items-center justify-center rounded-full bg-red-600 text-white shadow-lg">
+              <Play className="size-6 fill-current" aria-hidden />
+            </span>
+            {v.isLive && <span className="absolute top-3 left-3 bg-red-600 px-2 py-0.5 text-[11px] font-bold tracking-widest text-white uppercase">Трансляция</span>}
+          </button>
+        )}
+      </div>
+      <span className="text-[15px] font-semibold leading-snug text-neutral-900">{v.title}</span>
+    </li>
+  );
+}
+
 export function CompetitionView({ c }: { c: Competition }) {
   const status = STATUS[c.status] ?? STATUS.open;
   const place = [c.city, c.venue].filter(Boolean).join(', ');
-  const category = c.category && c.category in CATEGORY_LABEL ? CATEGORY_LABEL[c.category as TournamentCategory] : null;
+  const category = SITE_CATEGORY_LABEL[c.siteCategory];
   const facts = conditions(c);
   return (
     <SiteFrame testId="site-competition">
@@ -120,6 +235,13 @@ export function CompetitionView({ c }: { c: Competition }) {
             </span>
           )}
         </p>
+        {c.startsOn && (
+          <span className="flex">
+            <IcsLink href={`/competitions/${c.id}/calendar.ics`} testId="competition-ics" inverse>
+              Добавить в календарь
+            </IcsLink>
+          </span>
+        )}
         {c.cancelReason !== null && (
           <p className="m-0 max-w-3xl border-l-4 border-red-400 bg-white/5 py-3 pr-4 pl-4 text-sm text-white" data-testid="competition-cancelled">
             Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}
@@ -127,6 +249,18 @@ export function CompetitionView({ c }: { c: Competition }) {
         )}
       </SiteBand>
       <div className="mx-auto flex max-w-7xl flex-col gap-14 px-4 py-12 md:px-8 md:py-16">
+        {c.placings.length > 0 && (
+          <Section title="Результаты" testId="competition-results">
+            <Placings rows={c.placings} />
+          </Section>
+        )}
+
+        {c.bracket.length > 0 && (
+          <Section title="Сетка" testId="competition-bracket-section">
+            <PlayoffPoster matches={c.bracket} />
+          </Section>
+        )}
+
         <div className={'grid gap-12 ' + (c.description.trim() ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : '')}>
           {c.description.trim() && (
             <Section title="Положение" testId="competition-description">
@@ -211,6 +345,22 @@ export function CompetitionView({ c }: { c: Competition }) {
                 <MatchRow key={m.key} m={m} />
               ))}
             </ul>
+          </Section>
+        )}
+
+        {c.videos.length > 0 && (
+          <Section title="Трансляции" testId="competition-videos">
+            <ul className="m-0 grid list-none gap-6 p-0 md:grid-cols-2">
+              {c.videos.map((v) => (
+                <Video key={v.id} v={v} />
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {c.albums.length > 0 && (
+          <Section title="Фото" testId="competition-photos">
+            <Albums albums={c.albums} />
           </Section>
         )}
       </div>
