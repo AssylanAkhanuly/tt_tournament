@@ -3,8 +3,11 @@
 
 import type { ReactNode } from 'react';
 
-export const DISPLAY = 'font-[family-name:var(--font-poster)] uppercase';
-export const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
+/* Гарнитура сайта — Inter, как в брендбуке QTT (стр. 6) ✳ 04.12.2026, решение владельца продукта: «цвета, шрифт и
+   скругления — из брендбука». До того заголовки шли плакатной узкой гарнитурой прописными, числа — «табличной»;
+   владелец продукта счёл это видом шаблона. Заголовки — полужирный Inter строчными, числа — тот же Inter. */
+export const DISPLAY = 'font-semibold tracking-tight';
+export const NUM = 'font-semibold tabular-nums leading-none tracking-tight';
 
 export function SiteFrame({ testId, children }: { testId: string; children: ReactNode }) {
   return (
@@ -29,3 +32,10 @@ export function SiteBand({ kicker, title, children }: { kicker?: ReactNode; titl
     </section>
   );
 }
+
+/** Подложка бренда: градиент тёмно-синий → голубой (брендбук, стр. 6). */
+export const BRAND_GRADIENT = 'bg-[linear-gradient(125deg,var(--color-brand-950)_0%,var(--color-brand-600)_55%,color-mix(in_srgb,var(--color-brand-500)_75%,var(--color-brand-600))_100%)]';
+
+/** Узор бренда — концентрические дуги (брендбук, стр. 6 и 10). Кладётся слоем поверх подложки, `aria-hidden`. */
+export const ARCS =
+  'pointer-events-none absolute inset-0 bg-[repeating-radial-gradient(circle_at_92%_70%,transparent_0_34px,color-mix(in_srgb,var(--color-brand-400)_45%,transparent)_34px_35.5px)] [mask-image:radial-gradient(circle_at_92%_70%,black_0,black_30%,transparent_62%)]';

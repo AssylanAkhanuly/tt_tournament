@@ -182,7 +182,8 @@ test('баннер: опубликованные листаются на гла�
   await guest.goto('/');
   const banners = guest.getByTestId('hero-banners');
   await expect(banners).toBeVisible();
-  await expect(guest.getByTestId('hero-featured')).toHaveCount(0);
+  // Есть свои баннеры — новостей в первом экране нет ✳ 04.12.2026.
+  await expect(guest.getByTestId('hero-news')).toHaveCount(0);
   const slides = banners.getByTestId('hero-slide');
   await expect(slides).toHaveCount(othersPublished + 2);
   const mine = slides.filter({ hasText: first });
@@ -208,7 +209,7 @@ test('баннер: опубликованные листаются на гла�
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await guest.screenshot({ path: SHOTS + 'landing-banner-390.png' });
 
-  // Удалить оба — без чужих баннеров в баннере снова ближайший турнир.
+  // Удалить оба — без чужих баннеров в первом экране снова последние новости.
   for (const title of [first, second]) {
     await row(page, 'banner', title).click();
     await editor.getByTestId('banner-delete').click();
@@ -218,6 +219,7 @@ test('баннер: опубликованные листаются на гла�
   await guest.goto('/');
   if (othersPublished === 0) {
     await expect(guest.getByTestId('hero-banners')).toHaveCount(0);
+    await expect(guest.getByTestId('hero-news').getByTestId('hero-story').first()).toHaveAttribute('data-active', 'true');
   } else {
     await expect(guest.getByTestId('hero-slide')).toHaveCount(othersPublished);
   }

@@ -1,15 +1,18 @@
 import 'server-only';
 
-import { and, asc, count, desc, eq, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, notInArray } from 'drizzle-orm';
 
 import { db } from '../db/client';
 import { ratingRatingprofile as profiles, tournamentsTournament as tournaments, usersUser as users } from '../db/schema';
+import { fileUrl } from '../files/storage';
 import { localDateOf, localToday } from '../http/drf';
 import { num } from '../rating/decimal';
 import * as engine from '../rating/engine';
 import { fio } from '../rating/routes';
+import { placings } from '../tournaments/placings';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { calendarItems, tournamentCategories } from './calendar';
+import { albumsOfTournament } from './gallery';
 import { inferCategory, type CalendarItem, type SiteCategory } from './calendarModel';
 import { nationalTeams, type TeamAthlete } from './teams';
 
@@ -24,6 +27,8 @@ import { nationalTeams, type TeamAthlete } from './teams';
 export type LandingTournament = {
   id: string;
   name: string;
+  /** Начало с временем — для обратного отсчёта на главной. */
+  startsAt: string | null;
   startsOn: string | null;
   endsOn: string | null;
   city: string;
@@ -31,12 +36,18 @@ export type LandingTournament = {
   category: string | null;
   siteCategory: SiteCategory;
   status: string;
+  /** Победитель — только у завершённых на главной («Последние результаты»), по итоговым местам турнира. */
+  champion: string | null;
+  /** Обложка последнего альбома турнира в галерее сайта ✳ 04.12.2026 — у ближайших и завершённых на главной; нет
+   *  альбома — нет и картинки (чужой снимок под турнир не подставляем). */
+  cover: string | null;
 };
 
 /** Плитка сборной на главной: сколько в основном составе и чей снимок на обложке (лучший по рейтингу со снимком). */
 export type SquadTile = { count: number; cover: { name: string; photo: string; cutout: boolean } | null };
 
-export type LandingLeader = { id: string; name: string; value: number; birthYear: number | null; region: string };
+/** `photo` — снимок профиля спортсмена (✳ 04.12.2026, для таблицы лидеров на главной); нет — инициалы. */
+export type LandingLeader = { id: string; name: string; value: number; birthYear: number | null; region: string; photo: string | null };
 
 export type SportBlock = {
   upcoming: LandingTournament[];
@@ -47,10 +58,10 @@ export type SportBlock = {
   international: CalendarItem[];
   squads: { men: SquadTile; women: SquadTile; year: number };
   leaders: { men: LandingLeader[]; women: LandingLeader[] };
-  stats: { athletes: number; regions: number; tournaments: number };
 };
 
-const LEADERS = 8;
+/** Лидеров у мужчин и у женщин на главной ✳ 04.12.2026: две таблицы одна под другой — по пять (было восемь). */
+const LEADERS = 5;
 const UPCOMING = 6;
 const RECENT = 3;
 const EVENTS = 5;
@@ -69,6 +80,7 @@ const listed = () => and(isNull(profiles.removedAt), notInArray(profiles.status,
 const tournamentWire = (t: typeof tournaments.$inferSelect, site: SiteCategory | undefined): LandingTournament => ({
   id: t.id,
   name: t.name,
+  startsAt: t.startsAt ? new Date(t.startsAt).toISOString() : null,
   startsOn: localDateOf(t.startsAt),
   endsOn: t.endsAt,
   city: t.city,
@@ -76,12 +88,14 @@ const tournamentWire = (t: typeof tournaments.$inferSelect, site: SiteCategory |
   category: t.category,
   siteCategory: site ?? inferCategory(t.name, t.ageMax),
   status: t.status,
+  champion: null,
+  cover: null,
 });
 
 async function leadersOf(sex: 'm' | 'f'): Promise<LandingLeader[]> {
-  const rows = await db().select({ p: profiles, name: users.name }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
+  const rows = await db().select({ p: profiles, name: users.name, avatar: users.avatar }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
     .where(and(listed(), eq(profiles.sex, sex))).orderBy(desc(profiles.value), asc(users.name), asc(profiles.id)).limit(LEADERS);
-  return rows.map(({ p, name }) => ({ id: p.userId, name: fio(name), value: num(p.value), birthYear: p.birthYear, region: p.region }));
+  return rows.map(({ p, name, avatar }) => ({ id: p.userId, name: fio(name), value: num(p.value), birthYear: p.birthYear, region: p.region, photo: fileUrl(avatar) }));
 }
 
 export async function sportBlock(today = localToday()): Promise<SportBlock> {
@@ -100,12 +114,18 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
   const squads = { men: squadTile(adult.men), women: squadTile(adult.women), year: Number(today.slice(0, 4)) };
   // Ближайшие — ещё не закончившиеся: идёт сейчас или начнётся (у турнира без окончания — по дню начала).
   // Отменённый остаётся в списке с отметкой ✳ 30.11.2026 (TZ.md §4.3), но в баннер не попадает (`LandingView`).
-  const upcoming = wired.filter((t) => t.status !== 'finished' && (t.endsOn ?? t.startsOn ?? today) >= today).slice(0, UPCOMING);
-  const recent = wired.filter((t) => t.status === 'finished').reverse().slice(0, RECENT);
+  const coverOf = async (id: string) => (await albumsOfTournament(x, id))[0]?.cover ?? null;
+  const upcoming = await Promise.all(
+    wired.filter((t) => t.status !== 'finished' && (t.endsOn ?? t.startsOn ?? today) >= today).slice(0, UPCOMING)
+      .map(async (t, i) => (i < 2 ? { ...t, cover: await coverOf(t.id) } : t)),
+  );
+  const byId = new Map(all.map((t) => [t.id, t]));
+  const recent = await Promise.all(
+    wired.filter((t) => t.status === 'finished').reverse().slice(0, RECENT).map(async (t) => {
+      const first = (await placings(x, byId.get(t.id)!)).find((p) => p.place === 1);
+      return { ...t, champion: first ? fio(first.player.name) : null, cover: await coverOf(t.id) };
+    }),
+  );
   const [men, women] = await Promise.all([leadersOf('m'), leadersOf('f')]);
-  const [{ athletes }] = await x.select({ athletes: count() }).from(profiles).where(listed());
-  const [{ regions }] = await x.select({ regions: sql<number>`count(distinct ${profiles.region})::int` }).from(profiles)
-    .where(and(listed(), sql`${profiles.region} <> ''`));
-  const played = all.filter((t) => published.has(t.id) && ['in_progress', 'finished'].includes(t.status)).length;
-  return { upcoming, recent, events, international, squads, leaders: { men, women }, stats: { athletes, regions, tournaments: played } };
+  return { upcoming, recent, events, international, squads, leaders: { men, women } };
 }

@@ -1,85 +1,117 @@
 'use client';
 
-import { buttonVariants } from '@heroui/react';
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Pause, Play } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Newspaper, Pause, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
+import { SITE_CATEGORY_LABEL, type CalendarItem } from '@/server/site/calendarModel';
 import type { LandingBanner } from '@/server/site/federationBlock';
-import type { LandingTournament } from '@/server/site/sportBlock';
+import type { NewsCard } from '@/server/site/news';
 
-import { dateRange } from './format';
+import { dateTile, newsDate } from './format';
+import { ARCS, BRAND_GRADIENT, DISPLAY, NUM } from './SiteFrame';
 
-/* Главный баннер ✳ (03.12.2026, «ТЗ новый сайт» — «Главный баннер»; SITE.md). Есть опубликованные баннеры
-   администратора (`/dashboard/site/banners`) — они листаются каруселью: картинка во всю ширину под тёмной
-   шторкой, заголовок, описание, ссылка. Нет — как до 03.12.2026: ближайший турнир (если ближайших нет — последний
-   завершённый) и стол сверху в перспективе, нарисованный утилитами. Цифры — под баннером в обоих случаях.
+/* Первый экран главной ✳ (03.12.2026, «ТЗ новый сайт» — «Главный баннер»; SITE.md).
+
+   ✳ 04.12.2026 — раскладка по образцу владельца продукта (новостная главная: крупный материал каруселью и тёмная
+   колонка ближайших матчей справа). Слева — баннеры администратора (`/dashboard/site/banners`); их нет — последние
+   новости; нет и новостей — знак федерации на подложке бренда. Справа — «Календарь» (✳ 04.12.2026 — светлой колонкой): ближайшие строки календаря
+   сайта (турниры платформы и события сайта), до 03.12.2026 они стояли колонкой «Спортивные мероприятия» у сборных.
+   Цифр (спортсмены, регионы, турниры) под баннером больше нет — убраны по просьбе владельца продукта 04.12.2026.
 
    Карусель доступна: у неё роль и подписи слайдов, кнопки «назад / вперёд», точки и «пауза»; сама листается раз в
    `ROTATE_MS` (значение наше), останавливается под мышью и фокусом, на паузе и при «уменьшить движение» в системе;
    скрытые слайды — `inert`, читалка и Tab в них не попадают. */
 
-const DISPLAY = 'font-[family-name:var(--font-poster)] uppercase';
-const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
 const ROTATE_MS = 7000;
 
-type Stats = { athletes: number; regions: number; tournaments: number };
+/** Слайд одного вида для баннера и новости. */
+type Slide = { id: string; image: string | null; title: string; description: string; href: string; linkLabel: string; kicker: string | null; date: string | null };
 
-export function LandingHero({ banners, featured, live, stats }: { banners: LandingBanner[]; featured: LandingTournament | null; live: boolean; stats: Stats }) {
-  if (banners.length) {
-    return (
-      <section className="relative isolate overflow-hidden bg-brand-950 text-white" data-testid="site-hero">
-        <h1 className="sr-only">Федерация настольного тенниса Республики Казахстан</h1>
-        <BannerCarousel banners={banners} />
-        <StatsRow stats={stats} />
-      </section>
-    );
-  }
+const bannerSlide = (b: LandingBanner): Slide => ({ id: b.id, image: b.image, title: b.title, description: b.description, href: b.linkUrl, linkLabel: b.linkLabel || 'Подробнее', kicker: null, date: null });
+const storySlide = (n: NewsCard): Slide => ({ id: n.slug, image: n.cover, title: n.title, description: n.lead, href: `/news/${n.slug}`, linkLabel: 'Читать', kicker: 'Новости', date: n.publishedOn });
+
+export function LandingHero({ banners, stories, events }: { banners: LandingBanner[]; stories: NewsCard[]; events: CalendarItem[] }) {
   return (
-    <section className="relative isolate overflow-hidden bg-brand-950 text-white" data-testid="site-hero">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_30%,color-mix(in_srgb,var(--color-brand-500)_35%,transparent),transparent_60%),linear-gradient(160deg,var(--color-brand-950),var(--color-brand-600))]" />
-      <div className="absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(var(--color-white)_1px,transparent_1px),linear-gradient(90deg,var(--color-white)_1px,transparent_1px)] [background-size:64px_64px]" />
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 pt-14 pb-10 md:grid-cols-[1.1fr_1fr] md:px-8 md:pt-24 md:pb-20">
-        <div className="flex flex-col justify-center gap-8">
-          <p className="text-xs font-semibold tracking-[0.25em] text-brand-300 uppercase">Федерация настольного тенниса Республики Казахстан</p>
-          <h1 className={`${DISPLAY} text-5xl leading-[0.95] font-bold md:text-7xl`}>
-            Настольный теннис <span className="text-brand-400">Казахстана</span>
-          </h1>
-          {featured && <Featured t={featured} live={live} />}
-          <div className="flex flex-wrap gap-3">
-            <Link href="/rating" className={buttonVariants({ variant: 'primary', size: 'lg', className: 'bg-brand-500 text-brand-950 hover:bg-brand-400' })}>
-              Рейтинг игроков <ArrowRight className="size-4" aria-hidden />
-            </Link>
-            <a href="#competitions" className={buttonVariants({ variant: 'outline', size: 'lg', className: 'border-white/30 text-white hover:bg-white/10' })}>
-              Соревнования
-            </a>
-          </div>
+    <section className="bg-white pt-4 md:pt-8" data-testid="site-hero">
+      <h1 className="sr-only">Федерация настольного тенниса Республики Казахстан</h1>
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 md:px-8">
+        <div className="grid gap-4 text-white lg:grid-cols-[minmax(0,1fr)_22rem]">
+          {banners.length ? (
+            <Carousel slides={banners.map(bannerSlide)} testId="hero-banners" slideTestId="hero-slide" banner />
+          ) : stories.length ? (
+            <Carousel slides={stories.map(storySlide)} testId="hero-news" slideTestId="hero-story" />
+          ) : (
+            <Emblem />
+          )}
+          <CalendarColumn events={events} />
         </div>
-        <TableArt />
       </div>
-      <StatsRow stats={stats} />
     </section>
   );
 }
 
-function StatsRow({ stats }: { stats: Stats }) {
+/** «Календарь» — светлая колонка справа ✳ 04.12.2026: дата плашкой, вид и место мелко, название; внизу — переход
+ *  в календарь, чтобы колонка не кончалась пустотой рядом с баннером. */
+function CalendarColumn({ events }: { events: CalendarItem[] }) {
   return (
-    <dl className="mx-auto grid max-w-7xl grid-cols-3 border-t border-white/10 px-4 md:px-8" data-testid="site-stats">
-      <Stat label="Спортсменов в рейтинге" value={stats.athletes} testId="stat-athletes" />
-      <Stat label="Регионов" value={stats.regions} testId="stat-regions" />
-      <Stat label="Турниров проведено" value={stats.tournaments} testId="stat-tournaments" />
-    </dl>
+    <aside className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900" data-testid="landing-events">
+      <h2 className="m-0 px-5 pt-5 pb-2 text-lg font-semibold text-brand-600">Календарь</h2>
+      {events.length ? (
+        <ul className="m-0 flex flex-1 list-none flex-col divide-y divide-neutral-100 p-0">
+          {events.map((e) => (
+            <CalendarRow key={e.key} e={e} />
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 flex-1 px-5 py-6 text-sm text-neutral-500">Ближайших мероприятий нет</p>
+      )}
+      <Link href="/calendar" className="m-3 inline-flex h-10 items-center justify-center gap-1 rounded-lg bg-brand-50 text-sm font-semibold text-brand-600 hover:bg-brand-100" data-testid="landing-events-calendar">
+        Весь календарь <ArrowRight className="size-4" aria-hidden />
+      </Link>
+    </aside>
+  );
+}
+
+function CalendarRow({ e }: { e: CalendarItem }) {
+  const tile = dateTile(e.startsOn);
+  const body = (
+    <>
+      <span className="flex w-16 shrink-0 flex-col items-center justify-center bg-brand-50 text-brand-600">
+        <span className={`${NUM} text-xl`}>{tile?.day ?? '—'}</span>
+        <span className="text-[11px] text-brand-600/70">{tile?.month ?? ''}</span>
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5 px-4 py-3">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-neutral-500">
+          <span className="shrink-0 text-brand-500">{SITE_CATEGORY_LABEL[e.category]}</span>
+          {e.place && <span className="truncate">· {e.place}</span>}
+        </span>
+        <span className={'line-clamp-2 text-sm leading-snug font-semibold ' + (e.cancelled ? 'text-neutral-400 line-through' : 'text-brand-600')}>{e.title}</span>
+      </span>
+    </>
+  );
+  const cls = 'flex items-stretch';
+  return (
+    <li data-testid="landing-event" data-key={e.key}>
+      {e.href ? (
+        <Link href={e.href} className={`${cls} hover:bg-brand-50/60`}>{body}</Link>
+      ) : e.url ? (
+        <a href={e.url} target="_blank" rel="noopener noreferrer" className={`${cls} hover:bg-brand-50/60`}>{body}</a>
+      ) : (
+        <div className={cls}>{body}</div>
+      )}
+    </li>
   );
 }
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-function BannerCarousel({ banners }: { banners: LandingBanner[] }) {
+function Carousel({ slides, testId, slideTestId, banner }: { slides: Slide[]; testId: string; slideTestId: string; banner?: boolean }) {
   const [at, setAt] = useState(0);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
-  const many = banners.length > 1;
-  const go = useCallback((i: number) => setAt((i + banners.length) % banners.length), [banners.length]);
+  const many = slides.length > 1;
+  const go = useCallback((i: number) => setAt((i + slides.length) % slides.length), [slides.length]);
 
   useEffect(() => {
     if (!many || paused || held || reducedMotion()) return;
@@ -92,47 +124,45 @@ function BannerCarousel({ banners }: { banners: LandingBanner[] }) {
       role="region"
       aria-roledescription="карусель"
       aria-label="Главные события"
-      className="relative"
-      data-testid="hero-banners"
+      className="relative min-w-0 overflow-hidden rounded-2xl bg-brand-950"
+      data-testid={testId}
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setHeld(false)}
     >
-      <div className="relative grid min-h-[460px] md:min-h-[560px]">
-        {banners.map((b, i) => (
-          <Slide key={b.id} b={b} active={i === at} label={`${i + 1} из ${banners.length}`} />
+      <div className="relative grid min-h-[420px] md:min-h-[480px]">
+        {slides.map((s, i) => (
+          <SlideView key={s.id} s={s} active={i === at} label={`${i + 1} из ${slides.length}`} testId={slideTestId} banner={banner} />
         ))}
       </div>
       {many && (
-        <div className="absolute inset-x-0 bottom-0 z-10">
-          <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 pb-5 md:px-8 md:pb-8">
-            <div className="flex items-center gap-1.5" role="group" aria-label="Слайды">
-              {banners.map((b, i) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  aria-label={`Слайд ${i + 1}: ${b.title}`}
-                  aria-current={i === at ? 'true' : undefined}
-                  onClick={() => go(i)}
-                  className={`h-1.5 transition-all ${i === at ? 'w-8 bg-brand-400' : 'w-4 bg-white/40 hover:bg-white/70'}`}
-                  data-testid="hero-dot"
-                />
-              ))}
-            </div>
-            <span className="ml-auto flex items-center gap-1">
-              <CarouselButton label={paused ? 'Листать' : 'Пауза'} onPress={() => setPaused((v) => !v)} testId="hero-pause">
-                {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
-              </CarouselButton>
-              <CarouselButton label="Предыдущий" onPress={() => go(at - 1)} testId="hero-prev">
-                <ChevronLeft className="size-5" aria-hidden />
-              </CarouselButton>
-              <CarouselButton label="Следующий" onPress={() => go(at + 1)} testId="hero-next">
-                <ChevronRight className="size-5" aria-hidden />
-              </CarouselButton>
-            </span>
+        <>
+          <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5" role="group" aria-label="Слайды">
+            {slides.map((s, i) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-label={`Слайд ${i + 1}: ${s.title}`}
+                aria-current={i === at ? 'true' : undefined}
+                onClick={() => go(i)}
+                className={`h-1.5 rounded-full transition-all ${i === at ? 'w-7 bg-brand-500' : 'w-1.5 bg-white/50 hover:bg-white/80'}`}
+                data-testid="hero-dot"
+              />
+            ))}
           </div>
-        </div>
+          <span className="absolute top-4 right-4 z-10 flex items-center gap-1">
+            <CarouselButton label={paused ? 'Листать' : 'Пауза'} onPress={() => setPaused((v) => !v)} testId="hero-pause">
+              {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+            </CarouselButton>
+            <CarouselButton label="Предыдущий" onPress={() => go(at - 1)} testId="hero-prev">
+              <ChevronLeft className="size-5" aria-hidden />
+            </CarouselButton>
+            <CarouselButton label="Следующий" onPress={() => go(at + 1)} testId="hero-next">
+              <ChevronRight className="size-5" aria-hidden />
+            </CarouselButton>
+          </span>
+        </>
       )}
     </div>
   );
@@ -144,7 +174,7 @@ function CarouselButton({ label, onPress, testId, children }: { label: string; o
       type="button"
       aria-label={label}
       onClick={onPress}
-      className="flex size-10 items-center justify-center border border-white/25 bg-brand-950/40 text-white backdrop-blur-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-brand-400"
+      className="flex size-9 items-center justify-center rounded-lg bg-brand-950/50 text-white backdrop-blur-sm hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-brand-400"
       data-testid={testId}
     >
       {children}
@@ -152,22 +182,22 @@ function CarouselButton({ label, onPress, testId, children }: { label: string; o
   );
 }
 
-/** Внешняя ссылка — в новой вкладке, своя — переходом внутри сайта. */
-function BannerLink({ b }: { b: LandingBanner }) {
-  const cls = buttonVariants({ variant: 'primary', size: 'lg', className: 'bg-brand-500 text-brand-950 hover:bg-brand-400' });
+/** Ссылка слайда: своя — переходом внутри сайта, внешняя — в новой вкладке. Белая кнопка, как в образце. */
+function SlideLink({ s, testId }: { s: Slide; testId?: string }) {
+  const cls = 'inline-flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-brand-600 hover:bg-brand-100';
   const body = (
     <>
-      {b.linkLabel || 'Подробнее'} <ArrowRight className="size-4" aria-hidden />
+      {s.linkLabel} <ArrowRight className="size-4" aria-hidden />
     </>
   );
-  return b.linkUrl.startsWith('/') ? (
-    <Link href={b.linkUrl} className={cls} data-testid="hero-banner-link">{body}</Link>
+  return s.href.startsWith('/') ? (
+    <Link href={s.href} className={cls} data-testid={testId}>{body}</Link>
   ) : (
-    <a href={b.linkUrl} target="_blank" rel="noopener noreferrer" className={cls} data-testid="hero-banner-link">{body}</a>
+    <a href={s.href} target="_blank" rel="noopener noreferrer" className={cls} data-testid={testId}>{body}</a>
   );
 }
 
-function Slide({ b, active, label }: { b: LandingBanner; active: boolean; label: string }) {
+function SlideView({ s, active, label, testId, banner }: { s: Slide; active: boolean; label: string; testId: string; banner?: boolean }) {
   return (
     <article
       role="group"
@@ -175,26 +205,37 @@ function Slide({ b, active, label }: { b: LandingBanner; active: boolean; label:
       aria-label={label}
       aria-hidden={!active}
       inert={!active}
-      className={`relative isolate col-start-1 row-start-1 flex transition-opacity duration-700 motion-reduce:transition-none ${active ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-      data-testid="hero-slide"
+      className={`relative isolate col-start-1 row-start-1 flex overflow-hidden transition-opacity duration-700 motion-reduce:transition-none ${active ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+      data-testid={testId}
       data-active={String(active)}
     >
-      {b.image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- картинка баннера из хранилища
-        <img src={b.image} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+      {s.image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- картинка баннера или обложка новости из хранилища
+        <img src={s.image} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
       ) : (
-        <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_80%_30%,color-mix(in_srgb,var(--color-brand-500)_35%,transparent),transparent_60%),linear-gradient(160deg,var(--color-brand-950),var(--color-brand-600))]" />
+        <span className={`absolute inset-0 -z-20 ${BRAND_GRADIENT}`} aria-hidden>
+          <span className={ARCS} />
+          <Newspaper className="absolute top-1/2 right-[12%] size-40 -translate-y-1/2 text-white/10" />
+        </span>
       )}
-      {/* Шторка: текст светлый поверх любой картинки — слева и снизу темнее всего. */}
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-brand-950)_92%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_70%,transparent)_45%,color-mix(in_srgb,var(--color-brand-950)_15%,transparent)_100%),linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_80%,transparent),transparent_45%)]" />
-      <div className="mx-auto flex w-full max-w-7xl flex-col justify-center gap-6 px-4 pt-12 pb-20 md:px-8 md:pb-24">
-        <h2 className={`${DISPLAY} m-0 max-w-3xl text-4xl leading-[0.98] font-bold break-words text-white md:text-6xl`} data-testid="hero-banner-title">
-          {b.title}
+      {/* Шторка: текст светлый поверх любой картинки — снизу и слева темнее всего. */}
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_92%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_45%,transparent)_50%,transparent_80%),linear-gradient(90deg,color-mix(in_srgb,var(--color-brand-950)_88%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_55%,transparent)_55%,transparent_90%)]" />
+      <div className="flex w-full flex-col justify-end gap-4 px-5 pt-16 pb-14 md:px-10 md:pb-16">
+        <span className="flex items-center gap-3 text-sm">
+          {s.kicker && <span className="rounded-md bg-brand-500 px-2 py-0.5 font-medium text-brand-950">{s.kicker}</span>}
+          {s.date && <time dateTime={s.date} className="text-white/70">{newsDate(s.date)}</time>}
+        </span>
+        <h2 className={`${DISPLAY} m-0 max-w-3xl text-3xl leading-[1.1] break-words text-white md:text-[44px]`} data-testid={banner ? 'hero-banner-title' : undefined}>
+          {s.title}
         </h2>
-        {b.description && <p className="m-0 max-w-2xl text-base text-white/80 md:text-lg" data-testid="hero-banner-description">{b.description}</p>}
-        {b.linkUrl && (
-          <div>
-            <BannerLink b={b} />
+        {s.description && (
+          <p className="m-0 line-clamp-3 max-w-2xl text-sm text-white/80 md:text-base" data-testid={banner ? 'hero-banner-description' : undefined}>
+            {s.description}
+          </p>
+        )}
+        {s.href && (
+          <div className="pt-1">
+            <SlideLink s={s} testId={banner ? 'hero-banner-link' : undefined} />
           </div>
         )}
       </div>
@@ -202,45 +243,17 @@ function Slide({ b, active, label }: { b: LandingBanner; active: boolean; label:
   );
 }
 
-function Featured({ t, live }: { t: LandingTournament; live: boolean }) {
-  const place = [t.city, t.venue].filter(Boolean).join(', ');
+/** Ни баннеров, ни новостей: знак федерации на подложке бренда. */
+function Emblem() {
   return (
-    <div className="max-w-xl border-l-4 border-brand-500 bg-white/5 py-4 pr-4 pl-5 backdrop-blur-sm" data-testid="hero-featured">
-      <p className="text-xs font-semibold tracking-widest text-brand-300 uppercase">{live ? 'Идёт сейчас' : t.status === 'finished' ? 'Последний турнир' : 'Ближайший турнир'}</p>
-      <p className="mt-1 text-xl font-semibold md:text-2xl">{t.name}</p>
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/70">
-        <span>{dateRange(t.startsOn, t.endsOn)}</span>
-        {place && (
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="size-3.5" aria-hidden />
-            {place}
-          </span>
-        )}
-      </p>
-    </div>
-  );
-}
-
-function Stat({ label, value, testId }: { label: string; value: number; testId: string }) {
-  return (
-    <div className="flex flex-col gap-2 border-white/10 py-6 not-first:border-l not-first:pl-4 md:py-8 md:not-first:pl-8">
-      <dd className={`${NUM} text-4xl text-white md:text-6xl`} data-testid={testId}>{value}</dd>
-      <dt className="text-xs text-white/60 md:text-sm">{label}</dt>
-    </div>
-  );
-}
-
-/** Стол сверху: синяя столешница с белой кромкой и средней линией, сетка поперёк, мяч. */
-function TableArt() {
-  return (
-    <div className="relative hidden items-center justify-center md:flex" aria-hidden>
-      <div className="relative aspect-[274/152.5] w-[88%] [transform:perspective(1400px)_rotateX(52deg)_rotateZ(-28deg)] [transform-style:preserve-3d]">
-        <div className="absolute inset-0 border-[6px] border-white bg-[linear-gradient(135deg,var(--color-qtt-blue),var(--color-brand-600))] shadow-[0_60px_80px_-20px_color-mix(in_srgb,var(--color-black)_70%,transparent)]" />
-        <div className="absolute inset-y-[6px] left-1/2 w-[3px] -translate-x-1/2 bg-white/80" />
-        <div className="absolute inset-x-[6px] top-1/2 h-px -translate-y-1/2 bg-white/60" />
-        <div className="absolute -inset-y-6 left-1/2 w-2 -translate-x-1/2 bg-[repeating-linear-gradient(0deg,color-mix(in_srgb,var(--color-white)_85%,transparent)_0_3px,transparent_3px_7px)] shadow-[0_0_0_2px_var(--color-white)] [transform:translateZ(28px)]" />
+    <div className="relative isolate flex min-h-[420px] flex-col justify-end gap-4 overflow-hidden rounded-2xl px-5 pb-12 md:min-h-[480px] md:px-10">
+      <div className={`absolute inset-0 -z-10 ${BRAND_GRADIENT}`}>
+        <span className={ARCS} />
       </div>
-      <div className="absolute top-[18%] right-[22%] size-5 rounded-full bg-white shadow-[0_0_24px_6px_color-mix(in_srgb,var(--color-brand-300)_60%,transparent)]" />
+      <p className="m-0 text-sm text-brand-200">Федерация настольного тенниса Республики Казахстан</p>
+      <p className={`${DISPLAY} m-0 text-5xl leading-[1] md:text-7xl`}>
+        Настольный теннис <span className="text-brand-400">Казахстана</span>
+      </p>
     </div>
   );
 }

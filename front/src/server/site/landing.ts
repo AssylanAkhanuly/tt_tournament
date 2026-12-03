@@ -18,8 +18,9 @@ export type { LandingLeader, LandingTournament, SportBlock } from './sportBlock'
 
 export type LandingData = { sport: SportBlock; news: NewsCard[]; federation: FederationBlock; media: MediaBlock };
 
-/** Новостей на главной: три карточками и пять строками «Другие новости» (как у ttfrk.kz). */
-const NEWS = 8;
+/** Новостей на главной ✳ 04.12.2026: до трёх в баннере (когда своих баннеров нет), пять плитками и пять строками
+ *  «Другие новости». Раскладка — `LandingView`. */
+const NEWS = 13;
 
 export async function landingData(today = localToday()): Promise<LandingData> {
   const x = db();

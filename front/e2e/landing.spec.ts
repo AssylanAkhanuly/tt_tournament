@@ -1,24 +1,24 @@
 import { expect, test } from '@playwright/test';
 
-/* Главная сайта ✳ (30.11.2026, SITE.md): корень — лендинг федерации на живых данных платформы. Цифры и
-   лидеры сверяются с публичной ручкой рейтинг-листа, а не с собой. */
+/* Главная сайта ✳ (30.11.2026, SITE.md): корень — лендинг федерации на живых данных платформы. Лидеры
+   сверяются с публичной ручкой рейтинг-листа, а не с собой. */
 
 type ListAnswer = { count: number; results: { user_id: string }[] };
 
-test('корень — главная сайта: цифры и лидеры совпадают с рейтинг-листом, переходы ведут куда надо', async ({ page, request }) => {
-  const all = (await (await request.get('/api/rating/?page_size=1')).json()) as ListAnswer;
-  const men = (await (await request.get('/api/rating/?sex=m&page_size=8')).json()) as ListAnswer;
+test('корень — главная сайта: лидеры совпадают с рейтинг-листом, переходы ведут куда надо', async ({ page, request }) => {
+  const men = (await (await request.get('/api/rating/?sex=m&page_size=5')).json()) as ListAnswer;
   const women = (await (await request.get('/api/rating/?sex=f&page_size=1')).json()) as ListAnswer;
 
   await page.goto('/');
   await expect(page).toHaveURL((url) => url.pathname === '/');
-  await expect(page.getByTestId('stat-athletes')).toHaveText(String(all.count));
   await expect(page.getByTestId('leaders-men').getByTestId('leader-first')).toHaveAttribute('href', `/rating/${men.results[0].user_id}`);
   await expect(page.getByTestId('leaders-women').getByTestId('leader-first')).toHaveAttribute('href', `/rating/${women.results[0].user_id}`);
   // Остальные строки лидеров — в том же порядке, что в листе.
   const rows = page.getByTestId('leaders-men').getByTestId('leader-row').getByRole('link');
   await expect(rows).toHaveCount(men.results.length - 1);
   for (const [i, r] of men.results.slice(1).entries()) await expect(rows.nth(i)).toHaveAttribute('href', `/rating/${r.user_id}`);
+  // Первый экран: справа ближайшие строки календаря сайта.
+  await expect(page.getByTestId('landing-events').getByTestId('landing-event').first()).toBeVisible();
   // Партнёры ✳ (03.12.2026) — опубликованные партнёры сайта, те же, что на странице «Партнёры» (site-federation.spec.ts
   // проверяет, что публикация и снятие доходят до обеих).
   const landingPartners = await page.getByTestId('site-partners').locator('li').count();

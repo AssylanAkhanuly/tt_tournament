@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 
 import { num2 } from '@/entities/rating/lib/format';
@@ -5,69 +7,68 @@ import type { LandingLeader } from '@/server/site/sportBlock';
 
 import { SectionHead } from './SectionHead';
 
-/* Лидеры рейтинга: мужчины и женщины рядом. Колонки — те же, что у рейтинг-листа (ТЗ §3.2: №, рейтинг,
-   ФИО, год рождения, регион); на телефоне год и регион уходят под фамилию, как в листе. Строка ведёт в
-   публичную карточку спортсмена. Заголовок — `SectionHead`, как у остальных блоков ✳ (03.12.2026). */
+/* Лидеры рейтинга на главной. Строка ведёт в публичную карточку спортсмена.
 
-const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
+   ✳ 04.12.2026 — по образцу владельца продукта (турнирная таблица рядом с ближайшим матчем): мужчины и женщины —
+   двумя таблицами одна под другой, по пять (переключатель снят владельцем продукта): тёмная строка заголовков с названием таблицы, строки в одну линию со снимком (нет —
+   инициалы), цвет края у первых трёх; длинное имя обрезается, таблица не шире колонки. Колонки — №, спортсмен, рейтинг; год рождения и регион — в листе (год снят владельцем продукта 04.12.2026). */
 
 export function RatingLeaders({ men, women }: { men: LandingLeader[]; women: LandingLeader[] }) {
   return (
-    <section id="rating" className="scroll-mt-16 bg-white" data-testid="site-rating">
-      <div className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
-        <SectionHead title="Рейтинг игроков" href="/rating" link="Весь рейтинг" testId="rating-all" />
-        <div className="mt-10 grid gap-10 lg:grid-cols-2">
-          <Board title="Мужчины" rows={men} testId="leaders-men" />
-          <Board title="Женщины" rows={women} testId="leaders-women" />
-        </div>
+    <section id="rating" className="flex scroll-mt-16 flex-col gap-4" data-testid="site-rating">
+      <SectionHead title="Рейтинг" href="/rating" link="Весь рейтинг" testId="rating-all" />
+      <div className="flex flex-col gap-4">
+        <Board title="Мужчины" rows={men} id="leaders-men" />
+        <Board title="Женщины" rows={women} id="leaders-women" />
       </div>
     </section>
   );
 }
 
-function Board({ title, rows, testId }: { title: string; rows: LandingLeader[]; testId: string }) {
-  const [first, ...rest] = rows;
+/** Край строки — цвет места у первых трёх, как отметка зон в турнирной таблице образца. */
+const EDGE = ['border-l-qtt-lime', 'border-l-brand-500', 'border-l-qtt-lilac'];
+
+const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
+
+function Board({ title, rows, id }: { title: string; rows: LandingLeader[]; id: string }) {
   return (
-    <div data-testid={testId}>
-      <h3 className="text-sm font-semibold tracking-widest text-neutral-500 uppercase">{title}</h3>
-      {!first ? (
-        <p className="mt-4 border border-dashed border-neutral-300 px-6 py-10 text-center text-neutral-500">В рейтинге пока никого нет</p>
-      ) : (
+    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white" data-testid={id}>
+      {!rows.length ? (
         <>
-          <Link href={`/rating/${first.id}`} className="group relative mt-4 flex items-end justify-between gap-4 overflow-hidden bg-brand-600 p-6 text-white" data-testid="leader-first">
-            <span className={`${NUM} pointer-events-none absolute -top-4 -left-1 text-[140px] text-white/10 select-none`} aria-hidden>1</span>
-            <span className="relative flex flex-col gap-1">
-              <span className="font-[family-name:var(--font-poster)] text-2xl font-bold leading-tight group-hover:text-brand-300 md:text-3xl">{first.name}</span>
-              <span className="text-sm text-white/70">{[first.birthYear, first.region].filter(Boolean).join(' · ')}</span>
-            </span>
-            <span className={`${NUM} relative text-5xl text-brand-400`} data-testid="leader-value">{num2(first.value)}</span>
-          </Link>
-          <table className="mt-2 w-full border-collapse text-sm">
-            <thead className="sr-only md:not-sr-only">
-              <tr className="text-left text-xs text-neutral-500">
-                <th className="w-10 py-2 font-medium">№</th>
-                <th className="w-20 py-2 font-medium">Рейтинг</th>
-                <th className="py-2 font-medium">Фамилия Имя Отчество</th>
-                <th className="hidden w-20 py-2 font-medium md:table-cell">Год рождения</th>
-                <th className="hidden py-2 font-medium md:table-cell">Регион</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rest.map((r, i) => (
-                <tr key={r.id} className="border-t border-neutral-100 hover:bg-brand-50" data-testid="leader-row">
-                  <td className="py-3 pr-3 text-neutral-400 tabular-nums">{i + 2}</td>
-                  <td className="py-3 pr-3 font-semibold text-brand-600 tabular-nums">{num2(r.value)}</td>
-                  <td className="py-3">
-                    <Link href={`/rating/${r.id}`} className="font-medium text-neutral-900 hover:text-brand-600">{r.name}</Link>
-                    <span className="block text-xs text-neutral-500 md:hidden">{[r.birthYear, r.region].filter(Boolean).join(' · ')}</span>
-                  </td>
-                  <td className="hidden py-3 text-neutral-600 tabular-nums md:table-cell">{r.birthYear ?? '—'}</td>
-                  <td className="hidden py-3 text-neutral-600 md:table-cell">{r.region || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <p className="m-0 bg-brand-600 px-4 py-3 text-xs font-medium text-white/80">{title}</p>
+          <p className="m-0 px-6 py-8 text-center text-sm text-neutral-500">В рейтинге пока никого нет</p>
         </>
+      ) : (
+        <table className="w-full table-fixed border-collapse text-sm">
+          <thead>
+            <tr className="bg-brand-600 text-left text-xs text-white/80">
+              <th className="w-10 py-3 pl-4 font-medium">№</th>
+              <th className="py-3 font-medium">{title}</th>
+              <th className="w-16 py-3 pr-4 text-right font-medium">Рейтинг</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.id} className="border-t border-neutral-100 hover:bg-brand-50" data-testid={i === 0 ? undefined : 'leader-row'}>
+                <td className={`border-l-[3px] py-2.5 pl-3.5 text-xs text-neutral-500 tabular-nums ${EDGE[i] ?? 'border-l-transparent'}`}>{i + 1}</td>
+                <td className="py-2.5 pr-2">
+                  <Link href={`/rating/${r.id}`} className="flex min-w-0 items-center gap-2.5 font-medium text-brand-600 hover:text-brand-500" data-testid={i === 0 ? 'leader-first' : undefined}>
+                    {r.photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- снимок профиля из хранилища
+                      <img src={r.photo} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-semibold text-brand-600" aria-hidden>{initials(r.name)}</span>
+                    )}
+                    <span className="truncate">{r.name}</span>
+                  </Link>
+                </td>
+                <td className="py-2.5 pr-4 text-right font-semibold text-brand-600 tabular-nums" data-testid={i === 0 ? 'leader-value' : undefined}>
+                  {num2(r.value)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
   );

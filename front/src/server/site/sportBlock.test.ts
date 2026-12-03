@@ -36,7 +36,8 @@ describe('landing sport block', () => {
     expect(d.upcoming.map((t) => t.name)).toEqual(['Идёт сейчас', 'Чемпионат', 'Кубок']);
     expect(d.upcoming[1]).toMatchObject({ startsOn: '2026-12-15', endsOn: '2026-12-17' });
     expect(d.recent.map((t) => t.name)).toEqual(['Ноябрьский', 'Осенний']);
-    expect(d.stats.tournaments).toBe(3);
+    // Без сыгранных встреч победителя нет — карточка «Последние результаты» показывает только название.
+    expect(d.recent.map((t) => t.champion)).toEqual([null, null]);
   });
 
   it('drafts are not shown; an unpublished edit is not shown either', async () => {
@@ -57,7 +58,6 @@ describe('landing sport block', () => {
     const d = await sportBlock(TODAY);
     expect(d.leaders.men.map((l) => [l.name, l.value])).toEqual([['ИВАНОВ Пётр', 41.25], ['АХМЕТОВ Ерлан Серикович', 30.5]]);
     expect(d.leaders.women.map((l) => l.name)).toEqual(['СЕРИККЫЗЫ Айгерим']);
-    expect(d.stats).toMatchObject({ athletes: 3, regions: 3 });
   });
 
   it('sport events: nearest calendar rows of both kinds; international: upcoming site events; squads: main adult squad', async () => {

@@ -11,11 +11,11 @@ export function PartnersBand({ groups }: { groups: PartnerGroup[] }) {
   if (!groups.length) return null;
   return (
     <section id="partners" className="scroll-mt-16 bg-neutral-50" data-testid="site-partners">
-      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-14 md:px-8 md:py-20">
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 md:px-8 md:py-16">
         <SectionHead title="Партнёры" href="/partners" link="Все партнёры" testId="partners-all" />
         {groups.map((g) => (
           <div key={g.category} className="flex flex-col gap-4" data-testid="partner-band-group" data-category={g.category}>
-            <h3 className="m-0 text-xs font-semibold tracking-[0.2em] text-neutral-500 uppercase">{g.label}</h3>
+            <h3 className="m-0 text-sm font-medium text-neutral-500">{g.label}</h3>
             <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
               {g.partners.map((p) => {
                 const logo = p.logo ? (
@@ -24,7 +24,7 @@ export function PartnersBand({ groups }: { groups: PartnerGroup[] }) {
                 ) : (
                   <span className="text-center text-sm font-semibold text-neutral-500">{p.name}</span>
                 );
-                const tile = 'flex h-20 items-center justify-center border border-neutral-200 bg-white p-3 sm:h-24 sm:p-4';
+                const tile = 'flex h-20 items-center justify-center rounded-xl border border-neutral-200 bg-white p-3 sm:h-24 sm:p-4';
                 return (
                   <li key={p.id} data-testid={`partner-${p.id}`} data-name={p.name}>
                     {p.url ? (

@@ -30,7 +30,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         <nav aria-label="Разделы сайта" className="grid grid-cols-2 gap-x-6 gap-y-6 text-sm sm:grid-cols-3">
           {SITE_NAV.map((item) => (
             <div key={item.href} className="flex flex-col gap-2">
-              <Link href={item.href} className="font-semibold tracking-wide text-white uppercase hover:text-brand-300">
+              <Link href={item.href} className="font-semibold text-white hover:text-brand-300">
                 {item.label}
               </Link>
               {item.items?.map((i) => (

@@ -116,12 +116,12 @@ export function LandingContacts({ settings }: { settings: SiteSettings }) {
   if (!hasContacts(settings)) return null;
   return (
     <section id="contacts" className="scroll-mt-16 border-t border-neutral-200 bg-white" data-testid="site-contacts-block">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-14 md:px-8 md:py-20">
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 md:px-8 md:py-16">
         <SectionHead title="Контакты" href="/contacts" link="Все контакты" testId="contacts-all" />
         <ContactItems contacts={settings.contacts} row />
         <div className="flex flex-wrap items-center gap-4">
           <Social social={settings.social} />
-          <Link href="/contacts#feedback" className="ml-auto inline-flex items-center gap-2 bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-500" data-testid="contacts-write">
+          <Link href="/contacts#feedback" className="ml-auto inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-500" data-testid="contacts-write">
             <Send className="size-4" aria-hidden /> Написать нам
           </Link>
         </div>

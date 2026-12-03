@@ -30,20 +30,20 @@ export function SiteHeader() {
             const tone = active ? 'text-white' : 'text-white/70 hover:text-white';
             if (!item.items) {
               return (
-                <Link key={item.href} href={item.href} className={`flex items-center px-3 text-sm font-semibold tracking-wide uppercase ${tone}`} aria-current={active ? 'page' : undefined} data-testid="site-nav-item">
+                <Link key={item.href} href={item.href} className={`flex items-center px-3 text-[15px] font-medium ${tone}`} aria-current={active ? 'page' : undefined} data-testid="site-nav-item">
                   {item.label}
                 </Link>
               );
             }
             return (
               <div key={item.href} className="group relative flex">
-                <Link href={item.href} className={`flex items-center gap-1 px-3 text-sm font-semibold tracking-wide uppercase ${tone}`} aria-haspopup="true" data-testid="site-nav-item">
+                <Link href={item.href} className={`flex items-center gap-1 px-3 text-[15px] font-medium ${tone}`} aria-haspopup="true" data-testid="site-nav-item">
                   {item.label} <ChevronDown className="size-3.5 opacity-70" aria-hidden />
                 </Link>
-                <ul className="invisible absolute top-full left-0 m-0 min-w-56 list-none border border-neutral-200 bg-white p-1 text-neutral-900 opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100" data-testid="site-nav-menu">
+                <ul className="invisible absolute top-full left-0 m-0 min-w-56 list-none rounded-xl border border-neutral-200 bg-white p-1.5 text-neutral-900 opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100" data-testid="site-nav-menu">
                   {item.items.map((i) => (
                     <li key={i.href}>
-                      <Link href={i.href} className="block px-4 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-600" data-testid="site-nav-subitem">
+                      <Link href={i.href} className="block rounded-lg px-3.5 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-600" data-testid="site-nav-subitem">
                         {i.label}
                       </Link>
                     </li>

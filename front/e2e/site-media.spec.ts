@@ -190,7 +190,7 @@ test('альбом: снимки, публикация, галерея и гла
   // Главная: блок «Галерея», три альбома, наш — первым.
   await guest.goto('/');
   const block = guest.getByTestId('site-gallery-block');
-  await expect(block.getByTestId('album-card')).toHaveCount(3);
+  await expect(block.getByTestId('album-card')).toHaveCount(6);
   await expect(block.getByTestId('album-card-title').first()).toHaveText(title);
   await block.scrollIntoViewIfNeeded();
   await guest.waitForLoadState('networkidle');
