@@ -50,6 +50,17 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   news_published: { label: 'Опубликовал новость', category: 'site' },
   news_unpublished: { label: 'Снял новость с публикации', category: 'site' },
   news_deleted: { label: 'Удалил новость', category: 'site' },
+  // Документы и галерея сайта ✳ (03.12.2026, SITE.md «Документы и галерея»; site/documents.ts, site/gallery.ts).
+  document_published: { label: 'Опубликовал документ', category: 'site' },
+  document_unpublished: { label: 'Снял документ с публикации', category: 'site' },
+  document_replaced: { label: 'Заменил файл документа', category: 'site' },
+  document_deleted: { label: 'Удалил документ', category: 'site' },
+  album_published: { label: 'Опубликовал альбом', category: 'site' },
+  album_unpublished: { label: 'Снял альбом с публикации', category: 'site' },
+  album_deleted: { label: 'Удалил альбом', category: 'site' },
+  video_published: { label: 'Опубликовал видео', category: 'site' },
+  video_unpublished: { label: 'Снял видео с публикации', category: 'site' },
+  video_deleted: { label: 'Удалил видео', category: 'site' },
   // Евразийская лига ✳ (30.11.2026, LEAGUE.md «Итоги сезона», «Протокол тура»).
   league_season_closed: { label: 'Закрыл сезон Лиги', category: 'tournaments' },
   league_season_reopened: { label: 'Вернул сезон Лиги', category: 'tournaments' },
