@@ -15,7 +15,9 @@ const TYPES: Record<string, string> = {
 /** Открыто только то, что и так показывается всем: снимки людей и клубов, обложки новостей сайта
  *  (✳ 30.11.2026; обложку черновика тоже можно открыть по имени — она не секрет). Рапорты сборной лежат в
  *  том же хранилище, но по `/media` их не отдать — только ручкой с проверкой прав. */
-const PUBLIC = ['avatars/', 'club_photos/', 'national/avatars/', 'national/figures/', 'news/'];
+const PUBLIC = ['avatars/', 'club_photos/', 'national/avatars/', 'national/figures/', 'news/',
+  // Руководство, партнёры и баннеры сайта ✳ (03.12.2026, SITE.md) — картинки черновика тоже не секрет.
+  'site/leaders/', 'site/partners/', 'site/banners/'];
 
 export async function mediaRoute(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const name = (await params).path.map(decodeURIComponent).join('/');
