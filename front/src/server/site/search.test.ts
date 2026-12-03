@@ -55,8 +55,9 @@ describe('site search', () => {
   });
 
   it('documents, leaders and partners: published only', async () => {
+    const docId = randomUUID();
     await db().insert(siteDocument).values([
-      { id: randomUUID(), title: 'Положение о рейтинге', publishedOn: '2026-01-10', file: 'site/documents/rating.pdf', isPublished: true },
+      { id: docId, title: 'Положение о рейтинге', publishedOn: '2026-01-10', file: 'site/documents/rating.pdf', isPublished: true },
       { id: randomUUID(), title: 'Положение — черновик', publishedOn: '2026-01-10', file: 'site/documents/d.pdf', isPublished: false },
     ]);
     await db().insert(siteLeader).values([
@@ -65,7 +66,7 @@ describe('site search', () => {
     ]);
     await db().insert(sitePartner).values({ id: randomUUID(), name: 'Halyk', category: 'official', isPublished: true });
     const all = await siteSearch(db(), 'положение');
-    expect(all[0]).toMatchObject({ key: 'documents', hits: [{ title: 'Положение о рейтинге', href: '/media/site/documents/rating.pdf' }] });
+    expect(all[0]).toMatchObject({ key: 'documents', hits: [{ title: 'Положение о рейтинге', href: `/api/site/documents/${docId}/file/` }] });
     expect(await titles('президент')).toEqual({ leaders: ['Касымбек Женис Махмудович'] });
     expect(await titles('halyk')).toEqual({ partners: ['Halyk'] });
   });

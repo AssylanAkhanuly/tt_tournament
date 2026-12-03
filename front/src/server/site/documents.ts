@@ -169,7 +169,7 @@ export const versionRow = async (x: Exec, documentId: string, id: string): Promi
 // ── Чтение ───────────────────────────────────────────────────────────
 
 /** Адрес скачивания: свой файл — ручкой документа (имя файла как загружено), перенесённый — адрес старого сайта. */
-const fileUrl = (documentId: string, file: string, versionId?: string) =>
+export const documentFileUrl = (documentId: string, file: string, versionId?: string) =>
   !file ? null : !isStored(file) ? file : `/api/site/documents/${documentId}/file/${versionId ? `?version=${versionId}` : ''}`;
 
 export type DocumentVersionItem = { id: string; fileName: string; format: string; size: number; replacedAt: string; url: string | null };
@@ -188,12 +188,12 @@ export type DocumentItem = {
 };
 
 const versionItem = (v: VersionRow): DocumentVersionItem => ({
-  id: v.id, fileName: v.fileName, format: fileFormat(v.fileName || v.file), size: v.fileSize, replacedAt: new Date(v.replacedAt).toISOString(), url: fileUrl(v.documentId, v.file, v.id),
+  id: v.id, fileName: v.fileName, format: fileFormat(v.fileName || v.file), size: v.fileSize, replacedAt: new Date(v.replacedAt).toISOString(), url: documentFileUrl(v.documentId, v.file, v.id),
 });
 
 const item = (d: DocumentRow, versions: VersionRow[]): DocumentItem => ({
   id: d.id, title: d.title, category: d.category as DocumentCategory, year: d.year, publishedOn: d.publishedOn, fileName: d.fileName,
-  format: fileFormat(d.fileName || d.file), size: d.fileSize, url: fileUrl(d.id, d.file), versions: versions.map(versionItem),
+  format: fileFormat(d.fileName || d.file), size: d.fileSize, url: documentFileUrl(d.id, d.file), versions: versions.map(versionItem),
 });
 
 async function withVersions(x: Exec, rows: DocumentRow[]): Promise<DocumentItem[]> {

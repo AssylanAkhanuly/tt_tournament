@@ -10,6 +10,7 @@ import { fio } from '../rating/routes';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { imageUrl } from './collection';
 import { CATEGORY_LABEL, type PartnerCategory } from './partners';
+import { documentFileUrl } from './documents';
 
 /* Поиск по сайту ✳ (03.12.2026, «ТЗ новый сайт» §7 «реализация поисковой системы»; SITE.md). Один запрос — по
    всему, что гость и так видит на сайте, и только по этому:
@@ -34,7 +35,6 @@ const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
 const ddmmyyyy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '');
 
 /** Адрес файла документа: загруженный — из хранилища, перенесённый — адрес старого сайта. */
-const fileHref = (file: string) => (/^https?:\/\//.test(file) ? file : `/media/${file}`);
 
 export async function siteSearch(x: Exec, raw: string): Promise<SearchGroup[]> {
   const q = raw.trim().slice(0, 200);
@@ -64,7 +64,7 @@ export async function siteSearch(x: Exec, raw: string): Promise<SearchGroup[]> {
     },
     {
       key: 'documents', label: 'Документы',
-      hits: documents.filter((d) => d.file).map((d) => ({ id: d.id, title: d.title, href: fileHref(d.file), meta: ddmmyyyy(d.publishedOn) })),
+      hits: documents.filter((d) => d.file).map((d) => ({ id: d.id, title: d.title, href: documentFileUrl(d.id, d.file) ?? '', meta: ddmmyyyy(d.publishedOn) })),
     },
     { key: 'competitions', label: 'Соревнования', hits: competitions },
     {
