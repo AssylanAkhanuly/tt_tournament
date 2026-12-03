@@ -1580,3 +1580,172 @@ export const legalTemplateversion = pgTable("legal_templateversion", {
 			name: "legal_templateversion_uploaded_by_id_fkey"
 		}).onDelete("set null"),
 ]);
+
+// ✳ (03.12.2026) Миграция 0014_site_content.sql — контент сайта (SITE.md). Дописано руками.
+export const siteBanner = pgTable("site_banner", {
+	id: uuid().primaryKey().notNull(),
+	title: varchar({ length: 300 }).notNull(),
+	description: varchar({ length: 1000 }).default('').notNull(),
+	image: varchar({ length: 500 }).default('').notNull(),
+	linkUrl: varchar("link_url", { length: 500 }).default('').notNull(),
+	linkLabel: varchar("link_label", { length: 100 }).default('').notNull(),
+	position: integer().default(0).notNull(),
+	isPublished: boolean("is_published").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const siteLeader = pgTable("site_leader", {
+	id: uuid().primaryKey().notNull(),
+	lastName: varchar("last_name", { length: 100 }).notNull(),
+	firstName: varchar("first_name", { length: 150 }).default('').notNull(),
+	position: varchar({ length: 200 }).default('').notNull(),
+	bio: text().default('').notNull(),
+	photo: varchar({ length: 500 }).default('').notNull(),
+	sort: integer().default(0).notNull(),
+	isPublished: boolean("is_published").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const siteDocument = pgTable("site_document", {
+	id: uuid().primaryKey().notNull(),
+	title: varchar({ length: 500 }).notNull(),
+	category: varchar({ length: 24 }).default('other').notNull(),
+	year: integer(),
+	publishedOn: date("published_on").notNull(),
+	file: varchar({ length: 500 }).default('').notNull(),
+	fileName: varchar("file_name", { length: 255 }).default('').notNull(),
+	fileSize: integer("file_size").default(0).notNull(),
+	isPublished: boolean("is_published").default(false).notNull(),
+	source: varchar({ length: 16 }).default('').notNull(),
+	sourceId: integer("source_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("site_document_source_idx").using("btree", table.source.asc().nullsLast().op("text_ops"), table.sourceId.asc().nullsLast().op("int4_ops")).where(sql`((source)::text <> ''::text)`),
+	check("site_document_category_check", sql`(category)::text = ANY ((ARRAY['charter'::character varying, 'regulations'::character varying, 'competition_rules'::character varying, 'protocols'::character varying, 'orders'::character varying, 'reports'::character varying, 'antidoping'::character varying, 'accreditation'::character varying, 'methodical'::character varying, 'other'::character varying])::text[])`),
+]);
+
+export const siteDocumentVersion = pgTable("site_document_version", {
+	id: uuid().primaryKey().notNull(),
+	documentId: uuid("document_id").notNull(),
+	file: varchar({ length: 500 }).notNull(),
+	fileName: varchar("file_name", { length: 255 }).default('').notNull(),
+	fileSize: integer("file_size").default(0).notNull(),
+	replacedAt: timestamp("replaced_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	replacedById: uuid("replaced_by_id"),
+}, (table) => [
+	index("site_document_version_doc_idx").using("btree", table.documentId.asc().nullsLast().op("uuid_ops"), table.replacedAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({ columns: [table.documentId], foreignColumns: [siteDocument.id], name: "site_document_version_document_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.replacedById], foreignColumns: [usersUser.id], name: "site_document_version_replaced_by_id_fkey" }).onDelete("set null"),
+]);
+
+export const siteAlbum = pgTable("site_album", {
+	id: uuid().primaryKey().notNull(),
+	slug: varchar({ length: 255 }).notNull(),
+	title: varchar({ length: 500 }).notNull(),
+	description: text().default('').notNull(),
+	eventOn: date("event_on").notNull(),
+	cover: varchar({ length: 500 }).default('').notNull(),
+	tournamentId: uuid("tournament_id"),
+	isPublished: boolean("is_published").default(false).notNull(),
+	source: varchar({ length: 16 }).default('').notNull(),
+	sourceId: integer("source_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("site_album_source_idx").using("btree", table.source.asc().nullsLast().op("text_ops"), table.sourceId.asc().nullsLast().op("int4_ops")).where(sql`((source)::text <> ''::text)`),
+	foreignKey({ columns: [table.tournamentId], foreignColumns: [tournamentsTournament.id], name: "site_album_tournament_id_fkey" }).onDelete("set null"),
+	unique("site_album_slug_key").on(table.slug),
+]);
+
+export const sitePhoto = pgTable("site_photo", {
+	id: uuid().primaryKey().notNull(),
+	albumId: uuid("album_id").notNull(),
+	image: varchar({ length: 500 }).notNull(),
+	caption: varchar({ length: 500 }).default('').notNull(),
+	downloadable: boolean().default(false).notNull(),
+	sort: integer().default(0).notNull(),
+	sourceId: integer("source_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("site_photo_album_idx").using("btree", table.albumId.asc().nullsLast().op("uuid_ops"), table.sort.asc().nullsLast().op("int4_ops")),
+	foreignKey({ columns: [table.albumId], foreignColumns: [siteAlbum.id], name: "site_photo_album_id_fkey" }).onDelete("cascade"),
+]);
+
+export const siteVideo = pgTable("site_video", {
+	id: uuid().primaryKey().notNull(),
+	title: varchar({ length: 500 }).notNull(),
+	youtubeId: varchar("youtube_id", { length: 32 }).notNull(),
+	publishedOn: date("published_on").notNull(),
+	isLive: boolean("is_live").default(false).notNull(),
+	tournamentId: uuid("tournament_id"),
+	isPublished: boolean("is_published").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.tournamentId], foreignColumns: [tournamentsTournament.id], name: "site_video_tournament_id_fkey" }).onDelete("set null"),
+]);
+
+export const sitePartner = pgTable("site_partner", {
+	id: uuid().primaryKey().notNull(),
+	name: varchar({ length: 200 }).notNull(),
+	category: varchar({ length: 16 }).default('official').notNull(),
+	logo: varchar({ length: 500 }).default('').notNull(),
+	description: varchar({ length: 1000 }).default('').notNull(),
+	url: varchar({ length: 500 }).default('').notNull(),
+	sort: integer().default(0).notNull(),
+	isPublished: boolean("is_published").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("site_partner_category_check", sql`(category)::text = ANY ((ARRAY['general'::character varying, 'official'::character varying, 'sponsor'::character varying, 'media'::character varying, 'organizational'::character varying, 'cooperation'::character varying])::text[])`),
+]);
+
+export const siteTournamentCategory = pgTable("site_tournament_category", {
+	tournamentId: uuid("tournament_id").primaryKey().notNull(),
+	category: varchar({ length: 16 }).notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.tournamentId], foreignColumns: [tournamentsTournament.id], name: "site_tournament_category_tournament_id_fkey" }).onDelete("cascade"),
+	check("site_tournament_category_check", sql`(category)::text = ANY ((ARRAY['championship'::character varying, 'cup'::character varying, 'top12'::character varying, 'youth'::character varying, 'international'::character varying, 'camp'::character varying, 'other'::character varying])::text[])`),
+]);
+
+export const siteEvent = pgTable("site_event", {
+	id: uuid().primaryKey().notNull(),
+	title: varchar({ length: 500 }).notNull(),
+	startsOn: date("starts_on").notNull(),
+	endsOn: date("ends_on"),
+	place: varchar({ length: 200 }).default('').notNull(),
+	region: varchar({ length: 100 }).default('').notNull(),
+	category: varchar({ length: 16 }).default('international').notNull(),
+	url: varchar({ length: 500 }).default('').notNull(),
+	description: text().default('').notNull(),
+	isPublished: boolean("is_published").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("site_event_starts_idx").using("btree", table.isPublished.asc().nullsLast().op("bool_ops"), table.startsOn.asc().nullsLast().op("date_ops")),
+	check("site_event_category_check", sql`(category)::text = ANY ((ARRAY['championship'::character varying, 'cup'::character varying, 'top12'::character varying, 'youth'::character varying, 'international'::character varying, 'camp'::character varying, 'other'::character varying])::text[])`),
+]);
+
+export const siteSetting = pgTable("site_setting", {
+	key: varchar({ length: 64 }).primaryKey().notNull(),
+	value: jsonb().default({}).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const siteFeedback = pgTable("site_feedback", {
+	id: uuid().primaryKey().notNull(),
+	name: varchar({ length: 150 }).notNull(),
+	email: varchar({ length: 254 }).default('').notNull(),
+	phone: varchar({ length: 32 }).default('').notNull(),
+	message: text().notNull(),
+	ip: varchar({ length: 64 }).default('').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	handledAt: timestamp("handled_at", { withTimezone: true, mode: 'string' }),
+	handledById: uuid("handled_by_id"),
+}, (table) => [
+	index("site_feedback_created_idx").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({ columns: [table.handledById], foreignColumns: [usersUser.id], name: "site_feedback_handled_by_id_fkey" }).onDelete("set null"),
+]);

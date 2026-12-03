@@ -49,7 +49,7 @@ test('черновик — 404; перенос виден гостю сразу;
   // Черновика нет: страница «не найдено» (код ответа — 200: корневой Suspense в app/layout.tsx начинает
   // поток раньше, чем страница скажет notFound — SITE.md «Известное»).
   await guest.goto(`/competitions/${id}`);
-  await expect(guest.getByText('This page could not be found.')).toBeVisible();
+  await expect(guest.getByTestId('site-not-found')).toBeVisible();
   await expect(guest.getByTestId('site-competition')).toHaveCount(0);
 
   expect((await page.request.post(`/api/tournaments/${id}/publish/`, { data: {} })).status()).toBe(201);

@@ -6,7 +6,7 @@ import { ratingRatingprofile as profiles, tournamentsTournament as tournaments }
 import { getOrCreateProfile } from '../rating/services';
 import { withTestDatabase } from '../testing/db';
 import { RATING_TABLES, player, tournament } from '../testing/rating';
-import { landingData } from './landing';
+import { sportBlock } from './sportBlock';
 
 /* Главная сайта: что попадает в «Ближайшие», «Завершённые», лидеров рейтинга и цифры (SITE.md). */
 
@@ -21,7 +21,7 @@ async function athlete(name: string, sex: string, value: string, extra: Partial<
   return u;
 }
 
-describe('landing data', () => {
+describe('landing sport block', () => {
   it('upcoming: not finished and not over yet, soonest first; recent: finished, latest first', async () => {
     const owner = await player('Организатор');
     await tournament(owner.id, { name: 'Прошлый открытый', status: 'open', startsAt: '2026-12-01T05:00:00Z', endsAt: '2026-12-02' });
@@ -30,7 +30,7 @@ describe('landing data', () => {
     await tournament(owner.id, { name: 'Чемпионат', status: 'open', startsAt: '2026-12-15T05:00:00Z', endsAt: '2026-12-17' });
     await tournament(owner.id, { name: 'Осенний', status: 'finished', startsAt: '2026-10-01T05:00:00Z' });
     await tournament(owner.id, { name: 'Ноябрьский', status: 'finished', startsAt: '2026-11-01T05:00:00Z' });
-    const d = await landingData(TODAY);
+    const d = await sportBlock(TODAY);
     expect(d.upcoming.map((t) => t.name)).toEqual(['Идёт сейчас', 'Чемпионат', 'Кубок']);
     expect(d.upcoming[1]).toMatchObject({ startsOn: '2026-12-15', endsOn: '2026-12-17' });
     expect(d.recent.map((t) => t.name)).toEqual(['Ноябрьский', 'Осенний']);
@@ -42,7 +42,7 @@ describe('landing data', () => {
     await tournament(owner.id, { name: 'Черновик', status: 'open', startsAt: '2026-12-15T05:00:00Z' }, { draft: true });
     const t = await tournament(owner.id, { name: 'Кубок', status: 'open', startsAt: '2026-12-20T05:00:00Z' });
     await db().update(tournaments).set({ name: 'Кубок (правка)' }).where(eq(tournaments.id, t.id));
-    const d = await landingData(TODAY);
+    const d = await sportBlock(TODAY);
     expect(d.upcoming.map((x) => x.name)).toEqual(['Кубок']);
   });
 
@@ -52,7 +52,7 @@ describe('landing data', () => {
     await athlete('Удалённый Игрок', 'm', '99.00', { removedAt: new Date().toISOString() });
     await athlete('Неактивный Игрок', 'm', '98.00', { status: 'inactive' });
     await athlete('Сериккызы Айгерим', 'f', '25.00', { region: 'Шымкент' });
-    const d = await landingData(TODAY);
+    const d = await sportBlock(TODAY);
     expect(d.leaders.men.map((l) => [l.name, l.value])).toEqual([['ИВАНОВ Пётр', 41.25], ['АХМЕТОВ Ерлан Серикович', 30.5]]);
     expect(d.leaders.women.map((l) => l.name)).toEqual(['СЕРИККЫЗЫ Айгерим']);
     expect(d.stats).toMatchObject({ athletes: 3, regions: 3 });

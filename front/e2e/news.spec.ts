@@ -99,6 +99,6 @@ test('черновик не виден гостю; опубликованная 
   await row.getByTestId('news-toggle').click();
   await expect(row).toHaveAttribute('data-published', 'false');
   await guest.goto(href!);
-  await expect(guest.getByText('This page could not be found.')).toBeVisible();
+  await expect(guest.getByTestId('site-not-found')).toBeVisible();
   await expect(guest.getByTestId('site-news-article')).toHaveCount(0);
 });

@@ -1,22 +1,15 @@
-'use client';
-
-/* Рамка страниц сайта ✳ (30.11.2026): шапка и подвал главной вокруг новостей и страницы соревнования — один
-   вид на весь публичный сайт (SITE.md). */
+/* Рамка страниц сайта ✳ (30.11.2026): один вид на весь публичный сайт (SITE.md). Шапку и подвал с 03.12.2026
+   рисует макет маршрутов сайта `app/(site)/layout.tsx` (`SiteChrome`) — страница отдаёт только своё тело. */
 
 import type { ReactNode } from 'react';
-
-import { LandingFooter } from './LandingFooter';
-import { LandingHeader } from './LandingHeader';
 
 export const DISPLAY = 'font-[family-name:var(--font-poster)] uppercase';
 export const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
 
 export function SiteFrame({ testId, children }: { testId: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-neutral-900" data-testid={testId}>
-      <LandingHeader />
-      <main className="flex-1">{children}</main>
-      <LandingFooter />
+    <div className="bg-white text-neutral-900" data-testid={testId}>
+      {children}
     </div>
   );
 }

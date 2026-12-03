@@ -3,7 +3,7 @@ import { MapPin } from 'lucide-react';
 import Link from 'next/link';
 
 import { KindBadge, type TournamentCategory } from '@/entities/tournament';
-import type { LandingTournament } from '@/server/site/landing';
+import type { LandingTournament } from '@/server/site/sportBlock';
 
 import { dateRange, dateTile } from './format';
 

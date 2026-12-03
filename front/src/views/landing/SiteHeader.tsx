@@ -1,0 +1,105 @@
+'use client';
+
+import { buttonVariants } from '@heroui/react';
+import { ChevronDown, Menu, Search, X } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+
+import { Brand } from '@/shared/kit/brand';
+
+import { isActive, SITE_NAV } from './siteNav';
+
+/* Шапка сайта ✳ (03.12.2026, «ТЗ новый сайт» §4; меню — как у нынешнего ttfrk.kz, вид — QTT): знак, разделы
+   (у групп — выпадающий список по наведению и фокусу), поиск, «Войти». На телефоне — кнопка меню и разделы
+   списком во весь экран. Переключателя языков нет: переводов сайта нет, пустой переключатель обещал бы то,
+   чего нет (SITE.md «Чего ещё нет»). */
+
+export function SiteHeader() {
+  const path = usePathname() ?? '/';
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-brand-950/95 text-white backdrop-blur" data-testid="site-header">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 md:px-8">
+        <Link href="/" aria-label="На главную" className="shrink-0" onClick={() => setOpen(false)}>
+          <Brand inverse size="sm" />
+        </Link>
+        <nav aria-label="Разделы" className="hidden flex-1 items-stretch gap-1 self-stretch lg:flex">
+          {SITE_NAV.map((item) => {
+            const active = isActive(item, path);
+            const tone = active ? 'text-white' : 'text-white/70 hover:text-white';
+            if (!item.items) {
+              return (
+                <Link key={item.href} href={item.href} className={`flex items-center px-3 text-sm font-semibold tracking-wide uppercase ${tone}`} aria-current={active ? 'page' : undefined} data-testid="site-nav-item">
+                  {item.label}
+                </Link>
+              );
+            }
+            return (
+              <div key={item.href} className="group relative flex">
+                <Link href={item.href} className={`flex items-center gap-1 px-3 text-sm font-semibold tracking-wide uppercase ${tone}`} aria-haspopup="true" data-testid="site-nav-item">
+                  {item.label} <ChevronDown className="size-3.5 opacity-70" aria-hidden />
+                </Link>
+                <ul className="invisible absolute top-full left-0 m-0 min-w-56 list-none border border-neutral-200 bg-white p-1 text-neutral-900 opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100" data-testid="site-nav-menu">
+                  {item.items.map((i) => (
+                    <li key={i.href}>
+                      <Link href={i.href} className="block px-4 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-600" data-testid="site-nav-subitem">
+                        {i.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <Link href="/search" aria-label="Поиск по сайту" className="flex size-9 items-center justify-center text-white/80 hover:text-white" data-testid="site-search-link">
+            <Search className="size-5" aria-hidden />
+          </Link>
+          <Link href="/login" className={buttonVariants({ variant: 'secondary', size: 'sm' })} data-testid="site-login">
+            Войти
+          </Link>
+          <button
+            type="button"
+            className="flex size-9 items-center justify-center text-white lg:hidden"
+            aria-label={open ? 'Закрыть меню' : 'Меню'}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            data-testid="site-menu-toggle"
+          >
+            {open ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <nav aria-label="Разделы сайта" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-brand-950 lg:hidden" data-testid="site-menu">
+          <ul className="m-0 list-none px-4 py-2">
+            {SITE_NAV.map((item) => (
+              <li key={item.href} className="border-b border-white/10 py-2 last:border-0">
+                {item.items ? (
+                  <>
+                    <div className="py-2 text-xs font-semibold tracking-widest text-brand-300 uppercase">{item.label}</div>
+                    <ul className="m-0 list-none p-0">
+                      {item.items.map((i) => (
+                        <li key={i.href}>
+                          <Link href={i.href} className="block py-2 text-base text-white/85" onClick={() => setOpen(false)}>
+                            {i.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <Link href={item.href} className="block py-2 text-base font-semibold text-white" onClick={() => setOpen(false)}>
+                    {item.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </header>
+  );
+}

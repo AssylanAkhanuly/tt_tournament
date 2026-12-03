@@ -2,7 +2,8 @@ import { buttonVariants } from '@heroui/react';
 import { ArrowRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
 
-import type { LandingTournament } from '@/server/site/landing';
+import type { LandingBanner } from '@/server/site/federationBlock';
+import type { LandingTournament } from '@/server/site/sportBlock';
 
 import { dateRange } from './format';
 
@@ -14,7 +15,8 @@ const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
 
 type Stats = { athletes: number; regions: number; tournaments: number };
 
-export function LandingHero({ featured, live, stats }: { featured: LandingTournament | null; live: boolean; stats: Stats }) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- баннеры администратора: своя часть сайта (SITE.md)
+export function LandingHero({ banners, featured, live, stats }: { banners: LandingBanner[]; featured: LandingTournament | null; live: boolean; stats: Stats }) {
   return (
     <section className="relative isolate overflow-hidden bg-brand-950 text-white" data-testid="site-hero">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_30%,color-mix(in_srgb,var(--color-brand-500)_35%,transparent),transparent_60%),linear-gradient(160deg,var(--color-brand-950),var(--color-brand-600))]" />

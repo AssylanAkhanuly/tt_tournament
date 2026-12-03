@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { num2 } from '@/entities/rating/lib/format';
-import type { LandingLeader } from '@/server/site/landing';
+import type { LandingLeader } from '@/server/site/sportBlock';
 
 /* Лидеры рейтинга: мужчины и женщины рядом. Колонки — те же, что у рейтинг-листа (ТЗ §3.2: №, рейтинг,
    ФИО, год рождения, регион); на телефоне год и регион уходят под фамилию, как в листе. Строка ведёт в
