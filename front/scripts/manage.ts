@@ -42,6 +42,7 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
       out(`Завершено туров Лиги: ${await settleTours(x, now)}`);
     },
   },
+  import_old_site_media: { help: 'dump.sql [--origin https://ttfrk.kz] [--dry-run] — галерея и документы старого сайта', run: async (x, a, f, out) => (await import('../src/server/commands/importOldSiteMedia')).importOldSiteMedia(x, a, f, out) },
   import_old_news: { help: 'dump.sql [--origin https://ttfrk.kz] [--media <папка public старого сайта>] [--dry-run] — новости старого сайта', run: (x, a, f, out) => importOldNews(x, a, f, out) },
   refresh_activity: {
     help: '— пересчитать статусы активности (п. 18)',
