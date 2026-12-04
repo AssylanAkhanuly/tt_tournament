@@ -9,6 +9,7 @@ import {
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables,
 } from '../db/schema';
 import type { Tournament } from './admission';
+import type { GraphMatch } from './bracketGraph';
 import { notifyMatchReady } from './notify';
 
 /* Движок сеток ✳ (перенос back/tournaments/bracket.py — 29.11.2026, ENGINE.md): олимпийская система,
@@ -212,7 +213,6 @@ function buildLadder(inputs: Input[], lo: number, nodes: Node[]): void {
 export async function generateAllPlacesBracket(x: Exec, t: Tournament, players: string[]) {
   const n = players.length;
   if (n < 2) throw new Error('Нужно минимум 2 участника для плей-офф.');
-  await x.delete(matches).where(eq(matches.tournamentId, t.id));
   const size = 2 ** Math.ceil(Math.log2(n));
   const padded = standardSeedOrder(size).map((s) => (s - 1 < n ? players[s - 1] : null));
   const nodes: Node[] = [];
@@ -247,26 +247,39 @@ export async function generateAllPlacesBracket(x: Exec, t: Tournament, players: 
   for (const nd of nodes) colOf(nd);
 
   const ordered = [...nodes].sort((a, b) => col.get(a.idx)! - col.get(b.idx)! || a.idx - b.idx);
-  const byIdx = new Map<number, MatchRow>();
-  let num = 0;
-  for (const nd of ordered) {
-    num += 1;
+  const number = new Map(ordered.map((nd, i) => [nd.idx, i + 1]));
+  await writeBracketGraph(x, t, ordered.map((nd) => ({
+    number: number.get(nd.idx)!, round: col.get(nd.idx)!, players: [nd.p[0], nd.p[1]],
+    winnerTo: nd.wNext ? [number.get(nd.wNext[0].idx)!, (nd.wNext[1] + 1) as 1 | 2] : null,
+    loserTo: nd.lNext ? [number.get(nd.lNext[0].idx)!, (nd.lNext[1] + 1) as 1 | 2] : null,
+    placeLo: pmin.get(nd.idx)!, placeHi: pmax.get(nd.idx)!,
+  })));
+}
+
+/** Записать сетку-граф ✳ (04.12.2026; вынесено из `generateAllPlacesBracket`, общее с сетками «до двух поражений»):
+    прежние матчи турнира — прочь, встречи — строками с номером, кругом, полосой мест (`is_consolation` — не за 1–2)
+    и связями «победитель / проигравший идёт в …». Затем круг за кругом: пустое место, которое уже не заполнится,
+    — проход; оба на месте — матч начат и получает свободный стол. */
+export async function writeBracketGraph(x: Exec, t: Tournament, graph: GraphMatch[]) {
+  await x.delete(matches).where(eq(matches.tournamentId, t.id));
+  const byNumber = new Map<number, MatchRow>();
+  for (const g of graph) {
     const [m] = await x.insert(matches).values(blankMatch({
-      tournamentId: t.id, roundNumber: col.get(nd.idx)!, matchNumber: num, isConsolation: pmin.get(nd.idx)! > 2,
-      placeLo: pmin.get(nd.idx)!, placeHi: pmax.get(nd.idx)!, player1Id: nd.p[0], player2Id: nd.p[1],
+      tournamentId: t.id, roundNumber: g.round, matchNumber: g.number, isConsolation: g.placeLo > 2,
+      placeLo: g.placeLo, placeHi: g.placeHi, player1Id: g.players[0], player2Id: g.players[1],
     })).returning();
-    byIdx.set(nd.idx, m);
+    byNumber.set(g.number, m);
   }
-  for (const nd of nodes) {
-    const m = byIdx.get(nd.idx)!;
-    if (nd.wNext) { m.winnerNextId = byIdx.get(nd.wNext[0].idx)!.id; m.winnerNextSlot = nd.wNext[1] + 1; }
-    if (nd.lNext) { m.loserNextId = byIdx.get(nd.lNext[0].idx)!.id; m.loserNextSlot = nd.lNext[1] + 1; }
-    if (nd.wNext || nd.lNext) {
+  for (const g of graph) {
+    const m = byNumber.get(g.number)!;
+    if (g.winnerTo) { m.winnerNextId = byNumber.get(g.winnerTo[0])!.id; m.winnerNextSlot = g.winnerTo[1]; }
+    if (g.loserTo) { m.loserNextId = byNumber.get(g.loserTo[0])!.id; m.loserNextSlot = g.loserTo[1]; }
+    if (g.winnerTo || g.loserTo) {
       await x.update(matches).set({ winnerNextId: m.winnerNextId, winnerNextSlot: m.winnerNextSlot, loserNextId: m.loserNextId, loserNextSlot: m.loserNextSlot }).where(eq(matches.id, m.id));
     }
   }
 
-  const all = [...byIdx.values()];
+  const all = [...byNumber.values()];
   const slotFeeder = new Map<string, [MatchRow, 'W' | 'L']>();
   for (const s of all) {
     if (s.winnerNextId) slotFeeder.set(`${s.winnerNextId}:${s.winnerNextSlot}`, [s, 'W']);
