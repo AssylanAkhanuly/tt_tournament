@@ -52,7 +52,7 @@ import { DateInput } from '@/shared/ui/DateInput';
 import { Picker } from '@/shared/ui/Picker';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
-const FORMATS: NewTournament['format'][] = ['single_elimination', 'group_playoff'];
+const FORMATS: NewTournament['format'][] = ['single_elimination', 'group_playoff', 'double_elimination'];
 
 const today = () => {
   const d = new Date();

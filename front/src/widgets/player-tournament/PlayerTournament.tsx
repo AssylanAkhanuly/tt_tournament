@@ -224,7 +224,7 @@ function Fact({ icon, value, label }: { icon: ReactNode; value: string; label: s
 }
 
 // Сведения плиток — одним коротким словом (user: «слишком много текста»); полные — в подсказке.
-const FORMAT_SHORT: Record<string, string> = { single_elimination: 'Плей-офф', group_playoff: 'Группы', manual: 'Вручную' };
+const FORMAT_SHORT: Record<string, string> = { single_elimination: 'Плей-офф', group_playoff: 'Группы', double_elimination: 'До двух поражений', manual: 'Вручную' };
 const LEVEL_SHORT: Record<string, string> = { top: 'ТОП-12', republic: 'Республика', region: 'Область', amateur: 'Любители' };
 const players = (n: number) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'игрок' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'игрока' : 'игроков');
 

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 /** ✳ 30.11.2026: `cancelled` — «Отменён» (TZ.md §4.3). */
 export type TournamentStatus = 'open' | 'in_progress' | 'finished' | 'cancelled';
-export type TournamentFormat = 'single_elimination' | 'group_playoff' | 'manual';
+export type TournamentFormat = 'single_elimination' | 'group_playoff' | 'double_elimination' | 'manual';
 
 export type TournamentSummary = {
   id: string;
@@ -163,6 +163,7 @@ export type TournamentReferee = { id: string; name: string; email: string | null
 export const FORMAT_LABEL: Record<TournamentFormat, string> = {
   single_elimination: 'Олимпийская система',
   group_playoff: 'Группы и плей-офф',
+  double_elimination: 'До двух поражений',
   manual: 'Протокол вручную',
 };
 

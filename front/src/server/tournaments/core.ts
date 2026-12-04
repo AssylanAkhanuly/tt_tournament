@@ -48,7 +48,8 @@ export const listRoute = withUser(async (request, _ctx, user) => {
   return json(await serializeTournaments(x, await visible(x, user, rows), request, user));
 });
 
-const FORMATS = ['single_elimination', 'group_playoff', 'manual'];
+/** Форматы турнира; «до двух поражений» ✳ (04.12.2026) — сетки книги федерации (ENGINE.md «Двойное выбывание»). */
+const FORMATS = ['single_elimination', 'group_playoff', 'double_elimination', 'manual'];
 
 /** POST /api/tournaments/ — новый турнир; вид соревнования засевает условия допуска. */
 export const createRoute = withUser(async (request, _ctx, user) => {

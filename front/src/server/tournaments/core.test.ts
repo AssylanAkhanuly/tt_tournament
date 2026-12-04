@@ -21,6 +21,13 @@ describe('creating a tournament', () => {
   const create = async (body: Record<string, unknown>, user?: string) =>
     callJson(core.createRoute, { user: user ?? (await makeUser({ isStaff: true })).id, body });
 
+  it('double elimination is a format of its own ✳ 04.12.2026', async () => {
+    const r = await create({ name: 'До двух поражений', starts_at: START, format: 'double_elimination' });
+    expect(r.status).toBe(201);
+    expect((await reload(r.data.id)).format).toBe('double_elimination');
+    expect((await create({ name: 'Швейцарка', starts_at: START, format: 'swiss' })).status).toBe(400);
+  });
+
   it('with an end date; without one too', async () => {
     const r = await create({ name: 'Кубок', starts_at: START, ends_at: '2026-11-22', format: 'single_elimination' });
     expect(r.status).toBe(201);

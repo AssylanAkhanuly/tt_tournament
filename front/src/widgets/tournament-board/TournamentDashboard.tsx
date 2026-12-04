@@ -242,7 +242,7 @@ function Dates({ t, onPick, error, readOnly = false }: { t: TournamentSummary; o
 
 const NO_KIND = 'none';
 const LEVELS = Object.keys(LEVEL_LABEL) as TournamentLevel[];
-const FORMATS: TournamentFormat[] = ['single_elimination', 'group_playoff'];
+const FORMATS: TournamentFormat[] = ['single_elimination', 'group_playoff', 'double_elimination'];
 
 /** Число с «−» / «+» по краям — один вид на все числовые параметры. */
 function Stepper({ label, value, onChange, min, max, testId }: {

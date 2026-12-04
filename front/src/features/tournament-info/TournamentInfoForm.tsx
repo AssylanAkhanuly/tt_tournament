@@ -37,7 +37,7 @@ import { TournamentProtocolPreview, type ProtocolField } from './TournamentProto
 
 const AGE_SCALE = [5, 90] as const;
 const GAMES = [2, 3, 4, 5];
-const FORMATS: TournamentFormat[] = ['single_elimination', 'group_playoff'];
+const FORMATS: TournamentFormat[] = ['single_elimination', 'group_playoff', 'double_elimination'];
 const LEVELS = Object.keys(LEVEL_LABEL) as TournamentLevel[];
 type NumberKey = 'ageMin' | 'ageMax' | 'groupSize';
 const dayOf = (d: Date | null) =>

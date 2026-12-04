@@ -14,9 +14,10 @@ import { pyInt, truthy } from '../http/py';
 import { applyTournament, revertTournament } from '../rating/services';
 import type { Tournament } from './admission';
 import {
-  advanceWinnerAndLoser, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
+  advanceWinnerAndLoser, byRating, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
 } from './bracket';
 import { canManage } from './core';
+import { generateDoubleElimination } from './doubleElim';
 import { afterGroupResult, scheduled } from './playoff';
 import { serializeGroupMatch, serializeGroups, serializeMatches, tableWire, tournamentGroups, tournamentMatches } from './live';
 import { clearScoreNotifications, notifyMatchReady, notifyScoreProposed, notifyScoreRejected, type Kind } from './notify';
@@ -82,7 +83,9 @@ const bracketLabel = (m: MatchRow) => `Р${m.roundNumber} · М${m.matchNumber}`
 
 // ── Старт и плей-офф ─────────────────────────────────────────────────
 
-/** POST /api/tournaments/<pk>/start/ — группы (формат «группы + плей-офф») или олимпийская сетка. */
+/** POST /api/tournaments/<pk>/start/ — группы (формат «группы + плей-офф»), сетка «до двух поражений» по листу
+    федерации ✳ (04.12.2026: позиции листа по рейтингу — сильнейший на позиции 1; правило жребия федерации открыто,
+    ENGINE.md) или олимпийская сетка. */
 export const startRoute = withLogin(async (request, ctx: PkCtx, user) => {
   const t = await tournamentRow(db(), (await ctx.params).pk);
   if (!t) return notFound();
@@ -96,7 +99,14 @@ export const startRoute = withLogin(async (request, ctx: PkCtx, user) => {
       const fresh = (await tournamentRow(x, t.id))!;
       return json({ tournament: await serializeTournament(x, fresh, request, user), groups: await serializeGroups(x, await tournamentGroups(x, t.id)) });
     }
-    await generateBracket(x, t);
+    if (t.format === 'double_elimination') {
+      try {
+        await generateDoubleElimination(x, t, (await byRating(x, t.id)).map((p) => p.userId));
+      } catch (e) {
+        if (e instanceof Error) throw new Reply(bad(e.message));
+        throw e;
+      }
+    } else await generateBracket(x, t);
     await x.update(tournaments).set({ status: 'in_progress' }).where(eq(tournaments.id, t.id));
     const fresh = (await tournamentRow(x, t.id))!;
     return json({ tournament: await serializeTournament(x, fresh, request, user), matches: await serializeMatches(x, await tournamentMatches(x, t.id)) });

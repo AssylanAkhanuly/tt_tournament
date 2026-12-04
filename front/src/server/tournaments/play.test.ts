@@ -9,6 +9,7 @@ import {
 import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson, call } from '../testing/http';
+import { ratingCard } from '../testing/league';
 import { enroll, RATING_TABLES, reload, tournament } from '../testing/rating';
 import * as live from './live';
 import * as play from './play';
@@ -69,6 +70,31 @@ describe('start', () => {
     expect(r.data.groups[0].matches).toHaveLength(3);
     expect((await reload(w.t.id)).status).toBe('in_progress');
   });
+});
+
+describe('start: double elimination («до двух поражений») ✳ 04.12.2026', () => {
+  it('builds the federation net by rating: the strongest on position 1, the second on position 2', async () => {
+    w = await makeWorld(8, 'double_elimination');
+    // Рейтинг по убыванию — обратный порядку записи: сильнейший записался последним.
+    for (const [i, p] of w.players.entries()) await ratingCard(p.id, { value: `${100 + i}.00` });
+    const r = await start();
+    expect(r.status).toBe(200);
+    expect(r.data.tournament.status).toBe('in_progress');
+    const all = await db().select().from(matches).where(eq(matches.tournamentId, w.t.id)).orderBy(asc(matches.matchNumber));
+    expect(all).toHaveLength(14);
+    // Лист 8-2: встреча 1 — позиции 1 и 8, встреча 4 — позиции 7 и 2.
+    const [strongest, second] = [w.players[7].id, w.players[6].id];
+    expect([all[0].player1Id, all[3].player2Id]).toEqual([strongest, second]);
+    expect(all.filter((m) => m.status === 'in_progress').map((m) => m.matchNumber)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('more entries than the largest sheet — refused', async () => {
+    w = await makeWorld(49, 'double_elimination');
+    const r = await start();
+    expect(r.status).toBe(400);
+    expect(r.data.detail).toMatch(/48/);
+    expect((await reload(w.t.id)).status).toBe('open');
+  }, 60_000);
 });
 
 describe('bracket score', () => {
