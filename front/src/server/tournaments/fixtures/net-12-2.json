@@ -1,0 +1,44 @@
+{
+ "net": "12-2",
+ "kind": "double",
+ "size": 12,
+ "source": {
+  "book": "docs/refs/setki-minus2-8-48-2026-12-04.xlsx",
+  "sheets": [
+   "12-2. !A1:P54"
+  ]
+ },
+ "generatedBy": "front/scripts/minus2_extract.py",
+ "notes": [
+  "копия 12-2.!A56:P109: встречи те же"
+ ],
+ "fixes": [],
+ "matches": [
+  {"n": 1, "a": {"seed": 2}, "b": {"seed": 3}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !C4"},
+  {"n": 2, "a": {"seed": 4}, "b": {"seed": 5}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !C8"},
+  {"n": 3, "a": {"seed": 8}, "b": {"seed": 9}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !C16"},
+  {"n": 4, "a": {"seed": 10}, "b": {"seed": 11}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !C20"},
+  {"n": 5, "a": {"seed": 1}, "b": {"winner": 1}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !E2"},
+  {"n": 6, "a": {"winner": 2}, "b": {"seed": 6}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !E9"},
+  {"n": 7, "a": {"seed": 7}, "b": {"winner": 3}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !E14"},
+  {"n": 8, "a": {"winner": 4}, "b": {"seed": 12}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !E21"},
+  {"n": 9, "a": {"winner": 5}, "b": {"winner": 6}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !G3"},
+  {"n": 10, "a": {"winner": 7}, "b": {"winner": 8}, "winnerPlace": null, "loserPlace": null, "branch": "upper", "cell": "12-2. !G15"},
+  {"n": 11, "a": {"winner": 9}, "b": {"winner": 10}, "winnerPlace": 1, "loserPlace": 2, "branch": "upper", "cell": "12-2. !J7"},
+  {"n": 12, "a": {"loser": 1}, "b": {"loser": 8}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !C27"},
+  {"n": 13, "a": {"loser": 2}, "b": {"loser": 7}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !C31"},
+  {"n": 14, "a": {"loser": 3}, "b": {"loser": 6}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !C35"},
+  {"n": 15, "a": {"loser": 4}, "b": {"loser": 5}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !C39"},
+  {"n": 16, "a": {"winner": 12}, "b": {"winner": 13}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !E28"},
+  {"n": 17, "a": {"winner": 14}, "b": {"winner": 15}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !E36"},
+  {"n": 18, "a": {"loser": 9}, "b": {"winner": 16}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !G26"},
+  {"n": 19, "a": {"loser": 10}, "b": {"winner": 17}, "winnerPlace": null, "loserPlace": null, "branch": "lower", "cell": "12-2. !G34"},
+  {"n": 20, "a": {"winner": 18}, "b": {"winner": 19}, "winnerPlace": 3, "loserPlace": 4, "branch": "lower", "cell": "12-2. !J28"},
+  {"n": 21, "a": {"loser": 18}, "b": {"loser": 19}, "winnerPlace": 5, "loserPlace": 6, "branch": "places", "cell": "12-2. !C43"},
+  {"n": 22, "a": {"loser": 16}, "b": {"loser": 17}, "winnerPlace": 7, "loserPlace": 8, "branch": "places", "cell": "12-2. !J43"},
+  {"n": 23, "a": {"loser": 12}, "b": {"loser": 13}, "winnerPlace": null, "loserPlace": null, "branch": "places", "cell": "12-2. !C48"},
+  {"n": 24, "a": {"loser": 14}, "b": {"loser": 15}, "winnerPlace": null, "loserPlace": null, "branch": "places", "cell": "12-2. !C52"},
+  {"n": 25, "a": {"winner": 23}, "b": {"winner": 24}, "winnerPlace": 9, "loserPlace": 10, "branch": "places", "cell": "12-2. !E49"},
+  {"n": 26, "a": {"loser": 23}, "b": {"loser": 24}, "winnerPlace": 11, "loserPlace": 12, "branch": "places", "cell": "12-2. !J51"}
+ ]
+}
