@@ -6,6 +6,7 @@ import type { Exec } from '../db/client';
 import { tournamentsGroupparticipant as groupParts, tournamentsMatch as matches, tournamentsTournamentgroup as groups, usersUser } from '../db/schema';
 import { fileUrl } from '../files/storage';
 import type { Tournament } from './admission';
+import { finalPlaces } from './bracketGraph';
 import { peopleExtras } from './scoring';
 
 /* Итоговые места турнира ✳ (01.12.2026, решение владельца продукта: вкладка «Результаты» как «Race Result»).
@@ -13,7 +14,8 @@ import { peopleExtras } from './scoring';
    Плей-офф (сетка — матчи `tournaments_match`): победитель финала — 1, проигравший — 2, проигравшие полуфиналов
    делят 3-е, четвертьфиналов — 5-е, круга k от финала — 2^k + 1 (как принято в настольном теннисе). Кто в сетку не
    вышел — дальше, по месту в группе: все третьи места групп делят одно место, за ними четвёртые и т. д.; внутри —
-   очки, победы, разница партий. Без сетки (одна группа) — места группы. Ручной ввод результатов мест не даёт. */
+   очки, победы, разница партий. Без сетки (одна группа) — места группы. Ручной ввод результатов мест не даёт.
+   Сетка «до двух поражений» ✳ (04.12.2026) — места по последней встрече игрока (`bracketGraph.finalPlaces`). */
 
 export type Placing = {
   place: number;
@@ -31,9 +33,18 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
   const lost = new Map<string, number>();
   const add = (m: Map<string, number>, id: string) => m.set(id, (m.get(id) ?? 0) + 1);
 
-  // Сетка: места по кругу вылета.
+  // Сетка: места по кругу вылета; у сетки «до двух поражений» ✳ (04.12.2026) — каждое место разыгрывается, место
+  // даёт последняя встреча игрока (`finalPlaces`: победитель встречи без продолжения — `place_lo`, проигравший —
+  // `place_hi`; у 16 два третьих места, как на листе федерации).
   const ms = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
-  if (ms.length) {
+  if (ms.length && t.format === 'double_elimination') {
+    for (const m of ms) {
+      if (!m.winnerId || !m.player1Id || !m.player2Id) continue;
+      add(won, m.winnerId);
+      add(lost, m.winnerId === m.player1Id ? m.player2Id : m.player1Id);
+    }
+    for (const [id, p] of finalPlaces(ms)) place.set(id, p);
+  } else if (ms.length) {
     const last = Math.max(...ms.map((m) => m.roundNumber));
     for (const m of ms) {
       if (!m.winnerId) continue;
