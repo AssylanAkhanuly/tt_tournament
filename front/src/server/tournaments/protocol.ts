@@ -49,7 +49,7 @@ export async function isPlayed(x: Exec, t: Tournament): Promise<boolean> {
   if (t.status !== 'in_progress' || t.resultsMode === MANUAL) return false;
   const g = await x.select({ status: groupMatches.status }).from(groupMatches).innerJoin(groups, eq(groups.id, groupMatches.groupId)).where(eq(groups.tournamentId, t.id));
   const b = await x.select({ status: matches.status }).from(matches).where(eq(matches.tournamentId, t.id));
-  if (t.format === 'group_playoff' && !b.length) return false;
+  if ((t.format === 'group_playoff' || t.format === 'double_elimination') && !b.length) return false;
   const all = [...g, ...b];
   return all.length > 0 && all.every((m) => m.status === FINISHED);
 }

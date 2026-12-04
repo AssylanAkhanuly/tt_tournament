@@ -259,8 +259,10 @@ export async function generateAllPlacesBracket(x: Exec, t: Tournament, players: 
 /** Записать сетку-граф ✳ (04.12.2026; вынесено из `generateAllPlacesBracket`, общее с сетками «до двух поражений»):
     прежние матчи турнира — прочь, встречи — строками с номером, кругом, полосой мест (`is_consolation` — не за 1–2)
     и связями «победитель / проигравший идёт в …». Затем круг за кругом: пустое место, которое уже не заполнится,
-    — проход; оба на месте — матч начат и получает свободный стол. */
-export async function writeBracketGraph(x: Exec, t: Tournament, graph: GraphMatch[]) {
+    — проход; оба на месте — матч начат и получает свободный стол (`autoTables: false` — нет: столы и время
+    раскладывает расписание). */
+export async function writeBracketGraph(x: Exec, t: Tournament, graph: GraphMatch[], o: { autoTables?: boolean } = {}) {
+  const autoTables = o.autoTables ?? true;
   await x.delete(matches).where(eq(matches.tournamentId, t.id));
   const byNumber = new Map<number, MatchRow>();
   for (const g of graph) {
@@ -306,7 +308,7 @@ export async function writeBracketGraph(x: Exec, t: Tournament, graph: GraphMatc
     else if (e2) { m.winnerId = m.player1Id; m.status = FINISHED; }
     else m.status = IN_PROGRESS;
     Object.assign(m, await saveMatch(x, m));
-    if (m.status === IN_PROGRESS) Object.assign(m, await autoAssignTable(x, m));
+    if (m.status === IN_PROGRESS && autoTables) Object.assign(m, await autoAssignTable(x, m));
   }
 }
 

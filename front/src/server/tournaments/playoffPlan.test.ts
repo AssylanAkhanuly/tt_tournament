@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assignPlayoff, playoffJobs, roundLabel, type PlayoffJob } from './playoffPlan';
+import { assignPlayoff, graphJobs, playoffJobs, roundLabel, type GraphRow, type PlayoffJob } from './playoffPlan';
 
 /* Раскладка плей-офф по слотам, столам и судьям ✳ (30.11.2026, ENGINE.md «Плей-офф по итогам групп») — чистая
    часть, по TDD. Правила те же, что у групп: в слоте не больше min(столов, судей) матчей, у каждого свой стол
@@ -92,5 +92,44 @@ describe('playoff slot assignment', () => {
   it('without table referees nothing is seated, matches still get slots and tables', () => {
     const res = assignPlayoff(keyed(['p1', 'p2', 'p3', 'p4']), 2, []);
     expect(res).toEqual([['0:0', 0, 1, null], ['0:1', 0, 2, null], ['1:0', 1, 1, null]]);
+  });
+});
+
+/* Сетка-граф («до двух поражений») ✳ (04.12.2026): у матча нижней сетки игроки приходят и победителями, и
+   проигравшими верхней — «может сыграть» считается по связям `winner_next` / `loser_next`, круг — длина пути. */
+describe('graph jobs (double elimination)', () => {
+  // 1: a — b, 2: c — d; 3 = W1 — W2; 4 = L1 — L2; 5 = W4 — L3.
+  const rows: GraphRow<number, string>[] = [
+    { id: 1, round: 1, players: ['a', 'b'], winnerTo: [3, 1], loserTo: [4, 1], finished: false, winnerId: null },
+    { id: 2, round: 1, players: ['c', 'd'], winnerTo: [3, 2], loserTo: [4, 2], finished: false, winnerId: null },
+    { id: 3, round: 2, players: [null, null], winnerTo: null, loserTo: [5, 2], finished: false, winnerId: null },
+    { id: 4, round: 2, players: [null, null], winnerTo: [5, 1], loserTo: null, finished: false, winnerId: null },
+    { id: 5, round: 3, players: [null, null], winnerTo: null, loserTo: null, finished: false, winnerId: null },
+  ];
+
+  it('anyone who can reach a match may play it, losers included; the round is the depth', () => {
+    const jobs = graphJobs(rows);
+    expect(jobs.map((j) => [j.key, j.round, [...j.players].sort()])).toEqual([
+      [1, 0, ['a', 'b']], [2, 0, ['c', 'd']], [3, 1, ['a', 'b', 'c', 'd']], [4, 1, ['a', 'b', 'c', 'd']], [5, 2, ['a', 'b', 'c', 'd']],
+    ]);
+  });
+
+  it('a finished match is not a job, and a match that can only be a walkover is not either', () => {
+    // 2 — проход (у d нет соперника): закрыт при заведении, его проигравшего нет — встреча 4 будет проходом.
+    const jobs = graphJobs([
+      { id: 1, round: 1, players: ['a', 'b'], winnerTo: [3, 1], loserTo: [4, 1], finished: false, winnerId: null },
+      { id: 2, round: 1, players: [null, 'd'], winnerTo: [3, 2], loserTo: [4, 2], finished: true, winnerId: 'd' },
+      { id: 3, round: 2, players: [null, 'd'], winnerTo: null, loserTo: [5, 2], finished: false, winnerId: null },
+      { id: 4, round: 2, players: [null, null], winnerTo: [5, 1], loserTo: null, finished: false, winnerId: null },
+      { id: 5, round: 3, players: [null, null], winnerTo: null, loserTo: null, finished: false, winnerId: null },
+    ]);
+    expect(jobs.map((j) => j.key)).toEqual([1, 3, 5]);
+  });
+
+  it('a later round is laid out after the earlier one', () => {
+    const jobs = graphJobs(rows);
+    const placed = new Map(assignPlayoff(jobs, 4, ['r1', 'r2']).map(([k, slot]) => [k, slot]));
+    expect(placed.get(3)! > Math.max(placed.get(1)!, placed.get(2)!)).toBe(true);
+    expect(placed.get(5)! > Math.max(placed.get(3)!, placed.get(4)!)).toBe(true);
   });
 });

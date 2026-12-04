@@ -15,7 +15,7 @@ import type { Tournament } from './admission';
 import { advanceWinnerAndLoser, fetchMatch, FINISHED, IN_PROGRESS, PENDING, saveMatch, type MatchRow } from './bracket';
 import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, seededPositions, wireId } from './playoff';
 import { canCorrect, settleIfDue } from './protocol';
-import { recomputeGroupStandings } from './standings';
+import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
 
 /* Счёт матча судьёй стола ✳ (перенос back/tournaments/scoring.py — 29.11.2026; flows/09 Э9.2–Э9.5). Судья,
    которого расписание посадило на матч, ведёт его по партиям: партия сразу видна, по набранным партиям —
@@ -107,7 +107,7 @@ const reread = async (x: Exec, l: Loaded): Promise<Row> =>
 
 /** Подпись матча в журнале: «A · М3», «1/2 финала · М1». */
 const labelFor = async (x: Exec, l: Loaded, m: Row) =>
-  l.kind === 'group' ? `${l.g.name} · М${m.matchNumber}` : `${await labelOf(x, l.m)} · М${m.matchNumber}`;
+  l.kind === 'group' ? `${l.g.name} · М${m.matchNumber}` : `${await labelOf(x, l.m, l.t)} · М${m.matchNumber}`;
 
 async function log(x: Exec, l: Loaded, user: User, action = 'score', reason = '') {
   const fresh = await reread(x, l);
@@ -176,6 +176,9 @@ async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2: numbe
   }
   const saved = (await fetchMatch(x, l.m.id))!;
   await advanceWinnerAndLoser(x, saved, winner, winner === saved.player1Id ? saved.player2Id : saved.player1Id);
+  // Сетка «до двух поражений» ✳ (04.12.2026): неявившийся проигрывает и следующую встречу (в нижней сетке, за
+  // места), как только она собралась.
+  if (l.t.format === 'double_elimination') await forfeitReadyBracketMatches(x, l.t);
 }
 
 /** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. */
@@ -193,13 +196,23 @@ async function submitResult(x: Exec, l: Loaded, user: User, score1: unknown, sco
 }
 
 /** Сменился победитель матча плей-офф: в следующем матче он заменяет прежнего — пока тот матч не начат
-    (ENGINE.md R4; пошаговое правило для сыгранной ветки ждём от судей — QUESTIONS 21.8). */
+    (ENGINE.md R4; пошаговое правило для сыгранной ветки ждём от судей — QUESTIONS 21.8). У сетки «до двух
+    поражений» ✳ (04.12.2026) так же меняется и проигравший в нижней сетке или встрече за места. */
 async function moveWinner(x: Exec, m: MatchRow, winner: string) {
-  if (!m.winnerNextId || m.winnerId === winner) return;
-  const next = (await fetchMatch(x, m.winnerNextId))!;
-  if (next.status === FINISHED || next.score1 !== null) throw new ScoringError('Следующий матч сетки уже начат — победителя не изменить.');
-  if (m.winnerNextSlot === 1) next.player1Id = winner; else next.player2Id = winner;
-  await saveMatch(x, next);
+  if (m.winnerId === winner) return;
+  const loser = winner === m.player1Id ? m.player2Id : m.player1Id;
+  const moves = ([[m.winnerNextId, m.winnerNextSlot, winner], [m.loserNextId, m.loserNextSlot, loser]] as const)
+    .filter(([id]) => id !== null);
+  const targets = [];
+  for (const [id, slot, who] of moves) {
+    const next = (await fetchMatch(x, id))!;
+    if (next.status === FINISHED || next.score1 !== null) throw new ScoringError('Следующий матч сетки уже начат — победителя не изменить.');
+    targets.push({ next, slot, who });
+  }
+  for (const { next, slot, who } of targets) {
+    if (slot === 1) next.player1Id = who; else next.player2Id = who;
+    await saveMatch(x, next);
+  }
 }
 
 /** Правка подтверждённого результата — держатель полномочий главного судьи, после закрытия протокола — главный
@@ -264,7 +277,7 @@ export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extra
   return {
     id: l.kind === 'group' ? m.id : wireId(m),
     tournament: { id: t.id, name: t.name },
-    group: l.kind === 'group' ? l.g.name : await labelOf(x, l.m),
+    group: l.kind === 'group' ? l.g.name : await labelOf(x, l.m, l.t),
     round: l.kind === 'group' ? l.m.roundNumber : null,
     table: m.tableNumber,
     scheduled_at: isoPy(m.scheduledAt),
@@ -290,7 +303,7 @@ async function load(x: Exec, pk: string, matchId: string, lock = false): Promise
   const id = Number(matchId);
   if (id < 0) {
     const q = x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))
-      .where(and(eq(matches.id, -id), eq(matches.tournamentId, pk), eq(tournaments.format, 'group_playoff')));
+      .where(and(eq(matches.id, -id), eq(matches.tournamentId, pk), inArray(tournaments.format, ['group_playoff', 'double_elimination'])));
     const [row] = lock ? await q.for('update', { of: matches }) : await q;
     return row ? { kind: 'playoff', ...row } : null;
   }

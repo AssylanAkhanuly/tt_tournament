@@ -37,3 +37,84 @@ export function finalPlaces(rows: PlayedMatch[]): Map<string, number> {
   }
   return out;
 }
+
+// ── Сетка по разделам для экранов ✳ (04.12.2026) ─────────────────────
+
+/** Раздел сетки «до двух поражений»: верхняя (за 1–2), нижняя (за 3-е), встречи за места ниже. */
+export type Section = 'upper' | 'lower' | 'places';
+
+/** Откуда приходит сторона встречи: победитель или проигравший встречи с этим номером; `null` — позиция листа. */
+export type SectionFrom = { winner: number } | { loser: number } | null;
+
+/** Встреча для экрана: номер федерации, раздел, обе стороны (откуда и кто), счёт, исход, состояние, время,
+    полоса мест и места, которые даёт сама встреча. Кого показывать игроком (`P`) — решает вызывающий: кабинету —
+    с фото, сайту — ФИО. */
+export type SectionMatch<P> = {
+  number: number;
+  section: Section;
+  a: { from: SectionFrom; player: P | null };
+  b: { from: SectionFrom; player: P | null };
+  score1: number | null;
+  score2: number | null;
+  winner: 'a' | 'b' | null;
+  status: 'pending' | 'live' | 'done';
+  at: string | null;
+  table: number | null;
+  placeLo: number;
+  placeHi: number;
+  winnerPlace: number | null;
+  loserPlace: number | null;
+};
+
+/** Строка матча сетки — то, что нужно для вида по разделам. */
+export type SectionRow = PlayedMatch & {
+  id: number;
+  matchNumber: number;
+  winnerNextSlot: number | null;
+  loserNextSlot: number | null;
+  score1: number | null;
+  score2: number | null;
+  status: string;
+  scheduledAt: string | null;
+  tableNumber: number | null;
+};
+
+/** Раздел по полосе мест: верхняя может дать 1-е, нижняя — 3-е (сетки федерации), остальное — места ниже. */
+export const sectionOf = (placeLo: number | null): Section => (placeLo === 1 ? 'upper' : placeLo === 3 ? 'lower' : 'places');
+
+/** Подпись встречи в строках расписания и журнале: раздел, у встреч за места — их полоса. */
+export function sectionLabel(m: { placeLo: number | null; placeHi: number | null }): string {
+  const s = sectionOf(m.placeLo);
+  return s === 'upper' ? 'Верхняя сетка' : s === 'lower' ? 'Нижняя сетка' : `Места ${m.placeLo}–${m.placeHi}`;
+}
+
+/** Матчи сетки → встречи по разделам, по номеру. `side(id)` — как показать игрока; `shown` — показывать ли игроков
+    несыгранной встречи (сайт до отправки расписания — нет). */
+export function sectionMatches<P>(rows: SectionRow[], side: (userId: string) => P, o: { at?: (m: SectionRow) => string | null; shown?: (m: SectionRow) => boolean } = {}): SectionMatch<P>[] {
+  const from = new Map<string, SectionFrom>();
+  for (const f of rows) {
+    if (f.winnerNextId !== null) from.set(`${f.winnerNextId}:${f.winnerNextSlot}`, { winner: f.matchNumber });
+    if (f.loserNextId !== null) from.set(`${f.loserNextId}:${f.loserNextSlot}`, { loser: f.matchNumber });
+  }
+  return [...rows].sort((p, q) => p.matchNumber - q.matchNumber).map((m) => {
+    const done = m.status === 'finished';
+    const show = o.shown ? o.shown(m) : true;
+    const who = (id: string | null) => (id && show ? side(id) : null);
+    return {
+      number: m.matchNumber,
+      section: sectionOf(m.placeLo),
+      a: { from: from.get(`${m.id}:1`) ?? null, player: who(m.player1Id) },
+      b: { from: from.get(`${m.id}:2`) ?? null, player: who(m.player2Id) },
+      score1: done || m.score1 !== null ? m.score1 : null,
+      score2: done || m.score2 !== null ? m.score2 : null,
+      winner: !m.winnerId ? null : m.winnerId === m.player1Id ? 'a' : m.winnerId === m.player2Id ? 'b' : null,
+      status: done ? 'done' : m.status === 'in_progress' && m.score1 !== null ? 'live' : 'pending',
+      at: o.at ? o.at(m) : m.scheduledAt,
+      table: m.tableNumber,
+      placeLo: m.placeLo ?? 0,
+      placeHi: m.placeHi ?? 0,
+      winnerPlace: m.winnerNextId === null ? m.placeLo : null,
+      loserPlace: m.loserNextId === null ? m.placeHi : null,
+    };
+  });
+}

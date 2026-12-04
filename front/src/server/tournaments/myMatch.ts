@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, ne, or } from 'drizzle-orm';
+import { and, eq, inArray, ne, or } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
@@ -54,7 +54,7 @@ export async function myMatches(x: Exec, user: User): Promise<MyMatches> {
     .innerJoin(groups, eq(groups.id, groupMatches.groupId)).innerJoin(tournaments, eq(tournaments.id, groups.tournamentId))
     .where(and(or(eq(groupMatches.player1Id, user.id), eq(groupMatches.player2Id, user.id)), live));
   const playoff = await x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))
-    .where(and(or(eq(matches.player1Id, user.id), eq(matches.player2Id, user.id)), eq(tournaments.format, 'group_playoff'), live));
+    .where(and(or(eq(matches.player1Id, user.id), eq(matches.player2Id, user.id)), inArray(tournaments.format, ['group_playoff', 'double_elimination']), live));
   const loaded: Loaded[] = [...group.map((r) => ({ kind: 'group' as const, ...r })), ...playoff.map((r) => ({ kind: 'playoff' as const, ...r }))];
   const extras = await peopleExtras(x, [...new Set(loaded.flatMap((r) => [r.m.player1Id, r.m.player2Id]).filter((v): v is string => !!v))]);
   const seen: Match[] = [];

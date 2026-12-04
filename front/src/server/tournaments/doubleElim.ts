@@ -13,7 +13,7 @@ import { doubleEliminationPlan, doubleEliminationSize, planGraph } from './doubl
 /** Завести сетку: `players[k - 1]` встаёт на позицию k листа. Сетка — наименьшая из книги не меньше числа
     участников; позиции сверх него пусты, их соперники проходят дальше (выбор сетки и пустых позиций — **наш**,
     в книге его нет). Готовые матчи сразу начаты и получают свободный стол, как у остальных сеток. */
-export async function generateDoubleElimination(x: Exec, t: Tournament, players: string[]) {
+export async function generateDoubleElimination(x: Exec, t: Tournament, players: string[], o: { autoTables?: boolean } = {}) {
   const size = doubleEliminationSize(players.length);
-  await writeBracketGraph(x, t, planGraph(doubleEliminationPlan(size), (k) => players[k - 1] ?? null));
+  await writeBracketGraph(x, t, planGraph(doubleEliminationPlan(size), (k) => players[k - 1] ?? null), o);
 }

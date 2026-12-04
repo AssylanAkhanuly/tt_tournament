@@ -69,3 +69,41 @@ export function assignPlayoff<K, P, R extends P>(
   }
   return out;
 }
+
+/** Матч сетки-графа для раскладки ✳ (04.12.2026, сетки «до двух поражений»): круг (длина пути), игроки, которые
+    стоят в нём с начала, куда идут победитель и проигравший (матч и место 1|2), сыгран ли (при заведении — только
+    проход) и кто победил. */
+export type GraphRow<K, P> = {
+  id: K; round: number; players: (P | null)[]; winnerTo: [K, 1 | 2] | null; loserTo: [K, 1 | 2] | null; finished: boolean; winnerId: P | null;
+};
+
+/** Матчи сетки-графа для `assignPlayoff`: «может сыграть» — все, кто дойдёт до матча и победителем, и
+    проигравшим (нижняя сетка); круг — с нуля по длине пути, поэтому матч раскладывается только после всех, кто
+    его питает. Сыгранный (проход при заведении) — не матч; матч, где место уже никто не займёт (питающий —
+    проход, проигравшего у него нет), — тоже: он закроется проходом сам. */
+export function graphJobs<K, P>(rows: GraphRow<K, P>[]): PlayoffJob<K, P>[] {
+  const order = [...rows].sort((a, b) => a.round - b.round);
+  const may = new Map<K, Set<P>>(rows.map((r) => [r.id, new Set(r.players.filter((p): p is P => p !== null))]));
+  // Чем питается место матча: `undefined` — ничем, иначе — что придёт (`null` — никто: питающий уже сыгран без игрока).
+  const feed = new Map<string, P | null | 'later'>();
+  for (const r of order) {
+    const loser = r.players.find((p) => p !== null && p !== r.winnerId) ?? null;
+    for (const [to, out] of [[r.winnerTo, r.winnerId], [r.loserTo, loser]] as const) {
+      if (to === null) continue;
+      feed.set(`${String(to[0])}:${to[1]}`, r.finished ? out : 'later');
+      for (const p of may.get(r.id)!) may.get(to[0])!.add(p);
+    }
+  }
+  const emptyForever = (r: GraphRow<K, P>) => [1, 2].some((slot) => {
+    if (r.players[slot - 1] !== null) return false;
+    const f = feed.get(`${String(r.id)}:${slot}`);
+    return f === undefined || f === null;
+  });
+  const live = order.filter((r) => !r.finished && !emptyForever(r));
+  const slot = new Map<number, number>();
+  return live.map((r) => {
+    const s = slot.get(r.round) ?? 0;
+    slot.set(r.round, s + 1);
+    return { key: r.id, round: r.round - 1, slot: s, players: [...may.get(r.id)!] };
+  });
+}

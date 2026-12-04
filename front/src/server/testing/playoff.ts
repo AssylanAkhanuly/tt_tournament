@@ -21,12 +21,14 @@ export const PLAYOFF_TABLES = [
 
 export const DAY = { date: '2026-11-14', start: '10:00', end: '18:00' };
 
-export async function scheduledWorld(o: { players?: number; groupSize?: number; refs?: number; tables?: number; isRating?: boolean; refereePlays?: boolean } = {}) {
-  const { players: n = 8, groupSize = 4, refs: r = 3, tables = 2, isRating = true, refereePlays = false } = o;
+export async function scheduledWorld(o: {
+  players?: number; groupSize?: number; refs?: number; tables?: number; isRating?: boolean; refereePlays?: boolean; format?: string; finalize?: boolean;
+} = {}) {
+  const { players: n = 8, groupSize = 4, refs: r = 3, tables = 2, isRating = true, refereePlays = false, format = 'group_playoff', finalize = true } = o;
   const admin = await makeUser({ name: 'Админ', roles: ['federation_admin'] });
   const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
   const t0 = await tournament(admin.id, {
-    name: 'Кубок', status: 'open', format: 'group_playoff', groupSize, gamesToWin: 3, isRating, startsAt: '2026-11-14T12:00:00+05:00',
+    name: 'Кубок', status: 'open', format, groupSize, gamesToWin: 3, isRating, startsAt: '2026-11-14T12:00:00+05:00',
   });
   const chief = await makeUser({ name: 'Главный', roles: ['referee'] });
   await grant(chief.id, 'chief_referee', 'tournament', t0.id);
@@ -52,7 +54,7 @@ export async function scheduledWorld(o: { players?: number; groupSize?: number; 
   await db().transaction(async (tx) => {
     const read = async () => (await tx.select().from(tournaments).where(eq(tournaments.id, t0.id)))[0];
     await schedule.build(tx, await read(), { tables, matchMinutes: 30, days: [DAY] });
-    await schedule.finalize(tx, await read());
+    if (finalize) await schedule.finalize(tx, await read());
   });
   return { t: t0, admin, chair, chief, secretary, referees, players };
 }

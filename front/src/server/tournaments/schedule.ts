@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNull, ne, or, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
-  tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsTournament as tournaments,
+  tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsMatch as bracketMatches, tournamentsTournament as tournaments,
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, usersUser,
 } from '../db/schema';
 import { isGskChairman, type User } from '../auth/session';
@@ -28,6 +28,8 @@ import { applyAbsence } from './standings';
 
 export const DRAFT = 'draft';
 export const FINAL = 'final';
+/** Формат «до двух поражений» ✳ (04.12.2026): расписание — сетка федерации, а не группы (`doubleElimSchedule.ts`). */
+export const DOUBLE = 'double_elimination';
 
 export class ScheduleError extends Error {}
 
@@ -175,8 +177,14 @@ export async function submit(x: Exec, t: Tournament) {
   await setTournament(x, t, { scheduleSubmittedAt: nowMicro(), scheduleReturnNote: '' });
 }
 
-/** У каждого матча черновика есть время и судья — иначе ни согласовывать, ни утверждать нечего. */
+/** У каждого матча черновика есть время и судья — иначе ни согласовывать, ни утверждать нечего. У сетки «до двух
+    поражений» ✳ (04.12.2026) — у каждого её матча, кроме проходов. */
 async function complete(x: Exec, t: Tournament) {
+  if (t.format === DOUBLE) {
+    const { unscheduled } = await import('./doubleElimSchedule');
+    if (unscheduled(await x.select().from(bracketMatches).where(eq(bracketMatches.tournamentId, t.id))).length) throw new ScheduleError('Не у всех матчей есть время и судья.');
+    return;
+  }
   if ((await tournamentMatches(x, t, or(isNull(groupMatches.refereeId), isNull(groupMatches.scheduledAt))).limit(1)).length) {
     throw new ScheduleError('Не у всех матчей есть время и судья.');
   }
@@ -277,7 +285,7 @@ export function cleanDays(days: unknown): PlayDay[] {
 export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchMinutes: unknown; days?: unknown }) {
   if (t.resultsMode === 'manual') throw new ScheduleError('Результаты этого турнира вносятся вручную — расписание не формируется.');
   if (t.scheduleStatus === FINAL) throw new ScheduleError('Расписание отправлено — его уже не изменить.');
-  if (t.format !== 'group_playoff') throw new ScheduleError('Расписание пока строится только для формата «Группы и плей-офф».');
+  if (t.format !== 'group_playoff' && t.format !== DOUBLE) throw new ScheduleError('Расписание строится для форматов «Группы и плей-офф» и «До двух поражений».');
   if (t.status !== 'open') throw new ScheduleError('Турнир уже начат.');
   let tables: number, minutes: number;
   try {
@@ -293,6 +301,14 @@ export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchM
   if (seeded.length < 2) throw new ScheduleError('Нужно хотя бы два участника.');
 
   await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days });
+  if (t.format === DOUBLE) {
+    const { buildDoubleSchedule } = await import('./doubleElimSchedule');
+    const { doubleEliminationSize } = await import('./doubleElimPlan');
+    try { doubleEliminationSize(seeded.length); } catch (e) { throw new ScheduleError((e as Error).message); }
+    await buildDoubleSchedule(x, t, seeded.map((p) => p.userId), { tables, minutes, days });
+    await setTournament(x, t, { scheduleStatus: DRAFT, scheduleSubmittedAt: null });
+    return;
+  }
   await x.delete(groups).where(eq(groups.tournamentId, t.id));
   const size = Math.max(2, t.groupSize);
   for (const [idx, members] of snakeSplit(seeded, Math.ceil(seeded.length / size)).entries()) {
@@ -517,7 +533,9 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     rating_changes: t.resultsMode === 'manual' ? await manual.ratingChanges(x, t, person) : [],
     games_to_win: t.gamesToWin,
     players,
-    playoff: po ? { advance: po.advance, rounds: po.rounds, matches: po.map } : playoffPreview(gs, members, matchRows.map((r) => r.m)),
+    playoff: po
+      ? { advance: po.advance, rounds: po.rounds, matches: po.map, ...(po.kind ? { kind: po.kind, sections: po.sections } : {}) }
+      : playoffPreview(gs, members, matchRows.map((r) => r.m)),
     settings: {
       tables: t.scheduleTables,
       days: daysOf(t.scheduleDays).length ? t.scheduleDays : tournamentDays(t),
