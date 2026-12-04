@@ -46,8 +46,8 @@ function Tile({ title, tile, year, align, testId, outline }: { title: string; ti
 
 export function TeamsSection({ squads }: { squads: { men: SquadTile; women: SquadTile; year: number } }) {
   return (
-    <section id="teams" className="scroll-mt-16 bg-white" data-testid="site-teams-block">
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
+    <section id="teams" className="scroll-mt-16" data-testid="site-teams-block">
+      <div className="px-5 py-10 md:px-8">
         <SectionHead title="Сборные команды РК" href="/teams" link="К сборным" testId="teams-link" />
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <Tile title="Мужская сборная" tile={squads.men} year={squads.year} align="left" testId="squad-men" outline="/national/players/outline-m.webp" />

@@ -26,8 +26,8 @@ import { TeamsSection } from './TeamsSection';
 export function SportSections({ data, featured }: { data: SportBlock; featured: LandingTournament | null }) {
   return (
     <>
-      <section id="competitions" className="scroll-mt-16 bg-neutral-50" data-testid="site-competitions">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:px-8 md:py-16 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <section id="competitions" className="scroll-mt-16" data-testid="site-competitions">
+        <div className="grid grid-cols-1 gap-10 px-5 py-10 md:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-10">
             <div className="flex flex-col gap-4">
               <SectionHead title={featured?.status === 'finished' ? 'Последний турнир' : 'Ближайший турнир'} href="/calendar" link="Календарь" testId="competitions-calendar" />

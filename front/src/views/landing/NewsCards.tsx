@@ -5,7 +5,7 @@ import type { NewsCard } from '@/server/site/news';
 
 import { newsDate } from './format';
 import { SectionHead } from './SectionHead';
-import { BRAND_GRADIENT } from './SiteFrame';
+import { BRAND_GRADIENT, DISPLAY } from './SiteFrame';
 
 /* Карточки новостей ✳ (30.11.2026, SITE.md «Новости»): обложка (нет — знак-заглушка на подложке бренда),
    дата, заголовок, анонс. Одна разметка на главную и ленту `/news`. */
@@ -39,63 +39,88 @@ export function NewsCardItem({ n, bare }: { n: NewsCard; bare?: boolean }) {
   );
 }
 
-/** Блок «Новости» на главной ✳ (04.12.2026, по образцу владельца продукта — новостная главная): слева плитки с
- *  заголовком поверх обложки — первая крупно на две строки, четыре рядом; справа «Другие новости» — следующие пять
- *  строками с миниатюрой (без номеров — ✳ 04.12.2026, решение владельца продукта). Новости, ушедшие в первый экран, сюда не попадают (`LandingView`). Новостей
- *  нет — блока нет. */
-export function LandingNews({ news }: { news: NewsCard[] }) {
+/** Полоса из четырёх последних новостей над первым экраном ✳ (04.12.2026, по образцу владельца продукта —
+ *  строка заголовков USA TODAY): миниатюра, заголовок, дата. */
+export function NewsStrip({ news }: { news: NewsCard[] }) {
   if (!news.length) return null;
-  const tiles = news.slice(0, TILES);
-  const more = news.slice(TILES, TILES + MORE);
   return (
-    <section id="news" className="scroll-mt-16 bg-white" data-testid="site-news">
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
-        <SectionHead title="Новости" href="/news" link="Все новости" testId="news-all" />
-        <div className={`mt-6 grid gap-6 ${more.length ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
-          <ul className="m-0 grid list-none auto-rows-[13rem] gap-3 p-0 sm:grid-cols-2 lg:grid-cols-[1.15fr_1fr_1fr]">
+    <ul className="m-0 grid list-none gap-x-6 gap-y-4 p-0 px-5 py-5 sm:grid-cols-2 md:px-8 lg:grid-cols-4" data-testid="news-strip">
+      {news.map((n) => (
+        <li key={n.slug} data-testid="news-strip-item">
+          <Link href={`/news/${n.slug}`} className="group flex items-center gap-3">
+            <span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-brand-50">
+              {n.cover ? (
+                // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
+                <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center text-brand-300" aria-hidden><Newspaper className="size-5" /></span>
+              )}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="line-clamp-2 text-sm leading-snug font-medium text-neutral-900 group-hover:text-brand-600">{n.title}</span>
+              <time dateTime={n.publishedOn} className="text-xs text-neutral-400">{newsDate(n.publishedOn)}</time>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** «Не пропустите» и «Главное» ✳ (04.12.2026, по образцу владельца продукта — «Could skip» и «Top stories» USA
+ *  TODAY): слева мозаика из шести плиток (высокая слева, широкая и квадратная сверху, три квадратные снизу), справа —
+ *  строки с миниатюрой, без номеров. Новости из первого экрана и полосы сюда не повторяются (`LandingView`). */
+export function LandingNews({ tiles, more }: { tiles: NewsCard[]; more: NewsCard[] }) {
+  if (!tiles.length) return null;
+  return (
+    <section id="news" className="scroll-mt-16" data-testid="site-news">
+      <div className={`grid grid-cols-1 gap-8 px-5 py-10 md:px-8 ${more.length ? 'lg:grid-cols-[minmax(0,1fr)_17rem]' : ''}`}>
+        <div className="flex min-w-0 flex-col gap-5">
+          <SectionHead title="Не пропустите" href="/news" link="Все новости" testId="news-all" />
+          <ul className="m-0 grid list-none auto-rows-[11.5rem] grid-cols-2 gap-3 p-0 md:grid-cols-4 md:gap-4">
             {tiles.map((n, i) => (
-              <NewsTile key={n.slug} n={n} big={i === 0} />
+              <NewsTile key={n.slug} n={n} shape={SHAPES[i] ?? ''} />
             ))}
           </ul>
-          {more.length > 0 && (
-            <aside className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200" data-testid="news-more">
-              <h3 className="m-0 px-5 pt-4 pb-2 text-base font-semibold text-brand-600">Другие новости</h3>
-              <ul className="m-0 flex list-none flex-col p-0">
-                {more.map((n) => (
-                  <li key={n.slug} data-testid="news-more-item">
-                    <Link href={`/news/${n.slug}`} className="group flex items-stretch border-t border-neutral-100 hover:bg-brand-50">
-                      <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-5 py-3">
-                        <span className="line-clamp-2 text-sm leading-snug font-semibold text-neutral-900 group-hover:text-brand-600">{n.title}</span>
-                        <time dateTime={n.publishedOn} className="text-xs text-neutral-500">{newsDate(n.publishedOn)}</time>
-                      </span>
-                      <span className="relative w-24 shrink-0 overflow-hidden bg-brand-50">
-                        {n.cover ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
-                          <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-                        ) : (
-                          <span className="absolute inset-0 flex items-center justify-center text-brand-300" aria-hidden><Newspaper className="size-5" /></span>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          )}
         </div>
+        {more.length > 0 && (
+          <aside className="flex flex-col gap-5" data-testid="news-more">
+            <h3 className={`${DISPLAY} m-0 text-xl text-brand-600`}>Главное</h3>
+            <ul className="m-0 flex list-none flex-col divide-y divide-neutral-100 p-0">
+              {more.map((n) => (
+                <li key={n.slug} data-testid="news-more-item">
+                  <Link href={`/news/${n.slug}`} className="group flex items-center gap-3 py-3 first:pt-0">
+                    <span className="relative size-12 shrink-0 overflow-hidden rounded-md bg-brand-50">
+                      {n.cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
+                        <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+                      ) : (
+                        <span className="absolute inset-0 flex items-center justify-center text-brand-300" aria-hidden><Newspaper className="size-4" /></span>
+                      )}
+                    </span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="line-clamp-2 text-sm leading-snug font-medium text-neutral-900 group-hover:text-brand-600">{n.title}</span>
+                      <time dateTime={n.publishedOn} className="text-xs text-neutral-400">{newsDate(n.publishedOn)}</time>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
       </div>
     </section>
   );
 }
 
-const TILES = 5;
-const MORE = 5;
+/** Место плитки в мозаике (четыре колонки): высокая слева, широкая и квадратная сверху, три снизу. */
+const SHAPES = ['col-span-2 row-span-2 md:col-span-1', 'col-span-2', '', '', '', ''];
 
-/** Плитка новости: обложка во всю плитку, дата и заголовок на шторке снизу. */
-function NewsTile({ n, big }: { n: NewsCard; big: boolean }) {
+/** Плитка новости: обложка во всю плитку, метка «Новости», заголовок на шторке снизу. */
+function NewsTile({ n, shape }: { n: NewsCard; shape: string }) {
   return (
-    <li className={`flex ${big ? 'sm:col-span-2 lg:col-span-1 lg:row-span-2' : ''}`} data-testid="news-card">
-      <Link href={`/news/${n.slug}`} className="group relative isolate flex w-full flex-col justify-end overflow-hidden rounded-xl bg-brand-950 p-4 text-white md:p-5">
+    <li className={`flex ${shape}`} data-testid="news-card">
+      <Link href={`/news/${n.slug}`} className="group relative isolate flex w-full flex-col justify-end overflow-hidden rounded-lg bg-brand-950 p-4 text-white">
         {n.cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
           <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
@@ -104,11 +129,10 @@ function NewsTile({ n, big }: { n: NewsCard; big: boolean }) {
             <Newspaper className="size-16" />
           </span>
         )}
-        <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_92%,transparent),color-mix(in_srgb,var(--color-brand-950)_35%,transparent)_55%,transparent)]" />
-        <span className={`m-0 leading-snug font-semibold ${big ? 'line-clamp-4 text-xl tracking-tight md:text-2xl' : 'line-clamp-3 text-sm md:text-base'}`} data-testid="news-card-title">
-          {n.title}
-        </span>
-        <time dateTime={n.publishedOn} className="mt-2 text-xs text-white/65">{newsDate(n.publishedOn)}</time>
+        <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_90%,transparent),color-mix(in_srgb,var(--color-brand-950)_25%,transparent)_60%,transparent)]" />
+        <span className="absolute top-3 left-3 rounded bg-brand-500 px-1.5 py-0.5 text-[11px] font-medium text-brand-950">Новости</span>
+        <span className="line-clamp-3 leading-snug font-semibold md:text-[17px]" data-testid="news-card-title">{n.title}</span>
+        <time dateTime={n.publishedOn} className="mt-1.5 text-xs text-white/60">{newsDate(n.publishedOn)}</time>
       </Link>
     </li>
   );

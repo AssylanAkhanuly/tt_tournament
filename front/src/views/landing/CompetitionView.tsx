@@ -8,22 +8,21 @@
    платформы нет — SITE.md «Чего ещё нет».
 
    ✳ 03.12.2026 (SITE.md «Соревнования, календарь, результаты, сборные»): у завершённого — «Результаты»
-   (итоговые места, призёры отмечены), у сетки на выбывание — «Сетка» плакатом `BracketPoster`, «Фото» (альбомы
+   (итоговые места, призёры отмечены), у сетки на выбывание — «Сетка» (`SiteBracket`: этапы окном, карточки матчей; ✳ 04.12.2026, до того — плакат `BracketPoster`), «Фото» (альбомы
    галереи, привязанные к турниру) и «Трансляции» (видео YouTube: сначала обложка, плеер `youtube-nocookie.com`
    — по нажатию), в полосе — «В календарь .ics». Категория в полосе — категория сайта. */
 
 import { Images, MapPin, Play } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import type { Bracket } from '@/entities/bracket/model';
 import { FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
 import { num2 } from '@/entities/rating/lib/format';
 import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
-import type { Competition, CompetitionAlbum, CompetitionBracketMatch, CompetitionMatch, CompetitionPlacing, CompetitionVideo } from '@/server/site/competition';
-import { BracketPoster } from '@/widgets/bracket/BracketPoster';
+import type { Competition, CompetitionAlbum, CompetitionMatch, CompetitionPlacing, CompetitionVideo } from '@/server/site/competition';
 
 import { IcsLink } from './calendarParts';
 import { dateRange, matchTime, newsDate } from './format';
+import { SiteBracket } from './SiteBracket';
 import { DISPLAY, NUM, SiteBand, SiteFrame } from './SiteFrame';
 
 /** Состояние на тёмной полосе — плашкой своего цвета: мягкий значок HeroUI на тёмном не читается. */
@@ -136,24 +135,6 @@ function Placings({ rows }: { rows: CompetitionPlacing[] }) {
   );
 }
 
-/** Сетка плакатом: модель `Bracket` из матчей сервера; плакат сам масштабируется по ширине блока. */
-function PlayoffPoster({ matches }: { matches: CompetitionBracketMatch[] }) {
-  const bracket = useMemo<Bracket>(
-    () => ({
-      format: 'single_elimination',
-      matches: matches.map((m) => ({
-        id: `${m.round}-${m.slot}`, round: m.round, slot: m.slot, a: m.a, b: m.b, scoreA: m.score1, scoreB: m.score2, winner: m.winner, status: m.status,
-      })),
-    }),
-    [matches],
-  );
-  return (
-    <div className="flex max-h-[80vh] flex-col overflow-hidden" data-testid="competition-bracket">
-      <BracketPoster bracket={bracket} fit="width" />
-    </div>
-  );
-}
-
 function Albums({ albums }: { albums: CompetitionAlbum[] }) {
   return (
     <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -257,7 +238,7 @@ export function CompetitionView({ c }: { c: Competition }) {
 
         {c.bracket.length > 0 && (
           <Section title="Сетка" testId="competition-bracket-section">
-            <PlayoffPoster matches={c.bracket} />
+            <SiteBracket matches={c.bracket} groups={c.groups} />
           </Section>
         )}
 

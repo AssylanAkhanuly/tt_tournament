@@ -10,8 +10,8 @@ import { SectionHead } from './SectionHead';
 export function PartnersBand({ groups }: { groups: PartnerGroup[] }) {
   if (!groups.length) return null;
   return (
-    <section id="partners" className="scroll-mt-16 bg-neutral-50" data-testid="site-partners">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 md:px-8 md:py-16">
+    <section id="partners" className="scroll-mt-16" data-testid="site-partners">
+      <div className="flex flex-col gap-8 px-5 py-10 md:px-8">
         <SectionHead title="Партнёры" href="/partners" link="Все партнёры" testId="partners-all" />
         {groups.map((g) => (
           <div key={g.category} className="flex flex-col gap-4" data-testid="partner-band-group" data-category={g.category}>

@@ -18,9 +18,9 @@ export type { LandingLeader, LandingTournament, SportBlock } from './sportBlock'
 
 export type LandingData = { sport: SportBlock; news: NewsCard[]; federation: FederationBlock; media: MediaBlock };
 
-/** Новостей на главной ✳ 04.12.2026: до трёх в баннере (когда своих баннеров нет), пять плитками и пять строками
- *  «Другие новости». Раскладка — `LandingView`. */
-const NEWS = 13;
+/** Новостей на главной ✳ 04.12.2026 (раскладка USA TODAY): до трёх в первом экране (когда своих баннеров нет),
+ *  четыре в полосе над ним, шесть плитками «Не пропустите», шесть строками «Главное». Раскладка — `LandingView`. */
+const NEWS = 19;
 
 export async function landingData(today = localToday()): Promise<LandingData> {
   const x = db();

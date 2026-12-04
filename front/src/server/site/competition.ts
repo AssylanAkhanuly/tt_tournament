@@ -69,6 +69,9 @@ export type CompetitionBracketMatch = {
   score2: number | null;
   winner: 'a' | 'b' | null;
   status: 'pending' | 'live' | 'done';
+  /** Подпись круга («1/4 финала», «Финал») и время матча по расписанию ✳ 04.12.2026 — для сетки на странице. */
+  label: string;
+  at: string | null;
 };
 export type CompetitionAlbum = { slug: string; title: string; cover: string | null; eventOn: string };
 export type CompetitionVideo = { id: string; title: string; youtubeId: string; isLive: boolean; publishedOn: string };
@@ -198,6 +201,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
         round: m.roundNumber - 1, slot: m.matchNumber - 1, a: side(m.player1Id), b: side(m.player2Id),
         score1: m.status === 'finished' ? m.score1 : null, score2: m.status === 'finished' ? m.score2 : null,
         winner: w === 1 ? 'a' : w === 2 ? 'b' : null, status: m.status === 'finished' ? 'done' : m.status === 'in_progress' ? 'live' : 'pending',
+        label: roundLabel(m.roundNumber, rounds, false), at: isoDateTime(m.scheduledAt),
       };
     });
 

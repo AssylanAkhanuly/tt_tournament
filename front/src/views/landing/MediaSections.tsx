@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import type { AlbumCard, VideoCard } from '@/server/site/gallery';
-import type { MediaBlock } from '@/server/site/mediaBlock';
 import { youtubeEmbedUrl, youtubeThumbUrl } from '@/shared/lib/siteMedia';
 
 import { newsDate } from './format';
 import { SectionHead } from './SectionHead';
+import { DISPLAY } from './SiteFrame';
 
 /* Медиа на главной ✳ (03.12.2026, «ТЗ новый сайт» §4: «фото и медиа материалы», «видео трансляции с официального
    youtube канала»; SITE.md «Документы и галерея»). Данные — `server/site/mediaBlock.ts`. Пусто — блока нет.
@@ -21,24 +21,26 @@ import { SectionHead } from './SectionHead';
 
 const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.');
 
-export function MediaSections({ data }: { data: MediaBlock }) {
+/** «Галерея» — шесть последних альбомов: два крупно, четыре мельче с подписью. */
+export function GallerySection({ albums }: { albums: AlbumCard[] }) {
+  if (!albums.length) return null;
   return (
-    <>
-      {data.albums.length > 0 && (
-        <section id="gallery" className="scroll-mt-16 bg-neutral-50" data-testid="site-gallery-block">
-          <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
-            <SectionHead title="Галерея" href="/gallery" link="Вся галерея" testId="gallery-all" />
-            <ul className="m-0 mt-6 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4">
-              {data.albums.map((a, i) => (
-                <AlbumCardView key={a.slug} a={a} big={i < 2} />
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-      {data.videos.length > 0 && <Videos videos={data.videos} />}
-    </>
+    <section id="gallery" className="scroll-mt-16" data-testid="site-gallery-block">
+      <div className="px-5 py-10 md:px-8">
+        <SectionHead title="Галерея" href="/gallery" link="Вся галерея" testId="gallery-all" />
+        <ul className="m-0 mt-6 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4">
+          {albums.map((a, i) => (
+            <AlbumCardView key={a.slug} a={a} big={i < 2} />
+          ))}
+        </ul>
+      </div>
+    </section>
   );
+}
+
+/** «Видео» — ролик в окне шире белой колонки, последние — плитками справа. */
+export function VideosSection({ videos }: { videos: VideoCard[] }) {
+  return videos.length ? <Videos videos={videos} /> : null;
 }
 
 function Cover({ a, icon }: { a: AlbumCard; icon: string }) {
@@ -95,11 +97,12 @@ function Videos({ videos }: { videos: VideoCard[] }) {
     setPlaying(true);
   };
   return (
-    <section id="video" className="scroll-mt-16 bg-white" data-testid="site-video-block">
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
-        <SectionHead title="Видео" href="/gallery?view=video" link="Все видео" testId="video-all" />
-        <div className={`mt-6 grid gap-6 ${rest.length ? 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : 'lg:max-w-4xl'}`}>
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-brand-950" data-testid="video-card" data-youtube-id={current.youtubeId}>
+    <section id="video" className="scroll-mt-16" data-testid="site-video-block">
+      <div className={`grid grid-cols-1 gap-8 px-5 py-10 md:px-8 ${rest.length ? 'lg:grid-cols-[minmax(0,1fr)_17rem]' : ''}`}>
+        <div className="flex min-w-0 flex-col gap-5">
+          <SectionHead title="Видео" href="/gallery?view=video" link="Все видео" testId="video-all" />
+          {/* Окно плеера выходит за левый край белой колонки, как в образце. */}
+          <div className="relative aspect-video overflow-hidden bg-brand-950 shadow-xl shadow-brand-950/20 lg:-ml-14 lg:rounded-r-xl" data-testid="video-card" data-youtube-id={current.youtubeId}>
             {playing ? (
               <iframe
                 key={current.id}
@@ -121,42 +124,39 @@ function Videos({ videos }: { videos: VideoCard[] }) {
                   </span>
                 </span>
                 {current.isLive && (
-                  <span className="absolute top-4 left-4 rounded-md bg-qtt-coral px-2 py-0.5 text-sm font-medium text-white" data-testid="video-live">
+                  <span className="absolute top-4 left-4 rounded bg-qtt-coral px-2 py-0.5 text-xs font-medium text-white lg:left-16" data-testid="video-live">
                     Трансляция
                   </span>
                 )}
-                <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-5 text-white">
-                  <span className="text-lg leading-snug font-semibold tracking-tight md:text-xl" data-testid="video-card-title">{current.title}</span>
+                <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-5 text-white lg:pl-16">
+                  <span className="text-lg leading-snug font-semibold tracking-tight md:text-2xl" data-testid="video-card-title">{current.title}</span>
                   <time dateTime={current.publishedOn} className="text-xs text-white/70">{newsDate(current.publishedOn)}</time>
                 </span>
               </button>
             )}
           </div>
-          {rest.length > 0 && (
-            <ul className="m-0 flex list-none flex-col divide-y divide-neutral-100 p-0">
+        </div>
+        {rest.length > 0 && (
+          <aside className="flex flex-col gap-5">
+            <h3 className={`${DISPLAY} m-0 text-xl text-brand-600`}>Последние видео</h3>
+            <ul className="m-0 flex list-none flex-col gap-4 p-0">
               {rest.map((v) => (
-                <li key={v.id} className="py-3 first:pt-0" data-testid="video-list-item">
-                  <button type="button" onClick={() => choose(v)} className="group flex w-full items-center gap-4 text-left" aria-label={`Смотреть: ${v.title}`}>
-                    <span className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-lg bg-brand-950">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- кадр ролика с серверов YouTube */}
-                      <img src={youtubeThumbUrl(v.youtubeId)} alt="" loading="lazy" className="size-full object-cover" />
-                      <span className="absolute inset-0 flex items-center justify-center">
-                        <span className="flex size-8 items-center justify-center rounded-full bg-black/55 text-white group-hover:bg-brand-500 group-hover:text-brand-950">
-                          <Play className="ml-0.5 size-4 fill-current" aria-hidden />
-                        </span>
-                      </span>
-                      {v.isLive && <span className="absolute top-1.5 left-1.5 rounded bg-qtt-coral px-1.5 py-0.5 text-[11px] font-medium text-white">Эфир</span>}
+                <li key={v.id} data-testid="video-list-item">
+                  <button type="button" onClick={() => choose(v)} className="group relative block aspect-video w-full overflow-hidden rounded-lg bg-brand-950 text-left" aria-label={`Смотреть: ${v.title}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- кадр ролика с серверов YouTube */}
+                    <img src={youtubeThumbUrl(v.youtubeId)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                    <span className="absolute inset-0 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_88%,transparent),transparent_65%)]" />
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded bg-black/55 px-1.5 py-0.5 text-[11px] text-white">
+                      <Play className="size-3 fill-current" aria-hidden />
+                      {v.isLive ? 'Эфир' : newsDate(v.publishedOn)}
                     </span>
-                    <span className="flex min-w-0 flex-col gap-1">
-                      <span className="line-clamp-2 text-sm leading-snug font-semibold text-neutral-900 group-hover:text-brand-600" data-testid="video-card-title">{v.title}</span>
-                      <time dateTime={v.publishedOn} className="text-xs text-neutral-500">{newsDate(v.publishedOn)}</time>
-                    </span>
+                    <span className="absolute inset-x-0 bottom-0 line-clamp-2 p-3 text-sm leading-snug font-semibold text-white" data-testid="video-card-title">{v.title}</span>
                   </button>
                 </li>
               ))}
             </ul>
-          )}
-        </div>
+          </aside>
+        )}
       </div>
     </section>
   );

@@ -115,8 +115,8 @@ export function ContactsView({ settings }: { settings: SiteSettings }) {
 export function LandingContacts({ settings }: { settings: SiteSettings }) {
   if (!hasContacts(settings)) return null;
   return (
-    <section id="contacts" className="scroll-mt-16 border-t border-neutral-200 bg-white" data-testid="site-contacts-block">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 md:px-8 md:py-16">
+    <section id="contacts" className="scroll-mt-16" data-testid="site-contacts-block">
+      <div className="flex flex-col gap-8 px-5 py-10 md:px-8">
         <SectionHead title="Контакты" href="/contacts" link="Все контакты" testId="contacts-all" />
         <ContactItems contacts={settings.contacts} row />
         <div className="flex flex-wrap items-center gap-4">

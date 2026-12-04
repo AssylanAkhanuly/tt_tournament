@@ -152,11 +152,12 @@ test('«Результаты» → страница соревнования: м
   await expect(places).toHaveCount(4);
   expect(await places.evaluateAll((els) => els.map((e) => e.getAttribute('data-place')))).toEqual(['1', '2', '3', '3']);
   // Сетка: два полуфинала и финал; победитель финала — тот же, что на первом месте.
-  const poster = page.getByTestId('competition-bracket');
-  await expect(poster.getByTestId('poster-match')).toHaveCount(3);
-  await expect(poster.getByTestId('poster-round')).toHaveText(['Полуфинал', 'Финал']);
+  // Сетка сайта ✳ 04.12.2026 (`SiteBracket`): этапы полосой, оба круга помещаются на широком экране.
+  const bracket = page.getByTestId('competition-bracket');
+  await expect(bracket.getByTestId('bracket-stage')).toHaveText(['1/2', 'Финал']);
+  await expect(bracket.getByTestId('bracket-match')).toHaveCount(3);
   const champion = (await places.first().getByRole('link').textContent())!.split(' ')[0];
-  await expect(poster.locator('[data-match="1-0"] [data-testid="poster-row"][data-won="true"]')).toContainText(champion);
+  await expect(bracket.locator('[data-match="1-0"] [data-testid="bracket-row"][data-won="true"]')).toContainText(champion);
 
   await expect(page.getByTestId('competition-album')).toHaveAttribute('href', '/gallery/e2e-site-album');
   const video = page.getByTestId('competition-video');
