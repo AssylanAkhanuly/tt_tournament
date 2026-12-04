@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CompetitionBracketMatch, CompetitionGroup } from '@/server/site/competition';
+import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
+import { SectionBracket } from '@/widgets/bracket/SectionBracket';
 
 import { matchTime } from './format';
 
@@ -12,7 +14,11 @@ import { matchTime } from './format';
    окно двигается стрелками и нажатием на этап. Этапы — колонками: группы таблицами, круги плей-офф карточками матча
    (время по расписанию, два игрока, счёт; победитель ярко, проигравший приглушён), пары кругов соединены линиями.
    Сколько колонок помещается — по ширине блока (одна на телефоне, до трёх на широком экране); «Вся сетка» — все
-   этапы сразу, карточки компактнее. Плакат `BracketPoster` остаётся у кабинетов платформы. */
+   этапы сразу, карточки компактнее. Плакат `BracketPoster` остаётся у кабинетов платформы.
+
+   Сетка «до двух поражений» ✳ (04.12.2026): этапы — разделы («Верхняя», «Нижняя», «Места»), в окне — один раздел
+   деревьями карточек с номерами федерации и линиями (`widgets/bracket/SectionBracket`, вид `dark`); «Вся сетка» —
+   все разделы друг под другом. */
 
 type Stage = { key: string; short: string; round: number | null };
 
@@ -21,7 +27,70 @@ const shortLabel = (label: string) => (label === 'Финал' ? 'Финал' : l
 /** Высота ячейки матча: обычная — с подписью времени, сжатая — без неё. */
 const CELL = { full: 7.25, compact: 4.25 };
 
-export function SiteBracket({ matches, groups }: { matches: CompetitionBracketMatch[]; groups: CompetitionGroup[] }) {
+type Person = { id: string; name: string };
+
+export function SiteBracket({ matches, groups, sections }: { matches: CompetitionBracketMatch[]; groups: CompetitionGroup[]; sections?: SectionMatch<Person>[] }) {
+  if (sections?.length) return <SiteSections sections={sections} />;
+  return <SingleBracket matches={matches} groups={groups} />;
+}
+
+const SECTION_SHORT: Record<Section, string> = { upper: 'Верхняя', lower: 'Нижняя', places: 'Места' };
+
+/** Сетка «до двух поражений»: окно в один раздел, «Вся сетка» — все разделы. */
+function SiteSections({ sections }: { sections: SectionMatch<Person>[] }) {
+  const stages = (['upper', 'lower', 'places'] as Section[]).filter((s) => sections.some((m) => m.section === s));
+  const [all, setAll] = useState(false);
+  const [at, setAt] = useState(0);
+  const pick = Math.min(at, stages.length - 1);
+  const shown = all ? stages : [stages[pick]];
+  return (
+    <div className="overflow-hidden rounded-2xl bg-[linear-gradient(170deg,var(--color-brand-600),var(--color-brand-950))] text-white" data-testid="competition-bracket" data-kind="double">
+      <div className="flex items-center gap-2 border-b border-white/10 p-3">
+        <button type="button" onClick={() => setAt(Math.max(0, pick - 1))} disabled={pick === 0 || all} aria-label="Раньше" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 disabled:opacity-30" data-testid="bracket-prev">
+          <ChevronLeft className="size-4" aria-hidden />
+        </button>
+        <div className="flex min-w-0 flex-1 overflow-x-auto rounded-xl bg-white/5 p-1" role="tablist" aria-label="Этапы">
+          {stages.map((s, i) => {
+            const on = all || i === pick;
+            return (
+              <button
+                key={s}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => (all ? undefined : setAt(i))}
+                className={`h-10 min-w-[3.75rem] flex-1 rounded-lg px-2 text-xs font-semibold whitespace-nowrap transition-colors md:text-sm ${on ? 'bg-white/15 text-white' : 'text-white/50 hover:text-white/80'}`}
+                data-testid="bracket-stage"
+                data-shown={on ? 'yes' : 'no'}
+              >
+                {SECTION_SHORT[s]}
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" onClick={() => setAt(Math.min(stages.length - 1, pick + 1))} disabled={pick >= stages.length - 1 || all} aria-label="Дальше" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 disabled:opacity-30" data-testid="bracket-next">
+          <ChevronRight className="size-4" aria-hidden />
+        </button>
+        {stages.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setAll((v) => !v)}
+            className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/20 px-3 text-xs font-medium text-white/80 hover:bg-white/10 sm:inline-flex"
+            data-testid="bracket-all"
+          >
+            {all ? <Minimize2 className="size-3.5" aria-hidden /> : <Maximize2 className="size-3.5" aria-hidden />}
+            {all ? 'По этапам' : 'Вся сетка'}
+          </button>
+        )}
+      </div>
+      <div className="overflow-x-auto p-5 md:p-6">
+        <SectionBracket matches={sections} tone="dark" only={shown} />
+      </div>
+    </div>
+  );
+}
+
+function SingleBracket({ matches, groups }: { matches: CompetitionBracketMatch[]; groups: CompetitionGroup[] }) {
   const rounds = useMemo(() => {
     const byRound = new Map<number, CompetitionBracketMatch[]>();
     for (const m of matches) byRound.set(m.round, [...(byRound.get(m.round) ?? []), m]);

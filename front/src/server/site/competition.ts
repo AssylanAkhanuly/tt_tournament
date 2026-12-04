@@ -11,6 +11,7 @@ import { isoDateTime, isUuid, localDateOf } from '../http/drf';
 import { num } from '../rating/decimal';
 import { fio } from '../rating/routes';
 import { kindsOf, playersOpen, REGISTRY } from '../tournaments/admission';
+import { sectionLabel, sectionMatches, type SectionMatch } from '../tournaments/bracketGraph';
 import { placings } from '../tournaments/placings';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { tournamentRow } from '../tournaments/wire';
@@ -33,7 +34,8 @@ import { inferCategory, isSiteCategory, type SiteCategory } from './calendarMode
    - «Результаты» — итоговые места: записанные итоговым протоколом, а без них у завершённого — как их считает
      вкладка «Результаты» кабинета (`placings.ts`): сетка — по кругу вылета, кто в неё не вышел — по месту в группе.
    - «Сетка» — матчи плей-офф кругами для плаката `BracketPoster` (только у сетки на выбывание: в последнем круге
-     один матч); несыгранные пары видны, когда расписание отправлено.
+     один матч); несыгранные пары видны, когда расписание отправлено. У сетки «до двух поражений» ✳ (04.12.2026) —
+     `sections`: встречи по разделам (верхняя, нижняя, места) с номерами федерации; места — по последней встрече.
    - «Фото» и «Трансляции» — опубликованные альбомы и видео сайта, привязанные к турниру (`site_album`,
      `site_video` с `tournament_id`, миграция 0014).
    - Категория сайта — запись администратора или правило `inferCategory`. */
@@ -111,6 +113,8 @@ export type Competition = {
   matches: CompetitionMatch[];
   placings: CompetitionPlacing[];
   bracket: CompetitionBracketMatch[];
+  /** Сетка «до двух поражений» ✳ (04.12.2026): встречи по разделам с номерами федерации (у остальных — пусто). */
+  sections: SectionMatch<{ id: string; name: string }>[];
   albums: CompetitionAlbum[];
   videos: CompetitionVideo[];
 };
@@ -172,7 +176,9 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
   const scheduled = t.scheduleStatus === 'final';
   const shown = (finished: boolean) => finished || scheduled;
   const rounds = Math.max(0, ...bMatches.filter((m) => !m.isConsolation).map((m) => m.roundNumber));
-  const bracket = bMatches.filter((m) => !m.isConsolation && m.roundNumber === rounds).length === 1;
+  // Сетка «до двух поражений» ✳ (04.12.2026) — не плакат олимпийской: разделы с номерами федерации (`sections`).
+  const double = t.format === 'double_elimination' && bMatches.length > 0;
+  const bracket = !double && bMatches.filter((m) => !m.isConsolation && m.roundNumber === rounds).length === 1;
   const list: CompetitionMatch[] = [
     ...gMatches.filter((m) => shown(m.status === 'finished')).map((m): CompetitionMatch => ({
       key: 'g' + m.id, stage: 'group', label: `Группа ${groupName.get(m.groupId) ?? ''}`.trim(), at: isoDateTime(m.scheduledAt), table: m.tableNumber,
@@ -180,13 +186,14 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
       finished: m.status === 'finished', walkover: m.isWalkover,
     })),
     ...bMatches.filter((m) => (m.player1Id || m.player2Id) && shown(m.status === 'finished')).map((m): CompetitionMatch => ({
-      key: 'b' + m.id, stage: 'playoff', label: roundLabel(m.roundNumber, rounds, m.isConsolation, bracket), at: isoDateTime(m.scheduledAt), table: m.tableNumber,
+      key: 'b' + m.id, stage: 'playoff', label: double ? `${sectionLabel(m)} · № ${m.matchNumber}` : roundLabel(m.roundNumber, rounds, m.isConsolation, bracket),
+      at: isoDateTime(m.scheduledAt), table: m.tableNumber,
       player1: who(m.player1Id), player2: who(m.player2Id), player1Id: m.player1Id, player2Id: m.player2Id, score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
       finished: m.status === 'finished', walkover: m.isWalkover,
     })),
   ];
   // Группы раньше плей-офф; внутри — по времени (без времени — в конце), плей-офф — по кругам.
-  const roundOf = new Map(bMatches.map((m) => ['b' + m.id, m.roundNumber * 1000 + m.matchNumber]));
+  const roundOf = new Map(bMatches.map((m) => ['b' + m.id, double ? m.matchNumber : m.roundNumber * 1000 + m.matchNumber]));
   list.sort((a, b) => (a.stage === b.stage ? 0 : a.stage === 'group' ? -1 : 1)
     || (a.at ?? '9').localeCompare(b.at ?? '9') || (roundOf.get(a.key) ?? 0) - (roundOf.get(b.key) ?? 0) || a.key.localeCompare(b.key));
 
@@ -211,7 +218,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
   const recorded = roster.filter((r) => r.p.place !== null && r.p.place > 0);
   const results: CompetitionPlacing[] = recorded.length
     ? recorded.map(({ p: part, name, prof }) => ({ place: part.place!, id: part.userId, name: fio(name), region: prof?.region ?? '', wins: 0, losses: 0 }))
-    : live.status === 'finished' && (bracket || !bMatches.length)
+    : live.status === 'finished' && (bracket || double || !bMatches.length)
       ? (await placings(x, t)).map((r) => ({ place: r.place, id: r.player.id, name: fio(r.player.name), region: r.player.region, wins: r.wins, losses: r.losses }))
       : [];
   // Победы и поражения — по сыгранным матчам турнира (у записанных протоколом мест своих чисел нет).
@@ -243,6 +250,9 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
     version: p.number, publishedAt: isoDateTime(p.publishedAt), participants: people, groups: tables, matches: list,
     placings: results,
     bracket: bracketMatches,
+    sections: double
+      ? sectionMatches(bMatches, (u) => ({ id: u, name: who(u) ?? '—' }), { at: (m) => isoDateTime(m.scheduledAt), shown: (m) => shown(m.status === 'finished') })
+      : [],
     albums: albums.map((a) => ({ slug: a.slug, title: a.title, cover: a.cover ? (/^https?:\/\//.test(a.cover) ? a.cover : `/media/${a.cover}`) : null, eventOn: a.eventOn })),
     videos: videos.map((v) => ({ id: v.id, title: v.title, youtubeId: v.youtubeId, isLive: v.isLive, publishedOn: v.publishedOn })),
   };

@@ -13,6 +13,9 @@ import * as core from '../tournaments/core';
 import { competition, roundLabel } from './competition';
 import { tournamentsTournamentparticipant } from '../db/schema';
 import { freshParticipant } from '../tournaments/model';
+import { advanceWinnerAndLoser, saveMatch } from '../tournaments/bracket';
+import { generateDoubleElimination } from '../tournaments/doubleElim';
+import { asc } from 'drizzle-orm';
 
 /* Страница соревнования для гостя ✳ (30.11.2026, competition.ts; SITE.md). */
 
@@ -126,5 +129,34 @@ describe('competition page: results, bracket, photos, streams ✳ 03.12.2026', (
     await db().update(tournamentsTournamentparticipant).set({ place: 1 }).where(eq(tournamentsTournamentparticipant.userId, d.id));
     page = (await competition(db(), w.pk))!;
     expect(page.placings.map((p) => [p.place, p.name, p.wins, p.losses])).toEqual([[1, 'ГЛЕБОВ Глеб', 1, 0], [2, 'АЛИЕВ Али', 1, 0]]);
+  });
+
+  it('a double elimination net reaches the page by sections with federation numbers; places by the last match ✳ 04.12.2026', async () => {
+    const w = await world();
+    await db().update(tournamentsTournament).set({ format: 'double_elimination', scheduleStatus: 'final' }).where(eq(tournamentsTournament.id, w.pk));
+    await w.publish();
+    const players = await Promise.all(Array.from({ length: 8 }, (_, i) => makeUser({ name: `Игроков Игрок${i}` })));
+    for (const u of players) await db().insert(tournamentsTournamentparticipant).values(freshParticipant({ tournamentId: w.pk, userId: u.id }));
+    const [t] = await db().select().from(tournamentsTournament).where(eq(tournamentsTournament.id, w.pk));
+    await generateDoubleElimination(db(), t, players.map((p) => p.id), { autoTables: false });
+    let page = (await competition(db(), w.pk))!;
+    expect(page.bracket).toEqual([]);
+    expect(page.sections.map((m) => [m.number, m.section])).toEqual([
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => [n, 'upper']), ...[8, 9, 10, 11, 12].map((n) => [n, 'lower']), [13, 'places'], [14, 'places'],
+    ]);
+    expect([page.sections[9].a.from, page.sections[9].b.from, page.sections[0].a.player?.name]).toEqual([{ loser: 6 }, { winner: 8 }, 'ИГРОКОВ Игрок0']);
+    expect(page.matches.filter((m) => m.stage === 'playoff').map((m) => m.label)).toEqual(['Верхняя сетка · № 1', 'Верхняя сетка · № 2', 'Верхняя сетка · № 3', 'Верхняя сетка · № 4']);
+    // Доиграть: побеждает первый; турнир завершён — места по последней встрече.
+    for (;;) {
+      const ready = (await db().select().from(tournamentsMatch).where(eq(tournamentsMatch.tournamentId, w.pk)).orderBy(asc(tournamentsMatch.matchNumber)))
+        .find((m) => m.status === 'in_progress' && m.player1Id && m.player2Id);
+      if (!ready) break;
+      Object.assign(ready, { score1: 3, score2: 1, winnerId: ready.player1Id, status: 'finished' });
+      await advanceWinnerAndLoser(db(), await saveMatch(db(), ready), ready.player1Id, ready.player2Id);
+    }
+    await db().update(tournamentsTournament).set({ status: 'finished' }).where(eq(tournamentsTournament.id, w.pk));
+    page = (await competition(db(), w.pk))!;
+    expect(page.placings.map((p) => p.place)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(page.sections.find((m) => m.number === 7)!.winner).toBe('a');
   });
 });

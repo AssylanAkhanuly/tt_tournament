@@ -236,9 +236,9 @@ export function CompetitionView({ c }: { c: Competition }) {
           </Section>
         )}
 
-        {c.bracket.length > 0 && (
+        {(c.bracket.length > 0 || c.sections.length > 0) && (
           <Section title="Сетка" testId="competition-bracket-section">
-            <SiteBracket matches={c.bracket} groups={c.groups} />
+            <SiteBracket matches={c.bracket} groups={c.groups} sections={c.sections} />
           </Section>
         )}
 

@@ -4,6 +4,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import type { SectionMatch } from '@/server/tournaments/bracketGraph';
+
 /** ✳ 30.11.2026: `cancelled` — «Отменён» (TZ.md §4.3). */
 export type TournamentStatus = 'open' | 'in_progress' | 'finished' | 'cancelled';
 export type TournamentFormat = 'single_elimination' | 'group_playoff' | 'double_elimination' | 'manual';
@@ -775,6 +777,9 @@ export type PlayoffMap = {
     winner?: string | null;
     status?: string;
   }[];
+  /** Сетка «до двух поражений» ✳ (04.12.2026): встречи по разделам с номерами федерации (`matches` пуст). */
+  kind?: 'double';
+  sections?: SectionMatch<SchedulePerson>[];
 };
 export type Schedule = {
   status: 'none' | 'draft' | 'final';

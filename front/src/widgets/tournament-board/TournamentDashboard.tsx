@@ -114,7 +114,7 @@ function BracketEmpty() {
 
 function BracketPreview({ s, href }: { s: Schedule | null; href: string }) {
   const router = useRouter();
-  const has = !!s && s.status !== 'none' && s.playoff.matches.length > 0;
+  const has = !!s && s.status !== 'none' && (s.playoff.matches.length > 0 || !!s.playoff.sections?.length);
   return (
     // Шапки над картинкой нет ✳ (24.11.2026, решение владельца продукта):
     // подпись и «Открыть сетку» стоят поверх сетки в углах. Сетки ещё нет —
@@ -575,7 +575,7 @@ function DayStrip({ t, onOpen }: { t: TournamentSummary; onOpen: () => void }) {
 function PhoneHero({ t, s, bracketHref }: { t: TournamentSummary; s: Schedule | null; bracketHref: string }) {
   const router = useRouter();
   const { tabs, open } = usePageTabs(true);
-  const bracket = !!s && s.status !== 'none' && s.playoff.matches.length > 0;
+  const bracket = !!s && s.status !== 'none' && (s.playoff.matches.length > 0 || !!s.playoff.sections?.length);
   return (
     <div className="sticky top-0 z-0 h-[420px] overflow-hidden bg-brand-950" data-testid="phone-hero">
       <div className="absolute inset-0 origin-top [transform:scale(calc(1+var(--hero-p,0)*0.08))]">

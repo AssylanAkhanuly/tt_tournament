@@ -13,6 +13,7 @@ import type { Bracket, Side } from '@/entities/bracket/model';
 import type { PlayoffMap as PlayoffData, PlayoffSide } from '@/entities/tournament';
 
 import { BracketPoster } from './BracketPoster';
+import { SectionBracket } from './SectionBracket';
 
 const toSide = (s: PlayoffSide | null): Side | null =>
   s && {
@@ -44,6 +45,13 @@ export function PlayoffMap({ playoff, still = false }: { playoff: PlayoffData; s
     }),
     [playoff],
   );
+  // Сетка «до двух поражений» ✳ (04.12.2026) — по разделам с номерами федерации; на обзоре — только верхняя.
+  if (playoff.kind === 'double' && playoff.sections?.length)
+    return (
+      <div className="min-h-0 flex-1 overflow-auto bg-neutral-100 p-6" data-testid="playoff-map" data-kind="double">
+        <SectionBracket matches={playoff.sections} tone="light" only={still ? ['upper'] : undefined} />
+      </div>
+    );
   if (!playoff.matches.length)
     return (
       <p className="px-6 py-8 text-[14px] text-neutral-500" data-testid="playoff-empty">
