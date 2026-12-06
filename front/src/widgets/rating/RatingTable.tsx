@@ -41,10 +41,12 @@ export const AGE_ITEMS = ['Все возрасты', 'U11', 'U13', 'U15', 'U17',
 export const STATUS_ITEMS = ['Активные', 'Неактивные', 'Все'];
 /** Первый пункт отбора по региону — «без отбора»; сами регионы приходят с сервера ✳ (30.11.2026). */
 export const ALL_REGIONS = 'Все регионы';
+/** Первый пункт отбора по стране ✳ (04.12.2026). */
+export const ALL_COUNTRIES = 'Все страны';
 
 /** Отбор, которого нет в колонках: пол, возрастная ступень, статус, регион
     ✳ (30.11.2026). Поиск — фильтр колонки «Фамилия Имя Отчество»: он про неё и есть. */
-export type RatingFacets = { sex: string; age: string; status: string; region: string };
+export type RatingFacets = { sex: string; age: string; status: string; region: string; country: string };
 
 const download = downloadFile;
 
@@ -129,6 +131,7 @@ export function RatingTable({
   onImport,
   onImported,
   regions = [],
+  countries = [],
   onFacets,
   onSortingChange,
   onColumnFiltersChange,
@@ -158,6 +161,8 @@ export function RatingTable({
   onImported?: (result: ListImportResult) => void;
   /** Регионы для отбора — список сервера ✳ (30.11.2026); пусто — группы нет. */
   regions?: string[];
+  /** Страны для отбора ✳ (04.12.2026) — у председателя ГСК; пусто — группы нет. */
+  countries?: string[];
   facets: RatingFacets;
   sorting: SortingState;
   columnFilters: ColumnFiltersState;
@@ -181,6 +186,10 @@ export function RatingTable({
     { label: 'Статус', items: STATUS_ITEMS, active: facets.status, onPick: (v: string) => onFacets({ status: v }) },
     // Регион ✳ (30.11.2026): закреплённый список сервера. Прежние написания
     // («БҚО») в него не входят и этим отбором не находятся (вопрос 5.21).
+    // Страна ✳ (04.12.2026): сервер выводит её из региона карточки (`server/rating/countries.ts`).
+    ...(countries.length
+      ? [{ label: 'Страна', items: [ALL_COUNTRIES, ...countries], active: facets.country, onPick: (v: string) => onFacets({ country: v }) }]
+      : []),
     ...(regions.length
       ? [{ label: 'Регион', items: [ALL_REGIONS, ...regions], active: facets.region, onPick: (v: string) => onFacets({ region: v }) }]
       : []),

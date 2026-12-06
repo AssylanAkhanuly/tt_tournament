@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import {
   fetchCandidates,
-  fetchRegions,
+  fetchCountries, fetchRegions,
   fetchProtocol,
   fetchProtocols,
   fetchRatingCard,
@@ -75,6 +75,10 @@ export function useRatingCard(userId: string): AsyncState<RatingCard> {
 /** Регионы для выбора: список живёт на сервере, экран его не повторяет. */
 export function useRegions(): AsyncState<string[]> {
   return useAsync(() => fetchRegions(), []);
+}
+
+export function useCountries(): AsyncState<string[]> {
+  return useAsync(() => fetchCountries(), []);
 }
 
 /** Кандидаты в участники турнира из рейтинга; `rev` — счётчик добавлений:

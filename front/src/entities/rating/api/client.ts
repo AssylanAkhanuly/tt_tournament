@@ -34,6 +34,8 @@ export type RatingListQuery = {
   /** Колонка сортировки: `name`, `-value`, `birth_year`… Считает сервер. */
   sort?: string;
   region?: string;
+  /** Страна ✳ (04.12.2026) — сервер выводит её из региона карточки. */
+  country?: string;
   status?: string;
   age?: string;
   q?: string;
@@ -49,6 +51,7 @@ function selectionParams(query: RatingListQuery): URLSearchParams {
   if (query.sex) params.set('sex', query.sex);
   if (query.sort) params.set('sort', query.sort);
   if (query.region) params.set('region', query.region);
+  if (query.country) params.set('country', query.country);
   if (query.status) params.set('status', query.status);
   if (query.age) params.set('age', query.age);
   if (query.q) params.set('q', query.q);
@@ -303,6 +306,11 @@ export function createProtocol(t: NewTournament): Promise<ProtocolDetail> {
     семнадцать областей. Список отдаёт сервер — у него же стоит проверка. */
 export async function fetchRegions(): Promise<string[]> {
   return request<string[]>('/regions/');
+}
+
+/** Страны для отбора листа ✳ (04.12.2026): Казахстан первым. */
+export async function fetchCountries(): Promise<string[]> {
+  return request<string[]>('/countries/');
 }
 
 export type CandidateQuery = { q?: string; sex?: string; category?: number | null };

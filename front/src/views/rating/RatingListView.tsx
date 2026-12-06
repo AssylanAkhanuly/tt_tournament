@@ -22,10 +22,10 @@ import type { ColumnFiltersState, OnChangeFn, PaginationState, SortingState } fr
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { createAthlete, ratingExportUrl, useRatingList, useRegions, type NewAthlete } from '@/entities/rating';
+import { createAthlete, ratingExportUrl, useCountries, useRatingList, useRegions, type NewAthlete } from '@/entities/rating';
 import { useSession } from '@/entities/session';
 import { AthleteDialog, ImportListDialog } from '@/features/rating-admin';
-import { ALL_REGIONS, RatingTable, type RatingFacets } from '@/widgets/rating';
+import { ALL_COUNTRIES, ALL_REGIONS, RatingTable, type RatingFacets } from '@/widgets/rating';
 import { useCardHref } from './cardHref';
 import { RatingShell } from './RatingShell';
 
@@ -72,8 +72,9 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
   // «Загрузить из Excel» ✳ (30.11.2026) — окно председателя; после загрузки лист перечитывается.
   const [importing, setImporting] = useState(false);
   const regions = useRegions();
+  const countries = useCountries();
 
-  const [facets, setFacets] = useState<RatingFacets>({ sex: 'Все', age: 'Все возрасты', status: 'Активные', region: ALL_REGIONS });
+  const [facets, setFacets] = useState<RatingFacets>({ sex: 'Все', age: 'Все возрасты', status: 'Активные', region: ALL_REGIONS, country: ALL_COUNTRIES });
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
@@ -86,6 +87,7 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
       sex: SEX_QUERY[facets.sex],
       age: facets.age === 'Все возрасты' ? undefined : facets.age,
       region: facets.region === ALL_REGIONS ? undefined : facets.region,
+      country: facets.country === ALL_COUNTRIES ? undefined : facets.country,
       q: q.trim() || undefined,
       sort,
       ...STATUS_QUERY[facets.status],
@@ -134,6 +136,8 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
         onImport={editor ? () => setImporting(true) : undefined}
         onImported={editor ? reload : undefined}
         regions={regions.data ?? []}
+        // Отбор по стране — у председателя ГСК ✳ (04.12.2026, просьба владельца продукта «в рейтинге у ГСК»).
+        countries={editor ? (countries.data ?? []) : []}
         onFacets={(patch) => {
           setFacets((f) => ({ ...f, ...patch }));
           toFirstPage();

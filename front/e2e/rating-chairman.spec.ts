@@ -116,6 +116,24 @@ test('отбор листа по региону оставляет только 
   expect(new Set(col.slice(1))).toEqual(new Set(['Астана']));
 });
 
+test('отбор листа по стране: Казахстан оставляет казахстанские регионы, страна без спортсменов — пусто', async ({ page }) => {
+  await signIn(page, '/gsk');
+  await expect(row(page, 'Ахметов Ерлан')).toBeVisible();
+  await page.getByTestId('filters-open').click();
+  await page.getByRole('menuitem', { name: /^Страна/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Казахстан', exact: true }).or(page.getByRole('menuitem', { name: 'Казахстан', exact: true })).click();
+  await expect(row(page, 'Ахметов Ерлан')).toBeVisible();
+  const regions = await page.locator('[data-testid="rating-row"] td:nth-child(5)').allInnerTexts();
+  expect(regions.length).toBeGreaterThan(0);
+  // Показательный лист — только казахстанские регионы; «Китай» в нём не встречается.
+  for (const r of regions) expect(r.trim()).toMatch(/^(Астана|Алматы|Шымкент|.+ область)$/);
+  await page.screenshot({ path: SHOTS + 'country-filter.png' });
+  await page.getByTestId('filters-open').click();
+  await page.getByRole('menuitem', { name: /^Страна/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Китай', exact: true }).or(page.getByRole('menuitem', { name: 'Китай', exact: true })).click();
+  await expect(page.getByTestId('table-empty')).toBeVisible();
+});
+
 test('личные данные: регион и дата рождения правятся, правка — строкой истории; история — файлом Excel', async ({ page }) => {
   await signIn(page, '/gsk');
   const [ivan] = (await listed(page, IVAN)).results;

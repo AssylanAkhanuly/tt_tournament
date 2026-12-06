@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, count, desc, eq, gt, gte, ilike, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db, type Exec } from '../db/client';
@@ -20,6 +20,7 @@ import * as engine from './engine';
 import * as manual from './manual';
 import { activeParams, paramsWire, toEngine } from './params';
 import { applyImport, planImport, type ListColumn, type ListFile } from './listImport';
+import { COUNTRIES, regionsOfCountry } from './countries';
 import { ATHLETE_REGIONS } from './regions';
 import * as services from './services';
 import { entryWire, KIND_LABELS, profileWire } from './wire';
@@ -64,6 +65,12 @@ function filters(params: URLSearchParams): SQL[] {
   if (sex) where.push(eq(profiles.sex, sex));
   const region = params.get('region');
   if (region) where.push(ilike(profiles.region, like(region)));
+  // Страна ✳ (04.12.2026) — по региону карточки (`countries.ts`); неизвестная страна — пустой лист.
+  const country = params.get('country');
+  if (country) {
+    const values = regionsOfCountry(country);
+    where.push(values.length ? inArray(profiles.region, values) : sql`false`);
+  }
   const state = params.get('status');
   if (state) where.push(eq(profiles.status, state));
   else if (params.get('all') !== '1') where.push(notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
@@ -393,6 +400,9 @@ export const importRoute = chairman(async (request, _ctx, user) => {
     throw e;
   }
 });
+
+/** GET countries/ — страны для отбора листа ✳ (04.12.2026): Казахстан, затем по алфавиту. */
+export const countriesRoute = () => json(COUNTRIES);
 
 /** GET regions/ — регионы Казахстана, затем страны СНГ. */
 export const regionsRoute = () => json(ATHLETE_REGIONS);

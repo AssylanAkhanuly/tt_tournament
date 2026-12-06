@@ -52,6 +52,18 @@ describe('rating list', () => {
     }
   });
 
+  it('filters by country derived from the region', async () => {
+    await athlete('Казахстанский', 30, { region: 'Алматы' });
+    await athlete('Бишкекский', 20, { region: 'Бишкек' });
+    await athlete('Кыргызский', 10, { region: 'Кыргызстан' });
+    await athlete('Без региона', 5, { region: '' });
+    const names = async (q: string) => (await list(q)).results.map((p: { name: string }) => p.name);
+    expect(await names('country=' + encodeURIComponent('Кыргызстан'))).toEqual(['Бишкекский', 'Кыргызский']);
+    expect(await names('country=' + encodeURIComponent('Казахстан'))).toEqual(['Казахстанский']);
+    expect(await names('country=' + encodeURIComponent('Атлантида'))).toEqual([]);
+    expect((await callJson(r.countriesRoute, {})).data[0]).toBe('Казахстан');
+  });
+
   it('is open without signing in', async () => {
     await athlete('Кто угодно', 20);
     expect((await callJson(r.listRoute, { url: 'http://test/api/rating/' })).status).toBe(200);
