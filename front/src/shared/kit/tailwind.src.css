@@ -226,11 +226,18 @@
      поправить значения здесь. */
   --shell-bar: var(--color-brand-600);
   --shell-bar-ink: #ffffff;
-  --shell-side: var(--surface);
+  /* Сайдбар — белый, тело страниц из карточек — серое ✳ (06.12.2026, просьбы владельца продукта: фоны сайдбара и
+     страницы различаются; светло-голубой сайдбар не понравился). До того сайдбар был серым (`--surface`). */
+  --shell-side: var(--card);
   --shell-side-hover: var(--elevated);
   --shell-active: var(--card);
   --shell-active-ink: var(--color-brand-600);
+  /* Выбранный пункт сайдбара и выбранная вкладка — таблетка цвета акцента ✳ 06.12.2026. */
+  --shell-pick: var(--accent);
+  --shell-pick-ink: var(--accent-foreground);
   --shell-page: var(--card);
+  /* Подложка страниц из карточек (профиль, осмотр) ✳ 06.12.2026 — серая, сайдбар — голубой. */
+  --shell-canvas: var(--surface);
   --shell-line: var(--line);
   --shell-ink: var(--text);
   --shell-muted: var(--color-neutral-600);
@@ -288,7 +295,10 @@
   --color-shell-side-hover: var(--shell-side-hover);
   --color-shell-active: var(--shell-active);
   --color-shell-active-ink: var(--shell-active-ink);
+  --color-shell-pick: var(--shell-pick);
+  --color-shell-pick-ink: var(--shell-pick-ink);
   --color-shell-page: var(--shell-page);
+  --color-shell-canvas: var(--shell-canvas);
   --color-shell-line: var(--shell-line);
   --color-shell-ink: var(--shell-ink);
   --color-shell-muted: var(--shell-muted);

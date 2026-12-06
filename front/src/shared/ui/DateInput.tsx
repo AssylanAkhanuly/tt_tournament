@@ -13,9 +13,12 @@ export function DateInput({
   value,
   onChange,
   inline = false,
+  hideLabel = false,
   testId,
 }: {
   label: string;
+  /** Подпись только для читалки — когда её уже даёт место вокруг поля (плитка карты осмотра ✳ 06.12.2026). */
+  hideLabel?: boolean;
   value: string | null;
   onChange: (iso: string | null) => void;
   inline?: boolean;
@@ -28,7 +31,7 @@ export function DateInput({
         onChange={(v) => onChange(v ? (v as CalendarDate).toString() : null)}
         className={inline ? 'flex flex-row items-center justify-between gap-3' : 'flex flex-col gap-1'}
       >
-        <Label className={inline ? 'text-[14px] font-medium' : undefined}>{label}</Label>
+        <Label className={hideLabel ? 'sr-only' : inline ? 'text-[14px] font-medium' : undefined}>{label}</Label>
         <DateField.Group className={(inline ? 'w-44 ' : 'w-full ') + 'rounded-xl'} data-testid={testId}>
           <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
           <DateField.Suffix>

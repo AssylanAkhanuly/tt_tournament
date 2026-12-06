@@ -28,7 +28,7 @@ const MARK = '/icon.svg';
 
 /* Пункт меню: выбранный — белая плашка на подложке сайдбара, остальные —
    приглушённый текст. Цвета — токены оболочки (`--shell-*` во входе
-   Tailwind), не шкалы. */
+   Tailwind), не шкалы. (Таблетка акцента 06.12.2026 — только у вкладок страницы; у сайдбара её сняли.) */
 const ACTIVE = 'border border-shell-line bg-shell-active text-shell-active-ink shadow-xs';
 const IDLE = 'border border-transparent text-shell-muted hover:bg-shell-side-hover hover:text-shell-ink';
 
@@ -93,6 +93,7 @@ export function AppShell({
   profileHref,
   actions,
   bleed = false,
+  canvas = false,
   phoneBare = false,
   context,
   home,
@@ -132,6 +133,8 @@ export function AppShell({
   /** Содержимое на всю рабочую область — без полей и общей прокрутки:
    *  экран сам раскладывается по высоте (календарь). */
   bleed?: boolean;
+  /** Серая подложка всей рабочей области вместе с шапкой страницы ✳ (06.12.2026): для страниц из карточек (профиль, осмотр). */
+  canvas?: boolean;
   /** Телефон без шапки кабинета (знак, человек, разделы) ✳ (23.11.2026):
    *  экран сам рисует возврат — табло судьи стола. */
   phoneBare?: boolean;
@@ -174,6 +177,30 @@ export function AppShell({
       else next.add(label);
       return next;
     });
+
+  // Вкладки страницы — таблетками в светлой полосе, выбранная залита акцентом ✳ (06.12.2026).
+  const inlineTabs = title === undefined && !!back && !!tabs?.length && !tabs.find((t) => t.active)?.views;
+  const tabsNav = tabs?.length ? (
+      <nav className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-shell-page p-1 shadow-xs ring-1 ring-shell-line [scrollbar-width:none]" aria-label="Вкладки страницы">
+        {tabs.map((t) => (
+          <button
+            key={t.href}
+            type="button"
+            aria-current={t.active || undefined}
+            onClick={() => onOpen?.(t.href)}
+            className={
+              'relative flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-medium [&_svg]:size-4 ' +
+              (t.active ? 'bg-shell-pick text-shell-pick-ink shadow-sm' : 'text-shell-muted hover:bg-shell-active hover:text-shell-ink')
+            }
+            data-dot={t.dot || undefined}
+          >
+            {t.icon}
+            {t.label}
+            {t.dot && <span aria-label="ждёт действия" className="absolute top-1.5 right-1.5 size-2 rounded-full bg-amber-400 ring-2 ring-white" data-testid="tab-dot" />}
+          </button>
+        ))}
+      </nav>
+  ) : null;
 
   return (
     <PageTabsContext.Provider value={{ tabs: tabs ?? [], open: (href) => onOpen?.(href), claim: pageTabs.claim }}>
@@ -408,14 +435,20 @@ export function AppShell({
           </div>
         </aside>
 
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col bg-shell-page ' + (tabBar ? 'pb-[calc(84px+env(safe-area-inset-bottom))]' : '')}>
+        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : 'bg-shell-page ') + (tabBar ? 'pb-[calc(84px+env(safe-area-inset-bottom))]' : '')}>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳
               22.11.2026: разделы открываются из профиля). */}
           {tabs && !(narrow && tabsTaken) && (
             <header
-              className={'shrink-0 px-6 pt-5 max-md:px-4 max-md:pt-3 ' + (tabs.length ? '' : 'border-b border-shell-line pb-4')}
+              // На серой подложке (`canvas`) шапка — прозрачный слой поверх области: содержимое прокручивается под ней,
+              // черты снизу нет ✳ (06.12.2026, просьба владельца продукта). Кликабельны только её кнопки.
+              className={
+                'shrink-0 px-6 pt-5 max-md:px-4 max-md:pt-3 ' +
+                (canvas ? 'pointer-events-none absolute inset-x-0 top-0 z-30 pb-2 [&_button]:pointer-events-auto ' : '') +
+                (tabs.length ? (inlineTabs ? 'pb-4' : '') : canvas ? '' : 'border-b border-shell-line pb-4')
+              }
               data-testid="page-header"
             >
               {/* Без заголовка (`title` пуст, «назад» нет) — только вкладки ✳ (23.11.2026). */}
@@ -434,33 +467,21 @@ export function AppShell({
                     <ChevronLeft size={20} />
                   </Button>
                 )}
-                <h1 className="min-h-9 truncate text-[26px] leading-9 font-semibold tracking-tight max-md:text-[20px]" data-testid="page-title">
-                  {title}
-                </h1>
+                {/* Без заголовка, но с «назад» — вкладки встают в эту же строку, по центру ✳ (06.12.2026, просьба владельца продукта). */}
+                {inlineTabs ? (
+                  <div className="flex min-w-0 flex-1 justify-center">{tabsNav}</div>
+                ) : (
+                  <h1 className="min-h-9 truncate text-[26px] leading-9 font-semibold tracking-tight max-md:text-[20px]" data-testid="page-title">
+                    {title}
+                  </h1>
+                )}
                 <div ref={setCorner} className="ml-auto flex shrink-0 items-center gap-2 empty:hidden" data-testid="page-corner" />
               </div>
               )}
-              {tabs.length > 0 && (
-              <div className={(title !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-shell-line'}>
-                <nav className="-mb-px flex gap-6 overflow-x-auto pr-3 [scrollbar-width:none]" aria-label="Вкладки страницы">
-                  {tabs.map((t) => (
-                    <button
-                      key={t.href}
-                      type="button"
-                      aria-current={t.active || undefined}
-                      onClick={() => onOpen?.(t.href)}
-                      className={
-                        'relative flex h-10 shrink-0 items-center gap-2 border-b-2 text-[14px] font-medium ' +
-                        (t.active ? 'border-shell-active-ink text-shell-ink' : 'border-transparent text-shell-muted hover:text-shell-ink')
-                      }
-                      data-dot={t.dot || undefined}
-                    >
-                      {t.icon}
-                      {t.label}
-                      {t.dot && <span aria-label="ждёт действия" className="absolute top-1.5 -right-2 size-2 rounded-full bg-amber-400 ring-2 ring-white" data-testid="tab-dot" />}
-                    </button>
-                  ))}
-                </nav>
+              {tabs.length > 0 && !inlineTabs && (
+              <div className={(title !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-3'}>
+                {/* Вкладки — таблетками в светлой полосе по центру, выбранная залита акцентом ✳ (06.12.2026, образец владельца продукта). */}
+                {tabsNav}
                 {tabs.find((t) => t.active)?.views && (
                   <div className="mb-1.5 flex gap-1 rounded-xl bg-shell-side p-1" role="group" aria-label="Вид">
                     {tabs
@@ -579,7 +600,7 @@ export function AppShell({
                 }}
                 className={
                   'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] font-medium [&_svg]:size-[22px] ' +
-                  (on ? 'bg-brand-50 text-brand-700' : 'text-shell-muted')
+                  (on ? 'bg-shell-pick text-shell-pick-ink shadow-sm' : 'text-shell-muted')
                 }
                 data-testid="tab-bar-item"
               >

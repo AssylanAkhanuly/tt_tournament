@@ -25,6 +25,7 @@ export function RoleShell({
   back,
   profileHref,
   bleed,
+  canvas,
   phoneBare,
   context,
   home,
@@ -49,6 +50,7 @@ export function RoleShell({
   /** «Профиль» в меню человека — страница, а не окно. */
   profileHref?: string;
   bleed?: boolean;
+  canvas?: boolean;
   /** Телефон без шапки кабинета — экран сам рисует возврат. */
   phoneBare?: boolean;
   /** Шапка сайдбара над разделами. */
@@ -97,6 +99,7 @@ export function RoleShell({
       back={back}
       profileHref={profileHref}
       bleed={bleed}
+      canvas={canvas}
       phoneBare={phoneBare}
       actions={actions}
       context={context}
