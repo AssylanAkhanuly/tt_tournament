@@ -47,6 +47,8 @@ test('судья стола: мой стол → ввод счёта по пар
       data: { tables: 1, match_minutes: 30, days: [{ date: '2026-11-22', start: '10:00', end: '18:00' }] },
     });
     expect(built.status(), await built.text()).toBe(200);
+    // На согласование — и утверждает ГСК ✳ (01.12.2026): у E2E-администратора права председателя.
+    expect((await page.request.post(`/api/tournaments/${id}/schedule/submit/`)).status()).toBe(200);
     expect((await page.request.post(`/api/tournaments/${id}/schedule/finalize/`)).status()).toBe(200);
     const sched = (await (await page.request.get(`/api/tournaments/${id}/schedule/`)).json()) as {
       matches: { id: number; player1: { name: string }; player2: { name: string } }[];
@@ -60,14 +62,13 @@ test('судья стола: мой стол → ввод счёта по пар
     await page.getByLabel('Эл. почта').fill(E2E_REFEREE.email);
     await page.getByLabel('Пароль').fill(E2E_REFEREE.password);
     await page.getByRole('button', { name: 'Войти' }).click();
+    // Экрана «Мой стол» нет ✳ (01.12.2026): матч стола — карточкой на главной судьи.
     await page.waitForURL((u) => u.pathname === '/referee');
-    await page.getByRole('button', { name: 'Мой стол', exact: true }).click();
-    await page.waitForURL((u) => u.pathname === '/referee/table');
-    const card = page.getByTestId('table-match');
+    const card = page.getByTestId('home-table');
     await expect(card).toContainText(match.player1.name);
     await expect(card).toContainText(match.player2.name);
-    await expect(page.getByTestId('table-number')).toHaveText('Стол 1');
-    await page.getByTestId('table-start').click();
+    await expect(card).toContainText('Стол 1');
+    await page.getByTestId('home-table-start').click();
     await page.waitForURL((u) => u.pathname === `/referee/table/${id}/${match.id}`);
 
     // ── Ввод счёта: очки «+» / «−», партия записывается целиком ─────────
@@ -79,7 +80,20 @@ test('судья стола: мой стол → ввод счёта по пар
       await tap('point-plus-2', b);
     };
     await expect(page.getByTestId('board-title')).toContainText('Судья стола');
-    await expect(page.getByTestId('score-rule')).toHaveText('до 3 побед в партиях');
+    // подача: первым подаёт игрок 1, через два очка — игрок 2; судья может отдать подачу
+    await expect(page.getByTestId('serve-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('serve-2')).toHaveAttribute('aria-pressed', 'false');
+    await tap('point-plus-1', 2);
+    await expect(page.getByTestId('serve-2')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('serve-1').click();
+    await expect(page.getByTestId('serve-1')).toHaveAttribute('aria-pressed', 'true');
+    await tap('point-minus-1', 2);
+    // жёлтая карточка: выдать и снять
+    await page.getByTestId('yellow-2').click();
+    await expect(page.getByTestId('yellow-2')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('yellow-1')).toHaveAttribute('aria-pressed', 'false');
+    await page.getByTestId('yellow-2').click();
+    await expect(page.getByTestId('yellow-2')).toHaveAttribute('aria-pressed', 'false');
     await points(11, 10); // не по правилам — записать нельзя
     await expect(page.getByTestId('points-1')).toHaveText('11');
     await expect(page.getByTestId('score-record')).toBeDisabled();
@@ -106,7 +120,7 @@ test('судья стола: мой стол → ввод счёта по пар
     await expect(page.getByTestId('score-total')).toHaveText('2 : 2');
     // переключился на четвёртую партию в таблице и снял её
     await page.getByRole('button', { name: 'Партия 4' }).click();
-    await expect(page.getByTestId('score-game-label')).toHaveText('Партия 4');
+    await expect(page.getByRole('button', { name: 'Партия 4' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('points-1')).toHaveText('5');
     await page.getByTestId('score-undo').click();
     await expect(page.getByTestId('score-total')).toHaveText('2 : 1');
@@ -133,7 +147,7 @@ test('судья стола: мой стол → ввод счёта по пар
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByTestId('score-games-list').getByTestId('score-game-row')).toHaveCount(4);
     await page.getByTestId('score-games-list').getByRole('button', { name: 'Партия 2' }).click();
-    await expect(page.getByTestId('score-game-label')).toHaveText('Партия 2');
+    await expect(page.getByTestId('score-games-list').getByRole('button', { name: 'Партия 2' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('points-2')).toHaveText('11');
     await page.setViewportSize({ width: 1280, height: 720 });
 
@@ -157,8 +171,9 @@ test('судья стола: мой стол → ввод счёта по пар
     const late = await page.request.post(`/api/tournaments/${id}/group-matches/${match.id}/scoring/`, { data: { action: 'game', a: 11, b: 0 } });
     expect(late.status()).toBe(400);
     await page.getByTestId('result-back').click();
-    await page.waitForURL((u) => u.pathname === '/referee/table');
-    await expect(page.getByTestId('table-free')).toBeVisible();
+    await page.waitForURL((u) => u.pathname === '/referee');
+    await expect(page.getByTestId('referee-home')).toBeVisible();
+    await expect(page.getByTestId('home-table')).toHaveCount(0);
   } finally {
     await page.context().clearCookies();
     await page.request.post('/api/auth/login/email/', { data: E2E_ADMIN });
