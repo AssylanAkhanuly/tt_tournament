@@ -2,16 +2,16 @@
 
 /* Медицинская карта члена сборной ✳ (19.11.2026, NATIONAL.md; флоу Э11.2).
    Что прислал сервер, то и рисуем: врачу (`full`) — вкладки ✳ (22.11.2026):
-   «Записи» (все записи таблицей, «Добавить запись», удаление), «Сводка УМО»
-   и девять блоков УМО (`MedicalUmo`); вкладка — в адресе `?tab=`, а сами
+   «Записи» (все записи таблицей, «Добавить запись», удаление). ✳ 04.12.2026 (просьба владельца продукта): кому
+   открыто УМО (врач, штаб), медкарта — это осмотры таблицей и страница осмотра (`MedicalUmo`), а этот вид остался
+   тем, у кого УМО нет; прежние вкладки
    вкладки рисует шапка страницы (как вкладки других страниц кабинета). Главному
    тренеру — действующие ограничения нагрузки (допуск — в шапке карточки,
-   диагнозов нет) и, если сервер открыл (`umo`), те же вкладки УМО только
+   диагнозов нет) и, если сервер открыл (`umo`), ту же карту состояния только
    для просмотра ✳ (22.11.2026, решение владельца продукта). HeroUI + Tailwind. */
 
 import { AlertDialog, Button, Input, Label, Modal, TextArea, TextField, Tooltip, useOverlayState } from '@heroui/react';
 import { HeartPulse, Plus, Trash2 } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import {
@@ -29,7 +29,6 @@ import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
 
-import { UmoPanel } from './MedicalUmo';
 
 const KINDS = (Object.keys(MEDICAL_KIND_LABEL) as MedicalKind[]).map((k) => ({ id: k, label: MEDICAL_KIND_LABEL[k] }));
 
@@ -168,33 +167,10 @@ function DeleteRecord({ record, onDeleted }: { record: MedicalRecord; onDeleted:
 
 export function MedicalCardView({ memberId, onChanged }: { memberId: string; onChanged?: () => void }) {
   const card = useLoad(() => fetchMedical(memberId), memberId);
-  const router = useRouter();
-  const params = useSearchParams();
-  const tab = params.get('tab') ?? 'records';
-  const setTab = (t: string) => {
-    const next = new URLSearchParams(params.toString());
-    if (t === 'records') next.delete('tab');
-    else next.set('tab', t);
-    const qs = next.toString();
-    router.replace(qs ? '?' + qs : '?', { scroll: false });
-  };
   const reload = () => {
     card.reload();
     onChanged?.();
   };
-
-  // Вкладки — во вкладках страницы (шапка оболочки, как у остальных страниц
-  // кабинета ✳ 22.11.2026); здесь только содержимое выбранной.
-  const tabbed = (firstView: ReactNode) =>
-    tab === 'records' ? (
-      <Backdrop>{firstView}</Backdrop>
-    ) : (
-      <Backdrop className="bg-neutral-100">
-        <div className="flex min-h-0 flex-1 flex-col" data-testid="medical-card">
-          <UmoPanel memberId={memberId} tab={tab} onTab={setTab} />
-        </div>
-      </Backdrop>
-    );
 
   if (card.data && !card.data.full) {
     const limits = card.data.limits;
@@ -212,7 +188,7 @@ export function MedicalCardView({ memberId, onChanged }: { memberId: string; onC
         rowProps={() => ({ 'data-testid': 'limit-row' })}
       />
     );
-    return card.data.umo ? tabbed(limitsTable) : <Backdrop>{limitsTable}</Backdrop>;
+    return <Backdrop>{limitsTable}</Backdrop>;
   }
 
   const columns: DataColumn<MedicalRecord>[] = [
@@ -241,5 +217,5 @@ export function MedicalCardView({ memberId, onChanged }: { memberId: string; onC
     />
   );
   if (!card.data) return records;
-  return tabbed(records);
+  return <Backdrop>{records}</Backdrop>;
 }

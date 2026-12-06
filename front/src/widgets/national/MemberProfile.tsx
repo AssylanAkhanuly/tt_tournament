@@ -38,7 +38,6 @@ export function MemberProfile({
   onOpenMedical,
   onOpenSport,
   onChanged,
-  onRemoved,
   heroActions,
 }: {
   member: NationalMember;
@@ -49,7 +48,6 @@ export function MemberProfile({
   onOpenMedical: () => void;
   onOpenSport: () => void;
   onChanged: () => void;
-  onRemoved: () => void;
 }) {
   const card = useRatingCard(member.person.id);
   const showPlans = member.access.plans;
@@ -57,10 +55,10 @@ export function MemberProfile({
   const plan = plans.data ? (plans.data.find((x) => x.id === member.plan?.planId) ?? plans.data[0] ?? null) : null;
   const canEdit = member.access.roster;
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="member-profile">
+    <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas" data-testid="member-profile">
       <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <Hero member={member} card={card} canEdit={canEdit} onChanged={onChanged} onRemoved={onRemoved} actions={heroActions} />
+          <Hero member={member} card={card} onChanged={onChanged} actions={heroActions} />
           <Kpis rating={member.person.rating ? Number(member.person.rating) : null} card={card} />
           <RatingBlock userId={member.person.id} card={card} />
           <div className="grid gap-4 lg:grid-cols-2">
@@ -84,7 +82,7 @@ export function MemberProfile({
           </div>
         </div>
         <div className="flex flex-col gap-4 xl:sticky xl:top-4">
-          <Facts member={member} canEdit={canEdit} onChanged={onChanged} />
+          <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} />
           {member.access.medical !== null && <MedStatus member={member} onOpenMedical={onOpenMedical} />}
           {member.access.sport && <SportLink onOpen={onOpenSport} />}
         </div>

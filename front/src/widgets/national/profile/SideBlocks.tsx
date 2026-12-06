@@ -14,7 +14,8 @@
      коралловая — истёк, серая — не внесён; ограничения и «Открыть медкарту».
    - **Спортивная карточка** — «Открыть» (психологу). */
 
-import { Button } from '@heroui/react';
+import { Button, Tooltip } from '@heroui/react';
+import { CalendarCheck, Zap } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { dmy, type NationalMember } from '@/entities/national';
@@ -34,21 +35,6 @@ function Block({ title, testId, decor, children }: { title: string; testId: stri
   );
 }
 
-/** Фон карточки «Медкарта» ✳ (22.11.2026, решение владельца продукта):
- *  крупный контурный скруглённый медицинский плюс в углу, голубой линией бренда. */
-function MedPlus() {
-  return (
-    <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute -top-6 -right-6 -z-10 size-44 text-brand-500 opacity-[0.22]" data-testid="medical-plus">
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="4"
-        strokeLinejoin="round"
-        d="M38 4h24a6 6 0 0 1 6 6v22h22a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H68v22a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6V68H10a6 6 0 0 1-6-6V38a6 6 0 0 1 6-6h22V10a6 6 0 0 1 6-6z"
-      />
-    </svg>
-  );
-}
 
 type Meeting = { id: number; won: boolean; score: string; at: string };
 type Rival = { key: string; name: string; wins: number; losses: number; last: Meeting[] };
@@ -148,33 +134,88 @@ export function HeadToHead({ me, history }: { me: { name: string; avatar: string
   );
 }
 
+/* Шкала допуска — год ✳ (06.12.2026): срок допуска врач ставит до года вперёд, поэтому «полная» шкала — 365 дней;
+   значение наше (в документах федерации шкалы нет), только для рисунка. */
+const CLEARANCE_SCALE_DAYS = 365;
+const TICKS = 90;
+
+/** Кольцо допуска ✳ (06.12.2026, образец владельца продукта — виджет «Activity»): внешнее кольцо делений — доля
+ *  оставшегося срока (цветом состояния), внутренняя дуга — та же доля градиентом бренда, в середине — дней осталось. */
+function ClearanceGauge({ share, tone }: { share: number; tone: 'ok' | 'soon' | 'expired' | 'none' }) {
+  const tick = { ok: 'stroke-emerald-400', soon: 'stroke-amber-400', expired: 'stroke-qtt-coral', none: 'stroke-neutral-300' }[tone];
+  const r = 70;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 200 200" className="absolute inset-0 size-full" aria-hidden>
+      <defs>
+        <linearGradient id="clearance-arc" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" className="[stop-color:var(--color-qtt-coral)]" />
+          <stop offset="0.55" className="[stop-color:var(--color-qtt-peach)]" />
+          <stop offset="1" className="[stop-color:var(--color-qtt-lilac)]" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: TICKS }, (_, i) => {
+        const a = (i / TICKS) * 2 * Math.PI - Math.PI / 2;
+        const on = i / TICKS < share;
+        return (
+          <line
+            key={i}
+            x1={100 + 84 * Math.cos(a)}
+            y1={100 + 84 * Math.sin(a)}
+            x2={100 + 96 * Math.cos(a)}
+            y2={100 + 96 * Math.sin(a)}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            className={on ? tick : 'stroke-neutral-200'}
+          />
+        );
+      })}
+      <circle cx="100" cy="100" r={r} fill="none" strokeWidth="9" className="stroke-brand-50" />
+      {share > 0 && (
+        <circle cx="100" cy="100" r={r} fill="none" strokeWidth="9" strokeLinecap="round" stroke="url(#clearance-arc)" strokeDasharray={`${c * share} ${c}`} transform="rotate(-90 100 100)" />
+      )}
+      <line x1="100" y1="2" x2="100" y2="22" strokeWidth="3" strokeLinecap="round" className="stroke-neutral-300" />
+    </svg>
+  );
+}
+
 export function MedStatus({ member, onOpenMedical }: { member: NationalMember; onOpenMedical: () => void }) {
   const { status, until } = member.clearance;
   const left = status === 'ok' && until ? daysUntil(until) : null;
-  const tone =
-    status === 'expired'
-      ? { band: 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_12%,white)] text-[color-mix(in_srgb,var(--color-qtt-coral)_70%,black)]', title: 'Допуск истёк', sub: dmy(until) }
-      : status === 'none'
-        ? { band: 'border border-neutral-200 bg-white text-neutral-600', title: 'Допуск не внесён', sub: '' }
-        : left !== null && left <= EXPIRING_DAYS
-          ? { band: 'bg-[color-mix(in_srgb,var(--color-qtt-peach)_20%,white)] text-[color-mix(in_srgb,var(--color-qtt-peach)_60%,black)]', title: 'Допуск истекает', sub: 'до ' + dmy(until) + ' · через ' + daysWord(left) }
-          : { band: 'bg-green-50 text-green-800', title: 'Допущен', sub: 'до ' + dmy(until) + (left !== null ? ' · ещё ' + daysWord(left) : '') };
+  const tone: 'ok' | 'soon' | 'expired' | 'none' = status === 'expired' ? 'expired' : status === 'none' ? 'none' : left !== null && left <= EXPIRING_DAYS ? 'soon' : 'ok';
+  const title = { ok: 'Допущен', soon: 'Допуск истекает', expired: 'Допуск истёк', none: 'Допуск не внесён' }[tone];
+  const share = left !== null ? Math.max(0, Math.min(1, left / CLEARANCE_SCALE_DAYS)) : 0;
+  const ink = { ok: 'text-emerald-700', soon: 'text-amber-700', expired: 'text-qtt-coral', none: 'text-neutral-500' }[tone];
   return (
-    <Block title="Медкарта" testId="profile-medical" decor={<MedPlus />}>
-      <div className={'flex flex-col gap-0.5 rounded-xl px-4 py-3.5 ' + tone.band} data-testid="clearance" data-status={status}>
-        <span className="text-[17px] font-semibold">{tone.title}</span>
-        {tone.sub && <span className="text-[13px] opacity-80">{tone.sub}</span>}
-      </div>
-      <div className="mt-4 flex items-center justify-between gap-3 text-[14px]">
-        <span className="text-neutral-500">Ограничения нагрузки</span>
-        <span className="font-medium tabular-nums" data-testid="profile-limits">
-          {member.limits || 'Нет'}
+    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5" data-testid="profile-medical">
+      <div className="flex items-center justify-between gap-2">
+        <Tooltip>
+          <Tooltip.Trigger aria-label="Ограничения нагрузки" className="flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[14px] font-semibold text-amber-600">
+            <Zap size={15} className="fill-current" />
+            <span className="tabular-nums" data-testid="profile-limits">
+              {member.limits || 'Нет'}
+            </span>
+          </Tooltip.Trigger>
+          <Tooltip.Content>Ограничения нагрузки</Tooltip.Content>
+        </Tooltip>
+        <h3 className="m-0 text-[16px] font-semibold">Медкарта</h3>
+        <span className="flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-[13px] font-semibold text-brand-700 tabular-nums">
+          <CalendarCheck size={15} />
+          {until ? dmy(until).slice(0, 5) : '—'}
         </span>
       </div>
-      <Button className="mt-5 w-full rounded-xl" onPress={onOpenMedical} data-testid="profile-medical-open">
+      <div className="relative mx-auto aspect-square w-full max-w-60">
+        <ClearanceGauge share={share} tone={tone} />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1" data-testid="clearance" data-status={status}>
+          <span className={'text-[44px] leading-none font-semibold tabular-nums ' + ink}>{left !== null ? left : status === 'expired' ? 0 : '—'}</span>
+          <span className="text-[12px] text-neutral-500">{left !== null ? daysWord(left).replace(/^\d+\s/, '') + ' допуска' : ''}</span>
+          <span className="mt-1 rounded-full border border-neutral-200 px-2.5 py-0.5 text-[12px] font-medium">{title}</span>
+        </div>
+      </div>
+      <Button className="w-full rounded-xl" onPress={onOpenMedical} data-testid="profile-medical-open">
         Открыть медкарту
       </Button>
-    </Block>
+    </section>
   );
 }
 

@@ -3,7 +3,8 @@
 /* «Сведения» профиля ✳ (22.11.2026, образец владельца продукта Athlitiq —
    «Player Information»): строки «подпись слева — значение справа» через
    черту: состав, группа, личный тренер (штабу — меню выбора, `ValueSelect`),
-   дата рождения, почта, телефон. Регион и «в сборной с» — в шапке. */
+   дата рождения, почта, телефон. ✳ 06.12.2026 (просьба владельца продукта): сюда же из шапки — место в листе,
+   возраст, регион, «в сборной с». */
 
 import type { ReactNode } from 'react';
 
@@ -11,6 +12,7 @@ import { AGE_GROUP_LABEL, dmy, SQUAD_LABEL, type AgeGroup, type NationalMember, 
 
 import { NO_COACH, useMemberEdit, ValueSelect } from '../MemberControls';
 import { AGE_GROUPS, SQUADS } from '../RosterParts';
+import { age, yearsWord } from './Hero';
 import { Panel } from './ui';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -22,14 +24,23 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function Facts({ member, canEdit, onChanged }: { member: NationalMember; canEdit: boolean; onChanged: () => void }) {
+export function Facts({ member, canEdit, onChanged, place }: { member: NationalMember; canEdit: boolean; onChanged: () => void; place?: number }) {
   const p = member.person;
   const pr = member.profile;
+  const years = age(pr?.birthDate, p.birthYear);
   const edit = useMemberEdit(canEdit);
   const coach = member.personalCoach?.name ?? 'Без личного тренера';
   return (
     <Panel title="Сведения" testId="member-strip">
       <ul className="m-0 flex list-none flex-col p-0">
+        {place !== undefined && (
+          <Row label="Место в листе">
+            <span className="text-qtt-coral tabular-nums" data-testid="strip-place">№ {place}</span>
+          </Row>
+        )}
+        {years !== null && <Row label="Возраст">{years + ' ' + yearsWord(years)}</Row>}
+        {p.region && <Row label="Регион">{p.region}</Row>}
+        {pr?.joined && <Row label="В сборной с">{dmy(pr.joined)}</Row>}
         <Row label="Состав">
           {canEdit ? (
             <ValueSelect

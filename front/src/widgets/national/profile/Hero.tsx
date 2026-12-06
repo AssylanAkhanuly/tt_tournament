@@ -12,8 +12,8 @@
      — цвет допуска (зелёное — допущен, коралловое — истёк, серое — не внесён),
      корона — член национальной сборной; состав и группа, имя в две строки
      (фамилия, затем имя и отчество), сведения через черту — место в листе,
-     возраст, регион, «в сборной с»; «написать», «позвонить», штабу —
-     «Убрать из сборной».
+     возраст, регион, «в сборной с» (у члена сборной ✳ 06.12.2026 — в «Сведениях»); «написать», «позвонить»
+     («Убрать из сборной» снят ✳ 06.12.2026).
 
    Снимки меняет только сам спортсмен ✳ (22.11.2026, решение владельца
    продукта): значок-камера у аватара и «Фигура» на баннере открывают окно —
@@ -26,18 +26,21 @@ import type { ReactNode } from 'react';
 import { AGE_GROUP_LABEL, dmy, setMemberImage, SQUAD_LABEL, type NationalMember } from '@/entities/national';
 import type { useRatingCard } from '@/entities/rating';
 
-import { RemoveMemberButton } from '../MemberControls';
 import { placeholderOf } from '../RosterParts';
 import { ImageDialog } from './ImageDialog';
 import { CARD } from './ui';
 
+/* Метки состава и группы — цветами брендбука QTT (шкала `qtt-*`) ✳ 06.12.2026. Классы целиком. */
+const SQUAD_TONE = { main: 'bg-qtt-lime text-brand-950', extended: 'bg-qtt-sky text-brand-950' } as const;
+const AGE_TONE = { adult: 'bg-qtt-peach text-brand-950', junior: 'bg-qtt-lilac text-white', cadet: 'bg-qtt-coral text-white' } as const;
+
 /* Кольцо фото — цвет допуска. Классы целиком. */
 const RING = { ok: 'ring-green-500', expired: 'ring-qtt-coral', none: 'ring-neutral-200' } as const;
 
-const yearsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'год' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'года' : 'лет');
+export const yearsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'год' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'года' : 'лет');
 
 /** Полных лет по дате рождения; без даты — по году. */
-function age(birthDate: string | null | undefined, birthYear: number | null) {
+export function age(birthDate: string | null | undefined, birthYear: number | null) {
   const now = new Date();
   if (birthDate) {
     const [y, m, d] = birthDate.split('-').map(Number);
@@ -83,11 +86,15 @@ export type HeroPerson = {
 
 /** Шапка профиля без сборной: баннер-градиент с фигурой и местом в листе,
  *  аватар, имя, сведения. Сборная добавляет своё слотами (`Hero` ниже). */
-export function ProfileHero({ who, place, tag, badge, danger = false, joined, ring, crown, contacts, avatarSlot, figureSlot }: {
+export function ProfileHero({ who, place, tag, tags, badge, danger = false, joined, ring, crown, contacts, avatarSlot, figureSlot, facts = true }: {
   who: HeroPerson;
+  /** Сведения под именем (место, возраст, регион, «в сборной с»); у члена сборной они в «Сведениях» справа ✳ 06.12.2026. */
+  facts?: boolean;
   place?: number;
   /** Строка бренда над именем (у сборной — состав и группа). */
   tag?: string;
+  /** Цветные метки над именем вместо строки `tag` ✳ (06.12.2026, у сборной — состав и группа). */
+  tags?: ReactNode;
   /** Строка в голове шапки, поверх неё, — например «Удалён из рейтинга» ✳ (27.11.2026). */
   badge?: ReactNode;
   /** Красная шапка — человек удалён из рейтинга ✳ (27.11.2026). */
@@ -168,16 +175,18 @@ export function ProfileHero({ who, place, tag, badge, danger = false, joined, ri
           {avatarSlot && <span className="absolute right-1 bottom-1">{avatarSlot}</span>}
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          {tag && <span className="text-[12px] font-semibold tracking-wide text-brand-200 uppercase">{tag}</span>}
+          {tags ? <div className="flex flex-wrap gap-2">{tags}</div> : tag && <span className="text-[12px] font-semibold tracking-wide text-brand-200 uppercase">{tag}</span>}
           <h1 className="m-0 mt-1 text-[34px] leading-[1.1] font-bold tracking-tight text-white [overflow-wrap:anywhere] max-md:text-[26px]" data-testid="member-name">
             <span className="block">{surname}</span> <span className="block">{rest.join(' ')}</span>
           </h1>
+          {facts && (
           <dl className="m-0 mt-5 flex flex-wrap gap-y-3">
             {place && <Fact label="Место в листе" value={'№ ' + place} accent />}
             {years !== null && <Fact label="Возраст" value={years + ' ' + yearsWord(years)} />}
             {who.region && <Fact label="Регион" value={who.region} />}
             {joined && <Fact label="В сборной с" value={dmy(joined)} />}
           </dl>
+          )}
           {contacts && <div className="mt-5 flex flex-wrap items-center gap-2">{contacts}</div>}
         </div>
       </div>
@@ -185,17 +194,16 @@ export function ProfileHero({ who, place, tag, badge, danger = false, joined, ri
   );
 }
 
-export function Hero({ member, card, canEdit, onChanged, onRemoved, actions }: {
+export function Hero({ member, card, onChanged, actions }: {
   actions?: ReactNode;
   member: NationalMember;
   card: ReturnType<typeof useRatingCard>;
-  canEdit: boolean;
   onChanged: () => void;
-  onRemoved: () => void;
 }) {
   const p = member.person;
   const pr = member.profile;
-  const hasContacts = !!(pr?.email || pr?.phone || canEdit || actions);
+  // «Убрать из сборной» с шапки снят ✳ (06.12.2026, просьба владельца продукта).
+  const hasContacts = !!(pr?.email || pr?.phone || actions);
   // Снимки меняет только сам спортсмен (сервер: `access.images`).
   const canImages = member.access.images;
   return (
@@ -211,20 +219,26 @@ export function Hero({ member, card, canEdit, onChanged, onRemoved, actions }: {
         figure: member.figure,
       }}
       place={card.data?.place}
-      tag={SQUAD_LABEL[member.squad] + ' состав · ' + AGE_GROUP_LABEL[member.ageGroup]}
+      tags={
+        <>
+          <span className={'rounded-full px-3 py-1 text-[12px] font-semibold ' + SQUAD_TONE[member.squad]} data-testid="member-tag-squad">
+            {SQUAD_LABEL[member.squad]} состав
+          </span>
+          <span className={'rounded-full px-3 py-1 text-[12px] font-semibold ' + AGE_TONE[member.ageGroup]} data-testid="member-tag-age">
+            {AGE_GROUP_LABEL[member.ageGroup]}
+          </span>
+        </>
+      }
       joined={pr?.joined ?? null}
       ring={member.clearance.status}
+      // Место, возраст, регион и «в сборной с» — в «Сведениях» справа ✳ (06.12.2026, просьба владельца продукта).
+      facts={false}
       crown
       contacts={
         hasContacts && (
           <>
             {pr?.email && <Contact href={'mailto:' + pr.email} label="Написать" value={pr.email} tone="bg-qtt-blue" icon={<Mail size={17} />} testId="member-mail" />}
             {pr?.phone && <Contact href={'tel:' + pr.phone} label="Позвонить" value={pr.phone} tone="bg-qtt-teal" icon={<Phone size={17} />} testId="member-call" />}
-            {canEdit && (
-              <span className="rounded-xl bg-white/95">
-                <RemoveMemberButton member={member} onRemove={onRemoved} />
-              </span>
-            )}
             {actions}
           </>
         )
