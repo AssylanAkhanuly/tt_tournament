@@ -17,7 +17,7 @@ import { placeholderFigure } from '@/shared/lib/figure';
 import { DateInput } from '@/shared/ui/DateInput';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
-import { BAR, BLOCKS, Choice, DOT, draftOf, LEVEL, levelOptions, previewCard, statusOptions, type Draft, num, Pill, Ring, STATUS, SUPPORT_LINES, toneOf, WEIGHTS, ZONES, type Tone } from './umoCardKit';
+import { BAR, BLOCKS, Choice, DOT, draftOf, LEVEL, levelOptions, previewCard, statusOptions, type Draft, num, Pill, Ring, STATUS, SUPPORT_LINES, toneOf, ZONES, type Tone } from './umoCardKit';
 
 /* Точки блоков на фигуре — доли ширины и высоты рисунка, %: где в теле «живёт» блок. Фигуры (мужская и женская)
    сгенерированы fal.ai в одной позе ✳ 06.12.2026 (`public/national/umo/body-m|f.webp`; анатомическая модель мышц,
@@ -288,7 +288,6 @@ export function UmoBody({ card, titles, sex = '', person, edit, side = 'score' }
 
   const e = card.blocks[pick];
   const tone = toneOf(e?.status ?? '');
-  const loss = card.losses.find((l) => l.code === pick);
   const at = BLOCKS.indexOf(pick as (typeof BLOCKS)[number]);
   const step = (d: number) => setPick(BLOCKS[(at + d + BLOCKS.length) % BLOCKS.length]);
   const tips = [
@@ -393,10 +392,6 @@ export function UmoBody({ card, titles, sex = '', person, edit, side = 'score' }
                 {e?.score != null && <span className={'block h-2 rounded-full ' + BAR[tone]} style={{ width: e.score * 100 + '%' }} />}
               </span>
             )}
-            <div className="flex justify-between text-[12px] text-neutral-500">
-              <span>вес {WEIGHTS[pick]?.toLocaleString('ru-RU')}</span>
-              <span>{loss && loss.points > 0 ? '−' + num(loss.points) + ' из 100' : 'потерь нет'}</span>
-            </div>
           </div>
         )}
         {pick === 'heart' && <p className="m-0 rounded-xl bg-neutral-50 p-3 text-[13px] text-neutral-600">Допуск, в общий показатель не входит</p>}
