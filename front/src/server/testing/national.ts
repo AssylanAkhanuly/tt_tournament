@@ -9,7 +9,7 @@ import { callJson } from './http';
 export const NATIONAL_TABLES = [
   'users_user', 'users_role', 'rating_ratingprofile', 'rating_ratingentry', 'tournaments_tournament', 'national_nationalteammember',
   'national_medicalrecord', 'national_sportrecord', 'national_trainingevent', 'national_trainingplan', 'national_planitem',
-  'national_travelreport', 'national_travelreport_athletes', 'national_reportaction', 'national_umoexam', 'national_umovalue',
+  'national_travelreport', 'national_travelreport_athletes', 'national_reportaction', 'national_umoexam', 'national_umovalue', 'national_umocard',
 ];
 
 export const person = (name: string, ...roles: string[]) => makeUser({ name, roles });
@@ -30,6 +30,7 @@ export const as = (user: string) => ({
   get: (route: Route, params: Record<string, string> = {}, url?: string) => callJson(route, { user, params, url }),
   post: (route: Route, body: Record<string, unknown>, params: Record<string, string> = {}) => callJson(route, { user, body, params }),
   patch: (route: Route, body: Record<string, unknown>, params: Record<string, string> = {}) => callJson(route, { user, method: 'PATCH', body, params }),
+  put: (route: Route, body: Record<string, unknown>, params: Record<string, string> = {}) => callJson(route, { user, method: 'PUT', body, params }),
   delete: (route: Route, params: Record<string, string> = {}) => callJson(route, { user, method: 'DELETE', params }),
 });
 

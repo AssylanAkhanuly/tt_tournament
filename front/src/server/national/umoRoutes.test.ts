@@ -64,6 +64,58 @@ describe('UMO routes', () => {
     expect(await db().select().from(nationalUmoexam).where(eq(nationalUmoexam.memberId, w.member.id))).toHaveLength(1);
   });
 
+  it('the doctor saves the condition card; staff reads it; the athlete does not see it', async () => {
+    const pk = { pk: w.member.id };
+    const doc = as(w.doctor.id);
+    const examId = (await doc.post(r.umoAddRoute, { date: '2026-08-27', values: {} }, pk)).data.exams[0].id;
+    expect((await doc.get(r.umoRoute, pk)).data.exams[0].card).toBeNull();
+    const body = {
+      blocks: { load: { score: '0,5', status: 'act', note: 'КФК, белок' }, oxygen: { score: '1', status: 'ok', note: '' }, heart: { status: 'checkup', note: 'дообследование' } },
+      main: 'Допуск не получен', plan: [{ what: 'Холтер', when: 'до допуска' }],
+    };
+    const saved = await doc.put(r.umoCardRoute, body, { pk: examId });
+    expect(saved.status).toBe(200);
+    const card = saved.data.exams[0].card;
+    // Нагрузка 1,5 × 0,5 и кислород 1 × 1 из весов 2,5: 70 из 100.
+    expect([card.total, card.counts, card.blocks.heart.status, card.plan[0].what]).toEqual([70, { ok: 1, watch: 0, act: 1 }, 'checkup', 'Холтер']);
+    const again = await doc.put(r.umoCardRoute, { ...body, main: 'Допущен' }, { pk: examId });
+    expect(again.data.exams[0].card.main).toBe('Допущен');
+    expect((await doc.put(r.umoCardRoute, { blocks: { load: { score: '2', status: 'ok' } } }, { pk: examId })).status).toBe(400);
+    expect((await as(w.head.id).put(r.umoCardRoute, body, { pk: examId })).status).toBe(403);
+    expect((await as(w.head.id).get(r.umoRoute, pk)).data.exams[0].card.total).toBe(70);
+    expect((await as(w.user.id).get(r.umoRoute, pk)).data.exams[0].card).toBeNull();
+  });
+
+  it('clearance and the load limit come from the latest card: profile ring and coaches’ limits', async () => {
+    const pk = { pk: w.member.id };
+    const doc = as(w.doctor.id);
+    const examId = (await doc.post(r.umoAddRoute, { date: '2026-08-27', values: {} }, pk)).data.exams[0].id;
+    expect((await as(w.head.id).get(r.memberRoute, pk)).data.clearance.status).toBe('none');
+    await doc.put(r.umoCardRoute, { clearanceUntil: '2099-01-01', loadLimit: 'Без прыжковой работы', limitUntil: '2099-01-01' }, { pk: examId });
+    const card = await as(w.head.id).get(r.memberRoute, pk);
+    expect([card.data.clearance.status, card.data.clearance.until, card.data.limits]).toEqual(['ok', '2099-01-01', 1]);
+    expect((await as(w.head.id).get(r.medicalRoute, pk)).data.limits).toEqual([{ load_limit: 'Без прыжковой работы', until: '2099-01-01' }]);
+    // Истёкший допуск в карте — «истёк»; неверная дата — 400.
+    await doc.put(r.umoCardRoute, { clearanceUntil: '2020-01-01' }, { pk: examId });
+    expect((await as(w.head.id).get(r.memberRoute, pk)).data.clearance.status).toBe('expired');
+    expect((await doc.put(r.umoCardRoute, { clearanceUntil: '01.01.2027' }, { pk: examId })).status).toBe(400);
+  });
+
+  it('PDF parse: doctor only, a non-PDF file is refused', async () => {
+    const examId = (await as(w.doctor.id).post(r.umoAddRoute, { date: '2026-08-27', values: {} }, { pk: w.member.id })).data.exams[0].id;
+    const send = async (userId: string, file: File) => {
+      const form = new FormData();
+      form.set('file', file);
+      const req = new Request('http://test/x/', { method: 'POST', body: form, headers: { Cookie: `access_token=${await issue(userId, 'access')}` } });
+      const res = await r.umoCardParseRoute(req, { params: Promise.resolve({ pk: examId }) } as never);
+      return { status: res.status, data: await res.json() };
+    };
+    const notPdf = new File([new TextEncoder().encode('hello')], 'card.pdf', { type: 'application/pdf' });
+    const refused = await send(w.doctor.id, notPdf);
+    expect([refused.status, refused.data.detail]).toEqual([400, 'Нужен PDF карты UMO6.']);
+    expect((await send(w.head.id, notPdf)).status).toBe(403);
+  });
+
   it('the next exam lands on the month end when the day does not exist', async () => {
     const res = await as(w.doctor.id).post(r.umoAddRoute, { date: '2026-11-30', values: {} }, { pk: w.member.id });
     expect(res.data.next_planned).toBe('2027-02-28');

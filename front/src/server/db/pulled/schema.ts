@@ -1222,6 +1222,34 @@ export const nationalUmovalue = pgTable("national_umovalue", {
 	unique("umo_value_once").on(table.code, table.examId),
 ]);
 
+/* Карта состояния УМО (UMO6) — миграция 0015_umo_card.sql ✳ (04.12.2026). */
+export const nationalUmocard = pgTable("national_umocard", {
+	examId: uuid("exam_id").primaryKey().notNull(),
+	blocks: jsonb().notNull(),
+	support: jsonb().notNull(),
+	main: text().notNull(),
+	watch: text().notNull(),
+	actions: text().notNull(),
+	plan: jsonb().notNull(),
+	/* 0016_umo_card_clearance.sql ✳ (04.12.2026) */
+	clearanceUntil: date("clearance_until"),
+	loadLimit: varchar("load_limit", { length: 200 }).notNull(),
+	limitUntil: date("limit_until"),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).notNull(),
+	updatedById: uuid("updated_by_id"),
+}, (table) => [
+	foreignKey({
+			columns: [table.examId],
+			foreignColumns: [nationalUmoexam.id],
+			name: "national_umocard_exam_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.updatedById],
+			foreignColumns: [usersUser.id],
+			name: "national_umocard_updated_by_id_fkey"
+		}).onDelete("set null"),
+]);
+
 export const scoreboardScoreboard = pgTable("scoreboard_scoreboard", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({ name: "scoreboard_scoreboard_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),

@@ -1079,6 +1079,18 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       value: "число или текст; расчётные не хранятся"
     }
 
+    umo_card: UMO_CARD {
+      shape: sql_table
+      class: new
+      exam_id: uuid {constraint: [primary_key; foreign_key]}
+      blocks: "по 9 блокам: балл 0…1, состояние, заметка (вводит врач)"
+      support: "опора и движение: анамнез, боль, осанка, 4 зоны"
+      summary: "главное, под наблюдением, что делаем"
+      plan: "мероприятия: что, срок, выполнено"
+      clearance: "допуск до; ограничение нагрузки и его срок"
+      updated_by: "uuid — врач сборной" {constraint: foreign_key}
+    }
+
     training_plan: TRAINING_PLAN {
       shape: sql_table
       class: new

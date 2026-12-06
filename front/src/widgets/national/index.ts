@@ -7,7 +7,7 @@ export { PlansTimeline } from './PlansTimeline';
 export { SportCard } from './SportCard';
 export { HistoryTable } from './HistoryTable';
 export { ReportsBoard } from './ReportsBoard';
-export { UMO_TABS } from './MedicalUmo';
+export { SIDE_TABS, UmoExamPanel, UmoExamsPanel, type SideTab } from './MedicalUmo';
 export { PlayerProfile, PlayerProfileView } from './PlayerProfile';
 export { RefereeHistory, RefereeProfile } from './RefereeProfile';
 export { ImageDialog } from './profile/ImageDialog';

@@ -8,12 +8,13 @@ import type { Exec } from '../db/client';
 import {
   nationalMedicalrecord as medical, nationalNationalteammember as members, nationalPlanitem as items, nationalReportaction as actions,
   nationalSportrecord as sport, nationalTrainingevent as events, nationalTrainingplan as plans, nationalTravelreport as reports,
-  nationalTravelreportAthletes as reportAthletes, nationalUmoexam as umoExams, nationalUmovalue as umoValues, ratingRatingprofile as profiles,
+  nationalTravelreportAthletes as reportAthletes, nationalUmocard as umoCards, nationalUmoexam as umoExams, nationalUmovalue as umoValues, ratingRatingprofile as profiles,
   tournamentsTournament, usersRole, usersUser,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { localToday, nowMicro } from '../http/drf';
 import * as umo from './umo';
+import { cleanCard, UmoCardError } from './umoCard';
 
 /* Правила национальной команды ✳ (перенос back/national/services.py — 29.11.2026; NATIONAL.md). Ручки
    (`routes.ts`) только переводят их в HTTP. Кто что может — таблица в NATIONAL.md: штаб (главный тренер и
@@ -180,18 +181,34 @@ export async function personalCoaches(x: Exec, v: Viewer) {
 
 // ── Медкарта ─────────────────────────────────────────────────────────
 
-/** Допуск: последний по дате `clearance`; `ok` — срок не истёк, `expired` — истёк, `none` — не вносили. */
+/** Последняя по дате осмотра карта состояния (UMO6) ✳ 04.12.2026 — допуск и ограничение врач теперь вносит в неё. */
+async function latestCard(x: Exec, m: Member) {
+  const [row] = await x.select({ date: umoExams.date, clearanceUntil: umoCards.clearanceUntil, loadLimit: umoCards.loadLimit, limitUntil: umoCards.limitUntil })
+    .from(umoCards).innerJoin(umoExams, eq(umoExams.id, umoCards.examId)).where(eq(umoExams.memberId, m.id))
+    .orderBy(desc(umoExams.date), desc(umoExams.createdAt)).limit(1);
+  return row ?? null;
+}
+
+/** Допуск: свежий по дате из двух источников — последняя запись `clearance` и «Допуск до» последней карты осмотра;
+ *  `ok` — срок не истёк, `expired` — истёк, `none` — не вносили. */
 export async function clearance(x: Exec, m: Member, today = localToday()) {
   const [last] = await x.select().from(medical).where(and(eq(medical.memberId, m.id), eq(medical.kind, 'clearance')))
     .orderBy(desc(medical.date), desc(medical.createdAt), desc(medical.id)).limit(1);
-  if (!last) return { status: 'none', until: null as string | null };
-  return { status: last.until === null || last.until >= today ? 'ok' : 'expired', until: last.until };
+  const card = await latestCard(x, m);
+  const fromCard = card?.clearanceUntil ? { date: card.date, until: card.clearanceUntil as string | null } : null;
+  const fromRecord = last ? { date: last.date, until: last.until } : null;
+  const pick = fromCard && (!fromRecord || fromCard.date >= fromRecord.date) ? fromCard : fromRecord;
+  if (!pick) return { status: 'none', until: null as string | null };
+  return { status: pick.until === null || pick.until >= today ? 'ok' : 'expired', until: pick.until };
 }
 
-/** Действующие ограничения нагрузки: есть `load_limit`, срок не прошёл. */
+/** Действующие ограничения нагрузки: записи с `load_limit` и ограничение последней карты осмотра; срок не прошёл. */
 export async function activeLimits(x: Exec, m: Member, today = localToday()) {
-  return (await x.select().from(medical).where(and(eq(medical.memberId, m.id), ne(medical.loadLimit, '')))
-    .orderBy(desc(medical.date), desc(medical.createdAt), desc(medical.id))).filter((r) => r.until === null || r.until >= today);
+  const records = (await x.select({ date: medical.date, loadLimit: medical.loadLimit, until: medical.until }).from(medical).where(and(eq(medical.memberId, m.id), ne(medical.loadLimit, '')))
+    .orderBy(desc(medical.date), desc(medical.createdAt), desc(medical.id)));
+  const card = await latestCard(x, m);
+  const all = card?.loadLimit ? [{ date: card.date, loadLimit: card.loadLimit, until: card.limitUntil }, ...records] : records;
+  return all.filter((r) => r.until === null || r.until >= today);
 }
 
 export const MEDICAL_KINDS = ['clearance', 'umo', 'illness', 'injury', 'restriction'];
@@ -611,4 +628,16 @@ export async function deleteUmoExam(x: Exec, exam: typeof umoExams.$inferSelect,
   await x.delete(umoExams).where(eq(umoExams.id, exam.id));
 }
 
-export { umoExams, umoValues, medical, sport, events, plans, items, reports, actions, members, reportAthletes };
+/** Карта состояния осмотра (UMO6) ✳ 04.12.2026 — врач сохраняет её целиком; есть — заменяется. */
+export async function saveUmoCard(x: Exec, exam: typeof umoExams.$inferSelect, d: Record<string, unknown>, v: Viewer) {
+  requireDoctor(v);
+  let card;
+  try { card = cleanCard(d); } catch (e) {
+    if (e instanceof UmoCardError) throw new NationalError(e.message);
+    throw e;
+  }
+  const row = { ...card, updatedAt: nowMicro(), updatedById: v.user.id };
+  await x.insert(umoCards).values({ examId: exam.id, ...row }).onConflictDoUpdate({ target: umoCards.examId, set: row });
+}
+
+export { umoCards, umoExams, umoValues, medical, sport, events, plans, items, reports, actions, members, reportAthletes };

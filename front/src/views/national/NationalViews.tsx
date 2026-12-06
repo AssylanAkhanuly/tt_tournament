@@ -19,7 +19,7 @@
    в разделе — «← Профиль» (меню туда не ведёт). Знак в шапке ведёт к составу. */
 
 import { Spinner } from '@heroui/react';
-import { Brain, ClipboardList, GanttChart, HeartPulse, History, UserRound, Users } from 'lucide-react';
+import { Brain, ClipboardList, FileText, Gauge, GanttChart, HeartPulse, History, ListChecks, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 
@@ -46,7 +46,10 @@ import {
   PlansTimeline,
   RosterBoard,
   SportCard,
-  UMO_TABS,
+  SIDE_TABS,
+  UmoExamPanel,
+  UmoExamsPanel,
+  type SideTab,
 } from '@/widgets/national';
 
 export type CabinetKey = 'national' | 'personal' | 'doctor' | 'psychologist' | 'player';
@@ -109,7 +112,7 @@ const SECTIONS: { id: MemberSection; label: string; icon: ReactNode; open: (m: N
   { id: 'sport', label: 'Спортивная карточка', icon: <Brain size={16} />, open: (m) => m.access.sport },
 ];
 
-function Shell({ cabinet, active, home, sections, section, pageTitle, back, children }: {
+function Shell({ cabinet, active, home, sections, section, pageTitle, back, canvas, children }: {
   cabinet: Cabinet;
   active: string;
   home?: string;
@@ -117,6 +120,7 @@ function Shell({ cabinet, active, home, sections, section, pageTitle, back, chil
   section?: string;
   pageTitle?: string;
   back?: { label: string; onPress: () => void };
+  canvas?: boolean;
   children: ReactNode;
 }) {
   const { user } = useSession();
@@ -135,6 +139,7 @@ function Shell({ cabinet, active, home, sections, section, pageTitle, back, chil
       back={back}
       profileHref={cabinet.profileHref}
       bleed
+      canvas={canvas}
     >
       {children}
     </RoleShell>
@@ -174,16 +179,9 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
   // Раздел, который этому человеку не открыт, — профиль (он есть у всех).
   const current = open.find((s) => s.id === section) ?? open[0];
   const href = (s: MemberSection) => `${cabinet.base}/members/${id}` + (s === 'profile' ? '' : '/' + s);
-  // Медкарта с УМО — вкладки страницы в шапке, как у остальных страниц
-  // кабинета ✳ (22.11.2026); вкладка — в адресе `?tab=`.
-  const tab = useSearchParams().get('tab') ?? 'records';
-  const medTabs =
-    m && current?.id === 'medical' && m.access.umo
-      ? [
-          { id: 'records', label: m.access.medical === 'full' ? 'Записи' : 'Ограничения', href: href('medical') },
-          ...UMO_TABS.map((t) => ({ id: t.id, label: t.label, href: href('medical') + '?tab=' + t.id })),
-        ]
-      : null;
+  // Медкарта врача и штаба ✳ (04.12.2026, просьба владельца продукта): осмотры таблицей, строка — страница осмотра
+  // (`NationalExamView`); вкладок у медкарты нет. Кому УМО не открыто (и самому спортсмену) — прежний вид записей.
+  const umoCard = !!m && current?.id === 'medical' && m.access.umo && key !== 'player';
 
   return (
     <Shell
@@ -191,11 +189,11 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
       active={cabinet.roster}
       home={cabinet.base}
       // Профиль — имя в своей шапке; в разделе — заголовок «имя · раздел» без вкладок.
-      sections={medTabs ? medTabs.map(({ label, href: to }) => ({ label, href: to })) : current && current.id !== 'profile' ? [] : undefined}
-      section={medTabs?.find((t) => t.id === tab)?.label}
+      sections={current && current.id !== 'profile' ? [] : undefined}
       // «Назад» к профилю — перед именем в заголовке раздела ✳ (22.11.2026).
       back={current && current.id !== 'profile' ? { label: 'Профиль', onPress: () => router.push(href('profile')) } : undefined}
-      pageTitle={m && current && current.id !== 'profile' ? m.person.name + ' · ' + current.label : undefined}
+      // У медкарты — только имя ✳ (06.12.2026, просьба владельца продукта).
+      pageTitle={m && current && current.id !== 'profile' ? m.person.name + (current.id === 'medical' ? '' : ' · ' + current.label) : undefined}
     >
       {member.error ? (
         <p className="p-6 text-[13px] text-red-600">{member.error}</p>
@@ -209,18 +207,90 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
           onOpenMedical={() => router.push(href('medical'))}
           onOpenSport={() => router.push(href('sport'))}
           onChanged={member.reload}
-          onRemoved={() => router.push(cabinet.base)}
           // Свой профиль в кабинете спортсмена — «Изменить данные» (Э14.9) ✳ 30.11.2026.
           heroActions={key === 'player' ? <EditDataLink /> : undefined}
         />
       ) : (
         <div className="flex h-full min-h-0 flex-col overflow-y-auto">
           {current.id === 'plan' && <PlanBoard memberId={id} canCreate={m.access.planAuthor} onChanged={member.reload} />}
-          {current.id === 'medical' && <MedicalCardView memberId={id} onChanged={member.reload} />}
+          {current.id === 'medical' &&
+            (umoCard ? (
+              <UmoExamsPanel memberId={id} onOpen={(exam) => router.push(href('medical') + '/' + exam)} />
+            ) : (
+              <MedicalCardView memberId={id} onChanged={member.reload} />
+            ))}
           {current.id === 'history' && <HistoryTable memberId={id} />}
           {current.id === 'sport' && <SportCard memberId={id} />}
         </div>
       )}
     </Shell>
+  );
+}
+
+/** Полных лет по дате рождения; без даты — по году. */
+function ageOf(birthDate: string | null, birthYear: number | null) {
+  const now = new Date();
+  if (birthDate) {
+    const [y, mo, d] = birthDate.split('-').map(Number);
+    return now.getFullYear() - y - (now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < d) ? 1 : 0);
+  }
+  return birthYear ? now.getFullYear() - birthYear : null;
+}
+
+
+/** Значки вкладок правой колонки карты осмотра. */
+const SIDE_ICON: Record<SideTab, ReactNode> = {
+  score: <Gauge size={16} />,
+  clearance: <ShieldCheck size={16} />,
+  summary: <FileText size={16} />,
+  plan: <ListChecks size={16} />,
+};
+
+/** Страница осмотра УМО ✳ (04.12.2026): разделы карты — вкладками страницы (`?s=`), «назад» — к медкарте (таблице
+ *  осмотров); заголовка нет ✳ (06.12.2026). */
+export function NationalExamView({ cabinet: key, id, exam }: { cabinet: CabinetKey; id: string; exam: string }) {
+  const router = useRouter();
+  const cabinet = CABINETS[key];
+  const member = useLoad(() => fetchMember(id), id);
+  const m = member.data;
+  const medical = `${cabinet.base}/members/${id}/medical`;
+  const base = `${medical}/${exam}`;
+  const asked = useSearchParams().get('s');
+  const side: SideTab = SIDE_TABS.some((t) => t.id === asked) ? (asked as SideTab) : 'score';
+  return (
+    <UmoExamPanel
+      side={side}
+      memberId={id}
+      examId={exam}
+      person={
+        m
+          ? {
+              id: m.id,
+              name: m.person.name,
+              sex: m.person.sex,
+              age: ageOf(m.profile?.birthDate ?? null, m.person.birthYear),
+              region: m.person.region,
+              avatar: m.profile?.avatar ?? m.avatar,
+            }
+          : undefined
+      }
+      onDeleted={() => router.push(medical)}
+      render={(_title, body) => (
+        <Shell
+          cabinet={cabinet}
+          active={cabinet.roster}
+          home={cabinet.base}
+          // Вкладки шапки меняют только правую колонку карты ✳ (06.12.2026).
+          sections={SIDE_TABS.map((t, i) => ({ label: t.label, icon: SIDE_ICON[t.id], href: i === 0 ? base : base + '?s=' + t.id }))}
+          section={SIDE_TABS.find((t) => t.id === side)!.label}
+          back={{ label: 'Медкарта', onPress: () => router.push(medical) }}
+          canvas
+          // Заголовка у страницы осмотра нет ✳ (06.12.2026, просьба владельца продукта): осмотр — в карточке справа.
+        >
+          {/* Сверху — место под прозрачную шапку со стрелкой «назад»: при прокрутке содержимое уходит под неё. */}
+          <div className="flex h-full min-h-0 flex-col overflow-y-auto pt-24">{body}</div>
+        </Shell>
+      )}
+    />
   );
 }

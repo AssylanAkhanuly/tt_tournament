@@ -716,6 +716,18 @@ umo_value: UMO_VALUE {
   value: "число или текст; расчётные не хранятся"
 }
 
+umo_card: UMO_CARD {
+  shape: sql_table
+  class: new
+  exam_id: uuid {constraint: [primary_key; foreign_key]}
+  blocks: "по 9 блокам: балл 0…1, состояние, заметка (вводит врач)"
+  support: "опора и движение: анамнез, боль, осанка, 4 зоны"
+  summary: "главное, под наблюдением, что делаем"
+  plan: "мероприятия: что, срок, выполнено"
+  clearance: "допуск до; ограничение нагрузки и его срок"
+  updated_by: "uuid — врач сборной" {constraint: foreign_key}
+}
+
 training_plan: TRAINING_PLAN {
   shape: sql_table
   class: new
@@ -1063,6 +1075,7 @@ user.id -> national_member.user_id: член сборной
 national_member.id -> medical_record.member_id: медицинская карта
 national_member.id -> umo_exam.member_id: осмотры УМО
 umo_exam.id -> umo_value.exam_id: значения параметров
+umo_exam.id -> umo_card.exam_id: карта состояния (UMO6)
 national_member.id -> training_plan.member_id: планы подготовки
 training_plan.id -> plan_item.plan_id: пункты плана
 user.id -> national_member.personal_coach_id: личный тренер

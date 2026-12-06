@@ -21,6 +21,13 @@ import {
       дорабатывает, главный согласует — история из четырёх шагов.
    Спортсмены и мероприятия «[e2e] » сносит засев. */
 
+/** Набрать дату в `DateInput` (HeroUI DatePicker): сегменты по-русски — день, месяц, год. */
+async function typeDate(page: Page, testId: string, value: string) {
+  const [y, m, d] = value.split('-');
+  await page.getByTestId(testId).locator('[data-type="day"]').click();
+  await page.keyboard.type(d + m + y);
+}
+
 const iso = (days: number) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 
 async function signIn(browser: Browser, account: { email: string; password: string }, home: string): Promise<Page> {
@@ -73,6 +80,8 @@ async function openMember(page: Page, athlete: string) {
 }
 
 test('сборная: тренер — состав и план, врач — медкарта, тренеру — ограничение без диагноза', async ({ browser, request }) => {
+  // Сценарий длинный (три учётки, план, карта осмотра) — больше 30 с по умолчанию.
+  test.setTimeout(90_000);
   const stamp = Date.now();
   const athlete = `[e2e] Сборная ${stamp}`;
   await makeAthlete(request, athlete);
@@ -159,32 +168,37 @@ test('сборная: тренер — состав и план, врач — м
   await doctor.getByTestId('profile-medical-open').click();
   await doctor.waitForURL(/\/doctor\/members\/[0-9a-f-]{36}\/medical$/);
 
-  await doctor.getByTestId('medical-add-open').click();
-  await doctor.getByTestId('medical-until').fill(iso(180));
-  await doctor.getByTestId('medical-title').fill('Годен');
-  await doctor.getByTestId('medical-submit').click();
-  await expect(doctor.getByTestId('medical-row')).toHaveCount(1);
-  await doctor.getByTestId('medical-add-open').click();
-  await pick(doctor, 'medical-kind', 'Травма');
-  await doctor.getByTestId('medical-until').fill(iso(14));
-  await doctor.getByTestId('medical-title').fill('Растяжение связок голеностопа');
-  await doctor.getByTestId('medical-limit').fill('Без прыжковой работы');
-  await doctor.getByTestId('medical-submit').click();
-  await expect(doctor.getByTestId('medical-row')).toHaveCount(2);
-  await expect(doctor.locator('[data-testid="medical-row"][data-kind="injury"]')).toContainText('Растяжение связок голеностопа');
+  // Допуск и ограничение — в карте осмотра ✳ (04.12.2026: вкладки «Записи» нет, медкарта — таблица осмотров).
+  await doctor.getByTestId('umo-new').click();
+  await doctor.getByTestId('umo-exam').getByTestId('umo-date').fill(iso(0));
+  await doctor.getByTestId('umo-exam').getByTestId('umo-exam-save').click();
+  await doctor.getByTestId('umo-exam-row').click();
+  await doctor.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Допуск', exact: true }).click();
+  await typeDate(doctor, 'umo-card-clearance', iso(180));
+  await doctor.getByTestId('umo-card-limit').fill('Без прыжковой работы');
+  await typeDate(doctor, 'umo-card-limit-until', iso(14));
+  await doctor.getByTestId('umo-card-save').click();
+  await expect(doctor.getByTestId('umo-card-limit')).toHaveValue('Без прыжковой работы');
+  await doctor.getByRole('button', { name: 'Медкарта' }).click();
+  await doctor.waitForURL(/\/medical$/);
   await doctor.getByTestId('page-back').click();
   await expect(doctor.getByTestId('profile-medical').getByTestId('clearance')).toHaveAttribute('data-status', 'ok');
   await expect(doctor.getByTestId('profile-medical').getByTestId('clearance')).toContainText('Допущен');
   await expect(doctor.getByTestId('profile-limits')).toHaveText('1');
   await expect(doctor.getByTestId('member-photo-ring')).toHaveAttribute('data-status', 'ok');
 
+  // Главный тренер: медкарта — та же таблица осмотров на чтение, ограничение — в карте осмотра.
   await coach.goto(memberUrl + '/medical');
-  await expect(coach.getByTestId('limit-row')).toHaveCount(1);
-  await expect(coach.getByTestId('limit-row')).toContainText('Без прыжковой работы');
-  await expect(coach.getByText('Растяжение связок голеностопа')).toHaveCount(0);
+  await expect(coach.getByTestId('umo-new')).toHaveCount(0);
+  await coach.getByTestId('umo-exam-row').click();
+  await coach.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Допуск', exact: true }).click();
+  await expect(coach.getByTestId('umo-card-limit-view')).toContainText('Без прыжковой работы');
+  await expect(coach.getByTestId('umo-card-edit')).toHaveCount(0);
 });
 
 test('сборная: личный тренер составляет план, главный возвращает и согласует; тренер группы и психолог', async ({ browser, request }) => {
+  // Сценарий длинный (пять учёток) — больше 30 с по умолчанию.
+  test.setTimeout(90_000);
   const stamp = Date.now();
   const athlete = `[e2e] Личный ${stamp}`;
   const memberId = await makeMember(request, athlete, 'junior');
@@ -278,49 +292,98 @@ test('сборная: рапорт старшего тренера регион�
   await expect(regional.locator(`[data-testid="report-row"][data-event="${camp}"]`)).toHaveAttribute('data-status', 'submitted');
 });
 
-test('сборная: врач ведёт УМО по вкладкам медкарты, штаб снимков не меняет', async ({ browser, request }) => {
+test('сборная: врач заводит осмотр и заполняет карту состояния, штаб только смотрит и снимков не меняет', async ({ browser, request }) => {
+  // Сценарий длинный (две учётки, форма карты, шесть вкладок) — больше 30 с по умолчанию.
+  test.setTimeout(90_000);
   const stamp = Date.now();
   const athlete = `[e2e] УМО ${stamp}`;
   const memberId = await makeMember(request, athlete, 'adult');
 
-  // Врач: «Сводка УМО» → новый осмотр → блок «Питание» → значения.
+  // Врач: медкарта — сразу таблица осмотров, без вкладок ✳ (04.12.2026, просьба владельца продукта); осмотр
+  // открывается своей страницей, разделы карты — вкладками страницы.
   const doctor = await signIn(browser, E2E_DOCTOR, '/doctor');
   await doctor.goto(`/doctor/members/${memberId}/medical`);
-  await doctor.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Сводка УМО' }).click();
-  await doctor.waitForURL(/tab=summary/);
-  await expect(doctor.getByTestId('umo-empty')).toBeVisible();
+  const tabs = doctor.getByRole('navigation', { name: 'Вкладки страницы' });
+  await expect(tabs).toHaveCount(0);
+  await expect(doctor.getByTestId('umo-exams').getByTestId('table-empty')).toBeVisible();
   await doctor.getByTestId('umo-new').click();
   const dialog = doctor.getByTestId('umo-exam');
   await dialog.getByTestId('umo-date').fill('2026-08-27');
-  await dialog.getByTestId('umo-height').fill('180');
-  await dialog.getByTestId('umo-stage').fill('УТС');
   await dialog.getByTestId('umo-exam-save').click();
   await expect(dialog).toHaveCount(0);
-  await expect(doctor.getByTestId('umo-exam-open')).toHaveCount(1);
-  await expect(doctor.getByTestId('umo-summary')).toContainText('УТС');
-  await doctor.locator('[data-testid="umo-block-card"][data-code="nutrition"]').click();
-  await doctor.waitForURL(/tab=nutrition/);
-  await doctor.getByTestId('umo-values-edit').click();
-  await doctor.getByTestId('umo-input-weight').fill('81');
-  await doctor.getByTestId('umo-input-ldl').fill('1,7');
-  await doctor.getByTestId('umo-values-save').click();
-  // ИМТ считает сервер: 81 / 1,8² = 25; ЛПНП ниже референса 2,6–4,1.
-  const bmi = doctor.locator('[data-testid="umo-param"][data-code="bmi"]');
-  await expect(bmi.getByTestId('umo-cell').first()).toHaveText('25');
-  const ldl = doctor.locator('[data-testid="umo-param"][data-code="ldl"]');
-  await expect(ldl.getByTestId('umo-status')).toHaveAttribute('data-status', 'low');
-  await expect(ldl.getByTestId('umo-cell').first()).toHaveAttribute('data-status', 'low');
-  await doctor.screenshot({ path: 'test-results/national/umo-block.png', fullPage: true });
-  await doctor.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Сводка УМО' }).click();
-  await expect(doctor.locator('[data-testid="umo-block-card"][data-code="nutrition"]')).toContainText('1 ниже');
+  await doctor.getByTestId('umo-exam-row').click();
+  await doctor.waitForURL(new RegExp(`/doctor/members/${memberId}/medical/[0-9a-f-]+$`));
+  // Страница осмотра — один экран; вкладки шапки меняют только правую колонку. Врачу — сразу в правке, «Сохранить»
+  // неактивна до изменений.
+  await expect(tabs.getByRole('button')).toHaveText(['Показатель', 'Допуск', 'Заключение', 'План']);
+  await expect(doctor.getByTestId('umo-card-form')).toBeVisible();
+  await expect(doctor.getByTestId('umo-card-save')).toBeDisabled();
 
-  // Штаб: УМО видно только для просмотра ✳ (решение владельца продукта).
+  // «Загрузить PDF» ✳ (06.12.2026): чужой PDF (не карта UMO6) сервер разбирает и отклоняет — карта не меняется.
+  await expect(doctor.getByTestId('umo-card-pdf')).toBeVisible();
+  await doctor.getByTestId('umo-card-pdf-input').setInputFiles({ name: 'invoice.pdf', mimeType: 'application/pdf', buffer: plainPdf('Invoice 42') });
+  await expect(doctor.getByTestId('umo-card-error')).toHaveText(/Это не карта UMO6/);
+  await expect(doctor.getByTestId('umo-card-save')).toBeDisabled();
+
+  // Карта состояния (UMO6): врач вводит баллы, состояния, зону и план — показатель считает сервер.
+  // Правка «на теле» ✳ (06.12.2026): точка на фигуре выбирает блок, его поля — в карточке слева.
+  const block = async (code: string) => {
+    await doctor.locator(`[data-testid="umo-card-tile"][data-code="${code}"]`).click();
+    return doctor.locator(`[data-testid="umo-card-row"][data-code="${code}"]`);
+  };
+  for (const code of ['nutrition', 'oxygen', 'support', 'immune', 'vision', 'liver', 'water']) {
+    const row = await block(code);
+    await row.getByTestId('umo-card-score').fill('1');
+    await row.getByTestId('umo-card-status-ok').click();
+  }
+  const load = await block('load');
+  await load.getByTestId('umo-card-score').fill('0,5');
+  await load.getByTestId('umo-card-status-act').click();
+  await load.getByTestId('umo-card-note').fill('КФК, белок');
+  await (await block('heart')).getByTestId('umo-card-status-checkup').click();
+  await block('support');
+  // Зоны и анамнез — в окне.
+  await doctor.getByTestId('umo-support-open').click();
+  await doctor.locator('[data-testid="umo-card-zone-row"][data-zone="back"]').getByTestId('umo-card-zone-level-moderate').click();
+  await doctor.getByTestId('umo-support-done').click();
+  await expect(doctor.getByTestId('umo-support-dialog')).toHaveCount(0);
+  // Правая колонка — вкладками: «Заключение», «План», «Показатель».
+  await doctor.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Заключение', exact: true }).click();
+  await doctor.getByTestId('umo-card-main-input').fill('Допуск не получен — дообследование');
+  await doctor.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'План', exact: true }).click();
+  await doctor.getByTestId('umo-card-plan-add').click();
+  await doctor.getByTestId('umo-card-plan-what').fill('Суточное мониторирование ЭКГ по Холтеру');
+  await doctor.getByTestId('umo-card-plan-when').fill('до допуска');
+  // Предпросмотр считает показатель ещё до сохранения.
+  await doctor.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Показатель', exact: true }).click();
+  await expect(doctor.getByTestId('umo-card-form').getByTestId('umo-card-total')).toHaveText('91,4');
+  await doctor.getByTestId('umo-card-save').click();
+  // Нагрузка 1,5 × 0,5 из весов 8,75: 100 − 8,6 = 91,4. После сохранения изменений нет — «Сохранить» снова неактивна.
+  await expect(doctor.getByTestId('umo-card-save')).toBeDisabled();
+  await expect(doctor.getByTestId('umo-card-total')).toHaveText('91,4');
+  await expect(doctor.getByTestId('umo-card-counts')).toContainText('7 в норме');
+  await expect(doctor.getByTestId('umo-card-counts')).toContainText('1 вмешательство');
+  await expect(doctor.locator('[data-testid="umo-card-tile"][data-code="heart"]')).toHaveAttribute('data-status', 'checkup');
+  await expect(doctor.locator('[data-testid="umo-card-loss"][data-code="load"]')).toContainText('−8,6');
+  // Назад — к таблице осмотров: показатель в строке.
+  await doctor.getByRole('button', { name: 'Медкарта' }).click();
+  await expect(doctor.getByTestId('umo-exam-total')).toHaveText('91,4');
+  await doctor.screenshot({ path: 'test-results/national/umo-card.png', fullPage: true });
+
+  // Штаб: карта видна только для просмотра ✳ (решение владельца продукта).
   const coach = await signIn(browser, E2E_NATIONAL_COACH, '/national');
-  await coach.goto(`/national/members/${memberId}/medical?tab=nutrition`);
-  await expect(coach.locator('[data-testid="umo-param"][data-code="ldl"]').getByTestId('umo-status')).toHaveAttribute('data-status', 'low');
-  await expect(coach.getByTestId('umo-values-edit')).toHaveCount(0);
-  await coach.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Сводка УМО' }).click();
-  await expect(coach.getByTestId('umo-exam-date')).toHaveCount(1);
+  await coach.goto(`/national/members/${memberId}/medical`);
+  await expect(coach.getByTestId('umo-new')).toHaveCount(0);
+  await coach.getByTestId('umo-exam-row').click();
+  await expect(coach.getByTestId('umo-card-total')).toHaveText('91,4');
+  await expect(coach.getByTestId('umo-card-form')).toHaveCount(0);
+  await expect(coach.getByTestId('umo-card-save')).toHaveCount(0);
+  await coach.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Заключение', exact: true }).click();
+  await expect(coach.getByTestId('umo-card-main')).toHaveText('Допуск не получен — дообследование');
+  await coach.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'План', exact: true }).click();
+  await expect(coach.getByTestId('umo-card-plan-row')).toHaveCount(1);
+  await coach.locator('[data-testid="umo-card-tile"][data-code="support"]').click();
+  await expect(coach.locator('[data-testid="umo-card-zone"][data-zone="back"]')).toHaveAttribute('data-level', 'moderate');
   await expect(coach.getByTestId('umo-new')).toHaveCount(0);
   // Снимки меняет только сам спортсмен ✳ (22.11.2026): у штаба кнопок нет.
   await coach.goto(`/national/members/${memberId}`);
@@ -328,3 +391,25 @@ test('сборная: врач ведёт УМО по вкладкам медк�
   await expect(coach.getByTestId('image-open-figure')).toHaveCount(0);
   await expect(coach.getByTestId('image-open-avatar')).toHaveCount(0);
 });
+
+/** Одностраничный PDF с одной строкой латиницы — «чужой» файл для кнопки «Загрузить PDF». */
+function plainPdf(text: string): Buffer {
+  const stream = `BT /F1 18 Tf 72 720 Td (${text}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let out = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((o, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n` + offsets.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('');
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}

@@ -1,4 +1,5 @@
 export {
+  NationalExamView,
   NationalMemberView,
   NationalPlansView,
   NationalRosterView,

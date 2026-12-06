@@ -1122,6 +1122,7 @@ erDiagram
     NATIONAL_TEAM_MEMBER ||--o{ MEDICAL_RECORD : "медицинская карта"
     NATIONAL_TEAM_MEMBER ||--o{ UMO_EXAM : "осмотры УМО"
     UMO_EXAM ||--o{ UMO_VALUE : "значения"
+    UMO_EXAM ||--o| UMO_CARD : "карта состояния"
     NATIONAL_TEAM_MEMBER ||--o{ TRAINING_PLAN : "планы подготовки"
     TRAINING_PLAN ||--o{ PLAN_ITEM : "пункты плана"
     USER |o--o{ NATIONAL_TEAM_MEMBER : "личный тренер"
@@ -1447,6 +1448,15 @@ erDiagram
         uuid examId FK
         string code "параметр каталога national/umo.py"
         string value "число или текст"
+    }
+    UMO_CARD {
+        uuid examId PK,FK
+        json blocks "балл 0…1, состояние, заметка по 9 блокам"
+        json support "анамнез, боль, осанка, 4 зоны"
+        string summary "главное, под наблюдением, что делаем"
+        json plan "мероприятие, срок, выполнено"
+        date clearanceUntil "допуск до"
+        string loadLimit "ограничение нагрузки, срок limitUntil"
     }
     SPORT_RECORD {
         uuid id PK

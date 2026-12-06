@@ -13,6 +13,11 @@ import * as board from './board';
 import * as fed from './federation';
 import * as s from './services';
 import * as umo from './umo';
+import { cleanCard, scoreCard } from './umoCard';
+import { parseUmoPdf, UmoPdfError } from './umoPdf';
+
+/** PDF-карта UMO6 — не больше 10 МБ (значение наше; присланные карты — около 200 КБ). */
+const PDF_MAX = 10 * 1024 * 1024;
 
 /* Ручки национальной команды ✳ (перенос back/national/views.py — 29.11.2026; NATIONAL.md) — только
    переводят `services.ts` в HTTP. Ответы несут `access` / `can_*`: экран по ним решает, какие кнопки
@@ -588,11 +593,22 @@ async function umoWire(x: Exec, m: s.Member, v: s.Viewer) {
   const sex = card ? card.sex : '';
   const height = (e: (typeof exams)[number]) => (e.heightCm !== null && Number(e.heightCm) ? Number(e.heightCm) : null);
   const by = await names(x, exams.map((e) => e.createdById));
+  const cards = exams.length ? await x.select().from(s.umoCards).where(inArray(s.umoCards.examId, exams.map((e) => e.id))) : [];
+  const cardOf = new Map(cards.map((c) => [c.examId, c]));
+  // Карту видят врач и штаб; сам спортсмен — нет: в ней диагнозы (как у записей медкарты — NATIONAL.md).
+  const seesCard = s.isDoctor(v) || s.isHeadStaff(v);
+  const cardWire = (id: string) => {
+    const c = cardOf.get(id);
+    if (!c || !seesCard) return null;
+    // Прочитанное из базы проходит ту же проверку: старая запись без нового поля читается пустым полем.
+    const card = cleanCard({ blocks: c.blocks, support: c.support, main: c.main, watch: c.watch, actions: c.actions, plan: c.plan, clearanceUntil: c.clearanceUntil, loadLimit: c.loadLimit, limitUntil: c.limitUntil });
+    return { ...card, ...scoreCard(card), updated_at: c.updatedAt };
+  };
   return {
     sex, can_edit: s.isDoctor(v), next_planned: exams.length ? plusThreeMonths(exams[exams.length - 1].date) : null,
     exams: exams.map((e) => ({
       id: e.id, date: e.date, height_cm: height(e), stage: e.stage, load_note: e.loadNote, illnesses: e.illnesses, conditions: e.conditions,
-      supplements: e.supplements, note: e.note, created_by: e.createdById ? by.get(e.createdById) ?? '' : '', values: byExam.get(e.id) ?? {},
+      supplements: e.supplements, note: e.note, created_by: e.createdById ? by.get(e.createdById) ?? '' : '', values: byExam.get(e.id) ?? {}, card: cardWire(e.id),
     })),
     blocks: umo.table(exams.map((e) => ({ values: byExam.get(e.id) ?? {}, height: height(e) })), sex),
   };
@@ -623,6 +639,49 @@ export const umoPatchRoute = route(async (x, v, request, ctx: Ctx) => {
   const e = await examOr404(x, ctx);
   await s.updateUmoExam(x, e, await readData(request), v);
   return json(await umoWire(x, (await s.memberById(x, e.memberId))!, v));
+}, true);
+
+/** PUT /api/national/umo/<id>/card/ — карта состояния осмотра целиком; только врач. Ответ — УМО спортсмена. */
+export const umoCardRoute = route(async (x, v, request, ctx: Ctx) => {
+  const e = await examOr404(x, ctx);
+  await s.saveUmoCard(x, e, await readData(request), v);
+  return json(await umoWire(x, (await s.memberById(x, e.memberId))!, v));
+});
+
+/** POST /api/national/umo/<id>/card/parse/ — PDF-карта UMO6 врача → черновик карты ✳ (06.12.2026). Ничего не
+ *  сохраняет: черновик возвращается врачу, он смотрит и сохраняет сам. Только врач; карта другого спортсмена
+ *  (фамилия в шапке не та) — отказ. */
+export const umoCardParseRoute = route(async (x, v, request, ctx: Ctx) => {
+  const e = await examOr404(x, ctx);
+  if (!s.isDoctor(v)) throw new s.NationalError('Медицинскую карту ведёт врач сборной.', 403);
+  const form = await request.formData().catch(() => null);
+  const f = form?.get('file');
+  if (!f || typeof f === 'string') throw new s.NationalError('Нет файла.');
+  if (f.size > PDF_MAX) throw new s.NationalError('Файл — не больше 10 МБ.');
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) throw new s.NationalError('Нужен PDF карты UMO6.');
+  let pages: string[];
+  try {
+    const { extractText, getDocumentProxy } = await import('unpdf');
+    const { text } = await extractText(await getDocumentProxy(bytes), { mergePages: false });
+    pages = text as string[];
+  } catch {
+    throw new s.NationalError('PDF не читается.');
+  }
+  let parsed;
+  try {
+    parsed = parseUmoPdf(pages);
+  } catch (err) {
+    if (err instanceof UmoPdfError) throw new s.NationalError(err.message);
+    throw err;
+  }
+  const m = (await s.memberById(x, e.memberId))!;
+  const [owner] = await x.select({ name: usersUser.name }).from(usersUser).where(eq(usersUser.id, m.userId));
+  const surname = (owner?.name ?? '').split(/\s+/)[0];
+  if (surname && parsed.surname.toLowerCase() !== surname.toLowerCase()) {
+    throw new s.NationalError(`Это карта другого спортсмена: «${parsed.surname}».`);
+  }
+  return json({ card: parsed.card, date: parsed.date });
 }, true);
 
 /** DELETE /api/national/umo/<id>/ — ответ: УМО спортсмена без этого осмотра. */

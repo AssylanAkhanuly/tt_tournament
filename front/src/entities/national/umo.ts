@@ -52,6 +52,31 @@ export type UmoExam = {
   note: string;
   createdBy: string;
   values: Record<string, string>;
+  /** Карта состояния осмотра (UMO6); нет — `null`. Спортсмену не приходит. */
+  card: UmoCard | null;
+};
+
+/* Карта состояния (UMO6) ✳ 04.12.2026 — что ввёл врач и что из этого посчитал сервер. */
+export type UmoCardBlock = { score: number | null; status: string; note: string };
+export type UmoCardZone = { level: string; note: string };
+export type UmoPlanRow = { what: string; when: string; done: boolean };
+export type UmoCardData = {
+  blocks: Record<string, UmoCardBlock>;
+  support: { history: string; pain: string; posture: string; zones: Record<string, UmoCardZone> };
+  main: string;
+  watch: string;
+  actions: string;
+  plan: UmoPlanRow[];
+  /** Допуск до и ограничение нагрузки со сроком (ГГГГ-ММ-ДД; нет — `null`). */
+  clearanceUntil: string | null;
+  loadLimit: string;
+  limitUntil: string | null;
+};
+export type UmoCard = UmoCardData & {
+  total: number | null;
+  losses: { code: string; points: number }[];
+  counts: { ok: number; watch: number; act: number };
+  fine: string[];
 };
 
 export type Umo = { sex: '' | 'm' | 'f'; canEdit: boolean; nextPlanned: string | null; exams: UmoExam[]; blocks: UmoBlock[] };
@@ -93,6 +118,7 @@ const umo = (d: Raw): Umo => ({
     note: String(e.note ?? ''),
     createdBy: String(e.created_by ?? ''),
     values: (e.values as Record<string, string>) ?? {},
+    card: (e.card as UmoCard | null) ?? null,
   })),
   blocks: ((d.blocks as Raw[]) ?? []).map((b) => ({
     code: String(b.code),
@@ -122,3 +148,14 @@ export const addUmoExam = async (memberId: string, c: UmoContext) => umo(await s
 export const updateUmoExam = async (examId: string, c: Partial<UmoContext>, values?: Record<string, string>) =>
   umo(await send<Raw>('PATCH', `/api/national/umo/${examId}/`, { ...context(c), ...(values ? { values } : {}) }));
 export const deleteUmoExam = async (examId: string) => umo(await send<Raw>('DELETE', `/api/national/umo/${examId}/`));
+
+/** Сохранить карту состояния осмотра целиком (только врач). Балл уходит строкой — запятая разбирается на сервере. */
+export const saveUmoCard = async (examId: string, card: unknown) => umo(await send<Raw>('PUT', `/api/national/umo/${examId}/card/`, card as Raw));
+
+/** PDF-карта UMO6 → черновик карты ✳ (06.12.2026). Ничего не сохраняет — черновик заполняет форму врача. */
+export type ParsedUmoCard = Pick<UmoCardData, 'support' | 'main' | 'watch' | 'actions' | 'plan'> & { blocks: Record<string, { score: string; status: string }> };
+export async function parseUmoCardPdf(examId: string, file: File): Promise<{ card: ParsedUmoCard; date: string | null }> {
+  const form = new FormData();
+  form.set('file', file);
+  return send<{ card: ParsedUmoCard; date: string | null }>('POST', `/api/national/umo/${examId}/card/parse/`, form);
+}
