@@ -19,6 +19,7 @@ import * as manual from './manualResults';
 import { playing } from './medical';
 import { isChief, referees } from './roles';
 import { applyAbsence } from './standings';
+import { isSheetFormat, sheetPlan } from './doubleElimPlan';
 
 /* Расписание турнира «группы + плей-офф» ✳ (перенос back/tournaments/schedule.py и playoff.py —
    29.11.2026; ТЗ §4.5–4.6, ENGINE.md R3). Главный судья и секретарь собирают черновик: группы змейкой
@@ -29,7 +30,6 @@ import { applyAbsence } from './standings';
 export const DRAFT = 'draft';
 export const FINAL = 'final';
 /** Формат «до двух поражений» ✳ (04.12.2026): расписание — сетка федерации, а не группы (`doubleElimSchedule.ts`). */
-export const DOUBLE = 'double_elimination';
 
 export class ScheduleError extends Error {}
 
@@ -180,7 +180,7 @@ export async function submit(x: Exec, t: Tournament) {
 /** У каждого матча черновика есть время и судья — иначе ни согласовывать, ни утверждать нечего. У сетки «до двух
     поражений» ✳ (04.12.2026) — у каждого её матча, кроме проходов. */
 async function complete(x: Exec, t: Tournament) {
-  if (t.format === DOUBLE) {
+  if (isSheetFormat(t.format)) {
     const { unscheduled } = await import('./doubleElimSchedule');
     if (unscheduled(await x.select().from(bracketMatches).where(eq(bracketMatches.tournamentId, t.id))).length) throw new ScheduleError('Не у всех матчей есть время и судья.');
     return;
@@ -285,7 +285,7 @@ export function cleanDays(days: unknown): PlayDay[] {
 export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchMinutes: unknown; days?: unknown }) {
   if (t.resultsMode === 'manual') throw new ScheduleError('Результаты этого турнира вносятся вручную — расписание не формируется.');
   if (t.scheduleStatus === FINAL) throw new ScheduleError('Расписание отправлено — его уже не изменить.');
-  if (t.format !== 'group_playoff' && t.format !== DOUBLE) throw new ScheduleError('Расписание строится для форматов «Группы и плей-офф» и «До двух поражений».');
+  if (t.format !== 'group_playoff' && !isSheetFormat(t.format)) throw new ScheduleError('Расписание строится для форматов «Группы и плей-офф», «До одного поражения» и «До двух поражений».');
   if (t.status !== 'open') throw new ScheduleError('Турнир уже начат.');
   let tables: number, minutes: number;
   try {
@@ -301,10 +301,9 @@ export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchM
   if (seeded.length < 2) throw new ScheduleError('Нужно хотя бы два участника.');
 
   await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days });
-  if (t.format === DOUBLE) {
+  if (isSheetFormat(t.format)) {
     const { buildDoubleSchedule } = await import('./doubleElimSchedule');
-    const { doubleEliminationSize } = await import('./doubleElimPlan');
-    try { doubleEliminationSize(seeded.length); } catch (e) { throw new ScheduleError((e as Error).message); }
+    try { sheetPlan(t.format, seeded.length); } catch (e) { throw new ScheduleError((e as Error).message); }
     await buildDoubleSchedule(x, t, seeded.map((p) => p.userId), { tables, minutes, days });
     await setTournament(x, t, { scheduleStatus: DRAFT, scheduleSubmittedAt: null });
     return;

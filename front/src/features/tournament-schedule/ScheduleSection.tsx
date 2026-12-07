@@ -19,21 +19,25 @@
    «Закрыть протокол» (`ProtocolClose`) — в нижней полосе. */
 
 import { AlertDialog, Button, Drawer, Label, NumberField, TextArea, TextField, toast } from '@heroui/react';
-import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Clock3, LayoutGrid, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarClock, Check, CheckCircle2, Clock3, LayoutGrid, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import {
+  FORMAT_LABEL,
   buildSchedule,
   editScheduledMatch,
   finalizeSchedule,
   setManualResults,
+  setTournamentFormat,
   returnSchedule,
   submitSchedule,
   useSchedule,
+  useTournament,
   type Schedule,
   type ScheduledMatch,
   type ScheduleSettings,
+  type TournamentFormat,
 } from '@/entities/tournament';
 import { shortName } from '@/shared/lib/name';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
@@ -41,6 +45,7 @@ import { Picker } from '@/shared/ui/Picker';
 import { PageFooter } from '@/shared/ui/PageFooter';
 import { Stepper } from '@/shared/ui/Stepper';
 
+import { FormatArt } from './formatArt';
 import { groupTone } from './groupTone';
 import { MatchPair } from './MatchPlayer';
 import { MatchResult } from './MatchResult';
@@ -403,6 +408,8 @@ export function ScheduleSection({
   playoff?: (s: Schedule) => ReactNode;
 }) {
   const loaded = useSchedule(tournamentId);
+  // Система турнира — для шага «Система» ✳ (07.12.2026); в снимке расписания её нет.
+  const tournament = useTournament(tournamentId);
   // Ответ правки — свежее расписание целиком; держим его поверх загруженного.
   const [fresh, setFresh] = useState<Schedule | null>(null);
   const s = fresh ?? loaded.data;
@@ -413,7 +420,9 @@ export function ScheduleSection({
   const view: View = asked === 'day' || asked === 'groups' || asked === 'bracket' ? asked : 'matches';
   const [open, setOpen] = useState<number | null>(null);
   const [draft, setDraft] = useState<ScheduleSettings | null>(null);
-  const [step, setStep] = useState(0); // 0 — способ, 1 — дни, 2 — время, 3 — проверка
+  const [step, setStep] = useState(0); // 0 — способ, 1 — система, 2 — дни, 3 — время, 4 — проверка
+  // Выбранная система — сразу на экране, сохранение идёт следом без блокировки карточек (без мигания) ✳ (07.12.2026).
+  const [picked, setPicked] = useState<TournamentFormat | null>(null);
   const [busy, setBusy] = useState(false);
   // Правка сыгранного матча ✳ (30.11.2026) и счётчик перечитываний — протокол перечитывается вместе с расписанием.
   const [fixing, setFixing] = useState<ScheduledMatch | null>(null);
@@ -450,7 +459,8 @@ export function ScheduleSection({
   }
 
   // Расписания ещё нет: главному судье — шаги ✳ (01.12.2026, решение владельца продукта; образец — «Step 1 · 2 · 3»):
-  // «Способ» (две большие кнопки, ✳ 03.11.2026; без права на «Вручную» шага нет) → «Дни» (столы и минуты карточками,
+  // «Способ» (две большие кнопки, ✳ 03.11.2026; без права на «Вручную» шага нет) → «Система» (три большие кнопки —
+  // олимпийская, группы и плей-офф, до двух поражений; ✳ 07.12.2026) → «Дни» (столы и минуты карточками,
   // даты «рельсом» во всю ширину) → «Время» (день щелчком → его часы) → «Проверка» (сводка и «Сформировать»). Кнопки шагов — внизу,
   // ошибки — тостом. Остальным — пустое состояние.
   if (s.status === 'none') {
@@ -465,7 +475,20 @@ export function ScheduleSection({
     }
     const first = s.canManual ? 0 : 1;
     const at = Math.max(step, first);
-    const names = ['Способ', 'Дни', 'Время', 'Проверка'].slice(first);
+    const names = ['Способ', 'Система', 'Дни', 'Время', 'Проверка'].slice(first);
+    const format = picked ?? tournament.data?.format;
+    const pickFormat = async (f: TournamentFormat) => {
+      if (f === format) return;
+      const before = format ?? null;
+      setPicked(f);
+      try {
+        await setTournamentFormat(tournamentId, f);
+        tournament.reload();
+      } catch (e) {
+        setPicked(before);
+        toast.danger((e as Error).message);
+      }
+    };
     const perDay = (d: { start: string; end: string }) => {
       const m = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
       return Math.max(0, Math.floor((m(d.end) - m(d.start)) / settings.matchMinutes)) * settings.tables;
@@ -475,7 +498,8 @@ export function ScheduleSection({
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status="none">
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6 max-md:gap-6 max-md:p-4">
+          {/* Шаг «Система» — во всю ширину и высоту области ✳ (07.12.2026, просьба владельца продукта). */}
+          <div className={'mx-auto flex w-full flex-col gap-8 p-6 max-md:gap-6 max-md:p-4 ' + (at === 1 ? 'box-border min-h-full' : 'max-w-5xl')}>
             <div className="mx-auto w-full max-w-md">
               <Stepper steps={names} current={at - first} onPick={(i) => setStep(i + first)} testId="schedule-steps" />
             </div>
@@ -505,14 +529,51 @@ export function ScheduleSection({
               </div>
             )}
 
-            {at === 1 && <SettingsFields value={settings} onChange={setDraft} part="days" />}
-            {at === 2 && <SettingsFields value={settings} onChange={setDraft} part="hours" />}
+            {/* «Система» — большими кнопками, как «Способ» ✳ (07.12.2026, просьба владельца продукта): выбор сразу
+                сохраняется в сведения турнира (тот же формат, что в «Параметрах»). */}
+            {at === 1 && (
+              <div className="grid w-full flex-1 gap-4 md:grid-cols-3" data-testid="schedule-format" data-format={format ?? ''}>
+                {(['single_elimination', 'group_playoff', 'double_elimination'] as const).map((id) => {
+                  const on = format === id;
+                  return (
+                    // Карточка — картинка на всю площадь, подпись в левом нижнем углу, без описания ✳ (07.12.2026,
+                    // образец владельца продукта).
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={!format}
+                      aria-pressed={on}
+                      onClick={() => void pickFormat(id)}
+                      data-testid={'schedule-format-' + id}
+                      className={
+                        'relative min-h-56 overflow-hidden rounded-3xl text-left transition-colors disabled:cursor-not-allowed ' +
+                        (on ? 'bg-brand-50 ring-2 ring-brand-500' : 'bg-neutral-100 hover:bg-neutral-200/70 disabled:opacity-40')
+                      }
+                    >
+                      <span className="absolute inset-0 px-8 pt-10 pb-20">
+                        <FormatArt format={id} on={on} />
+                      </span>
+                      {on && (
+                        <span className="absolute top-4 right-4 grid size-7 place-items-center rounded-full bg-brand-600 text-white">
+                          <Check size={15} />
+                        </span>
+                      )}
+                      <span className="absolute bottom-5 left-6 text-[17px] font-semibold text-neutral-900">{FORMAT_LABEL[id]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-            {at === 3 && (
+            {at === 2 && <SettingsFields value={settings} onChange={setDraft} part="days" />}
+            {at === 3 && <SettingsFields value={settings} onChange={setDraft} part="hours" />}
+
+            {at === 4 && (
               <div className="flex flex-col gap-4" data-testid="schedule-review">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                   {(
                     [
+                      ['Система', format ? FORMAT_LABEL[format] ?? format : '—'],
                       ['Столов', String(settings.tables)],
                       ['Матч', settings.matchMinutes + ' мин'],
                       ['Игровых дней', String(settings.days.length)],
@@ -549,11 +610,11 @@ export function ScheduleSection({
           ) : (
             <span />
           )}
-          {at < 3 ? (
+          {at < 4 ? (
             <Button
               variant="primary"
               className="rounded-xl"
-              isDisabled={busy || (at === 0 && !s.canBuild) || (at === 1 && settings.days.length === 0)}
+              isDisabled={busy || (at === 0 && !s.canBuild) || (at === 1 && !format) || (at === 2 && settings.days.length === 0)}
               onPress={() => setStep(at + 1)}
               data-testid="schedule-next"
             >

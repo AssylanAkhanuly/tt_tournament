@@ -17,7 +17,8 @@ import {
   advanceWinnerAndLoser, byRating, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
 } from './bracket';
 import { canManage } from './core';
-import { generateDoubleElimination } from './doubleElim';
+import { generateSheetBracket } from './doubleElim';
+import { isSheetFormat } from './doubleElimPlan';
 import { afterGroupResult, scheduled } from './playoff';
 import { serializeGroupMatch, serializeGroups, serializeMatches, tableWire, tournamentGroups, tournamentMatches } from './live';
 import { clearScoreNotifications, notifyMatchReady, notifyScoreProposed, notifyScoreRejected, type Kind } from './notify';
@@ -99,9 +100,9 @@ export const startRoute = withLogin(async (request, ctx: PkCtx, user) => {
       const fresh = (await tournamentRow(x, t.id))!;
       return json({ tournament: await serializeTournament(x, fresh, request, user), groups: await serializeGroups(x, await tournamentGroups(x, t.id)) });
     }
-    if (t.format === 'double_elimination') {
+    if (isSheetFormat(t.format)) {
       try {
-        await generateDoubleElimination(x, t, (await byRating(x, t.id)).map((p) => p.userId));
+        await generateSheetBracket(x, t, (await byRating(x, t.id)).map((p) => p.userId));
       } catch (e) {
         if (e instanceof Error) throw new Reply(bad(e.message));
         throw e;

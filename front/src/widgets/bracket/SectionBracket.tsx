@@ -32,12 +32,15 @@ const placesText = (m: SectionMatch<unknown>) =>
 export function SectionBracket({ matches, tone, only }: { matches: SectionMatch<BracketPerson>[]; tone: Tone; only?: Section[] }) {
   const layout = layoutSections(matches).filter((s) => !only || only.includes(s.section));
   const dark = tone === 'dark';
+  // Без нижней сетки («до одного поражения», лист 32-1 ✳ 07.12.2026) верхняя — «Основная сетка».
+  const lower = matches.some((m) => m.section === 'lower');
+  const title = (section: Section) => (section === 'upper' && !lower ? 'Основная сетка' : SECTION_TITLE[section]);
   return (
     <div className="flex flex-col gap-8" data-testid="double-bracket">
       {layout.map((s) => (
         <section key={s.section} className="flex flex-col gap-4" data-testid="double-section" data-section={s.section}>
           {(!only || only.length > 1) && (
-            <h3 className={'m-0 text-[15px] font-extrabold tracking-wide uppercase ' + (dark ? 'text-white' : 'text-neutral-900')}>{SECTION_TITLE[s.section]}</h3>
+            <h3 className={'m-0 text-[15px] font-extrabold tracking-wide uppercase ' + (dark ? 'text-white' : 'text-neutral-900')}>{title(s.section)}</h3>
           )}
           <div className="flex flex-col gap-6">
             {s.trees.map((tree) => (

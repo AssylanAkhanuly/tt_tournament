@@ -11,6 +11,7 @@ import { isoPy } from '../http/drf';
 import type { Tournament } from './admission';
 import { FINISHED, IN_PROGRESS, singleElimination, type MatchRow } from './bracket';
 import { sectionLabel } from './bracketGraph';
+import { hasLowerBracket, isSheetFormat } from './doubleElimPlan';
 import { doubleView } from './doubleElimSchedule';
 import { assignPlayoff, playoffJobs, roundLabel } from './playoffPlan';
 import { ADVANCE, allSlots, aware, daysOf, FINAL, person, playoffDraw, rankCompare, tableReferees } from './schedule';
@@ -62,7 +63,7 @@ async function groupsDone(x: Exec, t: Tournament) {
 
 /** Сетка по расписанию: отправленное расписание формата «группы + плей-офф» или ✳ (04.12.2026) «до двух
     поражений» — у неё сетка и есть весь турнир. */
-export const scheduled = (t: Tournament) => (t.format === 'group_playoff' || t.format === 'double_elimination') && t.scheduleStatus === FINAL;
+export const scheduled = (t: Tournament) => (t.format === 'group_playoff' || isSheetFormat(t.format)) && t.scheduleStatus === FINAL;
 
 /** После каждого результата группы: группы сыграны целиком, а сетки ещё нет — завести. Идемпотентно. */
 export async function afterGroupResult(x: Exec, t: Tournament): Promise<boolean> {
@@ -105,7 +106,7 @@ export const playoffStatus = (m: MatchRow) => (m.status === IN_PROGRESS && m.sco
 
 /** Название круга матча сетки; у сетки «до двух поражений» — раздел («Верхняя сетка», «Места 5–6»). */
 export async function labelOf(x: Exec, m: MatchRow, t?: Tournament) {
-  if (t?.format === 'double_elimination') return sectionLabel(m);
+  if (t && isSheetFormat(t.format)) return sectionLabel(m, hasLowerBracket(t.format));
   const [{ rounds }] = await x.select({ rounds: sql<number>`max(${matches.roundNumber})` }).from(matches).where(eq(matches.tournamentId, m.tournamentId));
   return roundLabel(m.roundNumber - 1, Number(rounds));
 }
@@ -116,7 +117,7 @@ type Side = { label: string; player: Person } | null;
 /** Сетка из базы для «Сетки» и строк расписания: игрок с меткой позиции, счёт, победитель, состояние. */
 export async function playoffView(x: Exec, t: Tournament) {
   // Сетка «до двух поражений» ✳ (04.12.2026) — видна и в черновике расписания: она и есть расписание.
-  if (t.format === 'double_elimination' && t.resultsMode !== 'manual') {
+  if (isSheetFormat(t.format) && t.resultsMode !== 'manual') {
     const v = await doubleView(x, t);
     return v && { advance: 0, rounds: v.rounds, map: [], list: v.list, kind: v.kind, sections: v.sections };
   }

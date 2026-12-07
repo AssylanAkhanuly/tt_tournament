@@ -51,8 +51,10 @@ describe('start', () => {
     const r = await start();
     expect(r.status).toBe(200);
     expect(r.data.tournament.status).toBe('in_progress');
-    expect(r.data.matches.map((m: { round_number: number }) => m.round_number)).toEqual([1, 1, 2]);
-    expect((await ready())).toHaveLength(2);
+    // «До одного поражения» — лист 32-1 ✳ (07.12.2026): все 80 встреч листа; четверо по посеву расходятся по четвертям,
+    // и первыми готовы полуфиналы (29, 30) — остальное до них — проходы.
+    expect(r.data.matches).toHaveLength(80);
+    expect((await ready()).map((m) => m.matchNumber)).toEqual([29, 30]);
     expect((await start()).status).toBe(400);
   });
 
@@ -104,10 +106,11 @@ describe('bracket score', () => {
     const r = await score(w.admin.id, m.id, { score1: 3, score2: 1 });
     expect(r.status).toBe(200);
     expect([r.data.status, r.data.winner.id, r.data.table_number]).toEqual(['finished', m.player1Id, null]);
-    const final = (await db().select().from(matches).where(and(eq(matches.tournamentId, w.t.id), eq(matches.roundNumber, 2))))[0];
+    // Полуфинал 29 листа 32-1 ведёт в финал 31.
+    const final = (await db().select().from(matches).where(and(eq(matches.tournamentId, w.t.id), eq(matches.matchNumber, 31))))[0];
     expect(final.player1Id).toBe(m.player1Id);
     const [log] = await db().select().from(scoreLog);
-    expect([log.action, log.matchLabel, log.score1, log.score2, log.enteredByName]).toEqual(['score', 'Р1 · М1', 3, 1, 'Организатор']);
+    expect([log.action, log.matchLabel, log.score1, log.score2, log.enteredByName]).toEqual(['score', 'Р4 · М29', 3, 1, 'Организатор']);
   });
 
   it('a player proposes, the opponent confirms; the proposer cannot confirm their own', async () => {
@@ -149,7 +152,8 @@ describe('bracket score', () => {
 
   it('a match without players yet has not started', async () => {
     await start();
-    const final = (await db().select().from(matches).where(and(eq(matches.tournamentId, w.t.id), eq(matches.roundNumber, 2))))[0];
+    // Финал листа 32-1 — встреча 31: до полуфиналов в нём никого.
+    const final = (await db().select().from(matches).where(and(eq(matches.tournamentId, w.t.id), eq(matches.matchNumber, 31))))[0];
     expect((await score(w.admin.id, final.id, { score1: 3, score2: 0 })).data.detail).toBe('Матч ещё не начался.');
   });
 
@@ -270,7 +274,7 @@ describe('state, score log, active match', () => {
   it('state returns a short answer while nothing changed', async () => {
     await start();
     const first = await callJson(live.stateRoute, { params: pk() });
-    expect([first.status, first.data.changed, first.data.matches.length, first.data.participants.length]).toEqual([200, true, 3, 4]);
+    expect([first.status, first.data.changed, first.data.matches.length, first.data.participants.length]).toEqual([200, true, 80, 4]);
     const same = await callJson(live.stateRoute, { params: pk(), url: `http://test/x/?rev=${first.data.rev}` });
     expect(same.data).toEqual({ rev: first.data.rev, changed: false });
     const [m] = await ready();

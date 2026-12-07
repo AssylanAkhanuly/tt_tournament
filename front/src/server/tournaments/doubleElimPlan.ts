@@ -168,12 +168,13 @@ export function doubleEliminationPlan(size: number): PlanMatch[] {
 }
 
 /** Олимпийская внутри полосы мест: финал даёт `from` и `from + 1`; возвращает полосы проигравших её кругов (от
-    позднего к раннему) — их играют следом. */
-function playBand(losers: Source[], from: number, add: (a: Source, b: Source, branch: Branch) => PlanMatch) {
+    позднего к раннему) — их играют следом. `branch` — ветвь встреч самой полосы (у сетки 32-1 первая полоса —
+    основная сетка, `upper`). */
+function playBand(losers: Source[], from: number, add: (a: Source, b: Source, branch: Branch) => PlanMatch, branch: Branch = 'places') {
   const rounds: PlanMatch[][] = [];
   let line = losers;
   while (line.length > 1) {
-    const round = range(0, line.length / 2 - 1).map((i) => add(line[2 * i], line[2 * i + 1], 'places'));
+    const round = range(0, line.length / 2 - 1).map((i) => add(line[2 * i], line[2 * i + 1], branch));
     rounds.push(round);
     line = round.map((m) => W(m.n));
   }
@@ -186,6 +187,54 @@ function playBand(losers: Source[], from: number, add: (a: Source, b: Source, br
     subs.push({ losers: rounds[r].map((m) => L(m.n)), from: from + count });
   }
   return subs;
+}
+
+// ── До одного поражения с розыгрышем мест (лист «32-1») ──────────────
+
+/* Сетка «до одного поражения с розыгрышем мест» ✳ (07.12.2026, решение владельца продукта: «форматы — ровно как в
+   книге»; тест — `singleElimPlan.test.ts`). В книге она одна — лист «32-1», на 32 позиции, 80 встреч: олимпийская
+   по позициям 1…32 подряд (встречи 1…31 — круг за кругом, финал 31 — 1-е и 2-е места), проигравшие каждого круга
+   разыгрывают свою полосу мест той же олимпийской — от поздних кругов к ранним: полуфиналов — 3–4 (встреча 32),
+   четвертьфиналов — 5–8, второго круга — 9–16, первого — 17–32; внутри полосы — так же вглубь. Это ровно полоса
+   мест сеток «до двух поражений» (`playBand`), поставленная на всю сетку. Других размеров в книге нет. */
+export const SINGLE_ELIMINATION_SIZE = 32;
+
+/** Форматы, сетка которых — лист книги федерации: «до одного поражения» (32-1) и «до двух поражений» (8…48-2).
+    У них общий путь: план по листу → граф → расписание, номера встреч — номера листа. */
+export const SHEET_FORMATS = ['single_elimination', 'double_elimination'] as const;
+export const isSheetFormat = (format: string | null | undefined) => (SHEET_FORMATS as readonly string[]).includes(format ?? '');
+/** В сетке есть нижняя (проигравшие верхней играют дальше за 3-е место) — только у «до двух поражений». */
+export const hasLowerBracket = (format: string | null | undefined) => format === 'double_elimination';
+
+/** План сетки формата под число участников; участников больше, чем позиций листа, — ошибка с числами. */
+export function sheetPlan(format: string, entries: number): PlanMatch[] {
+  if (format === 'single_elimination') {
+    singleEliminationSize(entries);
+    return singleEliminationPlan();
+  }
+  return doubleEliminationPlan(doubleEliminationSize(entries));
+}
+
+/** Участников больше, чем позиций листа, — сетки нет; меньше — позиции сверх числа участников пусты (как у сеток
+    «до двух поражений»; правило пустых позиций — **наше**, в книге его нет). */
+export function singleEliminationSize(entries: number): number {
+  if (entries < 2) throw new Error('Нужно минимум 2 участника.');
+  if (entries > SINGLE_ELIMINATION_SIZE) throw new Error(`Сетка «до одного поражения» у федерации — на ${SINGLE_ELIMINATION_SIZE} участника (участников ${entries}).`);
+  return SINGLE_ELIMINATION_SIZE;
+}
+
+/** План сетки «32-1» по листу федерации. */
+export function singleEliminationPlan(): PlanMatch[] {
+  const out: PlanMatch[] = [];
+  let next = 1;
+  const add = (a: Source, b: Source, branch: Branch): PlanMatch => {
+    const m: PlanMatch = { n: next++, a, b, winnerPlace: null, loserPlace: null, branch };
+    out.push(m);
+    return m;
+  };
+  const deep = (b: { losers: Source[]; from: number }) => { for (const sub of playBand(b.losers, b.from, add)) deep(sub); };
+  playBand(range(1, SINGLE_ELIMINATION_SIZE).map((seed) => ({ seed })), 1, add, 'upper').forEach(deep);
+  return out;
 }
 
 // ── Граф для базы ────────────────────────────────────────────────────

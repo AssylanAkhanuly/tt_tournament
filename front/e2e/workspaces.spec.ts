@@ -79,7 +79,7 @@ test('судья: «Календарь» без «Нового турнира»,
   await page.getByTestId('tournament-details').getByRole('button', { name: 'Подробнее' }).click();
   await page.waitForURL((url) => url.pathname === `/referee/tournaments/${id}`);
   await expect(page.getByTestId('tournament-about')).toContainText(имя);
-  await expect(page.getByTestId('tournament-about')).toContainText('Олимпийская система');
+  await expect(page.getByTestId('tournament-about')).toContainText('До одного поражения');
   await expect(page.getByRole('navigation', { name: 'Разделы' })).toHaveCount(0);
   await expect(page.getByTestId('participants')).toHaveCount(0);
   await expect(page.getByTestId('referees')).toHaveCount(0);
@@ -177,7 +177,7 @@ test('приём заявок судей: председатель открыв�
   // Сведения — название и строки «поле — значение». Заявка — полоса у нижнего
   // края окна, блока с должностями на странице нет.
   await expect(page.getByTestId('tournament-about')).toContainText(название);
-  await expect(page.getByTestId('tournament-fact').filter({ hasText: 'Система проведения' })).toContainText('Олимпийская система');
+  await expect(page.getByTestId('tournament-fact').filter({ hasText: 'Система проведения' })).toContainText('До одного поражения');
   await expect(панель.getByRole('checkbox')).toHaveCount(0);
   const полоса = (await панель.boundingBox())!;
   expect(полоса.y + полоса.height).toBeGreaterThan(page.viewportSize()!.height - 40);

@@ -92,9 +92,18 @@ test('главный судья: черновик расписания, прав
     await page.getByRole('button', { name: 'Расписание', exact: true }).click();
     await page.waitForURL((url) => url.pathname === `/chief/tournaments/${id}/schedule`);
 
-    // Шаги ✳ (01.12.2026): «Автоматически» → «Дни» (столы, минуты, даты щелчком) → «Время» (день → его часы)
+    // Шаги ✳ (01.12.2026): «Автоматически» → «Система» → «Дни» (столы, минуты, даты щелчком) → «Время» (день → его часы)
     // → «Проверка» → «Сформировать». Два стола и два игровых дня: 20.11 10:00–11:00, 21.11 15:00–18:00.
     await page.getByTestId('results-way-auto').click();
+    // «Система» ✳ (07.12.2026) — три большие кнопки; выбор сразу уходит в сведения турнира.
+    const система = page.getByTestId('schedule-format');
+    await expect(система).toHaveAttribute('data-format', 'group_playoff');
+    await page.getByTestId('schedule-format-single_elimination').click();
+    await expect(система).toHaveAttribute('data-format', 'single_elimination');
+    await expect(page.getByTestId('schedule-format-single_elimination')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('schedule-format-group_playoff').click();
+    await expect(система).toHaveAttribute('data-format', 'group_playoff');
+    await page.getByTestId('schedule-next').click();
     const столов = page.getByTestId('schedule-tables');
     await столов.fill('2');
     await столов.press('Tab');

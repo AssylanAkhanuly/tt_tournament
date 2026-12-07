@@ -8,7 +8,8 @@ import { isoPy } from '../http/drf';
 import type { Tournament } from './admission';
 import { FINISHED, type MatchRow } from './bracket';
 import { sectionLabel, sectionMatches } from './bracketGraph';
-import { generateDoubleElimination } from './doubleElim';
+import { generateSheetBracket } from './doubleElim';
+import { hasLowerBracket } from './doubleElimPlan';
 import { assignPlayoff, graphJobs } from './playoffPlan';
 import { aware, person, playSlots, tableReferees, type PlayDay } from './schedule';
 
@@ -22,7 +23,7 @@ import { aware, person, playSlots, tableReferees, type PlayDay } from './schedul
 
 /** Черновик: сетка федерации и время, стол, судья каждому матчу. Не влезает в игровые дни — ошибка с числами. */
 export async function buildDoubleSchedule(x: Exec, t: Tournament, players: string[], o: { tables: number; minutes: number; days: PlayDay[] }) {
-  await generateDoubleElimination(x, t, players, { autoTables: false });
+  await generateSheetBracket(x, t, players, { autoTables: false });
   const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
   const jobs = graphJobs(rows.map((m) => ({
     id: m.id, round: m.roundNumber, players: [m.player1Id, m.player2Id],
@@ -48,9 +49,10 @@ export async function doubleView(x: Exec, t: Tournament) {
   if (!rows.length) return null;
   const ids = [...new Set(rows.flatMap((m) => [m.player1Id, m.player2Id, m.refereeId]).filter((v): v is string => !!v))];
   const users = new Map(ids.length ? (await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]) : []);
-  const sections = sectionMatches(rows, (id) => person(users.get(id))!, { at: (m) => isoPy(m.scheduledAt) });
+  const lower = hasLowerBracket(t.format);
+  const sections = sectionMatches(rows, (id) => person(users.get(id))!, { at: (m) => isoPy(m.scheduledAt), lower });
   const list = rows.filter((m) => m.player1Id && m.player2Id).map((m) => ({
-    id: -m.id, stage: 'playoff', group: 0, group_name: sectionLabel(m), round: null, number: m.matchNumber,
+    id: -m.id, stage: 'playoff', group: 0, group_name: sectionLabel(m, lower), round: null, number: m.matchNumber,
     player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
     table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: m.status === 'in_progress' && m.score1 === null ? 'pending' : m.status,
     score1: m.score1, score2: m.score2, winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [],

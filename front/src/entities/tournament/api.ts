@@ -163,7 +163,7 @@ export type RefereePosition = (typeof REFEREE_POSITIONS)[number]['id'];
 export type TournamentReferee = { id: string; name: string; email: string | null; position: RefereePosition; avatar?: string | null };
 
 export const FORMAT_LABEL: Record<TournamentFormat, string> = {
-  single_elimination: 'Олимпийская система',
+  single_elimination: 'До одного поражения',
   group_playoff: 'Группы и плей-офф',
   double_elimination: 'До двух поражений',
   manual: 'Протокол вручную',
@@ -1157,6 +1157,22 @@ export async function updateAdmission(id: string, a: Admission): Promise<Tournam
       rating_min: a.ratingMin,
       rating_max: a.ratingMax,
     }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const first = Object.values(body as Record<string, unknown>).flat()[0];
+    throw new Error(typeof first === 'string' ? first : 'Не сохранено (' + res.status + ')');
+  }
+  return toSummary(body as Raw);
+}
+
+/** Система турнира — одна правка сведений ✳ (07.12.2026): выбор большими кнопками в шагах «Расписания». */
+export async function setTournamentFormat(id: string, format: TournamentFormat): Promise<TournamentSummary> {
+  const res = await fetch(`/api/tournaments/${id}/update/`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ format }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {

@@ -16,6 +16,7 @@ import { advanceWinnerAndLoser, fetchMatch, FINISHED, IN_PROGRESS, PENDING, save
 import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, seededPositions, wireId } from './playoff';
 import { canCorrect, settleIfDue } from './protocol';
 import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
+import { isSheetFormat } from './doubleElimPlan';
 
 /* Счёт матча судьёй стола ✳ (перенос back/tournaments/scoring.py — 29.11.2026; flows/09 Э9.2–Э9.5). Судья,
    которого расписание посадило на матч, ведёт его по партиям: партия сразу видна, по набранным партиям —
@@ -178,7 +179,7 @@ async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2: numbe
   await advanceWinnerAndLoser(x, saved, winner, winner === saved.player1Id ? saved.player2Id : saved.player1Id);
   // Сетка «до двух поражений» ✳ (04.12.2026): неявившийся проигрывает и следующую встречу (в нижней сетке, за
   // места), как только она собралась.
-  if (l.t.format === 'double_elimination') await forfeitReadyBracketMatches(x, l.t);
+  if (isSheetFormat(l.t.format)) await forfeitReadyBracketMatches(x, l.t);
 }
 
 /** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. */
@@ -303,7 +304,7 @@ async function load(x: Exec, pk: string, matchId: string, lock = false): Promise
   const id = Number(matchId);
   if (id < 0) {
     const q = x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))
-      .where(and(eq(matches.id, -id), eq(matches.tournamentId, pk), inArray(tournaments.format, ['group_playoff', 'double_elimination'])));
+      .where(and(eq(matches.id, -id), eq(matches.tournamentId, pk), inArray(tournaments.format, ['group_playoff', 'double_elimination', 'single_elimination'])));
     const [row] = lock ? await q.for('update', { of: matches }) : await q;
     return row ? { kind: 'playoff', ...row } : null;
   }

@@ -79,18 +79,20 @@ export type SectionRow = PlayedMatch & {
   tableNumber: number | null;
 };
 
-/** Раздел по полосе мест: верхняя может дать 1-е, нижняя — 3-е (сетки федерации), остальное — места ниже. */
-export const sectionOf = (placeLo: number | null): Section => (placeLo === 1 ? 'upper' : placeLo === 3 ? 'lower' : 'places');
+/** Раздел по полосе мест: верхняя может дать 1-е, нижняя — 3-е (сетки федерации), остальное — места ниже. У сетки
+    без нижней («до одного поражения», 32-1 ✳ 07.12.2026) встреча за 3–4 — среди мест (`lower = false`). */
+export const sectionOf = (placeLo: number | null, lower = true): Section => (placeLo === 1 ? 'upper' : lower && placeLo === 3 ? 'lower' : 'places');
 
-/** Подпись встречи в строках расписания и журнале: раздел, у встреч за места — их полоса. */
-export function sectionLabel(m: { placeLo: number | null; placeHi: number | null }): string {
-  const s = sectionOf(m.placeLo);
-  return s === 'upper' ? 'Верхняя сетка' : s === 'lower' ? 'Нижняя сетка' : `Места ${m.placeLo}–${m.placeHi}`;
+/** Подпись встречи в строках расписания и журнале: раздел, у встреч за места — их полоса. Без нижней сетки
+    основная — «Основная сетка». */
+export function sectionLabel(m: { placeLo: number | null; placeHi: number | null }, lower = true): string {
+  const s = sectionOf(m.placeLo, lower);
+  return s === 'upper' ? (lower ? 'Верхняя сетка' : 'Основная сетка') : s === 'lower' ? 'Нижняя сетка' : `Места ${m.placeLo}–${m.placeHi}`;
 }
 
 /** Матчи сетки → встречи по разделам, по номеру. `side(id)` — как показать игрока; `shown` — показывать ли игроков
     несыгранной встречи (сайт до отправки расписания — нет). */
-export function sectionMatches<P>(rows: SectionRow[], side: (userId: string) => P, o: { at?: (m: SectionRow) => string | null; shown?: (m: SectionRow) => boolean } = {}): SectionMatch<P>[] {
+export function sectionMatches<P>(rows: SectionRow[], side: (userId: string) => P, o: { at?: (m: SectionRow) => string | null; shown?: (m: SectionRow) => boolean; lower?: boolean } = {}): SectionMatch<P>[] {
   const from = new Map<string, SectionFrom>();
   for (const f of rows) {
     if (f.winnerNextId !== null) from.set(`${f.winnerNextId}:${f.winnerNextSlot}`, { winner: f.matchNumber });
@@ -102,7 +104,7 @@ export function sectionMatches<P>(rows: SectionRow[], side: (userId: string) => 
     const who = (id: string | null) => (id && show ? side(id) : null);
     return {
       number: m.matchNumber,
-      section: sectionOf(m.placeLo),
+      section: sectionOf(m.placeLo, o.lower ?? true),
       a: { from: from.get(`${m.id}:1`) ?? null, player: who(m.player1Id) },
       b: { from: from.get(`${m.id}:2`) ?? null, player: who(m.player2Id) },
       score1: done || m.score1 !== null ? m.score1 : null,

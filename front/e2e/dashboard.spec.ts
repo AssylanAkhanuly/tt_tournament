@@ -59,7 +59,7 @@ test('главная администратора — календарь: тур
   const окно = page.getByTestId('tournament-details');
   await expect(окно).toBeVisible();
   await expect(окно.getByRole('heading')).toHaveText(`[e2e] Кубок ${stamp}`);
-  await expect(окно).toContainText('Олимпийская система');
+  await expect(окно).toContainText('До одного поражения');
   await expect(окно).toContainText(
     здесь.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' г.', ''),
   );
@@ -196,7 +196,7 @@ test('«Новый турнир» заводит турнир, и он вста�
   await expect(дата.locator('[data-type="day"]').first()).toHaveText('20');
   await expect(дата.locator('[data-type="day"]').nth(1)).toHaveText('22');
   await expect(форма.getByLabel('Игроков в группе')).toHaveCount(0);
-  await форма.getByRole('button', { name: /Олимпийская система/ }).click();
+  await форма.getByRole('button', { name: /До одного поражения/ }).click();
   await page.getByRole('option', { name: 'Группы и плей-офф' }).click();
   await expect(форма.getByLabel('Игроков в группе')).toBeVisible();
   await page.screenshot({ path: 'test-results/dashboard/create.png' });
@@ -712,6 +712,48 @@ test('«Сведения»: возраст, город и адрес — на с
   await page.locator('[data-testid="params-page"][data-page="players"]').click();
   await expect(page.getByTestId('info-place')).toHaveValue('Темиртау, Карагандинская область');
   await expect(page.getByTestId('params-age-max')).toHaveValue('18');
+});
+
+test('«Параметры»: условия участия — окном со своим «Сохранить», в панели — значения', async ({ page }) => {
+  await войти(page, E2E_ADMIN);
+  await page.waitForURL((url) => url.pathname === '/dashboard');
+  const now = new Date();
+  const день = new Date(now.getFullYear(), now.getMonth(), 10, 12);
+  const name = `[e2e] Условия участия ${Date.now()}`;
+  await завести(page, name, день);
+  const t = ((await (await page.request.get('/api/tournaments/')).json()) as { id: string; name: string }[]).find(
+    (x) => x.name === name,
+  )!;
+  await page.goto(`/dashboard/tournaments/${t.id}/info`);
+  await page.locator('[data-testid="params-page"][data-page="players"]').click();
+  await expect(page.getByTestId('params-limit')).toHaveText('Без ограничения');
+
+  // Щелчок по значению — окно; «Сохранить» неактивна, пока ничего не изменено.
+  await page.getByTestId('params-limit').click();
+  const окно = page.getByTestId('conditions-dialog');
+  await expect(окно).toBeVisible();
+  await expect(окно.getByTestId('conditions-save')).toBeDisabled();
+  await окно.getByTestId('conditions-sex').click();
+  await page.getByRole('option', { name: 'Женщины' }).click();
+  await окно.getByTestId('conditions-rating-min').fill('10,5');
+  await окно.getByTestId('conditions-limit').fill('16');
+  await окно.getByTestId('conditions-quota').fill('2');
+  await окно.getByTestId('conditions-applicants').click();
+  await page.getByRole('menuitemcheckbox', { name: 'Старший тренер региона' }).click();
+  await page.keyboard.press('Escape');
+  await expect(окно.getByTestId('conditions-applicants')).toContainText('Старший тренер региона');
+  await page.screenshot({ path: 'test-results/dashboard/conditions.png' });
+  await окно.getByTestId('conditions-save').click();
+  await expect(окно).toHaveCount(0);
+  // Черновик панели не тронут — её «Сохранить» не появилась.
+  await expect(page.getByTestId('params-save')).toHaveCount(0);
+
+  const d = await (await page.request.get(`/api/tournaments/${t.id}/`)).json();
+  expect([d.sex, Number(d.rating_min), d.rating_max, d.participant_limit, d.region_quota]).toEqual(['f', 10.5, null, 16, 2]);
+  expect(d.applicant_kinds).toContain('regional_head_coach');
+  await expect(page.getByTestId('params-limit')).toHaveText('16');
+  await expect(page.getByTestId('params-sex')).toHaveText('Женщины');
+  await expect(page.getByTestId('params-quota')).toHaveText('2');
 });
 
 test('обзор «Сведений»: параметры полями черновиком, адрес окном со значка, сетка ведёт в «Расписание»', async ({ page }) => {

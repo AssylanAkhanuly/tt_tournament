@@ -103,9 +103,10 @@ describe('schedule', () => {
     expect((await get(w.refs[0].id)).status).toBe(403);
   });
 
-  it('only for group + playoff and with table referees', async () => {
+  it('only for formats with a schedule and with table referees', async () => {
     const { tournamentsTournament: tt } = await import('../db/schema');
-    await db().update(tt).set({ format: 'single_elimination' }).where(eq(tt.id, w.t.id));
+    // «До одного поражения» (лист 32-1) с 07.12.2026 строит расписание; без сетки — протокол вручную — нет.
+    await db().update(tt).set({ format: 'manual' }).where(eq(tt.id, w.t.id));
     expect((await build()).status).toBe(400);
     await db().update(tt).set({ format: 'group_playoff' }).where(eq(tt.id, w.t.id));
     await db().delete(usersRole).where(and(eq(usersRole.kind, 'referee'), eq(usersRole.scopeId, w.t.id)));

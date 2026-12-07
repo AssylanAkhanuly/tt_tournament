@@ -57,7 +57,7 @@ test('до двух поражений: заведение, расписание
   await page.keyboard.type('20' + mm + day.getFullYear());
   await dates.locator('[data-type="day"]').nth(1).click();
   await page.keyboard.type('20' + mm + day.getFullYear());
-  await form.getByRole('button', { name: /Олимпийская система/ }).click();
+  await form.getByRole('button', { name: /До одного поражения/ }).click();
   await page.getByRole('option', { name: 'До двух поражений' }).click();
   await expect(form.getByLabel('Игроков в группе')).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/create.png` });
@@ -87,6 +87,8 @@ test('до двух поражений: заведение, расписание
     // ── Главный судья: «Расписание» → «Автоматически» → «Сформировать» ────────
     await page.goto(`/chief/tournaments/${id}/schedule`);
     await page.getByTestId('results-way-auto').click();
+    await expect(page.getByTestId('schedule-format')).toHaveAttribute('data-format', 'double_elimination');
+    await page.getByTestId('schedule-next').click();
     await page.getByTestId('schedule-next').click();
     await page.getByTestId('schedule-next').click();
     await page.getByTestId('schedule-build').click();

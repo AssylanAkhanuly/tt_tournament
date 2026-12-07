@@ -11,7 +11,7 @@ import { makeUser } from '../testing/factories';
 import { RATING_TABLES, reload, tournament } from '../testing/rating';
 import { advanceWinnerAndLoser, FINISHED, IN_PROGRESS, type MatchRow, saveMatch } from './bracket';
 import { finalPlaces } from './bracketGraph';
-import { generateDoubleElimination } from './doubleElim';
+import { generateSheetBracket } from './doubleElim';
 import { DOUBLE_ELIMINATION_SIZES } from './doubleElimPlan';
 import { freshParticipant } from './model';
 import { forfeitReadyBracketMatches } from './standings';
@@ -49,14 +49,14 @@ function random(seed: number) {
 
 async function netOf(n: number, absent: number[] = []) {
   const owner = await makeUser({ name: 'Главный судья' });
-  const t = await tournament(owner.id, { name: 'Первенство', status: 'open', format: 'single_elimination' });
+  const t = await tournament(owner.id, { name: 'Первенство', status: 'open', format: 'double_elimination' });
   const players: string[] = [];
   for (let i = 0; i < n; i++) {
     const u = await makeUser({ name: `Позиция ${i + 1}` });
     await db().insert(participants).values(freshParticipant({ tournamentId: t.id, userId: u.id, isAbsent: absent.includes(i) }));
     players.push(u.id);
   }
-  await generateDoubleElimination(db(), t, players);
+  await generateSheetBracket(db(), t, players);
   return { t, players };
 }
 
@@ -199,7 +199,7 @@ describe('double elimination in the database', () => {
 
   it('refuses more entries than the largest federation sheet', async () => {
     const owner = await makeUser({ name: 'Главный судья' });
-    const t = await tournament(owner.id, { name: 'Первенство', status: 'open' });
-    await expect(generateDoubleElimination(db(), t, Array.from({ length: 49 }, (_, i) => `p${i}`))).rejects.toThrow(/48/);
+    const t = await tournament(owner.id, { name: 'Первенство', status: 'open', format: 'double_elimination' });
+    await expect(generateSheetBracket(db(), t, Array.from({ length: 49 }, (_, i) => `p${i}`))).rejects.toThrow(/48/);
   });
 });

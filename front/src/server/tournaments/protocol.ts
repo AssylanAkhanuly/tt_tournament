@@ -18,6 +18,7 @@ import { MANUAL, ratingChanges } from './manualResults';
 import { placings } from './placings';
 import { canSee, isChief } from './roles';
 import { tournamentRow } from './wire';
+import { isSheetFormat } from './doubleElimPlan';
 
 /* Итоговый протокол ✳ (30.11.2026; TZ.md §4.3 «Итоговый протокол», §4.8; решение совещания 04.11.2026;
    RATING.md §5 «Итоговый протокол»; тесты — `protocol.test.ts`, по TDD).
@@ -49,7 +50,7 @@ export async function isPlayed(x: Exec, t: Tournament): Promise<boolean> {
   if (t.status !== 'in_progress' || t.resultsMode === MANUAL) return false;
   const g = await x.select({ status: groupMatches.status }).from(groupMatches).innerJoin(groups, eq(groups.id, groupMatches.groupId)).where(eq(groups.tournamentId, t.id));
   const b = await x.select({ status: matches.status }).from(matches).where(eq(matches.tournamentId, t.id));
-  if ((t.format === 'group_playoff' || t.format === 'double_elimination') && !b.length) return false;
+  if ((t.format === 'group_playoff' || isSheetFormat(t.format)) && !b.length) return false;
   const all = [...g, ...b];
   return all.length > 0 && all.every((m) => m.status === FINISHED);
 }

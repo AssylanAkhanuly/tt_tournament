@@ -12,6 +12,7 @@ import { num } from '../rating/decimal';
 import { fio } from '../rating/routes';
 import { kindsOf, playersOpen, REGISTRY } from '../tournaments/admission';
 import { sectionLabel, sectionMatches, type SectionMatch } from '../tournaments/bracketGraph';
+import { hasLowerBracket, isSheetFormat } from '../tournaments/doubleElimPlan';
 import { placings } from '../tournaments/placings';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { tournamentRow } from '../tournaments/wire';
@@ -177,7 +178,8 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
   const shown = (finished: boolean) => finished || scheduled;
   const rounds = Math.max(0, ...bMatches.filter((m) => !m.isConsolation).map((m) => m.roundNumber));
   // Сетка «до двух поражений» ✳ (04.12.2026) — не плакат олимпийской: разделы с номерами федерации (`sections`).
-  const double = t.format === 'double_elimination' && bMatches.length > 0;
+  const double = isSheetFormat(t.format) && bMatches.length > 0;
+  const lower = hasLowerBracket(t.format);
   const bracket = !double && bMatches.filter((m) => !m.isConsolation && m.roundNumber === rounds).length === 1;
   const list: CompetitionMatch[] = [
     ...gMatches.filter((m) => shown(m.status === 'finished')).map((m): CompetitionMatch => ({
@@ -186,7 +188,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
       finished: m.status === 'finished', walkover: m.isWalkover,
     })),
     ...bMatches.filter((m) => (m.player1Id || m.player2Id) && shown(m.status === 'finished')).map((m): CompetitionMatch => ({
-      key: 'b' + m.id, stage: 'playoff', label: double ? `${sectionLabel(m)} · № ${m.matchNumber}` : roundLabel(m.roundNumber, rounds, m.isConsolation, bracket),
+      key: 'b' + m.id, stage: 'playoff', label: double ? `${sectionLabel(m, lower)} · № ${m.matchNumber}` : roundLabel(m.roundNumber, rounds, m.isConsolation, bracket),
       at: isoDateTime(m.scheduledAt), table: m.tableNumber,
       player1: who(m.player1Id), player2: who(m.player2Id), player1Id: m.player1Id, player2Id: m.player2Id, score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
       finished: m.status === 'finished', walkover: m.isWalkover,
@@ -251,7 +253,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
     placings: results,
     bracket: bracketMatches,
     sections: double
-      ? sectionMatches(bMatches, (u) => ({ id: u, name: who(u) ?? '—' }), { at: (m) => isoDateTime(m.scheduledAt), shown: (m) => shown(m.status === 'finished') })
+      ? sectionMatches(bMatches, (u) => ({ id: u, name: who(u) ?? '—' }), { at: (m) => isoDateTime(m.scheduledAt), shown: (m) => shown(m.status === 'finished'), lower })
       : [],
     albums: albums.map((a) => ({ slug: a.slug, title: a.title, cover: a.cover ? (/^https?:\/\//.test(a.cover) ? a.cover : `/media/${a.cover}`) : null, eventOn: a.eventOn })),
     videos: videos.map((v) => ({ id: v.id, title: v.title, youtubeId: v.youtubeId, isLive: v.isLive, publishedOn: v.publishedOn })),

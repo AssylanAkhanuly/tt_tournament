@@ -14,7 +14,7 @@ import { competition, roundLabel } from './competition';
 import { tournamentsTournamentparticipant } from '../db/schema';
 import { freshParticipant } from '../tournaments/model';
 import { advanceWinnerAndLoser, saveMatch } from '../tournaments/bracket';
-import { generateDoubleElimination } from '../tournaments/doubleElim';
+import { generateSheetBracket } from '../tournaments/doubleElim';
 import { asc } from 'drizzle-orm';
 
 /* Страница соревнования для гостя ✳ (30.11.2026, competition.ts; SITE.md). */
@@ -52,6 +52,8 @@ describe('competition page', () => {
 
   it('lists participants and finished matches; unfinished ones only when the schedule is sent', async () => {
     const w = await world();
+    // Плакат олимпийской с подписями кругов — у плей-офф после групп; «до одного поражения» с 07.12.2026 — лист 32-1.
+    await db().update(tournamentsTournament).set({ format: 'group_playoff' }).where(eq(tournamentsTournament.id, w.pk));
     await w.publish();
     const a = await makeUser({ name: 'Иванов Иван Иванович' });
     const b = await makeUser({ name: 'Петров Пётр' });
@@ -74,6 +76,7 @@ describe('competition page', () => {
 describe('competition page: results, bracket, photos, streams ✳ 03.12.2026', () => {
   it('a finished bracket gives final places and the poster bracket; unpublished albums and videos are hidden', async () => {
     const w = await world();
+    await db().update(tournamentsTournament).set({ format: 'group_playoff' }).where(eq(tournamentsTournament.id, w.pk));
     await w.publish();
     const [a, b, c, d] = await Promise.all(['Алиев Али', 'Борисов Борис', 'Валиев Вали', 'Глебов Глеб'].map((name) => makeUser({ name })));
     for (const u of [a, b, c, d]) await db().insert(tournamentsTournamentparticipant).values(freshParticipant({ tournamentId: w.pk, userId: u.id }));
@@ -138,7 +141,7 @@ describe('competition page: results, bracket, photos, streams ✳ 03.12.2026', (
     const players = await Promise.all(Array.from({ length: 8 }, (_, i) => makeUser({ name: `Игроков Игрок${i}` })));
     for (const u of players) await db().insert(tournamentsTournamentparticipant).values(freshParticipant({ tournamentId: w.pk, userId: u.id }));
     const [t] = await db().select().from(tournamentsTournament).where(eq(tournamentsTournament.id, w.pk));
-    await generateDoubleElimination(db(), t, players.map((p) => p.id), { autoTables: false });
+    await generateSheetBracket(db(), t, players.map((p) => p.id), { autoTables: false });
     let page = (await competition(db(), w.pk))!;
     expect(page.bracket).toEqual([]);
     expect(page.sections.map((m) => [m.number, m.section])).toEqual([

@@ -57,7 +57,7 @@ test('черновик — 404; перенос виден гостю сразу;
   await expect(guest.getByTestId('site-page-title')).toHaveText(name);
   await expect(guest.getByTestId('competition-status')).toHaveAttribute('data-status', 'open');
   await expect(guest.getByTestId('competition-description')).toContainText('Личное первенство среди юниоров.');
-  await expect(guest.locator('[data-testid="competition-fact"][data-field="Система"]')).toContainText('Олимпийская система');
+  await expect(guest.locator('[data-testid="competition-fact"][data-field="Система"]')).toContainText('До одного поражения');
   const before = await guest.getByTestId('competition-dates').textContent();
   await guest.waitForLoadState('networkidle');
   await guest.screenshot({ path: 'test-results/competition/guest.png', fullPage: true });
