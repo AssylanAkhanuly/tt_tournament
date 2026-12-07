@@ -19,14 +19,16 @@ const data = JSON.parse(readFileSync(new URL('./engine.parity.json', import.meta
 
 /* Сверка с Python-движком ✳ (29.11.2026): `engine.parity.json` записан back/rating/tools/
    dump_engine_parity.py — вход и ответ Python на 200 случайных серий и полторы тысячи мелких случаев.
-   TS обязан совпасть до второго знака (а округлённые значения — точно). */
+   TS обязан совпасть до второго знака (а округлённые значения — точно). С 07.12.2026 новичок проигрывает со
+   стандартным K (решение владельца продукта), а Python считал поражение с K переходного периода: сверка идёт с
+   прежним правилом (`transitionKOnLoss`), остальной расчёт обязан совпасть по-прежнему. */
 
 const camel = (o: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/_(\w)/g, (_, c: string) => c.toUpperCase()), v]));
 
 describe('engine parity with Python', () => {
   it.each(data.series.map((c, i) => [i, c] as const))('series #%i', (_i, c) => {
-    const p: e.Params = { ...c.params, prizeP: Object.fromEntries(Object.entries(c.params.prizeP).map(([k, v]) => [Number(k), v])) };
+    const p: e.Params = { ...c.params, prizeP: Object.fromEntries(Object.entries(c.params.prizeP).map(([k, v]) => [Number(k), v])), transitionKOnLoss: true };
     const r = e.runSeries(c.players, c.tournaments, c.matches, p);
     expect(r.skipped).toEqual(c.result.skipped);
     expect(r.injected).toBe(c.result.injected);

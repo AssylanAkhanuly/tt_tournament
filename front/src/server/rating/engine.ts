@@ -69,6 +69,9 @@ export interface Params {
   minRating: number;
   ittfRMax: number;
   ittfK: number;
+  /** Прежнее правило: K переходного периода и на поражение. Только для сверки с Python-движком (engine.parity) —
+   *  с 07.12.2026 новичок проигрывает со стандартным K. */
+  transitionKOnLoss?: boolean;
 }
 
 export const DEFAULT_PARAMS: Params = Object.freeze({
@@ -316,9 +319,11 @@ export function runSeries(players: LabPlayer[], tournaments: LabTournament[], ma
         const s = state.get(id)!;
         const before = base(id);
         const opponent = base(otherId);
-        // п. 11.2: переходный период — только у стартовавшего с 1,00.
+        // п. 11.2: переходный период — только у стартовавшего с 1,00. Новичок выигрывает с K переходного периода, а
+        // проигрывает со стандартным ✳ (07.12.2026, решение владельца продукта: «выигрывает с K 3,0, а проигрывает с 0,6»):
+        // быстро догоняет свой уровень, но поражения на старте не роняют его сильнее обычного.
         const transition = s.player.origin === ORIGIN_NEW && s.played < p.transitionMatches;
-        const k = transition ? p.kTransition : p.kStandard;
+        const k = transition && (won || p.transitionKOnLoss) ? p.kTransition : p.kStandard;
         const pf = p.prizeMode === PRIZE_MATCH ? prizeFactor(places[id], p, t.noThirdPlaceMatch ?? false) : 1.0;
         // Потолок действует на матч; переходный период режем по настройке.
         const cap = !p.maxDelta || (transition && !p.capInTransition) ? 0.0 : p.maxDelta;

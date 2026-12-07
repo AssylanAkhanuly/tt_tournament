@@ -181,6 +181,18 @@ describe('series run (п. 8, 9, 11, 20)', () => {
     expect(own[20].k).toBe(0.6);
   });
 
+  it('a newcomer wins with the transition K and loses with the standard one', () => {
+    // Решение владельца продукта ✳ (07.12.2026): «новичок выигрывает с K 3,0, а проигрывает с 0,6».
+    const r = runSeries(
+      [player('N', 20, 'new'), player('S', 20)],
+      [tournament()],
+      [match('m1', 'N', 'S', [3, 1]), match('m2', 'N', 'S', [1, 3])],
+      p({ kTransition: 3, kStandard: 0.6, maxDelta: 0 }),
+    );
+    const own = r.history.filter((h) => h.player === 'N');
+    expect(own.map((h) => [h.won, h.transition, h.k])).toEqual([[true, true, 3], [false, true, 0.6]]);
+  });
+
   it('over the transition period a newcomer catches up with opponents', () => {
     expect(row(newcomer(20, p({ kTransition: 3, kStandard: 0.6, maxDelta: 0 })), 'N').rating).toBeGreaterThan(30);
   });

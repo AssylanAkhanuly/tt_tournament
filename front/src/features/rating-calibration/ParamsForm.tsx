@@ -55,7 +55,7 @@ export function ParamsForm({ lab, canEdit }: { lab: Calibration; canEdit: boolea
       </Group>
 
       <Group title="Переходный период">
-        <Row label="K переходного периода" formula={formulaFor('k_transition')}>
+        <Row label="K переходного периода — за победу" formula={formulaFor('k_transition')}>
           <Num label="K переходного периода" value={draft.k_transition} step={0.1} onChange={(v) => set({ k_transition: v })} isDisabled={off} testId="param-k-transition" />
         </Row>
         <Row label="Матчей в переходном периоде" formula={formulaFor('transition_matches')}>
