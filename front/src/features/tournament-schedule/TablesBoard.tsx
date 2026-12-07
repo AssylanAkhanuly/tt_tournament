@@ -143,7 +143,8 @@ function TableCard({ table, m, s }: { table: number; m: ScheduledMatch | null; s
 function Panel({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
   return (
     <section className="flex min-h-0 flex-col overflow-hidden bg-white" data-testid={testId}>
-      <h2 className="m-0 shrink-0 border-b border-neutral-200 px-4 py-3 text-[14px] font-semibold">{title}</h2>
+      {/* Высота — как у полосы поиска слева (61 px с чертой): черты под заголовками сходятся в одну линию. */}
+      <h2 className="m-0 flex h-[61px] shrink-0 items-center border-b border-neutral-200 px-4 text-[14px] font-semibold">{title}</h2>
       <div className="min-h-0 flex-1 md:overflow-y-auto">{children}</div>
     </section>
   );
@@ -243,7 +244,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-50 md:grid md:grid-cols-[4fr_1fr] md:overflow-hidden" data-testid="tables-board">
       {/* Один заголовок на оба вида ✳ (23.11.2026, решение владельца продукта):
           поиск и справа переключатель «Карточки · Таблица»; страницы — те же. */}
-      <div className="flex min-h-0 flex-col max-md:min-h-[60vh]">
+      <div className="flex min-h-0 flex-col pt-[var(--page-top,0px)] max-md:min-h-[60vh] [&_[data-testid=tables-table]]:bg-transparent">
         <DataTable
           ariaLabel="Столы"
           testId="tables-table"
@@ -278,7 +279,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
             asTable
               ? undefined
               : (rows) => (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-5 bg-neutral-50 p-5 max-md:p-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                  <div className="grid min-h-full grid-cols-2 content-start gap-x-4 gap-y-5 bg-neutral-50 p-5 max-md:p-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                     {rows.map((r) => (
                       <TableCard key={r.table} table={r.table} m={r.m} s={s} />
                     ))}
@@ -287,7 +288,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
           }
         />
       </div>
-      <aside className="flex min-h-0 flex-col gap-2 border-l border-neutral-200 bg-neutral-100 max-md:border-t max-md:border-l-0 md:grid md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside className="flex min-h-0 flex-col gap-2 border-l border-neutral-200 bg-neutral-100 pt-[var(--page-top,0px)] max-md:border-t max-md:border-l-0 md:grid md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
         <Panel title="Ближайшие матчи" testId="tables-upcoming">
           {upcoming.length ? (
             <ul className="m-0 list-none p-0">

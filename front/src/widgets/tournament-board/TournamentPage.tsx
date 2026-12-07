@@ -14,7 +14,7 @@
    HeroUI + Tailwind. */
 
 import { Chip } from '@heroui/react';
-import { FileCheck2, CalendarClock, Gavel, Info, LayoutGrid, Users } from 'lucide-react';
+import { CalendarDays, FileCheck2, CalendarClock, Gavel, Grid3x3, Inbox, Info, LayoutGrid, List, Network, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 
@@ -65,12 +65,14 @@ const SECTIONS: { id: TournamentSectionId; label: string; icon: ReactNode }[] = 
  *  вместо вкладок на экране). Живёт в адресе: «Судьи» — `?tab=applications`,
  *  «Расписание» — `?view=day|groups`; первый подпункт — без параметра. */
 /** Подпункт раздела — той же формы, что подпункт сайдбара (`AppShell`). */
-type NavSubItem = { label: string; href: string; active?: boolean; badge?: number };
+type NavSubItem = { label: string; href: string; active?: boolean; badge?: number; icon?: ReactNode; disabled?: boolean };
 
 export type SectionView = {
   tab: 'roster' | 'applications';
   view: 'matches' | 'day' | 'groups' | 'bracket' | 'table';
   pending: number;
+  /** Расписания ещё нет — его виды переключать незачем, они неактивны ✳ (07.12.2026). */
+  scheduleEmpty?: boolean;
   /** Расписание ждёт действия смотрящего. */
   scheduleDot?: boolean;
   /** Протокол закрыт и прислан в ГСК — вкладка «Протокол» видна; `protocolDot` — свежий (идёт правка). */
@@ -89,16 +91,16 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
     if (section === 'referees' && readOnly && !observe) return undefined;
     if (section === 'referees')
       return [
-        { label: 'Коллегия', href: base, active: at?.tab !== 'applications' },
-        { label: 'Заявки', href: base + '?tab=applications', active: at?.tab === 'applications', badge: at?.pending },
+        { label: 'Коллегия', href: base, active: at?.tab !== 'applications', icon: <Users size={18} /> },
+        { label: 'Заявки', href: base + '?tab=applications', active: at?.tab === 'applications', badge: at?.pending, icon: <Inbox size={18} /> },
       ];
     if (section === 'schedule')
       return [
-        { label: 'Матчи', href: base, active: !at || at.view === 'matches' },
-        { label: 'День', href: base + '?view=day', active: at?.view === 'day' },
-        { label: 'Группы', href: base + '?view=groups', active: at?.view === 'groups' },
+        { label: 'Матчи', href: base, active: !at || at.view === 'matches', disabled: !!at?.scheduleEmpty, icon: <List size={18} /> },
+        { label: 'День', href: base + '?view=day', active: at?.view === 'day', disabled: !!at?.scheduleEmpty, icon: <CalendarDays size={18} /> },
+        { label: 'Группы', href: base + '?view=groups', active: at?.view === 'groups', disabled: !!at?.scheduleEmpty, icon: <Grid3x3 size={18} /> },
         // Карта плей-офф по итогам групп ✳ (30.10.2026).
-        { label: 'Сетка', href: base + '?view=bracket', active: at?.view === 'bracket' },
+        { label: 'Сетка', href: base + '?view=bracket', active: at?.view === 'bracket', disabled: !!at?.scheduleEmpty, icon: <Network size={18} className="rotate-90" /> },
       ];
     // «Столы» — без подпунктов: вид переключается в заголовке экрана ✳ (23.11.2026).
     return undefined;
@@ -539,7 +541,7 @@ export function TournamentSection({
     решение владельца продукта): полномочия передают и возвращают переключателем «Доступ к правке» во вкладке «Судьи». */
 function TablesSection({ id }: { id: string }) {
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col" data-page-top>
       <div className="min-h-0 flex-1">
         <TablesBoard tournamentId={id} />
       </div>

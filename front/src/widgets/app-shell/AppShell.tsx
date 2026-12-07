@@ -13,7 +13,7 @@
    которой работают, она раскрывает вложенное меню с ролями человека.
    Подписей-заголовков в меню нет (решение владельца продукта, 28.10.2026). */
 
-import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, useOverlayState } from '@heroui/react';
+import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, Tooltip, useOverlayState } from '@heroui/react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -38,7 +38,7 @@ const RADIUS = 'rounded-xl';
 /** Вложенный пункт раздела ✳ (30.10.2026, решение владельца продукта): вместо
  *  вкладок на экране — подпункты в сайдбаре («Судьи» → «Коллегия», «Заявки»).
  *  Какой выбран, решает экран (он знает адрес); значок — число (ждут решения). */
-export type ShellSubItem = { label: string; href: string; active?: boolean; badge?: number };
+export type ShellSubItem = { label: string; href: string; active?: boolean; badge?: number; icon?: ReactNode; disabled?: boolean };
 /** Пункт меню: `group` — заголовок группы над ним (как «Operations» в
  *  образце Visitly), `badge` — красный счётчик справа. */
 /** `short` — подпись во вкладке панели телефона, когда полная не помещается («Рейтинг игроков» → «Рейтинг»). */
@@ -184,6 +184,9 @@ export function AppShell({
   // «все вкладки плавающие»): шапка — прозрачный слой, как на серой подложке (`canvas`), содержимое
   // прокручивается под ней. Отступ сверху — по живой высоте шапки: в ней бывают вкладки, виды и «назад».
   const floating = !canvas && !narrow && !!tabs?.length && title === undefined;
+  // Виды выбранной вкладки на десктопе — плавающей колонкой значков слева, подпись — подсказкой ✳ (07.12.2026,
+  // просьба владельца продукта). На телефоне — по-прежнему строкой под вкладками.
+  const railViews = !narrow && !(narrow && tabsTaken) ? tabs?.find((t) => t.active)?.views : undefined;
   const [headerEl, setHeaderEl] = useState<HTMLElement | null>(null);
   const [headerH, setHeaderH] = useState(0);
   useEffect(() => {
@@ -447,7 +450,7 @@ export function AppShell({
           </div>
         </aside>
 
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : floating ? 'relative bg-shell-page ' : 'bg-shell-page ') + (tabBar ? 'pb-[calc(84px+env(safe-area-inset-bottom))]' : '')}>
+        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : floating || railViews ? 'relative bg-shell-page ' : 'bg-shell-page ') + (tabBar ? 'pb-[calc(84px+env(safe-area-inset-bottom))]' : '')}>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳
@@ -495,7 +498,7 @@ export function AppShell({
               <div className={(title !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-3'}>
                 {/* Вкладки — таблетками в светлой полосе по центру, выбранная залита акцентом ✳ (06.12.2026, образец владельца продукта). */}
                 {tabsNav}
-                {tabs.find((t) => t.active)?.views && (
+                {narrow && tabs.find((t) => t.active)?.views && (
                   <div className="mb-1.5 flex gap-1 rounded-xl bg-shell-side p-1" role="group" aria-label="Вид">
                     {tabs
                       .find((t) => t.active)!
@@ -503,11 +506,12 @@ export function AppShell({
                         <button
                           key={v.href}
                           type="button"
-                          aria-current={v.active || undefined}
+                          aria-current={(v.active && !v.disabled) || undefined}
+                          disabled={v.disabled}
                           onClick={() => onOpen?.(v.href)}
                           className={
                             'flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-medium ' +
-                            (v.active ? 'bg-shell-active text-shell-active-ink shadow-xs' : 'text-shell-muted hover:text-shell-ink')
+                            (v.disabled ? 'text-shell-faint opacity-50' : v.active ? 'bg-shell-active text-shell-active-ink shadow-xs' : 'text-shell-muted hover:text-shell-ink')
                           }
                           data-testid="nav-sub"
                         >
@@ -529,14 +533,55 @@ export function AppShell({
               )}
             </header>
           )}
+          {railViews && (
+            <nav
+              className="absolute top-1/2 left-3 z-30 flex -translate-y-1/2 flex-col gap-1 rounded-full bg-shell-page p-1 shadow-md ring-1 ring-shell-line"
+              aria-label="Вид"
+              data-testid="view-rail"
+            >
+              {railViews.map((v) => (
+                <Tooltip key={v.href} delay={150} closeDelay={0}>
+                  <Button
+                    isIconOnly
+                    variant="ghost"
+                    aria-label={v.label}
+                    aria-current={(v.active && !v.disabled) || undefined}
+                    isDisabled={v.disabled}
+                    onPress={() => onOpen?.(v.href)}
+                    className={
+                      'relative size-10 min-w-10 rounded-full text-[14px] font-semibold ' +
+                      (v.disabled ? 'text-shell-faint opacity-50' : v.active ? 'bg-shell-pick text-shell-pick-ink shadow-sm' : 'text-shell-muted hover:bg-shell-active hover:text-shell-ink')
+                    }
+                    data-testid="nav-sub"
+                  >
+                    {v.icon ?? v.label.slice(0, 1)}
+                    <span className="sr-only">{v.label}</span>
+                    {!!v.badge && (
+                      <span
+                        className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-shell-page"
+                        aria-label={'ждут решения: ' + v.badge}
+                        data-testid="nav-sub-badge"
+                      >
+                        {v.badge}
+                      </span>
+                    )}
+                  </Button>
+                  <Tooltip.Content placement="right" offset={10}>{v.label}</Tooltip.Content>
+                </Tooltip>
+              ))}
+            </nav>
+          )}
           {/* Дети не ужимаются, лишнее уходит в прокрутку области (правило 7 в
               front/CLAUDE.md). */}
           <div
             className={
               'flex min-h-0 flex-1 flex-col ' +
               (bleed ? 'overflow-hidden' : 'overflow-auto px-6 pb-6 [&>*]:shrink-0 ' + (floating ? '' : 'pt-5')) +
+              // Колонке видов — место слева, чтобы она не закрывала начало строк.
+              (railViews ? ' pl-16' : '') +
               // У плавающих вкладок отступ под шапку — внутри прокрутки: у `bleed` прокручивает первый ребёнок, отступ — ему.
-              (floating && bleed ? ' [&>*:first-child]:pt-[var(--page-top)]' : '')
+              // Экран с колонками ставит `data-page-top` и берёт `--page-top` сам — в каждой колонке, чтобы черты шли до верха.
+              (floating && bleed ? ' [&>*:first-child:not([data-page-top])]:pt-[var(--page-top)]' : '')
             }
             style={floating ? (bleed ? ({ '--page-top': headerH + 'px' } as CSSProperties) : { paddingTop: headerH + 20 }) : undefined}
           >

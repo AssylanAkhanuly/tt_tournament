@@ -7,6 +7,7 @@
    и председатель ГСК (`/gsk/league`), как `useTournamentPage` у турнира.
    Адреса строятся от `base` кабинета. */
 
+import { CalendarDays, List } from 'lucide-react';
 import { Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -32,7 +33,7 @@ export type LeaguePage = {
   title: string;
   sections: { label: string; href: string }[];
   section: string;
-  sub?: { label: string; href: string; active: boolean }[];
+  sub?: { label: string; href: string; active: boolean; icon?: ReactNode }[];
   /** Куда ведёт знак в шапке — уровнем выше; нет — кабинет. */
   home?: string;
   body: ReactNode;
@@ -134,8 +135,8 @@ export function useTourPage({
     sub:
       section === 'schedule' && t && t.schedule.status !== 'none'
         ? [
-            { label: 'Список', href: at('schedule'), active: view === 'list' },
-            { label: 'День', href: at('schedule') + '?view=day', active: view === 'day' },
+            { label: 'Список', href: at('schedule'), active: view === 'list', icon: <List size={18} /> },
+            { label: 'День', href: at('schedule') + '?view=day', active: view === 'day', icon: <CalendarDays size={18} /> },
           ]
         : undefined,
     home: t ? href.division(t.division.id, 'tours') : undefined,

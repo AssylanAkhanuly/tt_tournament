@@ -80,6 +80,7 @@ export function useTournamentPage({
     tab: params.get('tab') === 'applications' ? 'applications' : 'roster',
     view: view === 'day' || view === 'groups' || view === 'bracket' || view === 'table' ? view : 'matches',
     pending,
+    scheduleEmpty: sched.data?.status === 'none',
     scheduleDot: !!sched.data && (sched.data.canApprove || (!!sched.data.returnNote && sched.data.canSubmit)),
     // Закрытый протокол — в ГСК ✳ (01.12.2026): вкладка у председателя ГСК и администратора, точка — пока идёт правка.
     protocol: watchesProtocol && (proto.data?.state === 'closed' || proto.data?.state === 'final'),

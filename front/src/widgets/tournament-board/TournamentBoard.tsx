@@ -9,6 +9,7 @@
    HeroUI + Tailwind. */
 
 import { Spinner } from '@heroui/react';
+import { CalendarDays, Table2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
@@ -31,8 +32,8 @@ type View = 'calendar' | 'table';
  *  их имя в `view`, и «Месяц» не подсвечивается. */
 export function boardViews(basePath: string, view: string) {
   return [
-    { label: 'Месяц', href: basePath, active: view === 'calendar' },
-    { label: 'Таблица', href: basePath + '?view=table', active: view === 'table' },
+    { label: 'Месяц', href: basePath, active: view === 'calendar', icon: <CalendarDays size={18} /> },
+    { label: 'Таблица', href: basePath + '?view=table', active: view === 'table', icon: <Table2 size={18} /> },
   ];
 }
 
