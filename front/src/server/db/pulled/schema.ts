@@ -890,6 +890,10 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	protocolClosedById: uuid("protocol_closed_by_id"),
 	cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: 'string' }),
 	cancelReason: varchar("cancel_reason", { length: 500 }).default('').notNull(),
+	// Настройки судей ✳ (07.12.2026, миграция 0017): без судей стола и отдельный приём заявок остальных должностей.
+	noTableReferees: boolean("no_table_referees").default(false).notNull(),
+	brigadeRecruitmentPositions: jsonb("brigade_recruitment_positions").$type<string[]>().default([]).notNull(),
+	brigadeRecruitmentUntil: date("brigade_recruitment_until"),
 }, (table) => [
 	index("tournaments_tournament_authority_holder_id_a54c85ba").using("btree", table.authorityHolderId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournament_club_id_de87b47a").using("btree", table.clubId.asc().nullsLast().op("uuid_ops")),

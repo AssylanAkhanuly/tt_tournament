@@ -27,6 +27,8 @@ export function seasonRow(s: Season): TournamentSummary {
     format: 'manual',
     description: '',
     refereeRecruitment: CLOSED,
+    brigadeRecruitment: { positions: [], until: null, active: [] },
+    noTableReferees: false,
     playerRecruitment: CLOSED,
     region: '',
     city: s.cities[0] ?? '',

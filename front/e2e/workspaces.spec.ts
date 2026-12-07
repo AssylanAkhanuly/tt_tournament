@@ -113,12 +113,12 @@ test('приём заявок судей: председатель открыв�
   await админ.waitForURL((url) => url.pathname === '/dashboard');
   await админ.goto(`/dashboard/tournaments/${id}/referees?tab=applications`);
   await expect(админ.getByTestId('table-empty')).toHaveText('Заявок нет');
-  // «Настройки» — панель справа: строка «Приём заявок» с переключателем; срок —
+  // «Настройки» — окно: строка «Приём заявок судей стола» с переключателем; срок —
   // строкой ниже и только у открытого приёма.
   await админ.getByTestId('tournament-settings').click();
   const панельНастроек = админ.getByTestId('tournament-settings-drawer');
   await expect(панельНастроек).toBeVisible();
-  const переключатель = админ.getByRole('switch', { name: 'Приём заявок' });
+  const переключатель = админ.getByRole('switch', { name: 'Приём заявок судей стола', exact: true });
   await expect(переключатель).not.toBeChecked();
   await expect(панельНастроек.getByTestId('recruitment-until')).toHaveCount(0);
   // Сохранённый приём — по ответу сервера.
@@ -127,16 +127,16 @@ test('приём заявок судей: председатель открыв�
       referee_recruitment_open: boolean;
       referee_recruitment_until: string | null;
     };
-  // Панель — справа: правый край у края окна.
+  // Окно — посередине ✳ (07.12.2026; до того — панель справа).
   const пн = (await панельНастроек.boundingBox())!;
-  expect(пн.x + пн.width).toBeGreaterThan(админ.viewportSize()!.width - 2);
+  expect(Math.abs(пн.x + пн.width / 2 - админ.viewportSize()!.width / 2)).toBeLessThan(40);
   // Правки — черновик: «Отменить» и «Сохранить» внизу, пока ничего не изменено — неактивны.
   const отменить = панельНастроек.getByTestId('settings-discard');
   const сохранить = панельНастроек.getByTestId('settings-save');
   await expect(отменить).toBeDisabled();
   await expect(сохранить).toBeDisabled();
   // Сам переключатель HeroUI — скрытое поле; нажимают по нему, как человек, — по подписи.
-  const строкаПриёма = админ.getByTestId('recruitment-settings').getByText('Приём заявок', { exact: true });
+  const строкаПриёма = админ.getByTestId('recruitment-settings').getByText('Приём заявок судей стола', { exact: true });
   await строкаПриёма.click();
   await expect(переключатель).toBeChecked();
   await expect(панельНастроек.getByTestId('recruitment-until')).toBeVisible();
@@ -183,6 +183,9 @@ test('приём заявок судей: председатель открыв�
   expect(полоса.y + полоса.height).toBeGreaterThan(page.viewportSize()!.height - 40);
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/workspaces/referee-tournament.png' });
+  // Приёмы раздельны ✳ (07.12.2026): главный судья — должность бригады, её приём открывается отдельно.
+  expect((await админ.request.patch(`/api/tournaments/${id}/brigade-recruitment/`, { data: { positions: ['chief_referee'] } })).status()).toBe(200);
+  await page.reload();
   // Окно: сведения о турнире и должности; без отмеченной не подать.
   await панель.getByTestId('application-apply').click();
   const окно = page.getByTestId('application-dialog');

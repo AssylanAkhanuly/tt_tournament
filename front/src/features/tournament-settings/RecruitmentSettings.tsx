@@ -32,7 +32,12 @@ import { Settings } from 'lucide-react';
 import { useState } from 'react';
 
 import {
+  BRIGADE_POSITIONS,
+  REFEREE_POSITIONS,
+  setBrigadeRecruitment,
+  setNoTableReferees,
   setRecruitment,
+  type BrigadeRecruitment,
   updateAdmission,
   type Admission,
   type Recruitment,
@@ -54,13 +59,75 @@ export function SettingsButton({ isDisabled }: { isDisabled?: boolean }) {
   );
 }
 
-type Draft = { open: boolean; until: CalendarDate | null; admission: Admission | null };
+type Intake = { open: boolean; until: CalendarDate | null };
+type Brigade = { positions: string[]; until: CalendarDate | null };
+type Draft = Intake & { admission: Admission | null; brigade: Brigade | null; noTable: boolean };
 
-const draftOf = (r: Recruitment, a: Admission | null): Draft => ({
-  open: r.open,
-  until: r.until ? parseDate(r.until) : null,
+const intakeOf = (r: Recruitment): Intake => ({ open: r.open, until: r.until ? parseDate(r.until) : null });
+const draftOf = (r: Recruitment, a: Admission | null, brigade: BrigadeRecruitment | null, noTable: boolean): Draft => ({
+  ...intakeOf(r),
   admission: a,
+  brigade: brigade ? { positions: [...brigade.positions], until: brigade.until ? parseDate(brigade.until) : null } : null,
+  noTable,
 });
+const sameIntake = (a: Intake | null, b: Intake | null) => a?.open === b?.open && String(a?.until) === String(b?.until);
+const sameBrigade = (a: Brigade | null, b: Brigade | null) =>
+  [...(a?.positions ?? [])].sort().join() === [...(b?.positions ?? [])].sort().join() && String(a?.until) === String(b?.until);
+const positionLabel = (id: string) => REFEREE_POSITIONS.find((p) => p.id === id)?.label ?? id;
+
+/** Строка приёма: переключатель и, у открытого, необязательный срок «до» с «Без срока». */
+function IntakeRow({ label, value, onChange, testId, isDisabled = false, untilOnly = false }: { label: string; value: Intake; onChange: (v: Intake) => void; testId: string; isDisabled?: boolean; untilOnly?: boolean }) {
+  return (
+    <>
+      {!untilOnly && <Switch isSelected={value.open && !isDisabled} isDisabled={isDisabled} onChange={(open) => onChange({ ...value, open })} className="w-full" data-testid={testId + '-switch'}>
+        <Switch.Content className="w-full justify-between">
+          <Label className="text-[14px] font-medium">{label}</Label>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+        </Switch.Content>
+      </Switch>}
+      {/* Срок — только у открытого приёма: у закрытого ему нечего ограничивать. */}
+      {value.open && !isDisabled && (
+        <I18nProvider locale="ru-RU">
+          <DatePicker
+            value={value.until}
+            onChange={(v) => onChange({ ...value, until: v as CalendarDate | null })}
+            className="flex flex-row items-center justify-between gap-3"
+          >
+            <Label className="text-[14px] font-medium">Срок, до</Label>
+            <DateField.Group className="w-44 rounded-xl" data-testid={testId + '-until'}>
+              <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+              <DateField.Suffix>
+                <DatePicker.Trigger aria-label="Выбрать дату">
+                  <DatePicker.TriggerIndicator />
+                </DatePicker.Trigger>
+              </DateField.Suffix>
+            </DateField.Group>
+            <DatePicker.Popover className="rounded-xl">
+              <Calendar aria-label="Срок приёма">
+                <Calendar.Header>
+                  <Calendar.Heading />
+                  <Calendar.NavButton slot="previous" />
+                  <Calendar.NavButton slot="next" />
+                </Calendar.Header>
+                <Calendar.Grid>
+                  <Calendar.GridHeader>{(d) => <Calendar.HeaderCell>{d}</Calendar.HeaderCell>}</Calendar.GridHeader>
+                  <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
+                </Calendar.Grid>
+              </Calendar>
+            </DatePicker.Popover>
+          </DatePicker>
+        </I18nProvider>
+      )}
+      {value.open && !isDisabled && value.until && (
+        <Button variant="ghost" size="sm" className="w-fit self-end rounded-xl" onPress={() => onChange({ ...value, until: null })} data-testid={testId + '-until-clear'}>
+          Без срока
+        </Button>
+      )}
+    </>
+  );
+}
 
 const sameAdmission = (a: Admission | null, b: Admission | null) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -70,6 +137,8 @@ export function RecruitmentSettings({
   recruitment,
   admission = null,
   admissionLocked = false,
+  brigade = null,
+  noTableReferees = false,
   onChanged,
 }: {
   tournamentId: string;
@@ -79,9 +148,14 @@ export function RecruitmentSettings({
   /** Условия допуска турнира — только у игроков; нет — раздела нет. */
   admission?: Admission | null;
   admissionLocked?: boolean;
+  /** Приём на должности бригады ✳ (07.12.2026) — только у судей; нет — раздела нет. */
+  brigade?: BrigadeRecruitment | null;
+  /** «Без судей стола» ✳ (07.12.2026) — только у судей. */
+  noTableReferees?: boolean;
   onChanged: (t: TournamentSummary) => void;
 }) {
-  const saved = draftOf(recruitment, admission);
+  const referees = of === 'referees';
+  const saved = draftOf(recruitment, admission, brigade, noTableReferees);
   const [draft, setDraft] = useState<Draft>(saved);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,15 +163,17 @@ export function RecruitmentSettings({
   const state = useOverlayState({
     onOpenChange: (isOpen) => {
       if (isOpen) {
-        setDraft(draftOf(recruitment, admission));
+        setDraft(draftOf(recruitment, admission, brigade, noTableReferees));
         setError(null);
       }
     },
   });
 
-  const recruitmentChanged = draft.open !== saved.open || String(draft.until) !== String(saved.until);
+  const recruitmentChanged = !sameIntake(draft, saved);
   const admissionChanged = !sameAdmission(draft.admission, saved.admission);
-  const changed = recruitmentChanged || admissionChanged;
+  const brigadeChanged = !sameBrigade(draft.brigade, saved.brigade);
+  const noTableChanged = draft.noTable !== saved.noTable;
+  const changed = recruitmentChanged || admissionChanged || brigadeChanged || noTableChanged;
 
   async function save() {
     setBusy(true);
@@ -107,6 +183,8 @@ export function RecruitmentSettings({
       if (recruitmentChanged)
         latest = await setRecruitment(tournamentId, of, { open: draft.open, until: draft.until?.toString() ?? null });
       if (admissionChanged && draft.admission) latest = await updateAdmission(tournamentId, draft.admission);
+      if (brigadeChanged && draft.brigade) latest = await setBrigadeRecruitment(tournamentId, { positions: draft.brigade.positions, until: draft.brigade.until?.toString() ?? null });
+      if (noTableChanged) latest = await setNoTableReferees(tournamentId, draft.noTable);
       if (latest) onChanged(latest);
       state.close();
     } catch (e) {
@@ -127,63 +205,60 @@ export function RecruitmentSettings({
             </Modal.Header>
             <Modal.Body className="pt-5">
               <section className="flex flex-col gap-4" data-testid="recruitment-settings">
-                {/* Строка настройки: подпись слева, переключатель справа. */}
-                <Switch
-                  isSelected={draft.open}
-                  onChange={(open) => setDraft((d) => ({ ...d, open }))}
-                  className="w-full"
-                  data-testid="recruitment-switch"
-                >
-                  <Switch.Content className="w-full justify-between">
-                    <Label className="text-[14px] font-medium">Приём заявок</Label>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
-                  </Switch.Content>
-                </Switch>
-                {/* Срок — только у открытого приёма: у закрытого ему нечего ограничивать. */}
-                {draft.open && (
-                  <I18nProvider locale="ru-RU">
-                    <DatePicker
-                      value={draft.until}
-                      onChange={(v) => setDraft((d) => ({ ...d, until: v as CalendarDate | null }))}
-                      className="flex flex-row items-center justify-between gap-3"
-                    >
-                      <Label className="text-[14px] font-medium">Срок, до</Label>
-                      <DateField.Group className="w-44 rounded-xl" data-testid="recruitment-until">
-                        <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
-                        <DateField.Suffix>
-                          <DatePicker.Trigger aria-label="Выбрать дату">
-                            <DatePicker.TriggerIndicator />
-                          </DatePicker.Trigger>
-                        </DateField.Suffix>
-                      </DateField.Group>
-                      <DatePicker.Popover className="rounded-xl">
-                        <Calendar aria-label="Срок приёма">
-                          <Calendar.Header>
-                            <Calendar.Heading />
-                            <Calendar.NavButton slot="previous" />
-                            <Calendar.NavButton slot="next" />
-                          </Calendar.Header>
-                          <Calendar.Grid>
-                            <Calendar.GridHeader>{(d) => <Calendar.HeaderCell>{d}</Calendar.HeaderCell>}</Calendar.GridHeader>
-                            <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
-                          </Calendar.Grid>
-                        </Calendar>
-                      </DatePicker.Popover>
-                    </DatePicker>
-                  </I18nProvider>
+                {/* Настройки судей ✳ (07.12.2026, решение владельца продукта): без судей стола — счёт вносит главный судья
+                    или секретарь; приём заявок судей стола и остальных должностей — раздельно. */}
+                {referees && (
+                  <Switch isSelected={draft.noTable} onChange={(noTable) => setDraft((d) => ({ ...d, noTable }))} className="w-full" data-testid="no-table-referees">
+                    <Switch.Content className="w-full justify-between">
+                      <Label className="text-[14px] font-medium">Без судей стола</Label>
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                    </Switch.Content>
+                  </Switch>
                 )}
-                {draft.open && draft.until && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-fit self-end rounded-xl"
-                    onPress={() => setDraft((d) => ({ ...d, until: null }))}
-                    data-testid="recruitment-until-clear"
-                  >
-                    Без срока
-                  </Button>
+                {/* Без судей стола их приём неактивен (серым), а не исчезает ✳ (07.12.2026, просьба владельца продукта). */}
+                <IntakeRow
+                  label={referees ? 'Приём заявок судей стола' : 'Приём заявок'}
+                  value={draft}
+                  onChange={(v) => setDraft((d) => ({ ...d, ...v }))}
+                  isDisabled={referees && draft.noTable}
+                  testId="recruitment"
+                />
+                {/* Должности бригады — каждая своим переключателем, срок общий ✳ (07.12.2026). */}
+                {draft.brigade && (
+                  <>
+                    {BRIGADE_POSITIONS.map((id) => (
+                      <Switch
+                        key={id}
+                        isSelected={draft.brigade!.positions.includes(id)}
+                        onChange={(on) =>
+                          setDraft((d) => ({
+                            ...d,
+                            brigade: { ...d.brigade!, positions: on ? [...d.brigade!.positions, id] : d.brigade!.positions.filter((p) => p !== id) },
+                          }))
+                        }
+                        className="w-full"
+                        data-testid={'brigade-switch-' + id}
+                      >
+                        <Switch.Content className="w-full justify-between">
+                          <Label className="text-[14px] font-medium">{positionLabel(id)}</Label>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
+                      </Switch>
+                    ))}
+                    {draft.brigade.positions.length > 0 && (
+                      <IntakeRow
+                        label=""
+                        value={{ open: true, until: draft.brigade.until }}
+                        onChange={(v) => setDraft((d) => ({ ...d, brigade: { ...d.brigade!, until: v.until } }))}
+                        testId="brigade-recruitment"
+                        untilOnly
+                      />
+                    )}
+                  </>
                 )}
                 {draft.admission && (
                   <AdmissionFields

@@ -12,7 +12,7 @@ import { fileUrl } from '../files/storage';
 import { isoPy, localDateOf, localToday, nowMicro } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
-import { canRun, holdsAuthority } from './authority';
+import { canEnterScores, canRun, holdsAuthority } from './authority';
 import { canCorrect } from './protocol';
 import { byRating, FINISHED, insertGroupMatch, LETTERS, PENDING, standardSeedOrder } from './bracket';
 import * as manual from './manualResults';
@@ -71,7 +71,34 @@ export function roundRobinRounds<T>(players: T[]): [T, T][][] {
 
 /** Матчи `[ключ, игрок1, игрок2]` по слотам, столам и судьям — жадно по порядку; судья — наименее
     загруженный из свободных и не играющий в этом слоте. Возвращает `[ключ, слот, стол, судья]`. */
-export function assignSlots<K, P, R extends P>(matchList: [K, P, P][], tables: number, refs: R[]): [K, number, number, R][] {
+export function assignSlots<K, P, R extends P>(matchList: [K, P, P][], tables: number, refs: R[]): [K, number, number, R][];
+export function assignSlots<K, P, R extends P>(matchList: [K, P, P][], tables: number, refs: R[], o: { noReferees: true }): [K, number, number, null][];
+export function assignSlots<K, P, R extends P>(matchList: [K, P, P][], tables: number, refs: R[], o: { noReferees?: boolean } = {}): [K, number, number, R | null][] {
+  // Турнир «без судей стола» ✳ (07.12.2026): слоты и столы — по тем же правилам (игрок в слоте не больше раза), судьи нет.
+  if (o.noReferees) {
+    if (tables < 1) throw new ScheduleError('Нужен хотя бы один стол.');
+    let rest = [...matchList];
+    const placed: [K, number, number, null][] = [];
+    for (let slot = 0; rest.length; slot++) {
+      const busy = new Set<P>();
+      const blocked = new Set<P>();
+      const next: [K, P, P][] = [];
+      let table = 0;
+      for (const m of rest) {
+        const [k, a, b] = m;
+        if (table < tables && !busy.has(a) && !busy.has(b) && !blocked.has(a) && !blocked.has(b)) {
+          table += 1;
+          placed.push([k, slot, table, null]);
+          busy.add(a); busy.add(b);
+        } else {
+          blocked.add(a); blocked.add(b);
+          next.push(m);
+        }
+      }
+      rest = next;
+    }
+    return placed;
+  }
   if (!refs.length) throw new ScheduleError('Нет судей стола — матчи некому судить.');
   const capacity = Math.min(tables, refs.length);
   if (capacity < 1) throw new ScheduleError('Нужен хотя бы один стол.');
@@ -183,10 +210,12 @@ export async function submit(x: Exec, t: Tournament) {
 async function complete(x: Exec, t: Tournament) {
   if (isSheetFormat(t.format)) {
     const { unscheduled } = await import('./doubleElimSchedule');
-    if (unscheduled(await x.select().from(bracketMatches).where(eq(bracketMatches.tournamentId, t.id))).length) throw new ScheduleError('Не у всех матчей есть время и судья.');
+    if (unscheduled(await x.select().from(bracketMatches).where(eq(bracketMatches.tournamentId, t.id)), t.noTableReferees).length) throw new ScheduleError('Не у всех матчей есть время и судья.');
     return;
   }
-  if ((await tournamentMatches(x, t, or(isNull(groupMatches.refereeId), isNull(groupMatches.scheduledAt))).limit(1)).length) {
+  // «Без судей стола» ✳ (07.12.2026) — судья не нужен, нужно время.
+  const missing = t.noTableReferees ? isNull(groupMatches.scheduledAt) : or(isNull(groupMatches.refereeId), isNull(groupMatches.scheduledAt));
+  if ((await tournamentMatches(x, t, missing).limit(1)).length) {
     throw new ScheduleError('Не у всех матчей есть время и судья.');
   }
 }
@@ -231,7 +260,10 @@ async function timetable(x: Exec, tIn: Tournament) {
   const rows = await tournamentMatches(x, t).orderBy(asc(groupMatches.roundNumber), asc(groups.order), asc(groupMatches.matchNumber), asc(groupMatches.id));
   const refs = await tableReferees(x, t);
   if (!rows.length) return;
-  const placed = assignSlots(rows.map(({ m }) => [m.id, m.player1Id, m.player2Id] as [number, string, string]), t.scheduleTables, refs.map((r) => r.id));
+  const list = rows.map(({ m }) => [m.id, m.player1Id, m.player2Id] as [number, string, string]);
+  const placed: [number, number, number, string | null][] = t.noTableReferees
+    ? assignSlots(list, t.scheduleTables, [] as string[], { noReferees: true })
+    : assignSlots(list, t.scheduleTables, refs.map((r) => r.id));
   const starts = playSlots(daysOf(t.scheduleDays), t.scheduleMatchMinutes, Math.max(...placed.map((p) => p[1])) + 1);
   for (const [key, slot, table, ref] of placed) {
     await x.update(groupMatches).set({ tableNumber: table, refereeId: ref, scheduledAt: aware(starts[slot]) }).where(eq(groupMatches.id, key));
@@ -300,7 +332,7 @@ export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchM
   if (tables < 1) throw new ScheduleError('Нужен хотя бы один стол.');
   if (minutes < 1) throw new ScheduleError('Длительность матча — хотя бы минута.');
   const days = o.days !== undefined && o.days !== null ? cleanDays(o.days) : tournamentDays(t);
-  if (!(await tableReferees(x, t)).length) throw new ScheduleError('В коллегии нет судей стола — матчи некому судить.');
+  if (!t.noTableReferees && !(await tableReferees(x, t)).length) throw new ScheduleError('В коллегии нет судей стола — матчи некому судить.');
   const seeded = await byRating(x, t.id, await playing(x, t));
   if (seeded.length < 2) throw new ScheduleError('Нужно хотя бы два участника.');
 
@@ -530,6 +562,8 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     return_note: draft && work && t.scheduleReturnNote ? t.scheduleReturnNote : null,
     can_run: t.scheduleStatus === FINAL && (await canRun(x, t, user)),
     can_correct: t.scheduleStatus === FINAL && (await canCorrect(x, t, user)),
+    // «Без судей стола» ✳ (07.12.2026): счёт несыгранного матча вносит главный судья или секретарь.
+    can_enter: t.scheduleStatus === FINAL && t.status !== 'finished' && (await canEnterScores(x, t, user)),
     mode: t.resultsMode,
     can_manual: canManual,
     can_build: t.scheduleStatus === 'none' && t.resultsMode !== 'manual' && work,

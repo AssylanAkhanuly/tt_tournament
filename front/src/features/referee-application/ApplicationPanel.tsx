@@ -28,7 +28,11 @@ const LABEL = Object.fromEntries(REFEREE_POSITIONS.map((p) => [p.id, p.label])) 
 
 export function ApplicationPanel({ tournament }: { tournament: TournamentSummary }) {
   const tournamentId = tournament.id;
-  const recruitment = tournament.refereeRecruitment;
+  // Приёмы раздельны ✳ (07.12.2026): судья стола — по приёму судей стола, остальные должности — по приёму бригады.
+  const table = tournament.refereeRecruitment.active ? tournament.refereeRecruitment : null;
+  const brigade = tournament.brigadeRecruitment.active;
+  const recruitment = table ?? (brigade.length ? { open: true, until: tournament.brigadeRecruitment.until, active: true } : tournament.refereeRecruitment);
+  const positions = APPLY_POSITIONS.filter((p) => (p.id === 'referee' ? !!table : brigade.includes(p.id)));
   const mine = useMyRefereeApplication(tournamentId);
   const dialog = useOverlayState();
   const [picked, setPicked] = useState<RefereePosition[]>([]);
@@ -53,7 +57,7 @@ export function ApplicationPanel({ tournament }: { tournament: TournamentSummary
   }
 
   const a = mine.data;
-  const canApply = recruitment.active && (!a || a.status === 'rejected');
+  const canApply = positions.length > 0 && (!a || a.status === 'rejected');
   const failure = mine.error ?? (dialog.isOpen ? null : error);
   const where = [placeLabel(tournament), tournament.venue].filter(Boolean).join(', ');
   // Срок или «закрыт»; приём без срока виден по самой кнопке, подпись не нужна.
@@ -146,7 +150,7 @@ export function ApplicationPanel({ tournament }: { tournament: TournamentSummary
                 data-testid="application-pick"
               >
                 <Label>Должности</Label>
-                {APPLY_POSITIONS.map((p) => (
+                {positions.map((p) => (
                   <Checkbox key={p.id} value={p.id}>
                     <Checkbox.Content>
                       <Checkbox.Control>

@@ -20,7 +20,7 @@ import { countsAsJudged } from '../referees/registry';
 import { chairsRefereeOf } from '../regional/scope';
 import { serializeUser } from '../users/service';
 import {
-  AdmissionError, apply, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament,
+  AdmissionError, apply, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament,
 } from './admission';
 import { canManage } from './core';
 import { freshParticipant } from './model';
@@ -319,16 +319,29 @@ export const participantRemoveRoute = withLogin<PartCtx>(async (_request, { para
 // ── Приём заявок судей (recruitment.py) ─────────────────────────────
 
 /** PATCH referee-recruitment/ | player-recruitment/ {open, until}. */
-export const recruitmentRoute = (who: 'referee' | 'player') => federation<PkCtx>(async (request, { params }, user) => {
+/** Приём заявок: `referee` — судьи стола, `brigade` ✳ (07.12.2026) — остальные судейские должности, `player` — игроки. */
+const RECRUITMENT_FIELDS = {
+  referee: ['refereeRecruitmentOpen', 'refereeRecruitmentUntil'],
+  player: ['playerRecruitmentOpen', 'playerRecruitmentUntil'],
+} as const;
+
+export const recruitmentRoute = (who: 'referee' | 'brigade' | 'player') => federation<PkCtx>(async (request, { params }, user) => {
   const t = await loadTournament(params);
   if (!t) return notFound();
   const data = await readData(request);
   const set: Partial<typeof tournaments.$inferInsert> = {};
-  if ('open' in data) set[who === 'referee' ? 'refereeRecruitmentOpen' : 'playerRecruitmentOpen'] = Boolean(data.open);
+  if (who === 'brigade') {
+    // Должности бригады ✳ (07.12.2026): `positions` — какие принимают заявки.
+    if ('positions' in data) {
+      const raw = data.positions;
+      if (!Array.isArray(raw) || raw.some((p) => !(BRIGADE_POSITIONS as readonly string[]).includes(p as string))) return bad('Неизвестная должность бригады.');
+      set.brigadeRecruitmentPositions = BRIGADE_POSITIONS.filter((p) => raw.includes(p));
+    }
+  } else if ('open' in data) set[RECRUITMENT_FIELDS[who][0]] = Boolean(data.open);
   if ('until' in data) {
     const until = data.until;
     if (until && !(typeof until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(until) && !Number.isNaN(Date.parse(until)))) return bad('Срок — дата ГГГГ-ММ-ДД.');
-    set[who === 'referee' ? 'refereeRecruitmentUntil' : 'playerRecruitmentUntil'] = (until as string) || null;
+    set[who === 'brigade' ? 'brigadeRecruitmentUntil' : RECRUITMENT_FIELDS[who][1]] = (until as string) || null;
   }
   const [saved] = Object.keys(set).length ? await db().update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning() : [t];
   return json(await serializeTournament(db(), saved, request, user));
@@ -368,11 +381,15 @@ export const myApplicationRoute = refereeOnly(async (_request, t, user) => {
 
 /** POST referee-applications/my/ {positions} — подать (после отказа — та же заявка заново). */
 export const myApplicationPostRoute = refereeOnly(async (request, t, user) => {
-  if (!refereesOpen(t)) return bad('Приём заявок судей закрыт.');
+  const brigadeOpen = brigadeOpenPositions(t);
+  if (!refereesOpen(t) && !brigadeOpen.length) return bad('Приём заявок судей закрыт.');
   const raw = (await readData(request)).positions;
   if (!Array.isArray(raw) || !raw.length) return bad('Отметьте хотя бы одну должность.');
   if (raw.some((p) => !REFEREE_POSITIONS.includes(p as string))) return bad('Неизвестная судейская должность.');
   const positions = REFEREE_POSITIONS.filter((p) => raw.includes(p));
+  // Приёмы раздельны ✳ (07.12.2026): судья стола — по приёму судей стола, остальные должности — по своему.
+  if (positions.includes('referee') && !refereesOpen(t)) return bad(t.noTableReferees ? 'Турнир идёт без судей стола.' : 'Приём заявок судей стола закрыт.');
+  if (positions.some((p) => p !== 'referee' && !brigadeOpen.includes(p))) return bad('На эту должность заявки не принимаются.');
   if (await refereeRole(db(), t.id, user.id)) return bad('Вы уже в судейской коллегии турнира.');
   const current = await mine(t, user);
   if (current?.status === 'pending') return bad('Заявка на этот турнир уже подана.');

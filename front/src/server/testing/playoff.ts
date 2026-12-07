@@ -23,12 +23,13 @@ export const DAY = { date: '2026-11-14', start: '10:00', end: '18:00' };
 
 export async function scheduledWorld(o: {
   players?: number; groupSize?: number; refs?: number; tables?: number; isRating?: boolean; refereePlays?: boolean; format?: string; finalize?: boolean;
+  noTableReferees?: boolean;
 } = {}) {
-  const { players: n = 8, groupSize = 4, refs: r = 3, tables = 2, isRating = true, refereePlays = false, format = 'group_playoff', finalize = true } = o;
+  const { players: n = 8, groupSize = 4, refs: r = 3, tables = 2, isRating = true, refereePlays = false, format = 'group_playoff', finalize = true, noTableReferees = false } = o;
   const admin = await makeUser({ name: 'Админ', roles: ['federation_admin'] });
   const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
   const t0 = await tournament(admin.id, {
-    name: 'Кубок', status: 'open', format, groupSize, gamesToWin: 3, isRating, startsAt: '2026-11-14T12:00:00+05:00',
+    name: 'Кубок', status: 'open', format, groupSize, gamesToWin: 3, isRating, startsAt: '2026-11-14T12:00:00+05:00', noTableReferees,
   });
   const chief = await makeUser({ name: 'Главный', roles: ['referee'] });
   await grant(chief.id, 'chief_referee', 'tournament', t0.id);

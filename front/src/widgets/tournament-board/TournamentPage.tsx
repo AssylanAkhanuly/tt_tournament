@@ -357,6 +357,8 @@ function Referees({ id }: { id: string }) {
             tournamentId={id}
             of="referees"
             recruitment={tournament.data.refereeRecruitment}
+            brigade={tournament.data.brigadeRecruitment}
+            noTableReferees={tournament.data.noTableReferees}
             onChanged={tournament.reload}
           />
         ) : (

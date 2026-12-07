@@ -10,7 +10,7 @@ import {
 import type { User } from '../auth/session';
 import { isoDateTime } from '../http/drf';
 import { serializeUsers } from '../users/service';
-import { actingKinds, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
+import { actingKinds, brigadeOpenPositions, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
 import { accessOf, changesBetween, latestOf, overlay, snapshotOf, type Snapshot } from './publication';
 
 /* Форма турнира в ответах — как `TournamentSerializer` и `ParticipantSerializer` ✳ (перенос
@@ -63,6 +63,10 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       referee_recruitment_open: t.refereeRecruitmentOpen,
       referee_recruitment_until: t.refereeRecruitmentUntil,
       referee_recruitment_active: refereesOpen(t),
+      no_table_referees: t.noTableReferees,
+      brigade_recruitment_positions: t.brigadeRecruitmentPositions ?? [],
+      brigade_recruitment_until: t.brigadeRecruitmentUntil,
+      brigade_recruitment_active: brigadeOpenPositions(t),
       player_recruitment_open: t.playerRecruitmentOpen,
       player_recruitment_until: t.playerRecruitmentUntil,
       player_recruitment_active: playersOpen(t),

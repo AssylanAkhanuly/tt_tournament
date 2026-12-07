@@ -52,10 +52,14 @@ function CorrectForm({
   const [b, setB] = useState(m.score2 ?? 0);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  // Несыгранный матч — «Внести счёт» ✳ (07.12.2026): у турнира «без судей стола» счёт вносит главный судья или секретарь,
+  // основание не нужно — это не правка, а сам результат.
+  const entering = m.status !== 'finished';
+  const decided = Math.max(a, b) === gamesToWin && Math.min(a, b) < gamesToWin;
   const save = async () => {
     setBusy(true);
     try {
-      await scoreMatch(tournamentId, m.id, { action: 'correct', score1: a, score2: b, reason: reason.trim() });
+      await scoreMatch(tournamentId, m.id, entering ? { action: 'submit', score1: a, score2: b } : { action: 'correct', score1: a, score2: b, reason: reason.trim() });
       onClose();
       onDone();
     } catch (e) {
@@ -78,7 +82,7 @@ function CorrectForm({
     <>
       <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
-        <Modal.Heading className="text-lg font-semibold">Исправить счёт</Modal.Heading>
+        <Modal.Heading className="text-lg font-semibold">{entering ? 'Внести счёт' : 'Исправить счёт'}</Modal.Heading>
         <p className="m-0 text-[13px] text-neutral-500" data-testid="correct-match">
           {m.groupName}
           {m.round ? ' · круг ' + m.round : ''}
@@ -87,16 +91,18 @@ function CorrectForm({
       <Modal.Body className="flex flex-col gap-3">
         {step(shortName(m.player1.name), a, setA, 'correct-score1')}
         {step(shortName(m.player2.name), b, setB, 'correct-score2')}
-        <TextField value={reason} onChange={setReason} isRequired>
-          <Label>Основание</Label>
-          <TextArea className="rounded-xl" rows={2} data-testid="correct-reason" />
-        </TextField>
+        {!entering && (
+          <TextField value={reason} onChange={setReason} isRequired>
+            <Label>Основание</Label>
+            <TextArea className="rounded-xl" rows={2} data-testid="correct-reason" />
+          </TextField>
+        )}
       </Modal.Body>
       <Modal.Footer>
         <Button variant="tertiary" className="rounded-xl" onPress={onClose}>
           Отмена
         </Button>
-        <Button variant="primary" className="rounded-xl" isPending={busy} isDisabled={!reason.trim()} onPress={() => void save()} data-testid="correct-save">
+        <Button variant="primary" className="rounded-xl" isPending={busy} isDisabled={entering ? !decided : !reason.trim()} onPress={() => void save()} data-testid="correct-save">
           Сохранить
         </Button>
       </Modal.Footer>

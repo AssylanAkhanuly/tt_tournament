@@ -40,6 +40,15 @@ export async function canRun(x: Exec, t: Tournament, user: User | null): Promise
   return (await position(x, t.id, user)) === 'chief_referee';
 }
 
+/** Кто вносит счёт без судьи стола ✳ (07.12.2026, решение владельца продукта): у турнира «без судей стола» — главный
+    судья, главный секретарь или тот, у кого полномочия. */
+export async function canEnterScores(x: Exec, t: Tournament, user: User | null): Promise<boolean> {
+  if (!user || !t.noTableReferees) return false;
+  if (await canRun(x, t, user)) return true;
+  const kind = await position(x, t.id, user);
+  return kind === 'chief_referee' || kind === 'chief_secretary';
+}
+
 export async function transfer(x: Exec, t: Tournament, by: User, userId: unknown) {
   if ((await position(x, t.id, by)) !== 'chief_referee') throw new AuthorityDenied('Передать полномочия может только главный судья турнира.');
   if (await activeHolderId(x, t)) throw new AuthorityError('Полномочия уже переданы — сначала верните их.');

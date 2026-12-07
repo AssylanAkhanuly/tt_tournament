@@ -436,6 +436,9 @@ export function ScheduleSection({
   };
   /** Сыгранный матч (не неявка) — открыть правку; остальные щелчком не открываются. */
   const fixable = (m: ScheduledMatch) => m.status === 'finished' && !m.isWalkover;
+  // «Без судей стола» ✳ (07.12.2026): несыгранный матч с известной парой — «Внести счёт» главному судье и секретарю.
+  const enterable = (m: ScheduledMatch) => m.status !== 'finished' && !!m.player1 && !!m.player2;
+  const opensScore = (m: ScheduledMatch) => (s ? (s.canCorrect && fixable(m)) || (s.canEnter && enterable(m)) : false);
 
   async function run(action: () => Promise<Schedule>) {
     setBusy(true);
@@ -735,7 +738,7 @@ export function ScheduleSection({
           pageSize={50}
           empty="Матчей нет"
           onRowAction={
-            s.canEdit ? (m) => setOpen(m.id) : s.canCorrect ? (m) => fixable(m) && setFixing(m) : undefined
+            s.canEdit ? (m) => setOpen(m.id) : s.canCorrect || s.canEnter ? (m) => opensScore(m) && setFixing(m) : undefined
           }
           rowProps={(m) => ({
             'data-testid': 'schedule-match',
@@ -752,10 +755,10 @@ export function ScheduleSection({
           onOpen={
             s.canEdit
               ? setOpen
-              : s.canCorrect
+              : s.canCorrect || s.canEnter
                 ? (id) => {
                     const m = s.matches.find((x) => x.id === id);
-                    if (m && fixable(m)) setFixing(m);
+                    if (m && opensScore(m)) setFixing(m);
                   }
                 : undefined
           }

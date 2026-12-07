@@ -29,7 +29,7 @@ async function makeWorld() {
   const referee = await makeUser({ name: 'Судьин Сергей', roles: ['referee'] });
   const second = await makeUser({ name: 'Второв Пётр', roles: ['referee'] });
   const player = await makeUser({ name: 'Игроков Иван', roles: ['player'] });
-  const t = await tournament(chair.id, { name: 'Кубок', status: 'open', refereeRecruitmentOpen: true });
+  const t = await tournament(chair.id, { name: 'Кубок', status: 'open', refereeRecruitmentOpen: true, brigadeRecruitmentPositions: ['chief_referee', 'deputy_chief_referee', 'chief_secretary'] });
   return { chair, referee, second, player, t };
 }
 beforeEach(async () => { w = await makeWorld(); });

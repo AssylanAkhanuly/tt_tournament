@@ -43,7 +43,14 @@ const commonError = (detail: string): AthleteError => ({ athlete_id: null, name:
 export const recruitmentActive = (open: boolean, until: string | null, today = localToday()) => open && (until === null || today <= until);
 /** ✳ 30.11.2026: у отменённого турнира приёма нет, что бы ни стояло в переключателе (TZ.md §4.3). */
 export const playersOpen = (t: Tournament) => t.status !== CANCELLED && recruitmentActive(t.playerRecruitmentOpen, t.playerRecruitmentUntil);
-export const refereesOpen = (t: Tournament) => t.status !== CANCELLED && recruitmentActive(t.refereeRecruitmentOpen, t.refereeRecruitmentUntil);
+/** Приём заявок судей стола (у турнира «без судей стола» — закрыт всегда). */
+export const refereesOpen = (t: Tournament) => t.status !== CANCELLED && !t.noTableReferees && recruitmentActive(t.refereeRecruitmentOpen, t.refereeRecruitmentUntil);
+/** Должности бригады, которые принимают заявки ✳ (07.12.2026): каждая — своим переключателем, срок общий. */
+export const BRIGADE_POSITIONS = ['chief_referee', 'deputy_chief_referee', 'chief_secretary'] as const;
+export const brigadeOpenPositions = (t: Tournament): string[] => {
+  const list = Array.isArray(t.brigadeRecruitmentPositions) ? (t.brigadeRecruitmentPositions as string[]) : [];
+  return t.status !== CANCELLED && recruitmentActive(list.length > 0, t.brigadeRecruitmentUntil) ? list : [];
+};
 
 // ── Заявители ────────────────────────────────────────────────────────
 

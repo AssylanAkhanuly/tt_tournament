@@ -31,7 +31,7 @@ export async function buildDoubleSchedule(x: Exec, t: Tournament, players: strin
     loserTo: m.loserNextId ? ([m.loserNextId, m.loserNextSlot as 1 | 2] as [number, 1 | 2]) : null,
     finished: m.status === FINISHED, winnerId: m.winnerId,
   })));
-  const refs = (await tableReferees(x, t)).map((r) => r.id);
+  const refs = t.noTableReferees ? [] : (await tableReferees(x, t)).map((r) => r.id);
   const placed = assignPlayoff(jobs, o.tables, refs);
   if (!placed.length) return;
   const starts = playSlots(o.days, o.minutes, Math.max(...placed.map((p) => p[1])) + 1);
@@ -40,8 +40,10 @@ export async function buildDoubleSchedule(x: Exec, t: Tournament, players: strin
   }
 }
 
-/** Матчи черновика, которым нужны время и судья: все, кроме сыгранных при заведении проходов. */
-export const unscheduled = (rows: MatchRow[]) => rows.filter((m) => m.status !== FINISHED && (m.scheduledAt === null || m.refereeId === null));
+/** Матчи черновика, которым нужны время и судья: все, кроме сыгранных при заведении проходов. У турнира «без судей
+    стола» ✳ (07.12.2026) судья не нужен. */
+export const unscheduled = (rows: MatchRow[], noReferees = false) =>
+  rows.filter((m) => m.status !== FINISHED && (m.scheduledAt === null || (!noReferees && m.refereeId === null)));
 
 /** Сетка для экрана: встречи по разделам с номерами федерации и строки расписания — матчи с известной парой. */
 export async function doubleView(x: Exec, t: Tournament) {

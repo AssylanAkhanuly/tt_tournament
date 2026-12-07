@@ -17,6 +17,7 @@ import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhe
 import { canCorrect, settleIfDue } from './protocol';
 import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
 import { isSheetFormat } from './doubleElimPlan';
+import { canEnterScores } from './authority';
 
 /* Счёт матча судьёй стола ✳ (перенос back/tournaments/scoring.py — 29.11.2026; flows/09 Э9.2–Э9.5). Судья,
    которого расписание посадило на матч, ведёт его по партиям: партия сразу видна, по набранным партиям —
@@ -91,8 +92,8 @@ function checkLive(t: Tournament) {
   if (t.status === 'finished') throw new ScoringError('Турнир завершён — счёт не меняется.');
 }
 
-function checkReferee({ m, t }: Loaded, user: User) {
-  if (!isTableReferee(m, user)) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
+async function checkReferee(x: Exec, { m, t }: Loaded, user: User) {
+  if (!isTableReferee(m, user) && !(await canEnterScores(x, t, user))) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
   checkLive(t);
   if (m.status === FINISHED) throw new ScoringError('Результат подтверждён — правит только главный судья.');
   if (!m.player1Id || !m.player2Id) throw new ScoringError('Пара этого матча ещё не определена.');
@@ -124,14 +125,14 @@ async function log(x: Exec, l: Loaded, user: User, action = 'score', reason = ''
 
 /** «Старт матча»: матч идёт. У матча плей-офф пара готова заранее — старт ставит счёт 0 : 0. */
 async function start(x: Exec, l: Loaded, user: User) {
-  checkReferee(l, user);
+  await checkReferee(x, l, user);
   if (l.kind === 'group' && l.m.status === PENDING) await save(x, l, { status: IN_PROGRESS, score1: 0, score2: 0 });
   if (l.kind === 'playoff' && l.m.score1 === null) await save(x, l, { score1: 0, score2: 0 });
 }
 
 /** «Записать партию»: счёт партии сразу виден, счёт матча — из партий. */
 async function recordGame(x: Exec, l: Loaded, user: User, aIn: unknown, bIn: unknown) {
-  checkReferee(l, user);
+  await checkReferee(x, l, user);
   let a: number, b: number;
   try { [a, b] = [pyInt(aIn), pyInt(bIn)]; } catch { throw new ScoringError('Счёт партии — два числа.'); }
   const games = [...gamesOf(l.m)];
@@ -144,7 +145,7 @@ async function recordGame(x: Exec, l: Loaded, user: User, aIn: unknown, bIn: unk
 
 /** Счёт партии по номеру (переключиться на сыгранную и поправить); вся цепочка — снова по правилам. */
 async function setGame(x: Exec, l: Loaded, user: User, index: unknown, a: unknown, b: unknown) {
-  checkReferee(l, user);
+  await checkReferee(x, l, user);
   const raw: unknown[] = [...gamesOf(l.m)];
   let i: number;
   try { i = pyInt(index); } catch { throw new ScoringError('Номер партии — число.'); }
@@ -157,7 +158,7 @@ async function setGame(x: Exec, l: Loaded, user: User, index: unknown, a: unknow
 
 /** Снять последнюю записанную партию — пока результат не подтверждён. */
 async function undoGame(x: Exec, l: Loaded, user: User) {
-  checkReferee(l, user);
+  await checkReferee(x, l, user);
   const games = [...gamesOf(l.m)];
   if (!games.length) throw new ScoringError('Партий нет.');
   games.pop();
@@ -184,7 +185,7 @@ async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2: numbe
 
 /** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. */
 async function submitResult(x: Exec, l: Loaded, user: User, score1: unknown, score2: unknown) {
-  checkReferee(l, user);
+  await checkReferee(x, l, user);
   const n = l.t.gamesToWin;
   const games = [...gamesOf(l.m)];
   let s1: number, s2: number;

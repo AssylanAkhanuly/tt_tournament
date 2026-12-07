@@ -29,6 +29,11 @@ export type TournamentSummary = {
    *  `ГГГГ-ММ-ДД` включительно, без срока — null) и идёт ли он сегодня — это
    *  решает сервер. */
   refereeRecruitment: Recruitment;
+  /** Приём заявок на остальные судейские должности ✳ (07.12.2026): каждая должность — своим переключателем
+   *  (`positions`), срок общий; `active` — какие принимают заявки сегодня. Прежний `refereeRecruitment` — судьи стола. */
+  brigadeRecruitment: BrigadeRecruitment;
+  /** Турнир без судей стола ✳ (07.12.2026): судья стола не назначается, счёт вносит главный судья или секретарь. */
+  noTableReferees: boolean;
   /** Приём заявок игроков ✳ (29.10.2026): то же, но игрок записывается сам. */
   playerRecruitment: Recruitment;
   /** Сведения ✳ (29.10.2026): окончание (`ГГГГ-ММ-ДД`), где, возраст участников
@@ -198,6 +203,10 @@ type Raw = {
   referee_recruitment_open: boolean;
   referee_recruitment_until: string | null;
   referee_recruitment_active: boolean;
+  brigade_recruitment_positions?: string[];
+  brigade_recruitment_until?: string | null;
+  brigade_recruitment_active?: string[];
+  no_table_referees?: boolean;
   player_recruitment_open: boolean;
   player_recruitment_until: string | null;
   player_recruitment_active: boolean;
@@ -251,6 +260,12 @@ const toSummary = (t: Raw): TournamentSummary => ({
     until: t.referee_recruitment_until,
     active: t.referee_recruitment_active,
   },
+  brigadeRecruitment: {
+    positions: t.brigade_recruitment_positions ?? [],
+    until: t.brigade_recruitment_until ?? null,
+    active: t.brigade_recruitment_active ?? [],
+  },
+  noTableReferees: t.no_table_referees ?? false,
   playerRecruitment: {
     open: t.player_recruitment_open,
     until: t.player_recruitment_until,
@@ -598,8 +613,16 @@ async function send<T>(url: string, method: string, body?: unknown): Promise<T> 
   return data as T;
 }
 
-/** Чей приём заявок: судей или игроков. */
+/** Чей приём заявок: судей стола или игроков. */
 export type RecruitmentOf = 'referees' | 'players';
+/** Должности бригады, у каждой свой переключатель приёма заявок ✳ (07.12.2026). */
+export const BRIGADE_POSITIONS = ['chief_referee', 'deputy_chief_referee', 'chief_secretary'] as const;
+export type BrigadeRecruitment = { positions: string[]; until: string | null; active: string[] };
+
+/** Приём заявок на должности бригады: какие принимают и общий срок (`until: null` — без срока). */
+export async function setBrigadeRecruitment(id: string, change: { positions?: string[]; until?: string | null }): Promise<TournamentSummary> {
+  return toSummary(await send<Raw>(`/api/tournaments/${id}/brigade-recruitment/`, 'PATCH', change));
+}
 
 /** Открыть или закрыть приём заявок, задать срок (`until: null` — без срока).
  *  Председатель ГСК и администратор. */
@@ -610,6 +633,11 @@ export async function setRecruitment(
 ): Promise<TournamentSummary> {
   const path = of === 'referees' ? 'referee-recruitment' : 'player-recruitment';
   return toSummary(await send<Raw>(`/api/tournaments/${id}/${path}/`, 'PATCH', change));
+}
+
+/** «Без судей стола» ✳ (07.12.2026): включить или выключить у турнира. */
+export async function setNoTableReferees(id: string, value: boolean): Promise<TournamentSummary> {
+  return toSummary(await send<Raw>(`/api/tournaments/${id}/update/`, 'PATCH', { no_table_referees: value }));
 }
 
 /** Убрать спортсмена из турнира (пока турнир не начат). */
@@ -805,6 +833,8 @@ export type Schedule = {
   /** Править подтверждённый счёт ✳ (30.11.2026): до закрытия протокола — держатель полномочий, после — только
    *  главный судья, после завершения — никто. */
   canCorrect: boolean;
+  /** Внести счёт несыгранного матча — у турнира «без судей стола» главному судье и секретарю ✳ (07.12.2026). */
+  canEnter: boolean;
   settings: ScheduleSettings;
   /** Игроки группы — по посеву, с итогом. */
   groups: { id: number; name: string; players: (SchedulePerson & { standing: GroupStanding })[] }[];
@@ -851,7 +881,7 @@ export type ManualMatch = {
 
 type RawSchedule = Omit<
   Schedule,
-  | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'settings' | 'matches' | 'canManual' | 'canBuild'
+  | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'canEnter' | 'settings' | 'matches' | 'canManual' | 'canBuild'
   | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
   can_approve?: boolean;
@@ -860,6 +890,7 @@ type RawSchedule = Omit<
   return_note?: string | null;
   can_run?: boolean;
   can_correct?: boolean;
+  can_enter?: boolean;
   games_to_win: number;
   can_finish: boolean;
   can_unfinish?: boolean;
@@ -888,6 +919,7 @@ const toSchedule = (r: RawSchedule): Schedule => ({
   returnNote: r.return_note ?? null,
   canRun: r.can_run ?? false,
   canCorrect: r.can_correct ?? false,
+  canEnter: r.can_enter ?? false,
   settings: {
     tables: r.settings.tables,
     matchMinutes: r.settings.match_minutes,
