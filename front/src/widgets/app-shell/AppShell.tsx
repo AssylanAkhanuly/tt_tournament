@@ -15,7 +15,7 @@
 
 import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, useOverlayState } from '@heroui/react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { PageFooterSlot } from '@/shared/ui/PageFooter';
@@ -180,6 +180,18 @@ export function AppShell({
 
   // Вкладки страницы — таблетками в светлой полосе, выбранная залита акцентом ✳ (06.12.2026).
   const inlineTabs = title === undefined && !!back && !!tabs?.length && !tabs.find((t) => t.active)?.views;
+  // Вкладки без заголовка плавают над содержимым на десктопе ✳ (07.12.2026, просьба владельца продукта:
+  // «все вкладки плавающие»): шапка — прозрачный слой, как на серой подложке (`canvas`), содержимое
+  // прокручивается под ней. Отступ сверху — по живой высоте шапки: в ней бывают вкладки, виды и «назад».
+  const floating = !canvas && !narrow && !!tabs?.length && title === undefined;
+  const [headerEl, setHeaderEl] = useState<HTMLElement | null>(null);
+  const [headerH, setHeaderH] = useState(0);
+  useEffect(() => {
+    if (!floating || !headerEl) return;
+    const ro = new ResizeObserver(() => setHeaderH(headerEl.offsetHeight));
+    ro.observe(headerEl);
+    return () => ro.disconnect();
+  }, [floating, headerEl]);
   const tabsNav = tabs?.length ? (
       <nav className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-shell-page p-1 shadow-xs ring-1 ring-shell-line [scrollbar-width:none]" aria-label="Вкладки страницы">
         {tabs.map((t) => (
@@ -435,18 +447,19 @@ export function AppShell({
           </div>
         </aside>
 
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : 'bg-shell-page ') + (tabBar ? 'pb-[calc(84px+env(safe-area-inset-bottom))]' : '')}>
+        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : floating ? 'relative bg-shell-page ' : 'bg-shell-page ') + (tabBar ? 'pb-[calc(84px+env(safe-area-inset-bottom))]' : '')}>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳
               22.11.2026: разделы открываются из профиля). */}
           {tabs && !(narrow && tabsTaken) && (
             <header
-              // На серой подложке (`canvas`) шапка — прозрачный слой поверх области: содержимое прокручивается под ней,
-              // черты снизу нет ✳ (06.12.2026, просьба владельца продукта). Кликабельны только её кнопки.
+              ref={setHeaderEl}
+              // На серой подложке (`canvas`) и у плавающих вкладок (`floating`) шапка — прозрачный слой поверх области:
+              // содержимое прокручивается под ней, черты снизу нет ✳ (06.12.2026, 07.12.2026). Кликабельны только её кнопки.
               className={
                 'shrink-0 px-6 pt-5 max-md:px-4 max-md:pt-3 ' +
-                (canvas ? 'pointer-events-none absolute inset-x-0 top-0 z-30 pb-2 [&_button]:pointer-events-auto ' : '') +
+                (canvas || floating ? 'pointer-events-none absolute inset-x-0 top-0 z-30 pb-2 [&_button]:pointer-events-auto ' : '') +
                 (tabs.length ? (inlineTabs ? 'pb-4' : '') : canvas ? '' : 'border-b border-shell-line pb-4')
               }
               data-testid="page-header"
@@ -521,8 +534,11 @@ export function AppShell({
           <div
             className={
               'flex min-h-0 flex-1 flex-col ' +
-              (bleed ? 'overflow-hidden' : 'overflow-auto px-6 pb-6 pt-5 [&>*]:shrink-0')
+              (bleed ? 'overflow-hidden' : 'overflow-auto px-6 pb-6 [&>*]:shrink-0 ' + (floating ? '' : 'pt-5')) +
+              // У плавающих вкладок отступ под шапку — внутри прокрутки: у `bleed` прокручивает первый ребёнок, отступ — ему.
+              (floating && bleed ? ' [&>*:first-child]:pt-[var(--page-top)]' : '')
             }
+            style={floating ? (bleed ? ({ '--page-top': headerH + 'px' } as CSSProperties) : { paddingTop: headerH + 20 }) : undefined}
           >
             {title && !tabs && <h1 className="pb-4 text-xl font-semibold tracking-tight">{title}</h1>}
             {narrow && accountPage ? (
