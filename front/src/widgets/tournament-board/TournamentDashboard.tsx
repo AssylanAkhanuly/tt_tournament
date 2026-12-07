@@ -11,9 +11,9 @@
    расписания здесь нет (снята) — оно в разделе «Расписание». Данные —
    сведения, состав и снимок расписания; считает сервер. */
 
-import { Button, Chip, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Dropdown, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
-import { ChevronRight, MapPin, Trophy } from 'lucide-react';
+import { ChevronDown, ChevronRight, MapPin, Pencil, Trophy } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pagination } from 'swiper/modules';
@@ -27,22 +27,26 @@ import {
   SEX_LABEL,
   STATUS_LABEL,
   placeLabel,
+  updateAdmission,
   updateTournament,
   useApplicantKinds,
   useParticipants,
   useSchedule,
   useTemplates,
   useTournament,
+  type Admission,
   type Schedule,
   type TournamentFormat,
   type TournamentInfo,
   type TournamentLevel,
+  type TournamentSex,
   type TournamentSummary,
 } from '@/entities/tournament';
 import { PlaceSelect, infoOf } from '@/features/tournament-info';
 import { CancelledNote, CancelPostpone } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
 import { useNarrow } from '@/shared/kit/app';
+import { DateInput } from '@/shared/ui/DateInput';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
 import { PageCorner, usePageTabs } from '@/widgets/app-shell';
@@ -264,6 +268,189 @@ function Stepper({ label, value, onChange, min, max, testId }: {
   );
 }
 
+/** Условия допуска турнира — черновиком рядом со сведениями ✳ (07.12.2026). */
+const admissionOf = (t: TournamentSummary): Admission => ({
+  applicantKinds: t.applicantKinds,
+  participantLimit: t.participantLimit,
+  regionQuota: t.regionQuota,
+  sex: t.sex,
+  ratingMin: t.ratingMin,
+  ratingMax: t.ratingMax,
+});
+/** Пол «Все» в выборе — ключ `all`: пустой ключ выпадающему списку не годится. */
+const SEX_KEYS: { id: string; sex: TournamentSex }[] = [
+  { id: 'all', sex: '' },
+  { id: 'm', sex: 'm' },
+  { id: 'f', sex: 'f' },
+];
+
+/** Предел и квота: целое больше нуля, пусто — без ограничения. */
+function LimitInput({ label, value, onChange, isDisabled, testId }: {
+  label: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  isDisabled: boolean;
+  testId: string;
+}) {
+  return (
+    <TextField
+      aria-label={label}
+      value={value === null ? '' : String(value)}
+      onChange={(raw) => {
+        const digits = raw.replace(/\D/g, '');
+        onChange(digits === '' ? null : Number(digits) > 0 ? Number(digits) : value);
+      }}
+      isDisabled={isDisabled}
+      className="w-40"
+    >
+      <Input inputMode="numeric" placeholder="Без ограничения" className="h-8 w-full rounded-xl text-right text-[13px]" data-testid={testId} />
+    </TextField>
+  );
+}
+
+/** Ценз по рейтингу: запятая или точка, два знака (п. 6.4); набор держим строкой — «12,» на полпути не ошибка. */
+function RatingInput({ label, value, onChange, isDisabled, testId }: {
+  label: string;
+  value: number | null;
+  onChange: (v: number | null) => void;
+  isDisabled: boolean;
+  testId: string;
+}) {
+  const shown = value === null ? '' : String(value).replace('.', ',');
+  const [text, setText] = useState(shown);
+  const [last, setLast] = useState(value);
+  if (last !== value) {
+    setLast(value);
+    if (text.replace(',', '.') !== String(value ?? '')) setText(shown);
+  }
+  return (
+    <TextField
+      aria-label={label}
+      value={text}
+      onChange={(raw) => {
+        setText(raw);
+        const n = raw.replace(',', '.').replace(/[^\d.]/g, '');
+        const v = n === '' || n === '.' ? null : Math.round(Number(n) * 100) / 100;
+        setLast(v);
+        onChange(v !== null && Number.isFinite(v) ? v : null);
+      }}
+      isDisabled={isDisabled}
+      className="w-20"
+    >
+      <Input inputMode="decimal" placeholder={label === 'Рейтинг от' ? 'от' : 'до'} className="h-8 w-full rounded-xl text-center text-[13px]" data-testid={testId} />
+    </TextField>
+  );
+}
+
+/** Условия участия окном ✳ (07.12.2026, просьба владельца продукта): пол, ценз по рейтингу, кто подаёт заявку,
+    предел и квота — условия допуска (после первой заявки неактивны, ADMISSION.md); начало и окончание — даты.
+    Своё «Сохранить», черновик панели параметров не трогает. */
+function ConditionsDialog({ t, isOpen, onOpenChange, onSaved }: { t: TournamentSummary; isOpen: boolean; onOpenChange: (open: boolean) => void; onSaved: () => void }) {
+  const kinds = useApplicantKinds();
+  const savedAdm = admissionOf(t);
+  const info = infoOf(t);
+  const [adm, setAdm] = useState<Admission>(savedAdm);
+  const [startsOn, setStartsOn] = useState(info.startsOn);
+  const [endsAt, setEndsAt] = useState(info.endsAt ?? info.startsOn);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const locked = t.admissionLocked;
+  const setA = <K extends keyof Admission>(k: K, v: Admission[K]) => setAdm((a) => ({ ...a, [k]: v }));
+  const admDirty = JSON.stringify(adm) !== JSON.stringify(savedAdm);
+  const datesDirty = startsOn !== info.startsOn || endsAt !== (info.endsAt ?? info.startsOn);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      if (admDirty) await updateAdmission(t.id, adm);
+      if (datesDirty) await updateTournament(t.id, { ...info, startsOn, endsAt });
+      onSaved();
+      onOpenChange(false);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const row = (label: string, field: ReactNode) => (
+    <div className="flex min-h-11 items-center justify-between gap-3 border-b border-neutral-100 py-1.5 text-[14px] last:border-b-0">
+      <span className="shrink-0 text-neutral-600">{label}</span>
+      <span className="flex min-w-0 justify-end">{field}</span>
+    </div>
+  );
+  return (
+    <ModalSheet isOpen={isOpen} onOpenChange={onOpenChange} size="sm" testId="conditions-dialog">
+      <Modal.CloseTrigger aria-label="Закрыть" />
+      <Modal.Header>
+        <Modal.Heading className="text-lg font-semibold">Условия участия</Modal.Heading>
+      </Modal.Header>
+      <form onSubmit={(e) => void submit(e)}>
+        <Modal.Body className="flex flex-col">
+          {row('Пол', (
+            <Picker
+              label="Пол"
+              value={SEX_KEYS.find((k) => k.sex === adm.sex)!.id}
+              options={SEX_KEYS.map((k) => ({ id: k.id, label: SEX_LABEL[k.sex] }))}
+              onChange={(k) => setA('sex', SEX_KEYS.find((x) => x.id === k)!.sex)}
+              isDisabled={locked}
+              testId="conditions-sex"
+            />
+          ))}
+          {row('Рейтинг', (
+            <div className="flex items-center gap-1.5">
+              <RatingInput label="Рейтинг от" value={adm.ratingMin} onChange={(v) => setA('ratingMin', v)} isDisabled={locked} testId="conditions-rating-min" />
+              <span className="text-neutral-400">—</span>
+              <RatingInput label="Рейтинг до" value={adm.ratingMax} onChange={(v) => setA('ratingMax', v)} isDisabled={locked} testId="conditions-rating-max" />
+            </div>
+          ))}
+          {row('Заявку подают', (
+            <Dropdown>
+              <Dropdown.Trigger
+                aria-label="Заявку подают"
+                isDisabled={locked}
+                className="flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-[13px] font-medium disabled:opacity-50"
+                data-testid="conditions-applicants"
+              >
+                <span className="truncate">{adm.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—'}</span>
+                <ChevronDown size={14} className="shrink-0 text-neutral-500" />
+              </Dropdown.Trigger>
+              <Dropdown.Popover placement="bottom end">
+                <Dropdown.Menu
+                  aria-label="Заявку подают"
+                  selectionMode="multiple"
+                  selectedKeys={adm.applicantKinds}
+                  onSelectionChange={(keys) => setA('applicantKinds', keys === 'all' ? (kinds.data ?? []).map((k) => k.key) : ([...keys] as string[]))}
+                >
+                  {(kinds.data ?? []).map((k) => (
+                    <Dropdown.Item key={k.key} id={k.key} textValue={k.label}>
+                      <Dropdown.ItemIndicator />
+                      <Label>{k.label}</Label>
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          ))}
+          {row('Предел участников', <LimitInput label="Предел участников" value={adm.participantLimit} onChange={(v) => setA('participantLimit', v)} isDisabled={locked} testId="conditions-limit" />)}
+          {row('Квота региона', <LimitInput label="Квота региона" value={adm.regionQuota} onChange={(v) => setA('regionQuota', v)} isDisabled={locked} testId="conditions-quota" />)}
+          {row('Начало', <DateInput label="Начало" hideLabel value={startsOn} onChange={setStartsOn} testId="conditions-starts" />)}
+          {row('Окончание', <DateInput label="Окончание" hideLabel value={endsAt} onChange={setEndsAt} testId="conditions-ends" />)}
+          {error && <p className="m-0 mt-2 text-[13px] text-red-600" role="alert" data-testid="conditions-error">{error}</p>}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="tertiary" className="rounded-xl" onPress={() => onOpenChange(false)}>
+            Отмена
+          </Button>
+          <Button type="submit" variant="primary" className="rounded-xl" isPending={busy} isDisabled={!admDirty && !datesDirty} data-testid="conditions-save">
+            Сохранить
+          </Button>
+        </Modal.Footer>
+      </form>
+    </ModalSheet>
+  );
+}
+
 type ParamsPage = 'tournament' | 'players';
 const PARAM_PAGES: { id: ParamsPage; label: string }[] = [
   { id: 'tournament', label: 'Турнир' },
@@ -275,9 +462,11 @@ const PARAM_PAGES: { id: ParamsPage; label: string }[] = [
     турнира двумя страницами внутри карточки — «Турнир · Участники и место»
     (`params-page`). Правки — черновиком на все страницы сразу: «Отменить» и
     «Сохранить» появляются после изменения, уходят на сервер разом, правила
-    проверяет он. Условия допуска (кто подаёт, предел, квота, пол, рейтинг)
-    здесь только видны — правятся в «Настройках» раздела «Спортсмены». Даты —
-    календарём рядом, город — и щелчком по карте. Карточка тянется на высоту
+    проверяет он. Условия участия (пол, рейтинг, кто подаёт, предел, квота, начало
+    и окончание) — значениями; щелчок по любому открывает окно «Условия участия»
+    со своим «Сохранить» ✳ (07.12.2026, просьба владельца продукта; до того —
+    только видны, допуск — в «Настройках» «Спортсменов», даты — календарём);
+    допуск после первой заявки неактивен. Город — и щелчком по карте. Карточка тянется на высоту
     левой колонки. */
 function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSummary; onSaved: () => void; readOnly?: boolean; extra?: ParamRow[] }) {
   const templates = useTemplates();
@@ -285,6 +474,9 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   const saved = useMemo(() => infoOf(t), [t]);
   const [draft, setDraft] = useState<TournamentInfo>(saved);
   const [base, setBase] = useState(saved);
+  // Условия участия — окном ✳ (07.12.2026); `cond` — счётчик открытий: окно начинается с сохранённого.
+  const [cond, setCond] = useState(0);
+  const [condOpen, setCondOpen] = useState(false);
   const [page, setPage] = useState<ParamsPage>('tournament');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -314,6 +506,21 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     </span>
   );
   const limit = (n: number | null) => (n === null ? 'Без ограничения' : String(n));
+  const applicants = t.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—';
+  const opener = (v: ReactNode, testId: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        setCond((n) => n + 1);
+        setCondOpen(true);
+      }}
+      className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 font-medium hover:text-brand-600"
+      data-testid={testId}
+    >
+      <span className="truncate">{v}</span>
+      <Pencil size={13} className="shrink-0 text-neutral-400" />
+    </button>
+  );
   const editRows: Record<'general' | 'format' | 'players' | 'place', [string, ReactNode][]> = {
     general: [
       ['Название', (
@@ -376,11 +583,12 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     players: [
       ['Возраст от', <Stepper key="age-min" label="Возраст от" value={draft.ageMin} onChange={(v) => set('ageMin', v)} min={5} max={90} testId="params-age-min" />],
       ['Возраст до', <Stepper key="age-max" label="Возраст до" value={draft.ageMax} onChange={(v) => set('ageMax', v)} min={5} max={90} testId="params-age-max" />],
-      ['Пол', text(SEX_LABEL[t.sex])],
-      ['Рейтинг', text(t.ratingMin === null && t.ratingMax === null ? 'Без ценза' : (t.ratingMin ?? '—') + ' — ' + (t.ratingMax ?? '—'))],
-      ['Заявку подают', text(t.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—', 'params-applicants')],
-      ['Предел участников', text(limit(t.participantLimit))],
-      ['Квота региона', text(limit(t.regionQuota))],
+      // Условия участия — значениями; щелчок открывает окно ✳ (07.12.2026, просьба владельца продукта: «окном, а не на месте»).
+      ['Пол', opener(SEX_LABEL[t.sex], 'params-sex')],
+      ['Рейтинг', opener(t.ratingMin === null && t.ratingMax === null ? 'Без ценза' : (t.ratingMin ?? '—') + ' — ' + (t.ratingMax ?? '—'), 'params-rating')],
+      ['Заявку подают', opener(applicants, 'params-applicants')],
+      ['Предел участников', opener(limit(t.participantLimit), 'params-limit')],
+      ['Квота региона', opener(limit(t.regionQuota), 'params-quota')],
     ],
     place: [
       ['Город', <div key="city" className="w-full"><PlaceSelect region={draft.region} city={draft.city} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} /></div>],
@@ -389,8 +597,8 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           <Input className="h-8 w-full rounded-xl text-[13px]" placeholder="Улица, дом, спорткомплекс" data-testid="params-venue" />
         </TextField>
       )],
-      ['Начало', text(ruDate(draft.startsOn))],
-      ['Окончание', text(ruDate(draft.endsAt ?? draft.startsOn))],
+      ['Начало', opener(ruDate(saved.startsOn), 'params-starts')],
+      ['Окончание', opener(ruDate(saved.endsAt ?? saved.startsOn), 'params-ends')],
     ],
   };
   // Только видно (бригада турнира) ✳ (24.11.2026, решение владельца продукта:
@@ -414,7 +622,11 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     players: [
       ['Возраст от', text(t.ageMin ?? '—')],
       ['Возраст до', text(t.ageMax ?? '—')],
-      ...editRows.players.filter(([k]) => !k.startsWith('Возраст')),
+      ['Пол', text(SEX_LABEL[t.sex])],
+      ['Рейтинг', text(t.ratingMin === null && t.ratingMax === null ? 'Без ценза' : (t.ratingMin ?? '—') + ' — ' + (t.ratingMax ?? '—'))],
+      ['Заявку подают', text(t.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—', 'params-applicants')],
+      ['Предел участников', text(limit(t.participantLimit))],
+      ['Квота региона', text(limit(t.regionQuota))],
     ],
     place: [
       ['Город', text(placeLabel(t) || '—')],
@@ -426,6 +638,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   const rows = readOnly ? viewRows : editRows;
   return (
     <section className={CARD + ' flex h-full min-h-0 flex-col p-4'} data-testid="overview-params">
+      {!readOnly && <ConditionsDialog key={cond} t={t} isOpen={condOpen} onOpenChange={setCondOpen} onSaved={onSaved} />}
       {/* Страницы — точками в углу ✳ (24.11.2026, решение владельца продукта):
           выбранная — вытянутой чёрточкой, название страницы — в подсказке и aria-label. */}
       <div className="flex items-center justify-between gap-3">
