@@ -1,0 +1,65 @@
+# Ночная резервная копия базы прода ✳ (07.12.2026, решение владельца продукта: «ночной дамп через git, план Neon
+# поднимем позже»). У Neon на бесплатном плане — только 6 часов истории, снимков по расписанию нет; эта задача
+# каждую ночь снимает pg_dump прода и кладёт его артефактом на 90 дней.
+#
+# Репозиторий публичный — артефакты может скачать любой, поэтому дамп шифруется (gpg, AES-256) парольной фразой
+# из секрета BACKUP_PASSPHRASE до выгрузки. Без фразы копию не открыть — она хранится у владельца продукта.
+# Секреты: PROD_DATABASE_URL (строка Neon без пулера, DATABASE_URL_UNPOOLED прода), BACKUP_PASSPHRASE.
+# Восстановление — MIGRATION.md, «Резервные копии».
+
+name: Резервная копия базы прода
+
+on:
+  schedule:
+    # 22:00 UTC — 03:00 по Астане, когда турниров нет.
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    # pg_dump той же старшей версии, что сервер Neon (18).
+    container: postgres:18
+    timeout-minutes: 20
+    steps:
+      - name: Проверить секреты
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::error::Нет секрета PROD_DATABASE_URL или BACKUP_PASSPHRASE"
+            exit 1
+          fi
+
+      - name: Снять дамп и зашифровать
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -eu
+          apt-get update -qq && apt-get install -y -qq gnupg >/dev/null
+          stamp=$(date -u +%Y-%m-%dT%H%MZ)
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=prod.dump
+          # Дамп не пустой и читается.
+          pg_restore --list prod.dump > /dev/null
+          echo "Размер дампа: $(du -h prod.dump | cut -f1)"
+          echo "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "tt-prod-$stamp.dump.gpg" prod.dump
+          rm -f prod.dump
+
+      - name: Выгрузить артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-prod-${{ env.STAMP }}
+          path: tt-prod-*.dump.gpg
+          retention-days: 90
+          if-no-files-found: error
