@@ -30,7 +30,7 @@ test('главный судья: черновик расписания, прав
   // ── Турнир: 8 спортсменов, главный судья, два судьи стола ─────────────
   await page.request.post('/api/auth/login/email/', { data: E2E_ADMIN });
   const created = await page.request.post('/api/tournaments/', {
-    data: { name: `[e2e] Расписание ${Date.now()}`, starts_at: new Date(2026, 10, 20, 12).toISOString(), format: 'group_playoff', group_size: 4 },
+    data: { name: `[e2e] Расписание ${Date.now()}`, starts_at: new Date(2026, 10, 20, 12).toISOString(), format: 'groups', group_size: 4 },
   });
   expect(created.status(), await created.text()).toBe(201);
   const { id } = (await created.json()) as { id: string };
@@ -97,12 +97,12 @@ test('главный судья: черновик расписания, прав
     await page.getByTestId('results-way-auto').click();
     // «Система» ✳ (07.12.2026) — три большие кнопки; выбор сразу уходит в сведения турнира.
     const система = page.getByTestId('schedule-format');
-    await expect(система).toHaveAttribute('data-format', 'group_playoff');
+    await expect(система).toHaveAttribute('data-format', 'groups');
     await page.getByTestId('schedule-format-single_elimination').click();
     await expect(система).toHaveAttribute('data-format', 'single_elimination');
     await expect(page.getByTestId('schedule-format-single_elimination')).toHaveAttribute('aria-pressed', 'true');
-    await page.getByTestId('schedule-format-group_playoff').click();
-    await expect(система).toHaveAttribute('data-format', 'group_playoff');
+    await page.getByTestId('schedule-format-groups').click();
+    await expect(система).toHaveAttribute('data-format', 'groups');
     await page.getByTestId('schedule-next').click();
     const столов = page.getByTestId('schedule-tables');
     await столов.fill('2');

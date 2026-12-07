@@ -52,7 +52,7 @@ export function TournamentOverview({ t }: { t: TournamentSummary }) {
     ['Состояние', STATUS_LABEL[t.status]],
     ['Уровень', LEVEL_LABEL[t.level] + (t.isRating ? '' : ', без рейтинга')],
     ['Система проведения', FORMAT_LABEL[t.format] ?? t.format],
-    ...(t.format === 'group_playoff' ? ([['Игроков в группе', t.groupSize]] as [string, ReactNode][]) : []),
+    ...(t.format === 'groups' || t.format === 'group_playoff' ? ([['Игроков в группе', t.groupSize]] as [string, ReactNode][]) : []),
     ['Матч', 'до ' + t.gamesToWin + ' побед'],
     ['Участников', t.participants],
     ...(ages ? ([['Возраст', ages]] as [string, ReactNode][]) : []),

@@ -13,7 +13,7 @@ test('главный судья: «Столы» — идущий матч на �
   test.setTimeout(90_000);
   await page.request.post('/api/auth/login/email/', { data: E2E_ADMIN });
   const created = await page.request.post('/api/tournaments/', {
-    data: { name: `[e2e] Столы ${Date.now()}`, starts_at: new Date(2026, 10, 24, 12).toISOString(), format: 'group_playoff', group_size: 4, games_to_win: 3 },
+    data: { name: `[e2e] Столы ${Date.now()}`, starts_at: new Date(2026, 10, 24, 12).toISOString(), format: 'groups', group_size: 4, games_to_win: 3 },
   });
   expect(created.status(), await created.text()).toBe(201);
   const { id } = (await created.json()) as { id: string };

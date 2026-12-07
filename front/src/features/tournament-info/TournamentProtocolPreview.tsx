@@ -231,7 +231,7 @@ export function TournamentProtocolPreview({
             <Line activeField={activeField} field="format">
               {FORMAT_LABEL[draft.format]}
             </Line>
-            {draft.format === 'group_playoff' && (
+            {(draft.format === 'groups' || draft.format === 'group_playoff') && (
               <Line activeField={activeField} field="groupSize">
                 {groupSizeInput === undefined ? draft.groupSize : groupSizeInput || '—'}
               </Line>

@@ -95,7 +95,7 @@ export const startRoute = withLogin(async (request, ctx: PkCtx, user) => {
   const [{ n }] = await db().select({ n: count() }).from(participants).where(eq(participants.tournamentId, t.id));
   if (n < 2) return bad('Нужно минимум 2 участника.');
   return atomic(async (x) => {
-    if (t.format === 'group_playoff') {
+    if (t.format === 'group_playoff' || t.format === 'groups') {
       await generateGroupBracket(x, t);
       const fresh = (await tournamentRow(x, t.id))!;
       return json({ tournament: await serializeTournament(x, fresh, request, user), groups: await serializeGroups(x, await tournamentGroups(x, t.id)) });
@@ -457,6 +457,16 @@ async function recordGroup(x: Exec, t: Tournament, user: User, g: typeof groups.
   await recomputeGroupStandings(x, g.id);
   await logScore(x, t, user, saved, 'group', groupLabel(g, saved), action);
   await afterGroupResult(x, t);
+  // «Группы» ✳ (07.12.2026) — плей-офф нет: без расписания последний матч групп завершает турнир, как последний матч
+  // сетки; по расписанию — итоговый протокол главного судьи (`protocol.ts`).
+  if (t.format === 'groups' && t.scheduleStatus !== 'final') {
+    const left = await x.select({ id: groupMatches.id }).from(groupMatches).innerJoin(groups, eq(groups.id, groupMatches.groupId))
+      .where(and(eq(groups.tournamentId, t.id), ne(groupMatches.status, FINISHED))).limit(1);
+    if (!left.length) {
+      const [done] = await x.update(tournaments).set({ status: 'finished', finishedAt: nowMicro() }).where(eq(tournaments.id, t.id)).returning();
+      await applyTournament(x, done, user.id);
+    }
+  }
   return saved;
 }
 

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, eq, inArray, isNull, ne, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, ne, or, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
@@ -20,6 +20,7 @@ import { playing } from './medical';
 import { isChief, referees } from './roles';
 import { applyAbsence } from './standings';
 import { isSheetFormat, sheetPlan } from './doubleElimPlan';
+import { GROUP_SHEET_SIZES, groupSheetRounds } from './groupSheet';
 
 /* Расписание турнира «группы + плей-офф» ✳ (перенос back/tournaments/schedule.py и playoff.py —
    29.11.2026; ТЗ §4.5–4.6, ENGINE.md R3). Главный судья и секретарь собирают черновик: группы змейкой
@@ -206,12 +207,14 @@ export async function sendBack(x: Exec, t: Tournament, note: unknown) {
   await setTournament(x, t, { scheduleSubmittedAt: null, scheduleReturnNote: text.slice(0, 1000) });
 }
 
-/** Пары группы заново — по кругам, по посеву внутри группы. */
-async function rebuildMatches(x: Exec, groupId: number) {
+/** Пары группы заново — по кругам, по посеву внутри группы. У формата «Группы» ✳ (07.12.2026) — туры в порядке
+    протокола федерации «Ш4» / «Ш6» (`groupSheetRounds`), у архивных «Группы и плей-офф» — круговая. */
+async function rebuildMatches(x: Exec, groupId: number, t: Tournament) {
   await x.delete(groupMatches).where(eq(groupMatches.groupId, groupId));
   const players = (await x.select({ u: groupParts.userId }).from(groupParts).where(eq(groupParts.groupId, groupId)).orderBy(asc(groupParts.seed), asc(groupParts.id))).map((r) => r.u);
   let number = 1;
-  for (const [r, pairs] of roundRobinRounds(players).entries()) {
+  const rounds = t.format === 'groups' ? groupSheetRounds(players, t.groupSize) : roundRobinRounds(players);
+  for (const [r, pairs] of rounds.entries()) {
     for (const [a, b] of pairs) {
       await insertGroupMatch(x, { groupId, matchNumber: number, roundNumber: r + 1, player1Id: a, player2Id: b });
       number += 1;
@@ -285,7 +288,8 @@ export function cleanDays(days: unknown): PlayDay[] {
 export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchMinutes: unknown; days?: unknown }) {
   if (t.resultsMode === 'manual') throw new ScheduleError('Результаты этого турнира вносятся вручную — расписание не формируется.');
   if (t.scheduleStatus === FINAL) throw new ScheduleError('Расписание отправлено — его уже не изменить.');
-  if (t.format !== 'group_playoff' && !isSheetFormat(t.format)) throw new ScheduleError('Расписание строится для форматов «Группы и плей-офф», «До одного поражения» и «До двух поражений».');
+  if (t.format !== 'groups' && t.format !== 'group_playoff' && !isSheetFormat(t.format)) throw new ScheduleError('Расписание строится для форматов «Группы», «До одного поражения» и «До двух поражений».');
+  if (t.format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(t.groupSize)) throw new ScheduleError('Группы — по 4 или по 6 участников (протоколы федерации).');
   if (t.status !== 'open') throw new ScheduleError('Турнир уже начат.');
   let tables: number, minutes: number;
   try {
@@ -313,7 +317,7 @@ export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchM
   for (const [idx, members] of snakeSplit(seeded, Math.ceil(seeded.length / size)).entries()) {
     const [g] = await x.insert(groups).values({ tournamentId: t.id, name: LETTERS[idx % LETTERS.length], order: idx }).returning();
     if (members.length) await x.insert(groupParts).values(members.map((p, seed) => ({ groupId: g.id, userId: p.userId, seed, points: 0, wins: 0, losses: 0, diff: 0 })));
-    await rebuildMatches(x, g.id);
+    await rebuildMatches(x, g.id, t);
   }
   await timetable(x, t);
   await setTournament(x, t, { scheduleStatus: DRAFT, scheduleSubmittedAt: null });
@@ -332,10 +336,14 @@ export async function move(x: Exec, t: Tournament, userId: unknown, groupId: unk
   if (!gp || !target) throw new ScheduleError('Нет такого игрока или группы в турнире.');
   if (gp.gp.groupId === target.id) return;
   const source = gp.gp.groupId;
+  if (t.format === 'groups') {
+    const [{ n }] = await x.select({ n: count() }).from(groupParts).where(eq(groupParts.groupId, target.id));
+    if (n >= t.groupSize) throw new ScheduleError(`В группе уже ${n} — по протоколу федерации больше ${t.groupSize} нельзя.`);
+  }
   const [top] = await x.select({ seed: groupParts.seed }).from(groupParts).where(eq(groupParts.groupId, target.id)).orderBy(asc(groupParts.seed)).then((r) => r.slice(-1));
   await x.update(groupParts).set({ groupId: target.id, seed: (top?.seed || 0) + 1 }).where(eq(groupParts.id, gp.gp.id));
-  await rebuildMatches(x, source);
-  await rebuildMatches(x, target.id);
+  await rebuildMatches(x, source, t);
+  await rebuildMatches(x, target.id, t);
   await timetable(x, t);
   await recall(x, t);
 }

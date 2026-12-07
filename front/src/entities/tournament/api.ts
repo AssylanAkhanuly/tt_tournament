@@ -8,7 +8,12 @@ import type { SectionMatch } from '@/server/tournaments/bracketGraph';
 
 /** ✳ 30.11.2026: `cancelled` — «Отменён» (TZ.md §4.3). */
 export type TournamentStatus = 'open' | 'in_progress' | 'finished' | 'cancelled';
-export type TournamentFormat = 'single_elimination' | 'group_playoff' | 'double_elimination' | 'manual';
+/** «Группы и плей-офф» (`group_playoff`) — только у прежних турниров ✳ (07.12.2026): выбрать его нельзя. */
+export type TournamentFormat = 'single_elimination' | 'groups' | 'double_elimination' | 'group_playoff' | 'manual';
+/** Системы, которые можно выбрать: ровно форматы книги федерации ✳ (07.12.2026). */
+export const CHOOSABLE_FORMATS = ['single_elimination', 'groups', 'double_elimination'] as const;
+/** Размеры групп формата «Группы» — протоколы федерации «Ш4» и «Ш6». */
+export const GROUP_SIZES = [4, 6] as const;
 
 export type TournamentSummary = {
   id: string;
@@ -164,6 +169,7 @@ export type TournamentReferee = { id: string; name: string; email: string | null
 
 export const FORMAT_LABEL: Record<TournamentFormat, string> = {
   single_elimination: 'До одного поражения',
+  groups: 'Группы',
   group_playoff: 'Группы и плей-офф',
   double_elimination: 'До двух поражений',
   manual: 'Протокол вручную',
@@ -1167,12 +1173,12 @@ export async function updateAdmission(id: string, a: Admission): Promise<Tournam
 }
 
 /** Система турнира — одна правка сведений ✳ (07.12.2026): выбор большими кнопками в шагах «Расписания». */
-export async function setTournamentFormat(id: string, format: TournamentFormat): Promise<TournamentSummary> {
+export async function setTournamentFormat(id: string, format: TournamentFormat, groupSize?: number): Promise<TournamentSummary> {
   const res = await fetch(`/api/tournaments/${id}/update/`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ format }),
+    body: JSON.stringify(groupSize === undefined ? { format } : { format, group_size: groupSize }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {

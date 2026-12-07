@@ -1,6 +1,6 @@
 /* Картинки систем для шага «Система» ✳ (07.12.2026, просьба владельца продукта: «картинки вместо значков»).
    Схема сетки каждой системы — SVG, цвет только токенами (классы `stroke-*` / `fill-*`): до одного поражения — дерево
-   к финалу и полосы мест под ним, группы и плей-офф — две таблицы групп, из которых лучшие идут в короткую сетку, до двух поражений —
+   к финалу и полосы мест под ним, группы — таблицы групп без плей-офф, до двух поражений —
    верхняя сетка и под ней нижняя, куда падают проигравшие (пунктир). `on` — выбранная: финал залит акцентом. */
 
 import type { TournamentFormat } from '@/entities/tournament';
@@ -48,29 +48,22 @@ function Olympic({ on }: { on: boolean }) {
   );
 }
 
-function GroupsPlayoff({ on }: { on: boolean }) {
-  // Две группы 3×3 слева, стрелки к плей-офф из двух полуфиналов и финала.
-  const grid = (x: number, y: number) => (
-    <g>
-      <rect x={x} y={y} width={36} height={30} rx={3} className={BOX} strokeWidth={1} />
-      {[10, 20].map((d) => (
-        <g key={d}>
-          <line x1={x} x2={x + 36} y1={y + d} y2={y + d} className="stroke-neutral-200" strokeWidth={1} />
-          <line x1={x + d * 1.2} x2={x + d * 1.2} y1={y} y2={y + 30} className="stroke-neutral-200" strokeWidth={1} />
-        </g>
-      ))}
-      {[0, 1, 2].map((i) => <rect key={i} x={x + i * 12 + 3} y={y + i * 10 + 3} width={6} height={4} rx={1} className="fill-neutral-200" />)}
+function Groups({ on }: { on: boolean }) {
+  // «Группы» (протоколы «Ш4», «Ш6»): только групповой этап — таблицы групп «каждый с каждым», без плей-офф.
+  const grid = (x: number, y: number, hot: boolean) => (
+    <g key={`${x}-${y}`}>
+      <rect x={x} y={y} width={60} height={36} rx={4} className={hot ? 'fill-white stroke-brand-500' : BOX} strokeWidth={hot ? 1.5 : 1} />
+      {[9, 18, 27].map((d) => <line key={'h' + d} x1={x} x2={x + 60} y1={y + d} y2={y + d} className="stroke-neutral-200" strokeWidth={1} />)}
+      {[15, 30, 45].map((d) => <line key={'v' + d} x1={x + d} x2={x + d} y1={y} y2={y + 36} className="stroke-neutral-200" strokeWidth={1} />)}
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={x + i * 15 + 4} y={y + i * 9 + 2.5} width={7} height={4} rx={1} className={hot && i === 0 ? 'fill-brand-500' : 'fill-neutral-200'} />)}
     </g>
   );
   return (
     <svg viewBox="0 0 160 96" className="h-full w-full" aria-hidden>
-      {grid(10, 10)}
-      {grid(10, 56)}
-      <path d="M48 25 H66 M48 71 H66" className={LINE} strokeWidth={1.2} strokeDasharray="3 2" />
-      <Slot x={66} y={19} />
-      <Slot x={66} y={65} />
-      <Join x={92} y1={25} y2={71} to={112} />
-      <Slot x={112} y={42} w={30} hot={on} />
+      {grid(10, 8, on)}
+      {grid(90, 8, false)}
+      {grid(10, 52, false)}
+      {grid(90, 52, false)}
     </svg>
   );
 }
@@ -98,8 +91,8 @@ function DoubleElimination({ on }: { on: boolean }) {
   );
 }
 
-export function FormatArt({ format, on }: { format: Exclude<TournamentFormat, 'manual'>; on: boolean }) {
+export function FormatArt({ format, on }: { format: Exclude<TournamentFormat, 'manual' | 'group_playoff'>; on: boolean }) {
   if (format === 'single_elimination') return <Olympic on={on} />;
-  if (format === 'group_playoff') return <GroupsPlayoff on={on} />;
+  if (format === 'groups') return <Groups on={on} />;
   return <DoubleElimination on={on} />;
 }

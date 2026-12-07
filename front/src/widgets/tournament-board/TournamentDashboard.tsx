@@ -23,6 +23,7 @@ import 'swiper/css/pagination';
 
 import {
   FORMAT_LABEL,
+  GROUP_SIZES,
   LEVEL_LABEL,
   SEX_LABEL,
   STATUS_LABEL,
@@ -246,7 +247,8 @@ function Dates({ t, onPick, error, readOnly = false }: { t: TournamentSummary; o
 
 const NO_KIND = 'none';
 const LEVELS = Object.keys(LEVEL_LABEL) as TournamentLevel[];
-const FORMATS: TournamentFormat[] = ['single_elimination', 'group_playoff', 'double_elimination'];
+// Выбрать можно только форматы книги; прежний «Группы и плей-офф» виден у своих турниров, но не выбирается ✳ (07.12.2026).
+const FORMATS: TournamentFormat[] = ['single_elimination', 'groups', 'double_elimination'];
 
 /** Число с «−» / «+» по краям — один вид на все числовые параметры. */
 function Stepper({ label, value, onChange, min, max, testId }: {
@@ -568,15 +570,29 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
         <Picker key="format"
           label="Система"
           value={draft.format}
-          options={(manual ? (['manual'] as TournamentFormat[]) : FORMATS).map((f) => ({ id: f, label: FORMAT_LABEL[f] }))}
-          onChange={(k) => set('format', k as TournamentFormat)}
+          options={(manual ? (['manual'] as TournamentFormat[]) : draft.format === 'group_playoff' ? (['group_playoff', ...FORMATS] as TournamentFormat[]) : FORMATS).map((f) => ({ id: f, label: FORMAT_LABEL[f] }))}
+          onChange={(k) => {
+            set('format', k as TournamentFormat);
+            if (k === 'groups' && !(GROUP_SIZES as readonly number[]).includes(draft.groupSize)) set('groupSize', 4);
+          }}
           isDisabled={manual}
           testId="params-format"
         />
       )],
-      ...(draft.format === 'group_playoff'
-        ? ([['Игроков в группе', <Stepper key="group" label="Игроков в группе" value={draft.groupSize} onChange={(v) => v !== null && set('groupSize', v)} min={2} max={16} testId="params-group-size" />]] as [string, ReactNode][])
-        : []),
+      // «Группы» — по 4 или по 6 (протоколы «Ш4», «Ш6»); у прежних «Группы и плей-офф» размер только виден.
+      ...(draft.format === 'groups'
+        ? ([['Игроков в группе', (
+            <Picker key="group"
+              label="Игроков в группе"
+              value={String(draft.groupSize)}
+              options={GROUP_SIZES.map((n) => ({ id: String(n), label: String(n) }))}
+              onChange={(k) => set('groupSize', Number(k))}
+              testId="params-group-size"
+            />
+          )]] as [string, ReactNode][])
+        : draft.format === 'group_playoff'
+          ? ([['Игроков в группе', text(draft.groupSize)]] as [string, ReactNode][])
+          : []),
       ['Матч до побед', <Stepper key="games" label="Матч до побед" value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={7} testId="params-games" />],
       ['Участников', text(t.participants + (t.participantLimit ? ' из ' + t.participantLimit : ''), 'params-participants')],
     ],
@@ -615,7 +631,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     ],
     format: [
       ['Система', text(FORMAT_LABEL[t.format] ?? t.format)],
-      ...(t.format === 'group_playoff' ? ([['Игроков в группе', text(t.groupSize)]] as [string, ReactNode][]) : []),
+      ...(t.format === 'groups' || t.format === 'group_playoff' ? ([['Игроков в группе', text(t.groupSize)]] as [string, ReactNode][]) : []),
       ['Матч до побед', text(t.gamesToWin, 'params-games')],
       ...editRows.format.filter(([k]) => k === 'Участников'),
     ],

@@ -32,7 +32,7 @@ test('секретарь передаёт расписание судье; по�
   test.setTimeout(240_000); // четыре окна; новые маршруты dev-сервер собирает при первом заходе
   await page.request.post('/api/auth/login/email/', { data: E2E_ADMIN });
   const created = await page.request.post('/api/tournaments/', {
-    data: { name: `[e2e] Бригада ${Date.now()}`, starts_at: new Date(2026, 10, 22, 12).toISOString(), format: 'group_playoff', group_size: 4, games_to_win: 3 },
+    data: { name: `[e2e] Бригада ${Date.now()}`, starts_at: new Date(2026, 10, 22, 12).toISOString(), format: 'groups', group_size: 4, games_to_win: 3 },
   });
   expect(created.status(), await created.text()).toBe(201);
   const { id } = (await created.json()) as { id: string };

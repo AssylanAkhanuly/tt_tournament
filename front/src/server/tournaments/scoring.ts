@@ -304,7 +304,7 @@ async function load(x: Exec, pk: string, matchId: string, lock = false): Promise
   const id = Number(matchId);
   if (id < 0) {
     const q = x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))
-      .where(and(eq(matches.id, -id), eq(matches.tournamentId, pk), inArray(tournaments.format, ['group_playoff', 'double_elimination', 'single_elimination'])));
+      .where(and(eq(matches.id, -id), eq(matches.tournamentId, pk), inArray(tournaments.format, ['groups', 'group_playoff', 'double_elimination', 'single_elimination'])));
     const [row] = lock ? await q.for('update', { of: matches }) : await q;
     return row ? { kind: 'playoff', ...row } : null;
   }

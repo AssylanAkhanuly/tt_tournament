@@ -5,16 +5,15 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_REFEREE } from './global-setup';
 
-/* Ход турнира до конца ✳ (30.11.2026; ENGINE.md «Плей-офф по итогам групп», RATING.md §5 «Итоговый
-   протокол», flows/06 Э6.6–Э6.7).
+/* Ход турнира до конца ✳ (30.11.2026; RATING.md §5 «Итоговый протокол», flows/06 Э6.6–Э6.7; с 07.12.2026 — на
+   формате «Группы»: «Группы и плей-офф» только в архиве, новые так не завести).
 
-   Администратор (своя API-сессия) заводит рейтинговый турнир «группы + плей-офф»: четыре спортсмена засева,
-   группы по двое, сам — главный судья, учётка судьи проверок — судья стола; расписание на два стола
-   отправлено. Судья стола подтверждает оба матча групп — плей-офф заводится сам: в «Расписании» полуфиналы
-   строками с судьёй, в «Сетке» — настоящие фамилии. Судья стола видит полуфиналы на «Моём столе» и доводит
-   сетку до финала. Главный судья: «Протокол» → «Закрыть протокол» → «Правка до …»; щелчок по финалу —
-   «Исправить счёт» с основанием, правка — в протоколе. Сутки проходят (команда `settle_protocols --as-of`) —
-   протокол закрыт окончательно, рейтинг пересчитан, править больше нечего. Турнир удаляется в конце. */
+   Администратор (своя API-сессия) заводит рейтинговый турнир «Группы»: четыре спортсмена засева — одна группа из
+   четырёх, туры по протоколу федерации «Ш4»; сам — главный судья, учётка судьи проверок — судья стола; расписание
+   на два стола отправлено. Судья стола подтверждает все шесть матчей группы — плей-офф не заводится, турнир
+   сыгран. Главный судья: «Протокол» → «Закрыть протокол» → «Правка до …»; щелчок по последнему матчу — «Исправить
+   счёт» с основанием, правка — в протоколе. Сутки проходят (команда `settle_protocols --as-of`) — протокол закрыт
+   окончательно, рейтинг пересчитан, править больше нечего. Турнир удаляется в конце. */
 
 test.use({ actionTimeout: 15_000 });
 
@@ -42,13 +41,13 @@ async function submitAll(ref: APIRequestContext, id: string, ms: { id: number }[
   }
 }
 
-test('плей-офф после групп, правка с основанием, закрытие протокола и рейтинг через сутки', async ({ page, playwright }) => {
+test('«Группы»: группа до конца без плей-офф, правка с основанием, закрытие протокола и рейтинг через сутки', async ({ page, playwright }) => {
   test.setTimeout(300_000);
   await page.request.post('/api/auth/login/email/', { data: E2E_ADMIN });
   const created = await page.request.post('/api/tournaments/', {
     data: {
-      name: `[e2e] Плей-офф ${Date.now()}`, starts_at: new Date(2026, 10, 24, 12).toISOString(), format: 'group_playoff',
-      group_size: 2, games_to_win: 3, is_rating: true,
+      name: `[e2e] Протокол ${Date.now()}`, starts_at: new Date(2026, 10, 24, 12).toISOString(), format: 'groups',
+      group_size: 4, games_to_win: 3, is_rating: true,
     },
   });
   expect(created.status(), await created.text()).toBe(201);
@@ -71,35 +70,16 @@ test('плей-офф после групп, правка с основание�
     expect((await page.request.post(`/api/tournaments/${id}/schedule/submit/`)).status()).toBe(200);
     expect((await page.request.post(`/api/tournaments/${id}/schedule/finalize/`)).status()).toBe(200);
 
-    // ── Судья стола подтверждает группы — плей-офф заводится сам ─────────────
+    // ── Судья стола подтверждает группу — плей-офф нет ──────────────────────
     await referee.post('/api/auth/login/email/', { data: E2E_REFEREE });
     const groups = (await schedule()).matches.filter((m) => m.stage === 'group');
-    expect(groups).toHaveLength(2);
+    expect(groups).toHaveLength(6);
     await submitAll(referee, id, groups);
-    const semis = (await schedule()).matches.filter((m) => m.stage === 'playoff');
-    expect(semis.map((m) => m.group_name)).toEqual(['1/2 финала', '1/2 финала']);
-    expect(semis.every((m) => m.referee !== null)).toBe(true);
-
+    expect((await schedule()).matches.filter((m) => m.stage === 'playoff')).toHaveLength(0);
+    const final = (await schedule()).matches.filter((m) => m.stage === 'group').at(-1)!;
     await page.goto(`/chief/tournaments/${id}/schedule`);
-    const playoffRows = page.locator('[data-testid="schedule-match"][data-stage="playoff"]');
-    await expect(playoffRows).toHaveCount(2);
-    await expect(playoffRows.first()).toContainText('1/2 финала');
-    await expect(playoffRows.first()).toContainText(surname(semis[0].player1));
-    await expect(page.getByTestId('protocol-state')).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/schedule-playoff.png` });
-
-    await page.goto(`/chief/tournaments/${id}/schedule?view=bracket`);
-    await expect(page.getByTestId('playoff-map')).toBeVisible();
-    await expect(page.getByTestId('poster-row').filter({ hasText: surname(semis[0].player1) })).not.toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/bracket-semis.png` });
-
-    // ── «Мой стол» судьи — полуфиналы; доводит сетку до финала ───────────────
-    const mine = (await (await referee.get('/api/tournaments/my-table/')).json()) as { matches: { id: number; group: string }[] };
-    expect(mine.matches.filter((m) => m.id < 0).map((m) => m.group)).toEqual(['1/2 финала', '1/2 финала']);
-    await submitAll(referee, id, semis);
-    const final = (await schedule()).matches.find((m) => m.group_name === 'Финал')!;
-    expect(final).toBeTruthy();
-    await submitAll(referee, id, [final]);
+    await expect(page.locator('[data-testid="schedule-match"][data-stage="playoff"]')).toHaveCount(0);
+    await page.screenshot({ path: `${SHOTS}/schedule-groups.png` });
 
     // ── Главный судья закрывает протокол — «Отправить в ГСК» в нижней полосе ✳ (01.12.2026) ─
     await page.goto(`/chief/tournaments/${id}/schedule`);
@@ -114,10 +94,10 @@ test('плей-офф после групп, правка с основание�
     await expect(view).toHaveAttribute('data-state', 'closed');
     await page.goto(`/chief/tournaments/${id}/schedule`);
 
-    // ── «Исправить счёт» у финала: основание обязательно, правка — в протоколе ─
+    // ── «Исправить счёт» у последнего матча группы: основание обязательно, правка — в протоколе ─
     await page.locator(`[data-testid="schedule-match"][data-id="${final.id}"]`).click();
     const dialog = page.getByTestId('correct-dialog');
-    await expect(dialog.getByTestId('correct-match')).toContainText('Финал');
+    await expect(dialog.getByTestId('correct-match')).toContainText('круг 3');
     await dialog.getByTestId('correct-score1').fill('1');
     await dialog.getByTestId('correct-score1').press('Tab');
     await dialog.getByTestId('correct-score2').fill('3');
@@ -127,11 +107,11 @@ test('плей-офф после групп, правка с основание�
     await page.screenshot({ path: `${SHOTS}/correct-dialog.png`, animations: 'disabled' });
     await dialog.getByTestId('correct-save').click();
     await expect(page.getByTestId('correct-dialog')).toHaveCount(0);
-    const fixed = (await schedule()).matches.find((m) => m.group_name === 'Финал')! as SMatch & { score1: number; score2: number; winner: string };
+    const fixed = (await schedule()).matches.find((m) => m.id === final.id)! as SMatch & { score1: number; score2: number; winner: string };
     expect([fixed.score1, fixed.score2, fixed.winner]).toEqual([1, 3, final.player2.id]);
     await page.goto(`/dashboard/tournaments/${id}/protocol`);
     await expect(view.getByTestId('protocol-correction')).toHaveCount(1);
-    await expect(view.getByTestId('protocol-correction')).toContainText('Финал · М1');
+    await expect(view.getByTestId('protocol-correction')).toContainText('A · М6');
     await expect(view.getByTestId('protocol-correction-reason')).toHaveText('Перепутали стороны в протоколе стола');
     await page.screenshot({ path: `${SHOTS}/protocol-correction.png`, animations: 'disabled' });
 

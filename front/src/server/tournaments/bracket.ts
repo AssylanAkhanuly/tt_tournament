@@ -353,10 +353,21 @@ export async function generateGroupBracket(x: Exec, t: Tournament) {
     const members = split[idx];
     if (members.length) await x.insert(groupParts).values(members.map((p, seed) => ({ groupId: g.id, userId: p.userId, seed, points: 0, wins: 0, losses: 0, diff: 0 })));
     let number = 1;
-    for (let i = 0; i < members.length; i++) {
-      for (let j = i + 1; j < members.length; j++) {
-        await insertGroupMatch(x, { groupId: g.id, matchNumber: number, player1Id: members[i].userId, player2Id: members[j].userId });
-        number += 1;
+    if (t.format === 'groups') {
+      // «Группы» ✳ (07.12.2026): туры в порядке протокола федерации «Ш4» / «Ш6».
+      const { groupSheetRounds } = await import('./groupSheet');
+      for (const [r, pairs] of groupSheetRounds(members.map((p) => p.userId), t.groupSize).entries()) {
+        for (const [a, b] of pairs) {
+          await insertGroupMatch(x, { groupId: g.id, matchNumber: number, roundNumber: r + 1, player1Id: a, player2Id: b });
+          number += 1;
+        }
+      }
+    } else {
+      for (let i = 0; i < members.length; i++) {
+        for (let j = i + 1; j < members.length; j++) {
+          await insertGroupMatch(x, { groupId: g.id, matchNumber: number, player1Id: members[i].userId, player2Id: members[j].userId });
+          number += 1;
+        }
       }
     }
   }

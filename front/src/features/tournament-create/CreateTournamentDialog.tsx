@@ -44,6 +44,7 @@ import {
   CATEGORY_LABEL,
   createTournament,
   FORMAT_LABEL,
+  GROUP_SIZES,
   type NewTournament,
   useTemplates,
 } from '@/entities/tournament';
@@ -52,7 +53,7 @@ import { DateInput } from '@/shared/ui/DateInput';
 import { Picker } from '@/shared/ui/Picker';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
-const FORMATS: NewTournament['format'][] = ['single_elimination', 'group_playoff', 'double_elimination'];
+const FORMATS: NewTournament['format'][] = ['single_elimination', 'groups', 'double_elimination'];
 
 const today = () => {
   const d = new Date();
@@ -244,17 +245,22 @@ export function CreateTournamentDialog({
                   showLabel
                   value={form.format}
                   options={FORMATS.map((f) => ({ id: f, label: FORMAT_LABEL[f] }))}
-                  onChange={(k) => set('format', k as NewTournament['format'])}
+                  onChange={(k) => {
+                    set('format', k as NewTournament['format']);
+                    // «Группы» — по 4 или по 6 (протоколы федерации «Ш4», «Ш6»).
+                    if (k === 'groups' && !(GROUP_SIZES as readonly number[]).includes(form.groupSize)) set('groupSize', 4);
+                  }}
                 />
 
-                {form.format === 'group_playoff' && (
-                  <TextField
+                {form.format === 'groups' && (
+                  <Picker
+                    label="Игроков в группе"
+                    showLabel
                     value={String(form.groupSize)}
-                    onChange={(v) => set('groupSize', Math.max(2, Number(v.replace(/\D/g, '')) || 2))}
-                  >
-                    <Label>Игроков в группе</Label>
-                    <Input inputMode="numeric" className="rounded-xl" />
-                  </TextField>
+                    options={GROUP_SIZES.map((n) => ({ id: String(n), label: String(n) }))}
+                    onChange={(k) => set('groupSize', Number(k))}
+                    testId="new-group-size"
+                  />
                 )}
                   </>
                 )}

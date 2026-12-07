@@ -37,7 +37,7 @@ import { TournamentProtocolPreview, type ProtocolField } from './TournamentProto
 
 const AGE_SCALE = [5, 90] as const;
 const GAMES = [2, 3, 4, 5, 6, 7];
-const FORMATS: TournamentFormat[] = ['single_elimination', 'group_playoff', 'double_elimination'];
+const FORMATS: TournamentFormat[] = ['single_elimination', 'groups', 'double_elimination'];
 const LEVELS = Object.keys(LEVEL_LABEL) as TournamentLevel[];
 type NumberKey = 'ageMin' | 'ageMax' | 'groupSize';
 const dayOf = (d: Date | null) =>
@@ -374,7 +374,7 @@ export function TournamentInfoForm({
                     testId="info-format"
                   />
                 </Row>
-                {draft.format === 'group_playoff' && (
+                {(draft.format === 'groups' || draft.format === 'group_playoff') && (
                   <Row label="Игроков в группе" field="groupSize" onFocus={setActiveField}>
                     <NumberField
                       aria-label="Игроков в группе"

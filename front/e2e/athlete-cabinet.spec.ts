@@ -106,7 +106,7 @@ test('«Мой матч»: следующий по расписанию, зат�
   test.setTimeout(90_000);
   await adminApi(request);
   const created = await request.post('/api/tournaments/', {
-    data: { name: `[e2e] Мой матч ${Date.now()}`, starts_at: new Date(2026, 10, 30, 10).toISOString(), format: 'group_playoff', group_size: 4, games_to_win: 3 },
+    data: { name: `[e2e] Мой матч ${Date.now()}`, starts_at: new Date(2026, 10, 30, 10).toISOString(), format: 'groups', group_size: 4, games_to_win: 3 },
   });
   expect(created.status(), await created.text()).toBe(201);
   const { id } = (await created.json()) as { id: string };
@@ -187,7 +187,7 @@ test('«Аналитика»: показатели, сила соперника 
   const me = await registerPlayer(page, 'Аналитика', 'analytics');
   const title = `[e2e] Аналитика ${stamp}`;
   const created = await request.post('/api/tournaments/', {
-    data: { name: title, starts_at: new Date(2026, 10, 28, 10).toISOString(), format: 'group_playoff', group_size: 4 },
+    data: { name: title, starts_at: new Date(2026, 10, 28, 10).toISOString(), format: 'groups', group_size: 4 },
   });
   expect(created.status(), await created.text()).toBe(201);
   const { id } = (await created.json()) as { id: string };

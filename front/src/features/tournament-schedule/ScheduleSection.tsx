@@ -24,7 +24,9 @@ import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import {
+  CHOOSABLE_FORMATS,
   FORMAT_LABEL,
+  GROUP_SIZES,
   buildSchedule,
   editScheduledMatch,
   finalizeSchedule,
@@ -482,7 +484,9 @@ export function ScheduleSection({
       const before = format ?? null;
       setPicked(f);
       try {
-        await setTournamentFormat(tournamentId, f);
+        // «Группы» — по 4 или по 6 (протоколы «Ш4», «Ш6»): иной размер — сразу 4.
+        const size = tournament.data?.groupSize;
+        await setTournamentFormat(tournamentId, f, f === 'groups' && !(GROUP_SIZES as readonly number[]).includes(size ?? 0) ? 4 : undefined);
         tournament.reload();
       } catch (e) {
         setPicked(before);
@@ -533,7 +537,7 @@ export function ScheduleSection({
                 сохраняется в сведения турнира (тот же формат, что в «Параметрах»). */}
             {at === 1 && (
               <div className="grid w-full flex-1 gap-4 md:grid-cols-3" data-testid="schedule-format" data-format={format ?? ''}>
-                {(['single_elimination', 'group_playoff', 'double_elimination'] as const).map((id) => {
+                {CHOOSABLE_FORMATS.map((id) => {
                   const on = format === id;
                   return (
                     // Карточка — картинка на всю площадь, подпись в левом нижнем углу, без описания ✳ (07.12.2026,

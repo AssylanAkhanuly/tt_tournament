@@ -72,7 +72,7 @@ test('ГСК удаляет спортсмена из рейтинга подт�
 test('ручной ввод: итог без счёта большими кнопками и вне рейтинга', async ({ page }) => {
   await signIn(page, E2E_ADMIN, '/dashboard');
   const created = await page.request.post('/api/tournaments/', {
-    data: { name: `[e2e] Итог ${Date.now()}`, starts_at: new Date(2026, 10, 21, 12).toISOString(), format: 'group_playoff', group_size: 4 },
+    data: { name: `[e2e] Итог ${Date.now()}`, starts_at: new Date(2026, 10, 21, 12).toISOString(), format: 'groups', group_size: 4 },
   });
   expect(created.status(), await created.text()).toBe(201);
   const { id } = (await created.json()) as { id: string };

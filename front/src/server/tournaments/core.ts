@@ -20,6 +20,7 @@ import { CancelError, cancelTournament, postponeTournament } from './cancellatio
 import { refreshLanding } from '../site/landing';
 import { auditTournament, tournamentChanges } from './trail';
 import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
+import { GROUP_SHEET_SIZES } from './groupSheet';
 
 /* Турнир: список, заведение, сведения, удаление; справочники ✳ (перенос back/tournaments/views.py и
    serializers.py — 29.11.2026). Права — как у Django: заводят staff, администратор клуба своего клуба,
@@ -49,7 +50,14 @@ export const listRoute = withUser(async (request, _ctx, user) => {
 });
 
 /** Форматы турнира; «до двух поражений» ✳ (04.12.2026) — сетки книги федерации (ENGINE.md «Двойное выбывание»). */
-const FORMATS = ['single_elimination', 'group_playoff', 'double_elimination', 'manual'];
+const FORMATS = ['single_elimination', 'groups', 'double_elimination', 'group_playoff', 'manual'];
+/** «Группы и плей-офф» — свой прежний формат, с 07.12.2026 только в архиве (решение владельца продукта): старые
+    турниры с ним видны как были, новый так не завести и в него не перевести. */
+const ARCHIVED_FORMAT = 'group_playoff';
+const ARCHIVED_DETAIL = '«Группы и плей-офф» — только у прежних турниров; новые — «Группы», «До одного поражения» или «До двух поражений».';
+/** Формат «Группы» — по протоколам федерации «Ш4» и «Ш6» (`groupSheet.ts`): группы по 4 или по 6. */
+const groupSizeError = (format: string, size: number) =>
+  format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(size) ? 'Группы — по 4 или по 6 участников (протоколы федерации).' : null;
 
 /** POST /api/tournaments/ — новый турнир; вид соревнования засевает условия допуска. */
 export const createRoute = withUser(async (request, _ctx, user) => {
@@ -70,6 +78,9 @@ export const createRoute = withUser(async (request, _ctx, user) => {
   );
   if (!v.ok) return json(v.errors, { status: 400 });
   if (!v.value.name) return json({ name: ['Это поле не может быть пустым.'] }, { status: 400 });
+  if (v.value.format === ARCHIVED_FORMAT) return json({ format: [ARCHIVED_DETAIL] }, { status: 400 });
+  const sizeError = v.value.format ? groupSizeError(v.value.format, v.value.group_size ?? 4) : null;
+  if (sizeError) return json({ group_size: [sizeError] }, { status: 400 });
   let seed = {};
   if (v.value.template) {
     try {
@@ -244,8 +255,13 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   }
   if ('games_to_win' in a && !(Number.isInteger(a.games_to_win) && (a.games_to_win as number) >= 2 && (a.games_to_win as number) <= 7)) errors.games_to_win = ['Матч — до 2–7 побед.'];
   if ('group_size' in a && (a.group_size as number) < 2) errors.group_size = ['В группе — хотя бы двое.'];
+  {
+    const size = groupSizeError(('format' in a ? a.format : t.format) as string, ('group_size' in a ? a.group_size : t.groupSize) as number);
+    if (size && ('format' in a || 'group_size' in a)) errors.group_size = [size];
+  }
   if ('format' in a && a.format !== t.format) {
-    if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];
+    if (a.format === ARCHIVED_FORMAT) errors.format = [ARCHIVED_DETAIL];
+    else if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];
     else if (await hasStarted(x, t)) errors.format = ['Турнир уже начат — формат не меняется.'];
   }
   if (Object.keys(errors).length) return json(errors, { status: 400 });

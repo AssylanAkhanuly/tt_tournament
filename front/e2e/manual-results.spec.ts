@@ -29,7 +29,7 @@ for (const phone of [false, true]) {
     if (phone) await page.setViewportSize({ width: 390, height: 844 });
     await войти(page);
     const created = await page.request.post('/api/tournaments/', {
-      data: { name: `[e2e] Вручную ${Date.now()}`, starts_at: new Date(2026, 10, 21, 12).toISOString(), format: 'group_playoff', group_size: 4 },
+      data: { name: `[e2e] Вручную ${Date.now()}`, starts_at: new Date(2026, 10, 21, 12).toISOString(), format: 'groups', group_size: 4 },
     });
     expect(created.status(), await created.text()).toBe(201);
     const { id } = (await created.json()) as { id: string };

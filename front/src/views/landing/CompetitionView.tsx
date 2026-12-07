@@ -40,7 +40,7 @@ function conditions(c: Competition): [string, string][] {
   const rows: [string, string | null][] = [
     ['Вид соревнования', c.kind],
     ['Система', FORMAT_LABEL[c.format as TournamentFormat] ?? c.format],
-    ['Игроков в группе', c.format === 'group_playoff' ? String(c.groupSize) : null],
+    ['Игроков в группе', c.format === 'groups' || c.format === 'group_playoff' ? String(c.groupSize) : null],
     ['Матч', `до ${c.gamesToWin} побед`],
     ['Уровень', LEVEL_LABEL[c.level as TournamentLevel] ?? null],
     ['Рейтинговый', c.isRating ? 'да' : 'нет'],
