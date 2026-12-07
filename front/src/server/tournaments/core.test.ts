@@ -102,8 +102,8 @@ describe('tournament info', () => {
     expect((await edit({ age_min: 0 })).status).toBe(400);
     expect((await edit({ age_max: 120 })).status).toBe(400);
     expect((await edit({ games_to_win: 1 })).status).toBe(400);
-    expect((await edit({ games_to_win: 6 })).status).toBe(400);
-    expect((await edit({ games_to_win: 5 })).status).toBe(200);
+    expect((await edit({ games_to_win: 8 })).status).toBe(400);
+    expect((await edit({ games_to_win: 7 })).status).toBe(200);
   });
 
   it('the format does not change after the start', async () => {

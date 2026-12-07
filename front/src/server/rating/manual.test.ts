@@ -81,7 +81,7 @@ describe('create', () => {
     expect(res.data.detail.toLowerCase()).toContain('дат');
   });
   it('games to win from the allowed set', async () => {
-    for (const n of [1, 6, 'x']) {
+    for (const n of [1, 8, 'x']) {
       expect((await api(r.protocolCreateRoute, { name: 'Странный', date: '2026-09-10', level: 'republic', games_to_win: n })).status).toBe(400);
     }
   });
@@ -268,6 +268,7 @@ describe('dates and games to win', () => {
     for (const [sa, sb] of [[2, 1], [4, 1], [3, 3], [5, 2]]) expect((await match(t.id, a.id, b.id, sa, sb)).status).toBe(400);
     expect((await match(t.id, a.id, b.id, 2, 1)).data.detail).toContain('до 3');
     expect((await match(t.id, a.id, b.id, 1, 3)).status).toBe(200);
+    expect((await create('До семи', 'amateur', { games_to_win: 7 })).games_to_win).toBe(7);
     const five = await create('До пяти', 'amateur', { games_to_win: 5 });
     expect(five.games_to_win).toBe(5);
     await add(five.id, a.id);

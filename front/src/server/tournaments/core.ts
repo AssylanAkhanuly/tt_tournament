@@ -242,7 +242,7 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   for (const f of ['age_min', 'age_max']) {
     if (f in a && a[f] !== null && !((a[f] as number) >= 1 && (a[f] as number) <= 99)) errors[f] = ['Возраст — от 1 до 99 лет.'];
   }
-  if ('games_to_win' in a && ![2, 3, 4, 5].includes(a.games_to_win as number)) errors.games_to_win = ['Матч — до 2, 3, 4 или 5 побед.'];
+  if ('games_to_win' in a && !(Number.isInteger(a.games_to_win) && (a.games_to_win as number) >= 2 && (a.games_to_win as number) <= 7)) errors.games_to_win = ['Матч — до 2–7 побед.'];
   if ('group_size' in a && (a.group_size as number) < 2) errors.group_size = ['В группе — хотя бы двое.'];
   if ('format' in a && a.format !== t.format) {
     if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];

@@ -27,8 +27,8 @@ export class ManualError extends RatingError {}
 
 type Tournament = typeof tournaments.$inferSelect;
 
-/** До скольких побед: 2, 3, 4 или 5 (до пяти — 16.09.2026). */
-export const GAMES_TO_WIN = [2, 3, 4, 5];
+/** До скольких побед: от 2 до 7 (до пяти — 16.09.2026, до семи — 07.12.2026). */
+export const GAMES_TO_WIN = [2, 3, 4, 5, 6, 7];
 /** Возрастных категорий не больше — наш предел против опечатки. */
 export const MAX_AGE_CATEGORIES = 12;
 
@@ -73,7 +73,7 @@ export async function createManualTournament(x: Exec, o: { name: string; date: s
   if (!name) throw new ManualError('Название турнира обязательно');
   if (!(engine.LEVELS as readonly string[]).includes(o.level)) throw new ManualError('Уровень соревнования не из таблицы п. 13');
   const g = typeof o.gamesToWin === 'number' ? o.gamesToWin : /^\s*-?\d+\s*$/.test(String(o.gamesToWin ?? '')) ? Number(o.gamesToWin) : 0;
-  if (!GAMES_TO_WIN.includes(g)) throw new ManualError('Матч играется до 2, 3, 4 или 5 побед');
+  if (!GAMES_TO_WIN.includes(g)) throw new ManualError('Матч играется до 2–7 побед');
   const today = localToday();
   const when = o.date ?? today;
   if (when > today) throw new ManualError('Дата турнира — не позже сегодняшней: вносится сыгранный турнир');

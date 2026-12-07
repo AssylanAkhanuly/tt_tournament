@@ -370,7 +370,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       ...(draft.format === 'group_playoff'
         ? ([['Игроков в группе', <Stepper key="group" label="Игроков в группе" value={draft.groupSize} onChange={(v) => v !== null && set('groupSize', v)} min={2} max={16} testId="params-group-size" />]] as [string, ReactNode][])
         : []),
-      ['Матч до побед', <Stepper key="games" label="Матч до побед" value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={5} testId="params-games" />],
+      ['Матч до побед', <Stepper key="games" label="Матч до побед" value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={7} testId="params-games" />],
       ['Участников', text(t.participants + (t.participantLimit ? ' из ' + t.participantLimit : ''), 'params-participants')],
     ],
     players: [

@@ -36,7 +36,7 @@ import { PlaceSelect } from './PlaceSelect';
 import { TournamentProtocolPreview, type ProtocolField } from './TournamentProtocolPreview';
 
 const AGE_SCALE = [5, 90] as const;
-const GAMES = [2, 3, 4, 5];
+const GAMES = [2, 3, 4, 5, 6, 7];
 const FORMATS: TournamentFormat[] = ['single_elimination', 'group_playoff', 'double_elimination'];
 const LEVELS = Object.keys(LEVEL_LABEL) as TournamentLevel[];
 type NumberKey = 'ageMin' | 'ageMax' | 'groupSize';
