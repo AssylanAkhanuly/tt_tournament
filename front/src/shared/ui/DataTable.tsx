@@ -22,6 +22,7 @@ import { SearchField, Table, type SortDescriptor } from '@heroui/react';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { SortIcon, TablePagination } from './table';
+import { Loading } from './Loading';
 
 export type DataColumn<T> = {
   id: string;
@@ -189,9 +190,11 @@ export function DataTable<T>({
         ) : cards ? (
           view.shown.length ? (
             cards(view.shown)
+          ) : loading ? (
+            <Loading />
           ) : (
             <p className="py-6 text-center text-[13px] text-neutral-500" data-testid="table-empty">
-              {loading ? 'Загружается' : empty}
+              {empty}
             </p>
           )
         ) : (
@@ -235,11 +238,15 @@ export function DataTable<T>({
                   })}
                 </Table.Header>
                 <Table.Body
-                  renderEmptyState={() => (
-                    <p className="py-6 text-center text-[13px] text-neutral-500" data-testid="table-empty">
-                      {loading ? 'Загружается' : empty}
-                    </p>
-                  )}
+                  renderEmptyState={() =>
+                    loading ? (
+                      <Loading />
+                    ) : (
+                      <p className="py-6 text-center text-[13px] text-neutral-500" data-testid="table-empty">
+                        {empty}
+                      </p>
+                    )
+                  }
                 >
                   {view.shown.map((row, i) => (
                     <Table.Row

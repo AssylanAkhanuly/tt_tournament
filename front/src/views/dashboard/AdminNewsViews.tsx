@@ -41,6 +41,7 @@ import { AlertSheet } from '@/shared/ui/ModalSheet';
 import { TableTools } from '@/shared/ui/TableTools';
 
 import { AdminShell } from './AdminShell';
+import { Loading } from '@/shared/ui/Loading';
 
 const PAGE_SIZE = 20;
 const STATES: [string, 'published' | 'draft' | null][] = [
@@ -196,7 +197,7 @@ export function AdminNewsEditView({ id }: { id: string | null }) {
   if (id && !item.data) {
     return (
       <AdminShell active="Новости">
-        <p className="m-0 p-6 text-[14px] text-neutral-500">{item.error ? 'Новость не загрузилась: ' + item.error : 'Загрузка…'}</p>
+        {item.error ? <p className="m-0 p-6 text-[14px] text-neutral-500">{'Новость не загрузилась: ' + item.error}</p> : <Loading />}
       </AdminShell>
     );
   }

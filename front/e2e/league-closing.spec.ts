@@ -71,7 +71,7 @@ test('председатель ГСК: Лига в календаре, глав�
   await page.goto('/gsk/calendar?view=table');
   await page.getByText(`Евразийская лига · ${season.name}`).first().click();
   await page.waitForURL(`/gsk/league/seasons/${season.id}/leagues`);
-  await expect(page.getByTestId('page-title')).toHaveText(`Евразийская лига · ${season.name}`);
+  await expect(page.getByTestId('page-title')).toHaveCount(0); // заголовка над вкладками нет ✳ 07.12.2026
   await page.screenshot({ path: `${OUT}/gsk-season.png` });
 
   // Тур высшей лиги, «Судьи»: главный судья — из судей, не игроков сезона.

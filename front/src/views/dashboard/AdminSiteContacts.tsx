@@ -30,6 +30,7 @@ import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { TableTools } from '@/shared/ui/TableTools';
 
 import { AdminShell } from './AdminShell';
+import { Loading } from '@/shared/ui/Loading';
 
 // ── Контакты ─────────────────────────────────────────────────────────
 
@@ -49,7 +50,7 @@ export function AdminContactsView() {
   if (!settings.data) {
     return (
       <AdminShell active="Контакты">
-        <p className="m-0 p-6 text-[14px] text-neutral-500">{settings.error ? 'Контакты не загрузились: ' + settings.error : 'Загрузка…'}</p>
+        {settings.error ? <p className="m-0 p-6 text-[14px] text-neutral-500">{'Контакты не загрузились: ' + settings.error}</p> : <Loading />}
       </AdminShell>
     );
   }

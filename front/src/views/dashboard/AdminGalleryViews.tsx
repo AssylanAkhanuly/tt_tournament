@@ -53,6 +53,7 @@ import { Picker } from '@/shared/ui/Picker';
 
 import { StateChip } from './AdminDocumentsViews';
 import { AdminShell } from './AdminShell';
+import { Loading } from '@/shared/ui/Loading';
 
 const ddmmyyyy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
 const today = () => {
@@ -188,7 +189,7 @@ export function AdminAlbumEditView({ id }: { id: string | null }) {
   if (id && !album.data) {
     return (
       <AdminShell active="Галерея">
-        <p className="m-0 p-6 text-[14px] text-neutral-500">{album.error ? 'Альбом не загрузился: ' + album.error : 'Загрузка…'}</p>
+        {album.error ? <p className="m-0 p-6 text-[14px] text-neutral-500">{'Альбом не загрузился: ' + album.error}</p> : <Loading />}
       </AdminShell>
     );
   }

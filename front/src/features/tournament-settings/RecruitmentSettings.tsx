@@ -2,8 +2,8 @@
 
 /* «Настройки» раздела турнира ✳ (29.10.2026, решение владельца продукта) — у
    председателя ГСК и администратора в разделах «Судьи» и «Спортсмены» (`of`:
-   чей приём). Кнопка открывает панель справа (HeroUI `Drawer`): заголовок
-   отделён чертой, настройки — строками «подпись слева, поле справа». Первая —
+   чей приём). Кнопка-значок в правом верхнем углу страницы открывает окно ✳ (07.12.2026, просьба владельца
+   продукта; до того — панель справа, `Drawer`): заголовок отделён чертой, настройки — строками «подпись слева, поле справа». Первая —
    «Приём заявок» (судей или игроков); у открытого приёма строкой ниже —
    необязательный срок «до» (включительно; по нему приём закрывается сам; без
    срока — открыт, пока не выключат). У судей заявку решает председатель, игрок
@@ -21,7 +21,7 @@ import {
   Calendar,
   DateField,
   DatePicker,
-  Drawer,
+  Modal,
   I18nProvider,
   Label,
   Switch,
@@ -41,14 +41,15 @@ import {
 } from '@/entities/tournament';
 
 import { AdmissionFields } from './AdmissionFields';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 /** Кнопка «Настройки». Отдельно — чтобы экран показал её сразу, неактивной,
  *  пока турнир грузится, и полоса над таблицей не прыгала. */
 export function SettingsButton({ isDisabled }: { isDisabled?: boolean }) {
+  // Только значок ✳ (07.12.2026, просьба владельца продукта); подпись — для читалки (`aria-label`).
   return (
-    <Button variant="outline" size="sm" className="rounded-xl" isDisabled={isDisabled} data-testid="tournament-settings">
-      <Settings size={16} /> Настройки
+    <Button isIconOnly variant="outline" size="sm" className="rounded-xl" isDisabled={isDisabled} aria-label="Настройки" data-testid="tournament-settings">
+      <Settings size={16} />
     </Button>
   );
 }
@@ -116,18 +117,15 @@ export function RecruitmentSettings({
   }
 
   return (
-    <Drawer state={state}>
+    <Modal state={state}>
       <SettingsButton />
-      <Drawer.Backdrop>
-        {/* Ширина — у самой панели: `Content` у HeroUI — полоса на весь экран. */}
-        <SideContent>
-          <SideDialog className="sm:w-[26rem]" data-testid="tournament-settings-drawer">
-            <Drawer.CloseTrigger aria-label="Закрыть" />
+      <ModalSheet size="md" testId="tournament-settings-drawer">
+            <Modal.CloseTrigger aria-label="Закрыть" />
             {/* Черта под заголовком — заголовок отделён от настроек. */}
-            <Drawer.Header className="border-b border-neutral-200 pb-4">
-              <Drawer.Heading className="text-lg font-semibold">Настройки</Drawer.Heading>
-            </Drawer.Header>
-            <Drawer.Body className="pt-5">
+            <Modal.Header className="border-b border-neutral-200 pb-4">
+              <Modal.Heading className="text-lg font-semibold">Настройки</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="pt-5">
               <section className="flex flex-col gap-4" data-testid="recruitment-settings">
                 {/* Строка настройки: подпись слева, переключатель справа. */}
                 <Switch
@@ -200,8 +198,8 @@ export function RecruitmentSettings({
                   </p>
                 )}
               </section>
-            </Drawer.Body>
-            <Drawer.Footer className="flex justify-end gap-2">
+            </Modal.Body>
+            <Modal.Footer className="flex justify-end gap-2">
               <Button
                 variant="tertiary"
                 className="rounded-xl"
@@ -220,10 +218,8 @@ export function RecruitmentSettings({
               >
                 Сохранить
               </Button>
-            </Drawer.Footer>
-          </SideDialog>
-        </SideContent>
-      </Drawer.Backdrop>
-    </Drawer>
+            </Modal.Footer>
+      </ModalSheet>
+    </Modal>
   );
 }

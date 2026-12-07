@@ -36,7 +36,7 @@ const IDLE = 'border border-transparent text-shell-muted hover:bg-shell-side-hov
 const RADIUS = 'rounded-xl';
 
 /** Вложенный пункт раздела ✳ (30.10.2026, решение владельца продукта): вместо
- *  вкладок на экране — подпункты в сайдбаре («Судьи» → «Коллегия», «Заявки»).
+ *  вкладок на экране — подпункты в сайдбаре («Судьи» → «Состав», «Заявки»).
  *  Какой выбран, решает экран (он знает адрес); значок — число (ждут решения). */
 export type ShellSubItem = { label: string; href: string; active?: boolean; badge?: number; icon?: ReactNode; disabled?: boolean };
 /** Пункт меню: `group` — заголовок группы над ним (как «Operations» в
@@ -179,11 +179,14 @@ export function AppShell({
     });
 
   // Вкладки страницы — таблетками в светлой полосе, выбранная залита акцентом ✳ (06.12.2026).
-  const inlineTabs = title === undefined && !!back && !!tabs?.length && !tabs.find((t) => t.active)?.views;
+  // Заголовка над вкладками нет нигде ✳ (07.12.2026, просьба владельца продукта): название страницы (турнира, сезона,
+  // тура) — во вкладке браузера и в содержимом, а не строкой над вкладками. Страница без вкладок — с заголовком, как была.
+  const heading = tabs?.length ? undefined : title;
+  const inlineTabs = heading === undefined && !!back && !!tabs?.length && !tabs.find((t) => t.active)?.views;
   // Вкладки без заголовка плавают над содержимым на десктопе ✳ (07.12.2026, просьба владельца продукта:
   // «все вкладки плавающие»): шапка — прозрачный слой, как на серой подложке (`canvas`), содержимое
   // прокручивается под ней. Отступ сверху — по живой высоте шапки: в ней бывают вкладки, виды и «назад».
-  const floating = !canvas && !narrow && !!tabs?.length && title === undefined;
+  const floating = !canvas && !narrow && !!tabs?.length && heading === undefined;
   // Виды выбранной вкладки на десктопе — плавающей колонкой значков слева, подпись — подсказкой ✳ (07.12.2026,
   // просьба владельца продукта). На телефоне — по-прежнему строкой под вкладками.
   const railViews = !narrow && !(narrow && tabsTaken) ? tabs?.find((t) => t.active)?.views : undefined;
@@ -462,13 +465,13 @@ export function AppShell({
               // содержимое прокручивается под ней, черты снизу нет ✳ (06.12.2026, 07.12.2026). Кликабельны только её кнопки.
               className={
                 'shrink-0 px-6 pt-5 max-md:px-4 max-md:pt-3 ' +
-                (canvas || floating ? 'pointer-events-none absolute inset-x-0 top-0 z-30 pb-2 [&_button]:pointer-events-auto ' : '') +
+                (canvas || floating ? 'pointer-events-none absolute inset-x-0 top-0 z-30 pb-2 [&_button]:pointer-events-auto ' : 'relative ') +
                 (tabs.length ? (inlineTabs ? 'pb-4' : '') : canvas ? '' : 'border-b border-shell-line pb-4')
               }
               data-testid="page-header"
             >
               {/* Без заголовка (`title` пуст, «назад» нет) — только вкладки ✳ (23.11.2026). */}
-              {(title !== undefined || back) && (
+              {(heading !== undefined || back) && (
               <div className="flex min-w-0 items-center gap-2">
                 {back && (
                   <Button
@@ -488,14 +491,18 @@ export function AppShell({
                   <div className="flex min-w-0 flex-1 justify-center">{tabsNav}</div>
                 ) : (
                   <h1 className="min-h-9 truncate text-[26px] leading-9 font-semibold tracking-tight max-md:text-[20px]" data-testid="page-title">
-                    {title}
+                    {heading}
                   </h1>
                 )}
                 <div ref={setCorner} className="ml-auto flex shrink-0 items-center gap-2 empty:hidden" data-testid="page-corner" />
               </div>
               )}
+              {/* Без строки заголовка угол страницы («Настройки», «⋯») — справа вверху шапки, на уровне вкладок. */}
+              {heading === undefined && !back && (
+                <div ref={setCorner} className="absolute top-5 right-6 flex items-center gap-2 empty:hidden max-md:top-3 max-md:right-4 [&_button]:pointer-events-auto" data-testid="page-corner" />
+              )}
               {tabs.length > 0 && !inlineTabs && (
-              <div className={(title !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-3'}>
+              <div className={(heading !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-3'}>
                 {/* Вкладки — таблетками в светлой полосе по центру, выбранная залита акцентом ✳ (06.12.2026, образец владельца продукта). */}
                 {tabsNav}
                 {narrow && tabs.find((t) => t.active)?.views && (

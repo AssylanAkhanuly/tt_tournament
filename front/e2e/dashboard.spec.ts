@@ -483,7 +483,7 @@ test('внутри турнира сайдбар — разделы турнир
   // Разделы турнира — вкладками под названием, сайдбар — «Календарь» кабинета ✳ (21.11.2026).
   await expect(page.getByTestId('tournament-context')).toHaveCount(0);
   await expect(page.getByTestId('params-name')).toHaveValue(demo.name);
-  await expect(page.getByTestId('page-title')).toHaveText(demo.name);
+  await expect(page.getByTestId('page-title')).toHaveCount(0); // заголовка над вкладками нет ✳ 07.12.2026
   await expect(page.getByRole('navigation', { name: 'Разделы' }).getByRole('button', { name: 'Календарь' })).toBeVisible();
   const разделы = page
     .getByRole('navigation', { name: 'Вкладки страницы' })

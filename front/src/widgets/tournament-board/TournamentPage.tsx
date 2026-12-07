@@ -8,7 +8,7 @@
    (поиск, сортировка, страницы); заголовка раздела над таблицей нет — раздел
    уже подсвечен в сайдбаре. «Добавить» справа в полосе над таблицей —
    спортсмен или судья из существующих учёток (`features/tournament-roster`).
-   У «Судей» две вкладки ✳ (29.10.2026): «Коллегия» — назначенные, «Заявки» —
+   У «Судей» две вкладки ✳ (29.10.2026): «Состав» (до 07.12.2026 — «Коллегия») — назначенные, «Заявки» —
    заявки судей на судейство с решением и приёмом заявок
    (`features/referee-recruitment`); вкладка — в адресе (`?tab=applications`).
    HeroUI + Tailwind. */
@@ -40,6 +40,7 @@ import { RecruitmentSettings, SettingsButton } from '@/features/tournament-setti
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
+import { PageCorner } from '@/widgets/app-shell';
 import { RatingPlayerCard } from '@/widgets/rating';
 
 import { TournamentDashboard, type ParamRow } from './TournamentDashboard';
@@ -86,12 +87,12 @@ export type SectionView = {
 export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at?: SectionView, readOnly = false, observe = false) {
   const sub = (section: TournamentSectionId): NavSubItem[] | undefined => {
     const base = pageHref + '/' + section;
-    // Только смотреть (бригада турнира) — заявок судей нет, «Коллегия» одна; наблюдателю ✳ (30.11.2026,
+    // Только смотреть (бригада турнира) — заявок судей нет, «Состав» один; наблюдателю ✳ (30.11.2026,
     // роли 3–4) заявки видны — на чтение.
     if (section === 'referees' && readOnly && !observe) return undefined;
     if (section === 'referees')
       return [
-        { label: 'Коллегия', href: base, active: at?.tab !== 'applications', icon: <Users size={18} /> },
+        { label: 'Состав', href: base, active: at?.tab !== 'applications', icon: <Users size={18} /> },
         { label: 'Заявки', href: base + '?tab=applications', active: at?.tab === 'applications', badge: at?.pending, icon: <Inbox size={18} /> },
       ];
     if (section === 'schedule')
@@ -260,7 +261,9 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
         actions={
           <>
             <ViewToggle cards={!asTable} onChange={(c) => setView(c ? 'cards' : 'table')} testIds={{ cards: 'participants-view-cards', table: 'participants-view-table' }} />
-            {readOnly || !recruitment ? null : tournament.data ? (
+            {/* «Настройки» приёма — в правом верхнем углу страницы ✳ (07.12.2026, просьба владельца продукта; до того —
+                в полосе над списком). Правит их федерация (администратор, председатель ГСК) — сервер. */}
+            {readOnly || !recruitment ? null : <PageCorner>{tournament.data ? (
               <RecruitmentSettings
                 tournamentId={id}
                 of="players"
@@ -278,7 +281,7 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
               />
             ) : (
               <SettingsButton isDisabled />
-            )}
+            )}</PageCorner>}
             {!readOnly && <AddToRosterDialog tournamentId={id} role="player" onAdded={participants.reload} />}
           </>
         }
@@ -347,16 +350,19 @@ function Referees({ id }: { id: string }) {
   // сразу, до загрузки турнира, — иначе полоса прыгает при открытии страницы.
   const toolbar = (
     <>
-      {tournament.data ? (
-        <RecruitmentSettings
-          tournamentId={id}
-          of="referees"
-          recruitment={tournament.data.refereeRecruitment}
-          onChanged={tournament.reload}
-        />
-      ) : (
-        <SettingsButton isDisabled />
-      )}
+      {/* «Настройки» приёма заявок судей — в правом верхнем углу страницы ✳ (07.12.2026). */}
+      <PageCorner>
+        {tournament.data ? (
+          <RecruitmentSettings
+            tournamentId={id}
+            of="referees"
+            recruitment={tournament.data.refereeRecruitment}
+            onChanged={tournament.reload}
+          />
+        ) : (
+          <SettingsButton isDisabled />
+        )}
+      </PageCorner>
       <AddToRosterDialog tournamentId={id} role="referee" taken={taken} onAdded={referees.reload} />
     </>
   );

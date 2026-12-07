@@ -250,7 +250,7 @@ test('приём заявок судей: председатель открыв�
   // …и он в коллегии турнира. Полоса над таблицей при смене подпункта не
   // сдвигается: кнопки — на тех же местах.
   const настройкиДо = await админ.getByTestId('tournament-settings').boundingBox();
-  await админ.getByTestId('nav-sub').filter({ hasText: 'Коллегия' }).click();
+  await админ.getByTestId('nav-sub').filter({ hasText: 'Состав' }).click();
   await админ.getByTestId('referee-row').first().waitFor();
   expect(await админ.getByTestId('tournament-settings').boundingBox()).toEqual(настройкиДо);
   await expect(админ.locator('[data-testid="referee-row"][data-position="chief_referee"]')).toContainText(
