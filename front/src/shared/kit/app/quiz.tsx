@@ -65,6 +65,7 @@ function Option({
       type="button"
       onClick={onPick}
       aria-pressed={picked}
+      data-testid={'quiz-option-' + i}
       className={'flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left ' + tone}
     >
       <span
@@ -123,7 +124,9 @@ export function QuestionCard({
               {n && q.topic ? ' · ' + q.topic : ''}
             </div>
           )}
-          <div className="text-[14px] font-semibold leading-snug">{q.t}</div>
+          <div className="text-[14px] font-semibold leading-snug" data-testid="quiz-question-text">
+            {q.t}
+          </div>
         </div>
         {extra && <div className="shrink-0">{extra}</div>}
       </div>
@@ -204,20 +207,17 @@ export function QuizResult({
   return (
     <div className={'rounded-xl border p-4 ' + (ok ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50')}>
       <div className="flex items-baseline gap-2">
-        <span className={'text-3xl font-bold tabular-nums ' + (ok ? 'text-green-700' : 'text-red-700')}>
+        <span className={'text-3xl font-bold tabular-nums ' + (ok ? 'text-green-700' : 'text-red-700')} data-testid="quiz-result-right">
           {right}
         </span>
         <span className="text-[15px] text-neutral-500">из {total}</span>
         <span className="ml-auto text-[12.5px] text-neutral-500">порог — {pass}</span>
       </div>
       <div className={'mt-1.5 text-[13.5px] font-medium ' + (ok ? 'text-green-900' : 'text-red-900')}>
-        {ok ? 'Аттестация сдана' + (till ? ' — действует до ' + till : '') : 'Аттестация не сдана — допуска к судейству нет'}
+        {ok ? 'Аттестация сдана' + (till ? ' — действует до ' + till : '') : 'Аттестация не сдана'}
       </div>
-      <div className="mt-1 text-[12.5px] leading-relaxed text-neutral-600">
-        {ok
-          ? 'Допуск проставился сам: отдельного решения коллегии не требуется.'
-          : 'Пересдача — в пределах числа попыток, заданного настройкой аттестации; пока тест не сдан, в наряд судью не назначают.'}
-      </div>
+      {/* Строка о том, как устроен допуск, снята ✳ (08.12.2026, CLAUDE.md «Текст в
+          интерфейсе»): балл, порог и срок говорят сами, правило — в REFEREES.md. */}
     </div>
   );
 }
