@@ -3,15 +3,17 @@
 /* «Документы» кабинета администратора федерации ✳ (03.12.2026, «ТЗ новый сайт» — «Документы»; SITE.md «Документы и
    галерея»; сервер — `src/server/site/documents.ts`).
 
-   - Список — таблица: документ (название, под ним категория, дата, формат и размер; у перенесённого со старого
-     сайта — пометка), состояние, «Опубликовать» / «Снять» ровной ширины. Отбор — категория, год, состояние;
-     поиск — по названию. Строка открывает окно документа.
-   - Окно: название, категория, год, дата; у нового — файл (форматы и предел — в самой кнопке выбора). У
+   - ✳ 12.12.2026 (образец владельца продукта — Inkwise, dribbble.com/shots/27222028, тот же, что у «Новостей»; части —
+     `widgets/content-desk`): поиск, плитки («Загрузить», «Все», «Опубликованные», «Черновики») и доска карточками
+     или таблицей с отбором «Категория», «Год» и порядком; «⋯» — «Опубликовать» / «Снять» и «Скачать». Файл можно
+     бросить в любое место страницы — окно загрузки откроется с ним.
+   - Окно: у нового первым — поле файла: нажать или перетащить (форматы и предел — в нём самом); имя файла
+     становится названием, пока его не вписали, открытая папка — категорией. У заведённого справа — «Комментарии». Дальше название, категория, год, дата. У
      заведённого — текущий файл ссылкой, «Заменить файл» (прежний уходит в «Прежние версии», список ниже) и
      «Удалить» с подтверждением. */
 
 import { AlertDialog, Button, Chip, Input, Label, Modal, TextField } from '@heroui/react';
-import { Download, FilePlus2, FileUp, Plus, Trash2 } from 'lucide-react';
+import { CloudUpload, Download, EyeOff, FilePen, Files, FileUp, Globe, MoreHorizontal, Send, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
 import {
@@ -25,19 +27,23 @@ import {
   type AdminDocument,
   type DocumentFields,
 } from '@/entities/site-media';
+import { CommentsPanel } from '@/features/site-comments';
 import { useNarrow } from '@/shared/kit/app';
+import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABEL, fileFormat, type DocumentCategory } from '@/shared/lib/siteMedia';
 import { useLoad } from '@/shared/lib/useLoad';
-import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABEL, fileSizeLabel, type DocumentCategory } from '@/shared/lib/siteMedia';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { DateInput } from '@/shared/ui/DateInput';
+import { FileBadge, fileLabel } from '@/shared/ui/DocumentParts';
+import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
 import { TableTools } from '@/shared/ui/TableTools';
+import { ViewToggle } from '@/shared/ui/ViewToggle';
+import { Desk, DeskBoard, DeskCard, DeskChip, deskGrid, DeskSearch, MiniPage, QuickTile } from '@/widgets/content-desk';
 
 import { AdminShell } from './AdminShell';
 
 const ALL = 'Все';
-const STATES = [ALL, 'Опубликованные', 'Черновики'];
 const ddmmyyyy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
 const today = () => {
   const d = new Date();
@@ -52,36 +58,57 @@ export function StateChip({ on, testId = 'site-state' }: { on: boolean; testId?:
   );
 }
 
-function Title({ d }: { d: AdminDocument }) {
-  const marks = [DOCUMENT_CATEGORY_LABEL[d.category], ddmmyyyy(d.publishedOn), [d.format, fileSizeLabel(d.size)].filter(Boolean).join(', '), d.source === 'ttfrk' ? 'старый сайт' : null].filter(Boolean);
+type State = 'published' | 'draft' | null;
+type Sort = 'published' | 'updated' | 'title';
+const SORTS: { id: Sort; label: string }[] = [
+  { id: 'published', label: 'По дате' },
+  { id: 'updated', label: 'По изменению' },
+  { id: 'title', label: 'По названию' },
+];
+const ORDER: Record<Sort, (a: AdminDocument, b: AdminDocument) => number> = {
+  published: (a, b) => b.publishedOn.localeCompare(a.publishedOn),
+  updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
+  title: (a, b) => a.title.localeCompare(b.title, 'ru'),
+};
+
+/** Превью карточки — лист с форматом и названием: настоящая первая страница лежит у перенесённых на старом сайте. */
+function Preview({ d }: { d: AdminDocument }) {
   return (
-    <span className="block min-w-0 leading-tight">
-      <span className="block truncate font-medium" data-testid="doc-title">
-        {d.title}
-      </span>
-      <span className="block truncate text-[12px] text-neutral-500">{marks.join(' · ')}</span>
-    </span>
+    <MiniPage>
+      <FileBadge format={d.format} className="size-6" />
+      <span className="line-clamp-4 text-[7px] leading-[1.35] font-semibold text-neutral-900">{d.title}</span>
+      {[92, 100, 84, 96, 60].map((w) => (
+        <span key={w} className="h-[3px] shrink-0 rounded-full bg-neutral-100" style={{ width: w + '%' }} />
+      ))}
+    </MiniPage>
   );
 }
 
 export function AdminDocumentsView() {
   const narrow = useNarrow();
   const list = useLoad(fetchDocuments, 'docs');
-  const [category, setCategory] = useState(ALL);
+  const [category, setCategory] = useState<DocumentCategory | null>(null);
   const [year, setYear] = useState(ALL);
-  const [state, setState] = useState(ALL);
+  const [state, setState] = useState<State>(null);
+  const [sort, setSort] = useState<Sort>('published');
+  const [cards, setCards] = useState(true);
+  const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  // Окно: `null` — закрыто, `'new'` — новый документ, иначе — открытый документ.
-  const [open, setOpen] = useState<AdminDocument | 'new' | null>(null);
+  // Окно: `null` — закрыто, `new` — загрузка (с брошенным на страницу файлом), иначе — открытый документ.
+  const [open, setOpen] = useState<{ doc: AdminDocument } | { file: File | null } | null>(null);
 
   const all = useMemo(() => list.data ?? [], [list.data]);
   const years = useMemo(() => [...new Set(all.map((d) => d.year).filter((y): y is number => y !== null))].sort((a, b) => b - a).map(String), [all]);
-  const rows = all.filter(
-    (d) =>
-      (category === ALL || DOCUMENT_CATEGORY_LABEL[d.category] === category) &&
-      (year === ALL || String(d.year) === year) &&
-      (state === ALL || d.isPublished === (state === 'Опубликованные')),
-  );
+  const published = all.filter((d) => d.isPublished).length;
+  const rows = all
+    .filter(
+      (d) =>
+        (!category || d.category === category) &&
+        (year === ALL || String(d.year) === year) &&
+        (state === null || d.isPublished === (state === 'published')) &&
+        d.title.toLowerCase().includes(q.trim().toLowerCase()),
+    )
+    .sort(ORDER[sort]);
 
   async function toggle(d: AdminDocument) {
     setBusy(d.id);
@@ -93,70 +120,136 @@ export function AdminDocumentsView() {
     }
   }
 
-  const action = (d: AdminDocument) => (
-    <Button size="sm" variant={d.isPublished ? 'outline' : 'primary'} className="w-32 rounded-xl" isDisabled={busy === d.id} onPress={() => void toggle(d)} data-testid="doc-toggle">
-      {d.isPublished ? 'Снять' : 'Опубликовать'}
-    </Button>
+  const menu = (d: AdminDocument) => (
+    <ActionMenu
+      trigger={<MoreHorizontal size={16} />}
+      ariaLabel={'Действия: ' + d.title}
+      title={d.title}
+      testId="doc-menu"
+      items={[
+        { id: 'toggle', label: d.isPublished ? 'Снять' : 'Опубликовать', icon: d.isPublished ? <EyeOff size={15} /> : <Send size={15} />, testId: 'doc-toggle', onAction: () => busy !== d.id && void toggle(d) },
+        ...(d.url ? [{ id: 'file', label: 'Скачать', icon: <Download size={15} />, onAction: () => void window.open(d.url!, '_blank', 'noreferrer') }] : []),
+      ]}
+    />
   );
+  const chip = (d: AdminDocument) => (
+    <DeskChip tone={d.isPublished ? 'green' : 'peach'} testId="site-state">
+      {d.isPublished ? 'Опубликовано' : 'Черновик'}
+    </DeskChip>
+  );
+  const data = (d: AdminDocument) => ({ 'data-testid': 'doc-row', 'data-published': String(d.isPublished), 'data-id': d.id });
 
-  const columns: DataColumn<AdminDocument>[] = narrow
-    ? [
-        {
-          id: 'title',
-          label: 'Документ',
-          rowHeader: true,
-          render: (d) => (
-            <span className="flex min-w-0 flex-col gap-1.5">
-              <Title d={d} />
-              <StateChip on={d.isPublished} />
+  const columns: DataColumn<AdminDocument>[] = [
+    {
+      id: 'title',
+      label: 'Название',
+      rowHeader: true,
+      render: (d) => (
+        <span className="flex min-w-0 items-center gap-3 leading-tight">
+          <FileBadge format={d.format} className="size-9" />
+          <span className="block min-w-0">
+            <span className="block truncate font-medium" data-testid="doc-title">
+              {d.title}
             </span>
-          ),
-        },
-        { id: 'action', label: '', align: 'right', className: 'w-36', render: action },
-      ]
-    : [
-        { id: 'title', label: 'Документ', rowHeader: true, render: (d) => <Title d={d} /> },
-        { id: 'versions', label: 'Версий', className: 'w-24', render: (d) => <span className="tabular-nums text-neutral-600">{d.versions.length + 1}</span> },
-        { id: 'state', label: 'Состояние', className: 'w-40', render: (d) => <StateChip on={d.isPublished} /> },
-        { id: 'action', label: '', align: 'right', className: 'w-40', render: action },
-      ];
+            <span className="mt-0.5 block truncate text-[12px] text-neutral-500">{[DOCUMENT_CATEGORY_LABEL[d.category], d.versions.length ? `версий: ${d.versions.length + 1}` : null].filter(Boolean).join(' · ')}</span>
+          </span>
+        </span>
+      ),
+    },
+    ...(narrow
+      ? []
+      : ([
+          { id: 'file', label: 'Файл', className: 'w-32', render: (d) => <span className="whitespace-nowrap text-neutral-600">{fileLabel(d.format, d.size)}</span> },
+          { id: 'date', label: 'Дата', className: 'w-32', render: (d) => <span className="text-neutral-600">{ddmmyyyy(d.publishedOn)}</span> },
+        ] satisfies DataColumn<AdminDocument>[])),
+    { id: 'state', label: 'Состояние', className: narrow ? 'w-32' : 'w-40', render: chip },
+    { id: 'menu', label: '', align: 'right', className: 'w-20', render: menu },
+  ];
 
-  const filtered = category !== ALL || year !== ALL || state !== ALL;
+  const filtered = category || year !== ALL || state !== null || q.trim();
   return (
-    <AdminShell active="Документы" bleed>
-      <DataTable
-        ariaLabel="Документы"
-        testId="docs"
-        rows={rows}
-        columns={columns}
-        fixed={narrow}
-        getId={(d) => d.id}
-        loading={!list.data && !list.error}
-        error={list.error ? 'Документы не загрузились: ' + list.error : null}
-        empty={filtered ? 'По отбору документов нет' : 'Документов нет'}
-        search={{ placeholder: 'Название', text: (d) => d.title, testId: 'docs-search' }}
-        filters={
-          <TableTools
-            place="filters"
-            groups={[
-              { label: 'Категория', items: [ALL, ...DOCUMENT_CATEGORIES.map(([, l]) => l)], active: category, onPick: setCategory },
-              { label: 'Год', items: [ALL, ...years], active: year, onPick: setYear },
-              { label: 'Состояние', items: STATES, active: state, onPick: setState },
-            ]}
+    <AdminShell active="Документы" bleed canvas>
+      <Desk testId="docs" onDropFile={(file) => setOpen({ file })}>
+        <DeskSearch value={q} onChange={setQ} placeholder="Поиск по названию" testId="docs-search" />
+        <div className="mt-4 mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <QuickTile icon={<CloudUpload />} tone="blue" title="Загрузить" sub="PDF, DOC, XLS" onPress={() => setOpen({ file: null })} testId="doc-create" />
+          <QuickTile icon={<Files />} tone="sky" title="Все" sub={String(all.length)} on={state === null} onPress={() => setState(null)} testId="doc-state-tab" data={{ 'data-state': '' }} />
+          <QuickTile icon={<Globe />} tone="green" title="Опубликованные" sub={String(published)} on={state === 'published'} onPress={() => setState('published')} testId="doc-state-tab" data={{ 'data-state': 'published' }} />
+          <QuickTile icon={<FilePen />} tone="peach" title="Черновики" sub={String(all.length - published)} on={state === 'draft'} onPress={() => setState('draft')} testId="doc-state-tab" data={{ 'data-state': 'draft' }} />
+        </div>
+        <DeskBoard
+          title={category ? DOCUMENT_CATEGORY_LABEL[category] : 'Все документы'}
+          count={list.data ? rows.length : undefined}
+          tools={
+            <>
+              <ViewToggle cards={cards} onChange={setCards} testIds={{ cards: 'docs-view-cards', table: 'docs-view-table' }} />
+              <TableTools
+                place="filters"
+                groups={[
+                  {
+                    label: 'Категория',
+                    items: [ALL, ...DOCUMENT_CATEGORIES.map(([, l]) => l)],
+                    active: category ? DOCUMENT_CATEGORY_LABEL[category] : ALL,
+                    onPick: (v) => setCategory(DOCUMENT_CATEGORIES.find(([, l]) => l === v)?.[0] ?? null),
+                  },
+                  { label: 'Год', items: [ALL, ...years], active: year, onPick: setYear },
+                ]}
+              />
+              <Picker label="Порядок" value={sort} options={SORTS} onChange={(v) => setSort(v as Sort)} className="w-40 max-md:hidden" testId="docs-sort" />
+            </>
+          }
+        >
+          <DataTable
+            ariaLabel="Документы"
+            bare={cards}
+            rows={rows}
+            columns={columns}
+            fixed
+            pageSize={24}
+            getId={(d) => d.id}
+            loading={!list.data && !list.error}
+            error={list.error ? 'Документы не загрузились: ' + list.error : null}
+            empty={filtered ? 'По отбору документов нет' : 'Документов нет'}
+            onRowAction={(d) => setOpen({ doc: d })}
+            rowProps={data}
+            cards={
+              cards
+                ? (shown) => (
+                    <ul className={deskGrid} data-testid="docs-cards">
+                      {shown.map((d) => (
+                        <DeskCard
+                          key={d.id}
+                          preview={<Preview d={d} />}
+                          chips={
+                            <>
+                              <DeskChip tone="blue">{DOCUMENT_CATEGORY_LABEL[d.category]}</DeskChip>
+                              {!d.isPublished && chip(d)}
+                            </>
+                          }
+                          title={d.title}
+                          titleTestId="doc-title"
+                          author={fileLabel(d.format, d.size) || 'Файл'}
+                          when={ddmmyyyy(d.publishedOn)}
+                          comments={d.comments}
+                          menu={menu(d)}
+                          open={{ onPress: () => setOpen({ doc: d }) }}
+                          data={data(d)}
+                          icon={<FileBadge format={d.format} className="size-6" />}
+                        />
+                      ))}
+                    </ul>
+                  )
+                : undefined
+            }
           />
-        }
-        actions={
-          <Button size="sm" variant="primary" className="rounded-xl" onPress={() => setOpen('new')} data-testid="doc-create">
-            <Plus size={15} /> Документ
-          </Button>
-        }
-        onRowAction={(d) => setOpen(d)}
-        rowProps={(d) => ({ 'data-testid': 'doc-row', 'data-published': String(d.isPublished), 'data-id': d.id })}
-      />
+        </DeskBoard>
+      </Desk>
       {open && (
         <DocumentDialog
-          key={open === 'new' ? 'new' : open.id}
-          initial={open === 'new' ? null : open}
+          key={'doc' in open ? open.doc.id : 'new' + (open.file?.name ?? '')}
+          initial={'doc' in open ? open.doc : null}
+          dropped={'file' in open ? open.file : null}
+          folder={category ?? ''}
           onClose={() => setOpen(null)}
           onChanged={() => list.reload()}
         />
@@ -169,13 +262,25 @@ export function AdminDocumentsView() {
 
 const fieldsOf = (d: AdminDocument): DocumentFields => ({ title: d.title, category: d.category, year: d.year ? String(d.year) : '', publishedOn: d.publishedOn });
 
-function DocumentDialog({ initial, onClose, onChanged }: { initial: AdminDocument | null; onClose: () => void; onChanged: () => void }) {
+/** Название по имени файла: без расширения, подчёркивания — пробелами. */
+const titleOf = (name: string) => name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_+/g, ' ').trim();
+
+function DocumentDialog({ initial, dropped, folder, onClose, onChanged }: {
+  initial: AdminDocument | null;
+  /** Файл, брошенный на страницу: окно загрузки открывается уже с ним. */
+  dropped: File | null;
+  /** Открытая папка списка — категория нового документа. */
+  folder: DocumentCategory | '';
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   const [doc, setDoc] = useState<AdminDocument | null>(initial);
-  const [form, setForm] = useState<DocumentFields>(initial ? fieldsOf(initial) : { title: '', category: '', year: '', publishedOn: today() });
-  const [file, setFile] = useState<File | null>(null);
+  const [form, setForm] = useState<DocumentFields>(initial ? fieldsOf(initial) : { title: dropped ? titleOf(dropped.name) : '', category: folder, year: '', publishedOn: today() });
+  const [file, setFile] = useState<File | null>(dropped);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
 
@@ -200,6 +305,14 @@ function DocumentDialog({ initial, onClose, onChanged }: { initial: AdminDocumen
       setBusy(false);
     }
   }
+
+  /** Файл нового документа: выбран или перетащен. */
+  const take = (f: File | undefined) => {
+    if (!f) return;
+    setFile(f);
+    setErrors((v) => Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'file')));
+    setForm((v) => (v.title.trim() ? v : { ...v, title: titleOf(f.name) }));
+  };
 
   const save = () =>
     run(async () => {
@@ -232,14 +345,71 @@ function DocumentDialog({ initial, onClose, onChanged }: { initial: AdminDocumen
 
   return (
     <>
-      <ModalSheet isOpen onOpenChange={(v) => !v && onClose()} size="lg" testId="doc-dialog">
+      <ModalSheet isOpen onOpenChange={(v) => !v && onClose()} size="lg" className={'rounded-3xl ' + (doc ? 'sm:max-w-4xl' : '')} testId="doc-dialog">
         <Modal.Header>
           <Modal.Heading className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-            {doc ? doc.title : 'Новый документ'}
+            {doc ? doc.title : 'Загрузить документ'}
             {doc && <StateChip on={doc.isPublished} testId="doc-dialog-state" />}
           </Modal.Heading>
         </Modal.Header>
-        <Modal.Body className="flex flex-col gap-4">
+        <Modal.Body className={doc ? 'grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]' : 'flex flex-col gap-4'}>
+          <div className="flex min-w-0 flex-col gap-4">
+          <input
+            ref={pick}
+            type="file"
+            accept=".pdf,.doc,.docx,.xls,.xlsx"
+            className="hidden"
+            data-testid={doc ? 'doc-replace-input' : 'doc-file-input'}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              if (doc) void run(() => replaceDocumentFile(doc.id, f));
+              else take(f);
+            }}
+          />
+          {!doc && (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => pick.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(true);
+                }}
+                onDragLeave={() => setOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setOver(false);
+                  take(e.dataTransfer.files[0]);
+                }}
+                className={`flex w-full cursor-pointer items-center gap-4 rounded-2xl border border-dashed p-5 text-left font-[inherit] transition-colors ${
+                  over ? 'border-brand-500 bg-brand-50' : errors.file ? 'border-red-400 bg-white' : 'border-neutral-300 bg-neutral-50 hover:border-neutral-400'
+                }`}
+                data-testid="doc-file-pick"
+              >
+                {file ? (
+                  <FileBadge format={fileFormat(file.name)} />
+                ) : (
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white" aria-hidden>
+                    <CloudUpload size={20} />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 leading-tight">
+                  {file ? (
+                    <span className="block truncate text-[14px] font-semibold text-neutral-900" data-testid="doc-picked">
+                      {file.name}
+                    </span>
+                  ) : (
+                    <span className="block text-[14px] font-semibold text-neutral-900">Выберите или перетащите файл</span>
+                  )}
+                  <span className="mt-1 block text-[12.5px] text-neutral-500">{file ? fileLabel(fileFormat(file.name), file.size) : 'PDF, DOC, DOCX, XLS, XLSX, до 20 МБ'}</span>
+                </span>
+                {file && <span className="shrink-0 text-[13px] font-medium text-brand-700">Заменить</span>}
+              </button>
+              {errors.file && <span className="text-[12px] text-red-600">{errors.file}</span>}
+            </div>
+          )}
           <TextField value={form.title} onChange={set('title')} isInvalid={!!errors.title}>
             <Label>Название</Label>
             <Input className="rounded-xl" data-testid="doc-field-title" />
@@ -267,28 +437,15 @@ function DocumentDialog({ initial, onClose, onChanged }: { initial: AdminDocumen
               {errors.year && <span className="text-[12px] text-red-600">{errors.year}</span>}
             </TextField>
           </div>
-          <input
-            ref={pick}
-            type="file"
-            accept=".pdf,.doc,.docx,.xls,.xlsx"
-            className="hidden"
-            data-testid={doc ? 'doc-replace-input' : 'doc-file-input'}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (!f) return;
-              if (doc) void run(() => replaceDocumentFile(doc.id, f));
-              else setFile(f);
-            }}
-          />
-          {doc ? (
+          {doc && (
             <div className="flex flex-col gap-2">
               <Label>Файл</Label>
-              <div className="flex flex-wrap items-center gap-3 border border-neutral-200 px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 px-3 py-2.5">
+                <FileBadge format={doc.format} className="size-10" />
                 <span className="min-w-0 flex-1 truncate text-[14px]" data-testid="doc-current-file">
                   {doc.fileName || doc.url}
                 </span>
-                <span className="text-[12px] text-neutral-500">{[doc.format, fileSizeLabel(doc.size)].filter(Boolean).join(', ')}</span>
+                <span className="text-[12px] text-neutral-500">{fileLabel(doc.format, doc.size)}</span>
                 {doc.url && (
                   <a href={doc.url} className="inline-flex items-center gap-1 text-[13px] text-brand-600 hover:underline" data-testid="doc-current-download">
                     <Download size={14} /> Скачать
@@ -302,7 +459,7 @@ function DocumentDialog({ initial, onClose, onChanged }: { initial: AdminDocumen
               {doc.versions.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1" data-testid="doc-versions">
                   <Label>Прежние версии</Label>
-                  <ul className="m-0 list-none divide-y divide-neutral-100 border border-neutral-200 p-0">
+                  <ul className="m-0 list-none divide-y divide-neutral-100 rounded-2xl border border-neutral-200 p-0">
                     {doc.versions.map((v) => (
                       <li key={v.id} className="flex items-center gap-3 px-3 py-2 text-[13px]" data-testid="doc-version">
                         <span className="min-w-0 flex-1 truncate">{v.fileName}</span>
@@ -318,25 +475,14 @@ function DocumentDialog({ initial, onClose, onChanged }: { initial: AdminDocumen
                 </div>
               )}
             </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Label>Файл</Label>
-              {file && (
-                <span className="truncate text-[14px]" data-testid="doc-picked">
-                  {file.name} · {fileSizeLabel(file.size)}
-                </span>
-              )}
-              <Button size="sm" variant="outline" className="self-start rounded-xl" onPress={() => pick.current?.click()} data-testid="doc-file-pick">
-                <FilePlus2 size={15} /> PDF, DOC, DOCX, XLS, XLSX, до 20 МБ
-              </Button>
-              {errors.file && <span className="text-[12px] text-red-600">{errors.file}</span>}
-            </div>
           )}
           {error && !Object.keys(errors).length && (
             <p className="m-0 text-[13px] text-red-600" role="alert" data-testid="doc-error">
               {error}
             </p>
           )}
+          </div>
+          {doc && <CommentsPanel key={doc.id} type="document" id={doc.id} onCount={onChanged} className="h-full min-h-80 bg-neutral-100 md:max-h-[32rem]" />}
         </Modal.Body>
         <Modal.Footer className="flex flex-wrap gap-2">
           {doc && (

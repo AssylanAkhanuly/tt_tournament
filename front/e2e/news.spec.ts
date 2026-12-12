@@ -44,6 +44,17 @@ test('черновик не виден гостю; опубликованная 
   await expect(page.getByTestId('news-cover')).toHaveAttribute('src', /\/media\/news\//);
   await page.screenshot({ path: 'test-results/news/editor-draft.png', fullPage: true });
 
+  // Комментарий и ответ ✳ 12.12.2026: обсуждение внутри кабинета.
+  await page.getByTestId('news-side-comments').click();
+  await page.getByTestId('comment-input').fill('Проверить даты');
+  await page.getByTestId('comment-input').press('Enter');
+  await expect(page.getByTestId('comment').getByTestId('comment-text')).toHaveText('Проверить даты');
+  await page.getByTestId('comment-reply-to').click();
+  await page.getByTestId('comment-input').fill('Проверено');
+  await page.getByTestId('comment-send').click();
+  await expect(page.getByTestId('comment-reply').getByTestId('comment-text')).toHaveText('Проверено');
+  await expect(page.getByTestId('comments-count')).toHaveText('2');
+
   // Гость — второе окно: черновика нет нигде.
   const guest = await (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();
   await guest.goto('/news?q=' + encodeURIComponent(title));
@@ -52,14 +63,13 @@ test('черновик не виден гостю; опубликованная 
   // Публикация.
   await page.getByTestId('news-publish').click();
   await expect(page.getByTestId('news-editor').getByTestId('news-state')).toHaveText('Опубликовано');
+  await page.getByTestId('news-side-info').click();
   const href = await page.getByTestId('news-open-site').getAttribute('href');
   expect(href).toMatch(/^\/news\/e2e-novost-\d+$/);
 
-  // Главная: новость первой — в первом экране, когда своих баннеров нет, иначе первой в блоке «Новости» ✳ 04.12.2026.
+  // Главная: новость первой — крупной в первом экране ✳ 10.12.2026 (баннеры администратора — ниже, в полосе соревнований).
   await guest.goto('/');
-  const newest = (await guest.getByTestId('hero-banners').count())
-    ? guest.getByTestId('site-news').getByTestId('news-card-title').first()
-    : guest.getByTestId('hero-story').first().getByRole('heading');
+  const newest = guest.getByTestId('news-lead-title');
   await expect(newest).toHaveText(title);
   // Лента: первой, с анонсом.
   await guest.goto('/news');
@@ -99,7 +109,9 @@ test('черновик не виден гостю; опубликованная 
   await page.getByTestId('news-search').fill(title);
   const row = page.getByTestId('news-row').filter({ hasText: title });
   await expect(row).toHaveAttribute('data-published', 'true');
-  await row.getByTestId('news-toggle').click();
+  await expect(row.getByTestId('card-comments')).toHaveText('2');
+  await row.getByTestId('news-menu').click();
+  await page.getByTestId('news-toggle').click();
   await expect(row).toHaveAttribute('data-published', 'false');
   await guest.goto(href!);
   await expect(guest.getByTestId('site-not-found')).toBeVisible();

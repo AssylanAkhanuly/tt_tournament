@@ -3,19 +3,19 @@
 /* «Новости» кабинета администратора федерации ✳ (30.11.2026, flows/01 Э1.8 «Новости и страницы» и Э1.14
    «Редактор материала»; SITE.md «Новости»; сервер — `src/server/site/news.ts`).
 
-   - Список (`/dashboard/news`) — таблица: новость (заголовок, под ним дата; у перенесённой со старого сайта и
-     у казахской — пометка), состояние, «Опубликовать» / «Снять» — одна кнопка на два состояния, ровной
-     ширины во всех строках (Э1.8 ✳). Отбор — «Состояние», поиск — по заголовку. Строка открывает редактор.
-     Вкладки «Страницы» из Э1.8 нет: страниц сайта платформа пока не ведёт (SITE.md «Чего ещё нет»).
-   - Редактор (`/dashboard/news/new`, `/dashboard/news/<id>`) — заголовок строкой, дата календарём, язык,
-     анонс и текст многострочными полями разной высоты, обложка (JPG/PNG/WebP — это сказано в самой кнопке
-     выбора, до выбора). Текст — простой, абзацы через пустую строку; в базу уходит только изменённое поле,
-     поэтому правка заголовка перенесённой новости не трогает её HTML. Удаление — с подтверждением. */
+   ✳ 12.12.2026 (образец владельца продукта — Inkwise, dribbble.com/shots/27222028; части — `widgets/content-desk`):
+   - Список (`/dashboard/news`) — поиск, плитки («Новая новость», «Все», «Опубликованные», «Черновики» с числами — отбор)
+     и доска: карточки (превью листом, состояние, заголовок, автор, когда правили, комментарии) или таблица; язык и
+     порядок — справа. «⋯» — «Опубликовать» / «Снять» и «На сайте».
+   - Редактор (`/dashboard/news/new`, `/dashboard/news/<id>`) — над листом —
+     язык флагами и состояние; белый лист, на котором пишут: заголовок, анонс, текст с форматированием (`features/rich-text`); внизу листа — кнопки. Справа
+     вкладки — «Инфо» (`NewsAside`: обложка, автор, цифры, ссылка, другие его новости) и «Комментарии» (`features/site-comments`). Верхней полосы образца (путь, аватары, «поделиться») нет — решение
+     владельца продукта. В базу уходит только изменённое поле. Удаление — с подтверждением. */
 
-import { AlertDialog, Button, Chip, Input, Label, TextArea, TextField, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { ExternalLink, ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import { AlertDialog, Button, ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
+import { ArrowLeft, ExternalLink, EyeOff, FilePen, FileText, Globe, MoreHorizontal, Newspaper, Plus, Send, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
   createNews,
@@ -28,62 +28,78 @@ import {
   setNewsPublished,
   updateNews,
   uploadNewsCover,
+  uploadNewsImage,
   type NewsFields,
   type NewsItem,
   type NewsLang,
   type NewsListItem,
+  type NewsSort,
 } from '@/entities/news';
+import { useSession } from '@/entities/session';
+import { RichText } from '@/features/rich-text';
+import { CommentsPanel } from '@/features/site-comments';
 import { useNarrow } from '@/shared/kit/app';
+import { ago } from '@/shared/lib/ago';
 import { useLoad } from '@/shared/lib/useLoad';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
-import { DateInput } from '@/shared/ui/DateInput';
+import { Loading } from '@/shared/ui/Loading';
+import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { AlertSheet } from '@/shared/ui/ModalSheet';
+import { Picker } from '@/shared/ui/Picker';
 import { TableTools } from '@/shared/ui/TableTools';
+import { ViewToggle } from '@/shared/ui/ViewToggle';
+import { Desk, DeskBoard, DeskCard, DeskChip, deskGrid, DeskSearch, MiniPage, QuickTile } from '@/widgets/content-desk';
 
 import { AdminShell } from './AdminShell';
-import { Loading } from '@/shared/ui/Loading';
+import { NewsAside } from './NewsAside';
 
-const PAGE_SIZE = 20;
-const STATES: [string, 'published' | 'draft' | null][] = [
-  ['Все', null],
-  ['Опубликованные', 'published'],
-  ['Черновики', 'draft'],
+const LIST = '/dashboard/news';
+const hrefOf = (id: string) => `${LIST}/${id}`;
+/** Делится на 2, 3 и 4 — последний ряд карточек полный. */
+const PAGE_SIZE = 24;
+type State = 'published' | 'draft' | null;
+const ANY_LANG = 'Все';
+const FLAG: Record<NewsLang, string> = { ru: 'ru', kz: 'kz', en: 'gb' };
+const LANGS = Object.entries(LANG_LABEL) as [NewsLang, string][];
+const SORTS: { id: NewsSort; label: string }[] = [
+  { id: 'published', label: 'По дате' },
+  { id: 'updated', label: 'По изменению' },
+  { id: 'title', label: 'По названию' },
 ];
 
-const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.');
+const authorOf = (n: Pick<NewsListItem, 'author' | 'source'>) => n.author || (n.source === 'ttfrk' ? 'Старый сайт' : 'Администратор');
+const stateLabel = (on: boolean) => (on ? 'Опубликовано' : 'Черновик');
 
-function StateChip({ on }: { on: boolean }) {
+function Preview({ n }: { n: NewsListItem }) {
   return (
-    <Chip size="sm" variant="soft" color={on ? 'success' : 'warning'} data-testid="news-state">
-      {on ? 'Опубликовано' : 'Черновик'}
-    </Chip>
-  );
-}
-
-function Title({ n }: { n: NewsListItem }) {
-  const marks = [ddmmyyyy(n.publishedOn), n.lang !== 'ru' ? LANG_LABEL[n.lang] : null, n.source === 'ttfrk' ? 'старый сайт' : null].filter(Boolean);
-  return (
-    <span className="block min-w-0 leading-tight">
-      <span className="block truncate font-medium" data-testid="news-title">
-        {n.title}
-      </span>
-      <span className="block truncate text-[12px] text-neutral-500">{marks.join(' · ')}</span>
-    </span>
+    <MiniPage>
+      {n.coverUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
+        <img src={n.coverUrl} alt="" loading="lazy" className="aspect-[16/9] w-full shrink-0 rounded object-cover" />
+      )}
+      <span className="line-clamp-2 shrink-0 text-[7px] leading-tight font-semibold text-neutral-900">{n.title}</span>
+      <span className="line-clamp-6 text-[5.5px] leading-[1.6] text-neutral-400">{n.lead}</span>
+    </MiniPage>
   );
 }
 
 export function AdminNewsView() {
   const router = useRouter();
   const narrow = useNarrow();
-  const [state, setState] = useState(STATES[0][0]);
+  const [state, setState] = useState<State>(null);
+  const [lang, setLang] = useState<NewsLang | null>(null);
+  const [sort, setSort] = useState<NewsSort>('published');
+  const [cards, setCards] = useState(true);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
-  const query = useMemo(
-    () => ({ q, state: STATES.find(([l]) => l === state)?.[1] ?? null, page: page + 1, pageSize: PAGE_SIZE }),
-    [q, state, page],
-  );
+  const query = useMemo(() => ({ q, state, lang, sort, page: page + 1, pageSize: PAGE_SIZE }), [q, state, lang, sort, page]);
   const list = useLoad(() => fetchNews(query), JSON.stringify(query));
+  const totals = list.data?.totals;
+  const pick = (s: State) => {
+    setState(s);
+    setPage(0);
+  };
 
   async function toggle(n: NewsListItem) {
     setBusy(n.id);
@@ -95,89 +111,151 @@ export function AdminNewsView() {
     }
   }
 
-  const action = (n: NewsListItem) => (
-    <Button
-      size="sm"
-      variant={n.isPublished ? 'outline' : 'primary'}
-      className="w-32 rounded-xl"
-      isDisabled={busy === n.id}
-      onPress={() => void toggle(n)}
-      data-testid="news-toggle"
-    >
-      {n.isPublished ? 'Снять' : 'Опубликовать'}
-    </Button>
+  const menu = (n: NewsListItem) => (
+    <ActionMenu
+      trigger={<MoreHorizontal size={16} />}
+      ariaLabel={'Действия: ' + n.title}
+      title={n.title}
+      testId="news-menu"
+      items={[
+        {
+          id: 'toggle',
+          label: n.isPublished ? 'Снять' : 'Опубликовать',
+          icon: n.isPublished ? <EyeOff size={15} /> : <Send size={15} />,
+          testId: 'news-toggle',
+          onAction: () => busy !== n.id && void toggle(n),
+        },
+        ...(n.isPublished ? [{ id: 'site', label: 'На сайте', icon: <ExternalLink size={15} />, onAction: () => void window.open('/news/' + n.slug, '_blank', 'noreferrer') }] : []),
+      ]}
+    />
+  );
+  const data = (n: NewsListItem) => ({ 'data-testid': 'news-row', 'data-published': String(n.isPublished), 'data-slug': n.slug });
+  const chip = (n: NewsListItem) => (
+    <DeskChip tone={n.isPublished ? 'green' : 'peach'} testId="news-state">
+      {stateLabel(n.isPublished)}
+    </DeskChip>
   );
 
-  const columns: DataColumn<NewsListItem>[] = narrow
-    ? [
-        {
-          id: 'title',
-          label: 'Новость',
-          rowHeader: true,
-          render: (n) => (
-            <span className="flex min-w-0 flex-col gap-1.5">
-              <Title n={n} />
-              <StateChip on={n.isPublished} />
-            </span>
-          ),
-        },
-        { id: 'action', label: '', align: 'right', className: 'w-36', render: action },
-      ]
-    : [
-        { id: 'title', label: 'Новость', rowHeader: true, render: (n) => <Title n={n} /> },
-        { id: 'state', label: 'Состояние', className: 'w-40', render: (n) => <StateChip on={n.isPublished} /> },
-        { id: 'action', label: '', align: 'right', className: 'w-40', render: action },
-      ];
+  const columns: DataColumn<NewsListItem>[] = [
+    {
+      id: 'title',
+      label: 'Название',
+      rowHeader: true,
+      render: (n) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <FileText size={16} className="shrink-0 text-neutral-400" aria-hidden />
+          <span className="truncate font-medium" data-testid="news-title">
+            {n.title}
+          </span>
+        </span>
+      ),
+    },
+    ...(narrow
+      ? []
+      : ([
+          { id: 'author', label: 'Автор', className: 'w-48', render: (n) => <span className="block truncate text-neutral-600">{authorOf(n)}</span> },
+          { id: 'updated', label: 'Изменено', className: 'w-40', render: (n) => <span className="text-neutral-500">{ago(n.updatedAt)}</span> },
+        ] satisfies DataColumn<NewsListItem>[])),
+    { id: 'state', label: 'Состояние', className: narrow ? 'w-32' : 'w-40', render: chip },
+    { id: 'menu', label: '', align: 'right', className: 'w-20', render: menu },
+  ];
 
   return (
-    <AdminShell active="Новости" bleed>
-      <DataTable
-        ariaLabel="Новости"
-        testId="news"
-        rows={list.data?.results ?? []}
-        columns={columns}
-        fixed={narrow}
-        getId={(n) => n.id}
-        loading={!list.data && !list.error}
-        error={list.error ? 'Новости не загрузились: ' + list.error : null}
-        empty={q || query.state ? 'По отбору новостей нет' : 'Новостей нет'}
-        search={{ placeholder: 'Заголовок', testId: 'news-search' }}
-        filters={
-          <TableTools
-            place="filters"
-            groups={[
-              {
-                label: 'Состояние',
-                items: STATES.map(([l]) => l),
-                active: state,
-                onPick: (v) => {
-                  setState(v);
-                  setPage(0);
-                },
-              },
-            ]}
-          />
-        }
-        actions={
-          <Button size="sm" variant="primary" className="rounded-xl" onPress={() => router.push('/dashboard/news/new')} data-testid="news-create">
-            <Plus size={15} /> Новость
-          </Button>
-        }
-        onRowAction={(n) => router.push('/dashboard/news/' + n.id)}
-        rowProps={(n) => ({ 'data-testid': 'news-row', 'data-published': String(n.isPublished), 'data-slug': n.slug })}
-        server={{
-          query: q,
-          onQuery: (v) => {
+    <AdminShell active="Новости" bleed canvas>
+      <Desk testId="news">
+        <DeskSearch
+          value={q}
+          onChange={(v) => {
             setQ(v);
             setPage(0);
-          },
-          sort: null,
-          onSort: () => {},
-          page,
-          pages: Math.ceil((list.data?.count ?? 0) / PAGE_SIZE),
-          onPage: setPage,
-        }}
-      />
+          }}
+          placeholder="Поиск по заголовку"
+          testId="news-search"
+        />
+        <div className="mt-4 mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <QuickTile icon={<Plus />} tone="blue" title="Новая новость" onPress={() => router.push(hrefOf('new'))} testId="news-create" />
+          <QuickTile icon={<Newspaper />} tone="sky" title="Все" sub={totals && (totals.published + totals.draft).toLocaleString('ru-RU')} on={state === null} onPress={() => pick(null)} testId="news-state-tab" data={{ 'data-state': '' }} />
+          <QuickTile icon={<Globe />} tone="green" title="Опубликованные" sub={totals?.published.toLocaleString('ru-RU')} on={state === 'published'} onPress={() => pick('published')} testId="news-state-tab" data={{ 'data-state': 'published' }} />
+          <QuickTile icon={<FilePen />} tone="peach" title="Черновики" sub={totals?.draft.toLocaleString('ru-RU')} on={state === 'draft'} onPress={() => pick('draft')} testId="news-state-tab" data={{ 'data-state': 'draft' }} />
+        </div>
+        <DeskBoard
+          title={state === 'published' ? 'Опубликованные' : state === 'draft' ? 'Черновики' : 'Все новости'}
+          count={list.data?.count}
+          tools={
+            <>
+              <ViewToggle cards={cards} onChange={setCards} testIds={{ cards: 'news-view-cards', table: 'news-view-table' }} />
+              <TableTools
+                place="filters"
+                groups={[
+                  {
+                    label: 'Язык',
+                    items: [ANY_LANG, ...LANGS.map(([, l]) => l)],
+                    active: lang ? LANG_LABEL[lang] : ANY_LANG,
+                    onPick: (v) => {
+                      setLang(LANGS.find(([, l]) => l === v)?.[0] ?? null);
+                      setPage(0);
+                    },
+                  },
+                ]}
+              />
+              <Picker
+                label="Порядок"
+                value={sort}
+                options={SORTS}
+                onChange={(v) => {
+                  setSort(v as NewsSort);
+                  setPage(0);
+                }}
+                className="w-40 max-md:hidden"
+                testId="news-sort"
+              />
+            </>
+          }
+        >
+          <DataTable
+            ariaLabel="Новости"
+            bare={cards}
+            rows={list.data?.results ?? []}
+            columns={columns}
+            fixed
+            getId={(n) => n.id}
+            loading={!list.data && !list.error}
+            error={list.error ? 'Новости не загрузились: ' + list.error : null}
+            empty={q || state || lang ? 'По отбору новостей нет' : 'Новостей нет'}
+            onRowAction={(n) => router.push(hrefOf(n.id))}
+            rowProps={data}
+            cards={
+              cards
+                ? (rows) => (
+                    <ul className={deskGrid} data-testid="news-cards">
+                      {rows.map((n) => (
+                        <DeskCard
+                          key={n.id}
+                          preview={<Preview n={n} />}
+                          chips={
+                            <>
+                              {chip(n)}
+                              {n.lang !== 'ru' && <DeskChip tone="blue">{LANG_LABEL[n.lang]}</DeskChip>}
+                            </>
+                          }
+                          title={n.title}
+                          titleTestId="news-title"
+                          author={authorOf(n)}
+                          when={ago(n.updatedAt)}
+                          comments={n.comments}
+                          menu={menu(n)}
+                          open={{ href: hrefOf(n.id) }}
+                          data={data(n)}
+                        />
+                      ))}
+                    </ul>
+                  )
+                : undefined
+            }
+            server={{ query: q, onQuery: setQ, sort: null, onSort: () => {}, page, pages: Math.ceil((list.data?.count ?? 0) / PAGE_SIZE), onPage: setPage }}
+          />
+        </DeskBoard>
+      </Desk>
     </AdminShell>
   );
 }
@@ -194,28 +272,45 @@ const fieldsOf = (n: NewsItem): NewsFields => ({ title: n.title, publishedOn: n.
 
 export function AdminNewsEditView({ id }: { id: string | null }) {
   const item = useLoad(() => (id ? fetchNewsItem(id) : Promise.resolve(null)), id ?? 'new');
-  if (id && !item.data) {
-    return (
-      <AdminShell active="Новости">
-        {item.error ? <p className="m-0 p-6 text-[14px] text-neutral-500">{'Новость не загрузилась: ' + item.error}</p> : <Loading />}
-      </AdminShell>
-    );
-  }
-  return <Editor key={item.data?.updatedAt ?? 'new'} initial={item.data} />;
+  return (
+    <AdminShell active="Новости" bleed canvas>
+      {id && !item.data ? (
+        item.error ? <p className="m-0 p-6 text-[14px] text-neutral-500">{'Новость не загрузилась: ' + item.error}</p> : <Loading />
+      ) : (
+        <Editor key={item.data?.id ?? 'new'} initial={item.data} />
+      )}
+    </AdminShell>
+  );
 }
 
-function Field({ label, value, onChange, error, testId }: { label: string; value: string; onChange: (v: string) => void; error?: string; testId: string }) {
+/** Поле листа без рамки: растёт по тексту. */
+function SheetText({ value, onChange, placeholder, label, className, maxLength, testId }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; className: string; maxLength: number; testId: string }) {
+  const fit = useCallback((el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }, []);
   return (
-    <TextField value={value} onChange={onChange} isInvalid={!!error}>
-      <Label>{label}</Label>
-      <Input className="rounded-xl" data-testid={testId} />
-      {error && <span className="text-[12px] text-red-600">{error}</span>}
-    </TextField>
+    <textarea
+      ref={fit}
+      value={value}
+      rows={1}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      aria-label={label}
+      onChange={(e) => {
+        onChange(e.target.value.replace(/\n/g, ' '));
+        fit(e.target);
+      }}
+      className={`block w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-[inherit] outline-none placeholder:text-neutral-300 ${className}`}
+      data-testid={testId}
+    />
   );
 }
 
 function Editor({ initial }: { initial: NewsItem | null }) {
   const router = useRouter();
+  const narrow = useNarrow();
   const [item, setItem] = useState<NewsItem | null>(initial);
   const [form, setForm] = useState<NewsFields>(initial ? fieldsOf(initial) : { ...EMPTY, publishedOn: today() });
   const [cover, setCover] = useState<File | null>(null);
@@ -223,6 +318,10 @@ function Editor({ initial }: { initial: NewsItem | null }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [side, setSide] = useState<'info' | 'comments'>('info');
+  const [talk, setTalk] = useState(initial?.comments ?? 0);
+  const { user: me } = useSession();
+  const [quote, setQuote] = useState<{ text: string; n: number }>();
   const file = useRef<HTMLInputElement>(null);
 
   const saved = item ? fieldsOf(item) : null;
@@ -237,7 +336,11 @@ function Editor({ initial }: { initial: NewsItem | null }) {
     setErrors({});
     try {
       const next = await work();
-      if (next) setItem(next);
+      if (next) {
+        setItem(next);
+        // Сервер чистит текст: сравниваем дальше с тем, что он сохранил.
+        setForm(fieldsOf(next));
+      }
       return next;
     } catch (e) {
       setError((e as Error).message);
@@ -286,105 +389,152 @@ function Editor({ initial }: { initial: NewsItem | null }) {
     else if (item) void run(() => removeNewsCover(item.id));
   };
 
+  const fieldError = (k: string) => errors[k] && <span className="text-[12px] text-red-600">{errors[k]}</span>;
+
   return (
-    <AdminShell active="Новости" title={item?.title || 'Новая новость'}>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6" data-testid="news-editor">
-        <div className="flex flex-wrap items-center gap-2">
-          {item ? <StateChip on={item.isPublished} /> : <StateChip on={false} />}
-          {item?.isPublished && (
-            <a href={'/news/' + item.slug} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] text-brand-600 hover:underline" data-testid="news-open-site">
-              На сайте <ExternalLink size={13} />
-            </a>
-          )}
-        </div>
-        <Field label="Заголовок" value={form.title} onChange={set('title')} error={errors.title} testId="news-field-title" />
-        <div className="grid gap-4 sm:grid-cols-[14rem_1fr] sm:items-end">
-          <div className="flex flex-col gap-1">
-            <DateInput label="Дата публикации" value={form.publishedOn || null} onChange={(v) => set('publishedOn')(v ?? '')} testId="news-field-date" />
-            {errors.published_on && <span className="text-[12px] text-red-600">{errors.published_on}</span>}
-          </div>
-          <ToggleButtonGroup
-            size="sm"
-            aria-label="Язык"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[form.lang]}
-            onSelectionChange={(keys) => {
-              const v = [...keys][0] as NewsLang | undefined;
-              if (v) set('lang')(v);
-            }}
-            className="self-end"
-          >
-            {(['ru', 'kz', 'en'] as const).map((l) => (
-              <ToggleButton key={l} id={l} data-testid={'news-lang-' + l}>
-                {LANG_LABEL[l]}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </div>
-        <TextField value={form.lead} onChange={set('lead')} isInvalid={!!errors.lead}>
-          <Label>Анонс</Label>
-          <TextArea className="rounded-xl" rows={3} maxLength={1000} data-testid="news-field-lead" />
-          {errors.lead && <span className="text-[12px] text-red-600">{errors.lead}</span>}
-        </TextField>
-        <TextField value={form.body} onChange={set('body')}>
-          <Label>Текст</Label>
-          <TextArea className="rounded-xl" rows={14} data-testid="news-field-body" />
-        </TextField>
-        <div className="flex flex-col gap-2">
-          <Label>Обложка</Label>
-          {preview && (
-            <div className="relative w-full max-w-md">
-              {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
-              <img src={preview} alt="" className="aspect-[16/9] w-full object-cover" data-testid="news-cover" />
-              <Button isIconOnly size="sm" variant="tertiary" aria-label="Убрать обложку" className="absolute top-2 right-2 rounded-full" onPress={removeCover} data-testid="news-cover-remove">
-                <X size={14} />
-              </Button>
+    <>
+      <Desk testId="news-editor" fill>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 max-md:shrink-0">
+          {/* Язык и состояние — над листом, а не в нём ✳ 12.12.2026, просьба владельца продукта. */}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button isIconOnly size="sm" variant="ghost" aria-label="Все новости" className="rounded-xl bg-white" onPress={() => router.push(LIST)} data-testid="news-back">
+              <ArrowLeft size={18} />
+            </Button>
+            {/* Язык — флагами, название — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
+            <div className="flex items-center gap-1.5 rounded-full bg-white px-1.5 py-1 max-md:py-1.5" role="group" aria-label="Язык">
+              {LANGS.map(([l, label]) => (
+                <Tooltip key={l} delay={150} closeDelay={0}>
+                  <Button
+                    isIconOnly
+                    variant="ghost"
+                    aria-label={label}
+                    aria-pressed={form.lang === l}
+                    onPress={() => set('lang')(l)}
+                    className={'size-6 min-w-6 rounded-full p-0 max-md:size-8 max-md:min-w-8 ' + (form.lang === l ? 'ring-2 ring-neutral-900 ring-offset-1' : 'opacity-45 hover:opacity-100')}
+                    data-testid={'news-lang-' + l}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- флаг из public/flags (flag-icons, MIT) */}
+                    <img src={`/flags/${FLAG[l]}.svg`} alt="" className="size-full rounded-full" />
+                  </Button>
+                  <Tooltip.Content placement="bottom" offset={8}>
+                    {label}
+                  </Tooltip.Content>
+                </Tooltip>
+              ))}
             </div>
-          )}
-          <input
-            ref={file}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            data-testid="news-cover-input"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) setCover(f);
-              e.target.value = '';
-            }}
-          />
-          <Button size="sm" variant="outline" className="self-start rounded-xl" onPress={() => file.current?.click()} data-testid="news-cover-pick">
-            <ImagePlus size={15} /> JPG, PNG или WebP, до 8 МБ
-          </Button>
+            <span className="ml-auto flex items-center gap-2">
+              <DeskChip tone={item?.isPublished ? 'green' : 'peach'} testId="news-state">
+                {stateLabel(!!item?.isPublished)}
+              </DeskChip>
+            </span>
+          </div>
+          <article className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl bg-white max-md:shrink-0 max-md:overflow-visible">
+            <div className="min-h-0 flex-1 overflow-y-auto max-md:overflow-visible">
+              <div className="mx-auto flex w-full max-w-3xl flex-col px-12 pt-10 pb-12 max-md:px-5 max-md:pt-5">
+                <input
+                  ref={file}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  data-testid="news-cover-input"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setCover(f);
+                    e.target.value = '';
+                  }}
+                />
+
+                <SheetText value={form.title} onChange={set('title')} placeholder="Заголовок" label="Заголовок" maxLength={300} className="text-[32px] leading-[1.2] font-semibold tracking-tight text-neutral-900 max-md:text-[25px]" testId="news-field-title" />
+                {fieldError('title')}
+                <SheetText value={form.lead} onChange={set('lead')} placeholder="Анонс" label="Анонс" maxLength={1000} className="mt-7 text-[17px] leading-relaxed font-medium text-neutral-800" testId="news-field-lead" />
+                {fieldError('lead')}
+                <div className="mt-4">
+                  <RichText
+                    initial={initial?.body ?? ''}
+                    onChange={set('body')}
+                    placeholder="Текст новости"
+                    label="Текст"
+                    testId="news-field-body"
+                    onImage={uploadNewsImage}
+                    onComment={
+                      item
+                        ? (text) => {
+                            setSide('comments');
+                            setQuote((v) => ({ text, n: (v?.n ?? 0) + 1 }));
+                          }
+                        : undefined
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+            <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-t border-neutral-100 px-6 py-3.5 max-md:px-5">
+              {error && (
+                <p className="m-0 text-[13px] text-red-600" role="alert" data-testid="news-error">
+                  {error}
+                </p>
+              )}
+              <span className="ml-auto flex flex-wrap items-center gap-2">
+                {item && (
+                  <Button isIconOnly size="sm" variant="ghost" aria-label="Удалить" className="rounded-xl text-red-600" isDisabled={busy} onPress={() => setConfirm(true)} data-testid="news-delete">
+                    <Trash2 size={16} />
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy || (!!item && !dirty)} onPress={() => void save()} data-testid="news-save">
+                  Сохранить
+                </Button>
+                {item?.isPublished ? (
+                  <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy} onPress={() => void publish(false)} data-testid="news-unpublish">
+                    Снять
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void publish(true)} data-testid="news-publish">
+                    Опубликовать
+                  </Button>
+                )}
+              </span>
+            </footer>
+          </article>
         </div>
-        {error && (
-          <p className="m-0 text-[13px] text-red-600" role="alert" data-testid="news-error">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-4">
-          {item && (
-            <Button size="sm" variant="tertiary" className="rounded-xl text-red-600" isDisabled={busy} onPress={() => setConfirm(true)} data-testid="news-delete">
-              <Trash2 size={15} /> Удалить
-            </Button>
+        <div className="flex w-[21rem] shrink-0 flex-col gap-3 max-md:w-full" data-testid="news-aside">
+          {item && !narrow && (
+            <ToggleButtonGroup
+              size="sm"
+              aria-label="Сбоку"
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={[side]}
+              onSelectionChange={(keys) => setSide([...keys][0] === 'comments' ? 'comments' : 'info')}
+              className="w-full shrink-0 [&>*]:flex-1 [&>*:not([data-selected])]:bg-white [&>[data-selected]]:bg-neutral-900 [&>[data-selected]]:text-white"
+            >
+              <ToggleButton id="info" data-testid="news-side-info">
+                Инфо
+              </ToggleButton>
+              <ToggleButton id="comments" data-testid="news-side-comments">
+                Комментарии{talk > 0 && <span className="tabular-nums">{talk}</span>}
+              </ToggleButton>
+            </ToggleButtonGroup>
           )}
-          <span className="ml-auto flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy || (!!item && !dirty)} onPress={() => void save()} data-testid="news-save">
-              Сохранить
-            </Button>
-            {item?.isPublished ? (
-              <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy} onPress={() => void publish(false)} data-testid="news-unpublish">
-                Снять с публикации
-              </Button>
-            ) : (
-              <Button size="sm" variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void publish(true)} data-testid="news-publish">
-                Опубликовать
-              </Button>
-            )}
-          </span>
+          {(narrow || side === 'info' || !item) && (
+            <NewsAside
+              item={item}
+              card={initial?.authorCard ?? null}
+              author={item ? authorOf(item) : (me?.name ?? 'Администратор')}
+              avatar={initial ? (initial.authorCard?.avatar ?? null) : (me?.avatar ?? null)}
+              publishedOn={form.publishedOn}
+              onDate={set('publishedOn')}
+              dateError={errors.published_on}
+              lang={form.lang}
+              body={form.body}
+              cover={preview}
+              comments={talk}
+              onPickCover={() => file.current?.click()}
+              onRemoveCover={removeCover}
+            />
+          )}
+          {item && (narrow || side === 'comments') && <CommentsPanel key={item.id} type="news" id={item.id} quote={quote} untitled={!narrow} onCount={setTalk} className="min-h-0 flex-1 max-md:flex-none" />}
         </div>
-      </div>
+      </Desk>
       <AlertSheet isOpen={confirm} onOpenChange={(open) => !open && setConfirm(false)} testId="news-confirm">
         <AlertDialog.Header>
           <AlertDialog.Icon status="danger" />
@@ -402,6 +552,6 @@ function Editor({ initial }: { initial: NewsItem | null }) {
           </Button>
         </AlertDialog.Footer>
       </AlertSheet>
-    </AdminShell>
+    </>
   );
 }

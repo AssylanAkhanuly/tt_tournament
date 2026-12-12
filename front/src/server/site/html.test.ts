@@ -17,6 +17,16 @@ describe('sanitizeHtml', () => {
     expect(out).toBe('<a>x</a> <a href="https://ttfrk.kz/ru/news/a" rel="noopener noreferrer nofollow">y</a> <img src="https://ttfrk.kz/images/1.jpg" alt="Финал" loading="lazy">');
   });
 
+  it('keeps a YouTube video in our own form and drops every other iframe', () => {
+    const ours = '<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="Видео" loading="lazy" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+    const out = sanitizeHtml('<p>До</p><iframe onload="x()" src="https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5"></iframe><iframe src="https://youtube.com.evil.kz/embed/dQw4w9WgXcQ"></iframe><p>После</p>');
+    expect(out).toBe(`<p>До</p>${ours}<p>После</p>`);
+    // Уже очищенный текст очистка не меняет.
+    expect(sanitizeHtml(out)).toBe(out);
+    // Подделать метку ролика из текста нельзя.
+    expect(sanitizeHtml('<p>\u0000dQw4w9WgXcQ\u0000</p>')).toBe('<p>dQw4w9WgXcQ</p>');
+  });
+
   it('removes images it cannot place without an origin', () => {
     expect(sanitizeHtml('<p>a<img src="/images/1.jpg">b</p>')).toBe('<p>ab</p>');
   });

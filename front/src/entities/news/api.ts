@@ -2,6 +2,8 @@
    Единственное место, где фронт ходит в `/api/site/news/`. Гостевые страницы (`/news`) читают базу на
    сервере и сюда не ходят. */
 
+import { shrinkImage } from '@/shared/lib/shrinkImage';
+
 export type NewsLang = 'ru' | 'kz' | 'en';
 
 export type NewsListItem = {
@@ -15,11 +17,21 @@ export type NewsListItem = {
   /** Откуда перенесена (`ttfrk` — старый сайт); набранная в платформе — пусто. */
   source: string;
   updatedAt: string;
+  /** В списке у новости без анонса — начало текста. */
+  lead: string;
+  author: string | null;
+  /** Комментариев администраторов; в ответе одной новости не считается. */
+  comments: number;
 };
 
-export type NewsItem = NewsListItem & { lead: string; body: string; author: string | null };
+/** `body` — HTML (очищенный сервером): его открывает редактор. */
+export type NewsItem = NewsListItem & { body: string; authorCard: AuthorCard | null };
 
-export type NewsPage = { count: number; results: NewsListItem[] };
+/** Автор сбоку от редактора: приходит только с чтением новости. */
+export type AuthorCard = { avatar: string | null; published: number; drafts: number; others: { id: string; title: string; publishedOn: string; coverUrl: string | null }[] };
+
+/** `totals` — сколько опубликованных и черновиков всего, без поиска и отбора. */
+export type NewsPage = { count: number; results: NewsListItem[]; totals: { published: number; draft: number } };
 
 export const LANG_LABEL: Record<NewsLang, string> = { ru: 'Русский', kz: 'Қазақша', en: 'English' };
 
@@ -34,8 +46,10 @@ type RawItem = {
   source: string;
   updated_at: string;
   lead?: string;
-  body?: string;
+  body_html?: string;
   author?: string | null;
+  comments?: number;
+  author_card?: { avatar: string | null; published: number; drafts: number; others: { id: string; title: string; published_on: string; cover_url: string | null }[] };
 };
 
 const toItem = (r: RawItem): NewsItem => ({
@@ -49,8 +63,12 @@ const toItem = (r: RawItem): NewsItem => ({
   source: r.source,
   updatedAt: r.updated_at,
   lead: r.lead ?? '',
-  body: r.body ?? '',
+  body: r.body_html ?? '',
   author: r.author ?? null,
+  comments: r.comments ?? 0,
+  authorCard: r.author_card
+    ? { ...r.author_card, others: r.author_card.others.map((o) => ({ id: o.id, title: o.title, publishedOn: o.published_on, coverUrl: o.cover_url })) }
+    : null,
 });
 
 /** Ошибка сервера: `detail` или первая ошибка поля; поля — для подсветки формы. */
@@ -79,26 +97,29 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export type NewsQuery = { q: string; state: 'published' | 'draft' | null; page: number; pageSize: number };
+export type NewsSort = 'published' | 'updated' | 'title';
+export type NewsQuery = { q?: string; state?: 'published' | 'draft' | null; lang?: NewsLang | null; sort?: NewsSort; page: number; pageSize: number };
 
 export async function fetchNews(query: NewsQuery): Promise<NewsPage> {
   const p = new URLSearchParams({ page: String(query.page), page_size: String(query.pageSize) });
-  if (query.q.trim()) p.set('q', query.q.trim());
+  if (query.q?.trim()) p.set('q', query.q.trim());
+  if (query.lang) p.set('lang', query.lang);
+  if (query.sort) p.set('sort', query.sort);
   if (query.state) p.set('state', query.state);
-  const r = await request<{ count: number; results: RawItem[] }>('/api/site/news/?' + p.toString());
-  return { count: r.count, results: r.results.map(toItem) };
+  const r = await request<{ count: number; results: RawItem[]; totals: NewsPage['totals'] }>('/api/site/news/?' + p.toString());
+  return { count: r.count, results: r.results.map(toItem), totals: r.totals };
 }
 
 export const fetchNewsItem = async (id: string) => toItem(await request<RawItem>(`/api/site/news/${id}/`));
 
-/** Поля формы: текст — простым, абзацы через пустую строку. */
+/** Поля формы: текст — HTML редактора, сервер его чистит. */
 export type NewsFields = { title: string; publishedOn: string; lead: string; body: string; lang: NewsLang };
 
 const wireFields = (f: Partial<NewsFields>) => ({
   ...(f.title !== undefined ? { title: f.title } : {}),
   ...(f.publishedOn !== undefined ? { published_on: f.publishedOn } : {}),
   ...(f.lead !== undefined ? { lead: f.lead } : {}),
-  ...(f.body !== undefined ? { body: f.body } : {}),
+  ...(f.body !== undefined ? { body_html: f.body } : {}),
   ...(f.lang !== undefined ? { lang: f.lang } : {}),
 });
 
@@ -114,8 +135,15 @@ export const deleteNews = (id: string) => request<null>(`/api/site/news/${id}/`,
 
 export async function uploadNewsCover(id: string, file: File): Promise<NewsItem> {
   const form = new FormData();
-  form.set('cover', file);
+  form.set('cover', await shrinkImage(file));
   return toItem(await request<RawItem>(`/api/site/news/${id}/cover/`, { method: 'POST', body: form }));
+}
+
+/** Картинка внутрь текста: возвращает адрес файла. */
+export async function uploadNewsImage(file: File): Promise<string> {
+  const form = new FormData();
+  form.set('image', await shrinkImage(file));
+  return (await request<{ url: string }>('/api/site/news/images/', { method: 'POST', body: form })).url;
 }
 
 export const removeNewsCover = async (id: string) => toItem(await request<RawItem>(`/api/site/news/${id}/cover/`, { method: 'DELETE' }));

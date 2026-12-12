@@ -7,9 +7,12 @@
    список рано или поздно что-то пропустил бы. Библиотеку очистки не взяли: DOMPurify на сервере требует
    jsdom (его у приложения нет в рабочих зависимостях), а нужный список тегов короткий.
 
-   Новости, набранные в платформе, пишутся простым текстом (абзацы — пустой строкой): `textToHtml`
-   превращает его в абзацы. Форматирование перенесённых текстов (жирный, ссылки, картинки) при правке в
-   платформе теряется — редактора с форматированием пока нет (SITE.md «Чего ещё нет»). */
+   ✳ 12.12.2026 Новость правят редактором с форматированием (`features/rich-text`, TipTap): он присылает HTML
+   (`body_html`), и тот проходит ту же очистку; набор узлов редактора — этот же белый список, поэтому перенесённые
+   тексты правятся без потерь. Простой текст (`body`, абзацы — пустой строкой) ручка по-прежнему понимает: `textToHtml`
+   превращает его в абзацы. */
+
+import { parseYoutubeId, youtubeEmbedUrl } from '../../shared/lib/siteMedia';
 
 /** Теги, которые остаются; остальные снимаются, их текст остаётся. */
 const ALLOWED = new Set([
@@ -95,9 +98,23 @@ function openTag(name: string, raw: string, opts: SanitizeOptions): string | nul
   return `<${name}>`;
 }
 
+/* Ролик YouTube ✳ (12.12.2026) — единственный `iframe`, который остаётся, и только в нашем виде: из чужого тега берётся
+   один id ролика, тег пишем сами. До снятия опасных тегов ролик прячется меткой с нулевым знаком: в тексте её быть не
+   может — нулевые знаки из входа вычищены. */
+const MARK = String.fromCharCode(0);
+const IFRAME = /<iframe\b((?:[^>"']|"[^"]*"|'[^']*')*)>[\s\S]*?(?:<\/iframe\s*>|$)/gi;
+const hideVideos = (html: string) =>
+  html.split(MARK).join('').replace(IFRAME, (_m, raw: string) => {
+    const id = parseYoutubeId(attributes(raw).get('src') ?? '');
+    return id ? `${MARK}${id}${MARK}` : '';
+  });
+const showVideos = (html: string) =>
+  html.replace(new RegExp(`${MARK}([A-Za-z0-9_-]{11})${MARK}`, 'g'), (_m, id: string) =>
+    `<iframe src="${youtubeEmbedUrl(id)}" title="Видео" loading="lazy" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`);
+
 /** Очистить HTML по белому списку. Результат можно вставлять в страницу как есть. */
 export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
-  let s = html.replace(/\r\n?/g, '\n');
+  let s = hideVideos(html.replace(/\r\n?/g, '\n'));
   // Комментарии (и условные комментарии MS Office) и CDATA.
   s = s.replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').replace(/<![^>]*>/g, '').replace(/<\?[\s\S]*?\?>/g, '');
   for (const tag of DROP_WITH_CONTENT) s = s.replace(new RegExp(`<${tag}\\b[\\s\\S]*?(?:<\\/${tag}\\s*>|$)`, 'gi'), '');
@@ -120,7 +137,7 @@ export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
     if (tag) out.push(tag);
   }
   out.push(escapeText(s.slice(last)));
-  return out.join('').replace(/(<p>\s*(&nbsp;|\s)*<\/p>\s*)+/g, '').trim();
+  return showVideos(out.join('').replace(/(<p>\s*(&nbsp;|\s)*<\/p>\s*)+/g, '')).trim();
 }
 
 /** Простой текст → абзацы: пустая строка делит абзацы, перевод строки внутри — `<br>`. */

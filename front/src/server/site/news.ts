@@ -2,13 +2,15 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { and, count, desc, eq, ilike, ne, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, ne, or, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { siteNews } from '../db/schema';
+import { siteNews, usersUser } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
-import { excerpt, htmlToText, textToHtml } from './html';
+import { fileUrl } from '../files/storage';
+import { commentCounts, dropComments } from './comments';
+import { decodeEntities, excerpt, htmlToText, sanitizeHtml, textToHtml } from './html';
 
 /* Новости сайта ✳ (30.11.2026, решение владельца продукта: «контент сайта — своими таблицами внутри
    платформы, без внешней CMS»; SITE.md «Новости»; flows/01 Э1.8, Э1.14; «ТЗ новый сайт» — «Новости»).
@@ -85,7 +87,9 @@ export function cleanNews(data: Record<string, unknown>, partial: boolean): Part
     if (lead.length > 1000) errors.lead = ['Анонс — не длиннее 1000 знаков.'];
     else out.lead = lead;
   }
-  if (has('body')) out.body = textToHtml(String(data.body ?? ''));
+  // Из редактора с форматированием приходит готовый HTML (`body_html`) — в базу только очищенным ✳ 12.12.2026.
+  if (has('body_html')) out.body = sanitizeHtml(String(data.body_html ?? ''));
+  else if (has('body')) out.body = textToHtml(String(data.body ?? ''));
   if (has('published_on') || !partial) {
     if (!isDate(data.published_on)) errors.published_on = ['Укажите дату публикации.'];
     else out.publishedOn = data.published_on;
@@ -133,7 +137,19 @@ export async function setPublished(x: Exec, user: User, row: NewsRow, on: boolea
 
 export async function deleteNews(x: Exec, user: User, row: NewsRow) {
   await x.delete(siteNews).where(eq(siteNews.id, row.id));
+  await dropComments(x, 'news', row.id);
   await logNews(x, user, 'news_deleted', row, row.isPublished ? [{ label: 'Состояние', before: 'опубликована', after: null }] : []);
+}
+
+/** Загруженные картинки текста удалённой новости, которых больше нет ни в одной другой: их файлы можно стирать. */
+export async function ownImages(x: Exec, body: string): Promise<string[]> {
+  const names = [...new Set([...body.matchAll(/<img src="\/media\/(news\/[^"]+)"/g)].map((m) => decodeEntities(m[1])))];
+  const free: string[] = [];
+  for (const name of names) {
+    const [used] = await x.select({ id: siteNews.id }).from(siteNews).where(or(ilike(siteNews.body, like(name)), eq(siteNews.cover, name))).limit(1);
+    if (!used) free.push(name);
+  }
+  return free;
 }
 
 export async function setCover(x: Exec, row: NewsRow, cover: string): Promise<NewsRow> {
@@ -155,32 +171,72 @@ const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
 const adminWire = (n: NewsRow) => ({
   id: n.id, slug: n.slug, title: n.title, published_on: n.publishedOn, is_published: n.isPublished, lang: n.lang,
   cover_url: coverUrl(n.cover), source: n.source, updated_at: new Date(n.updatedAt).toISOString(),
+  // Карточка списка ✳ 12.12.2026: своего анонса нет — начало текста; автор — кто завёл (у перенесённых — как там).
+  lead: n.lead || excerpt(n.body), author: n.authorName || null,
 });
 
-/** Новость целиком для формы: текст — простым, как его правят. */
+/** Новость целиком для формы: текст — HTML для редактора и простым. */
 export const editWire = (n: NewsRow) => ({
-  ...adminWire(n), lead: n.lead, body: htmlToText(n.body), author: n.authorName || null,
+  ...adminWire(n), lead: n.lead, body: htmlToText(n.body), body_html: n.body, author: n.authorName || null,
 });
 
-export type AdminNewsQuery = { q?: string; state?: 'published' | 'draft'; page: number; pageSize: number };
+/** Карточка автора сбоку от редактора ✳ 12.12.2026: снимок, сколько новостей и черновиков, другие его новости. У
+ *  перенесённых автора нет — «автор» общий, старый сайт. */
+export async function authorCard(x: Exec, n: NewsRow) {
+  const own = n.authorId ? eq(siteNews.authorId, n.authorId) : n.source ? eq(siteNews.source, n.source) : eq(siteNews.id, n.id);
+  const states = await x.select({ on: siteNews.isPublished, n: count() }).from(siteNews).where(own).groupBy(siteNews.isPublished);
+  const of = (on: boolean) => states.find((s) => s.on === on)?.n ?? 0;
+  const others = await x.select().from(siteNews).where(and(own, ne(siteNews.id, n.id))).orderBy(...ORDER.published).limit(4);
+  const [user] = n.authorId ? await x.select({ avatar: usersUser.avatar }).from(usersUser).where(eq(usersUser.id, n.authorId)) : [];
+  return {
+    avatar: user?.avatar ? fileUrl(user.avatar) : null,
+    published: of(true),
+    drafts: of(false),
+    others: others.map((o) => ({ id: o.id, title: o.title, published_on: o.publishedOn, cover_url: coverUrl(o.cover) })),
+  };
+}
+
+export const NEWS_SORTS = ['published', 'updated', 'title'] as const;
+export type NewsSort = (typeof NEWS_SORTS)[number];
+/** `sort`: по дате публикации (обычный), по последней правке, по названию. */
+export type AdminNewsQuery = { q?: string; state?: 'published' | 'draft'; lang?: NewsInput['lang']; sort?: NewsSort; page: number; pageSize: number };
+
+const ORDER: Record<NewsSort, SQL[]> = {
+  published: [desc(siteNews.publishedOn), desc(siteNews.createdAt), desc(siteNews.id)],
+  updated: [desc(siteNews.updatedAt), desc(siteNews.id)],
+  title: [asc(siteNews.title), desc(siteNews.id)],
+};
 
 /** Все новости, включая черновики, — новые первыми. */
 export async function adminNews(x: Exec, query: AdminNewsQuery) {
   const where: SQL[] = [];
   if (query.state) where.push(eq(siteNews.isPublished, query.state === 'published'));
+  if (query.lang) where.push(eq(siteNews.lang, query.lang));
   const q = (query.q ?? '').trim();
   if (q) where.push(ilike(siteNews.title, like(q)));
   const cond = where.length ? and(...where) : undefined;
   const [{ n }] = await x.select({ n: count() }).from(siteNews).where(cond);
-  const rows = await x.select().from(siteNews).where(cond).orderBy(desc(siteNews.publishedOn), desc(siteNews.createdAt), desc(siteNews.id))
+  const rows = await x.select().from(siteNews).where(cond).orderBy(...ORDER[query.sort ?? 'published'])
     .limit(query.pageSize).offset((query.page - 1) * query.pageSize);
-  return { count: n, results: rows.map(adminWire) };
+  // Карточки состояний над списком: всего, без поиска и отбора.
+  const states = await x.select({ on: siteNews.isPublished, n: count() }).from(siteNews).groupBy(siteNews.isPublished);
+  const of = (on: boolean) => states.find((s) => s.on === on)?.n ?? 0;
+  const comments = await commentCounts(x, 'news', rows.map((r) => r.id));
+  return { count: n, results: rows.map((r) => ({ ...adminWire(r), comments: comments.get(r.id) ?? 0 })), totals: { published: of(true), draft: of(false) } };
 }
 
-export type NewsCard = { slug: string; title: string; lead: string; cover: string | null; publishedOn: string };
+/** `readMin` — минут чтения ✳ (10.12.2026, строка «N мин чтения» на главной по образцу «Shot News»): слов текста на
+ *  `READ_WPM` слов в минуту, не меньше одной. Скорость — наша, в ТЗ сайта её нет. */
+/** Новостей в ленте сайта за раз: первая порция — страница `/news`, дальше — `GET /api/site/news/feed/`. */
+export const NEWS_PAGE_SIZE = 12;
+
+export type NewsCard = { slug: string; title: string; lead: string; cover: string | null; publishedOn: string; readMin: number };
 export type NewsArticle = NewsCard & { body: string; author: string | null };
 
-const card = (n: NewsRow): NewsCard => ({ slug: n.slug, title: n.title, lead: n.lead || excerpt(n.body), cover: coverUrl(n.cover), publishedOn: n.publishedOn });
+const READ_WPM = 180;
+const readMin = (body: string) => Math.max(1, Math.round(htmlToText(body).split(/\s+/).filter(Boolean).length / READ_WPM));
+
+const card = (n: NewsRow): NewsCard => ({ slug: n.slug, title: n.title, lead: n.lead || excerpt(n.body), cover: coverUrl(n.cover), publishedOn: n.publishedOn, readMin: readMin(n.body) });
 
 /** Лента сайта: только опубликованные и только на языке сайта, по дате публикации, новые первыми; поиск —
  *  по заголовку. Сайт пока только русский (SITE.md «Языки»), поэтому казахские новости старого сайта
