@@ -72,11 +72,14 @@ const stateLabel = (on: boolean) => (on ? 'Опубликовано' : 'Черн
 
 function Preview({ n }: { n: NewsListItem }) {
   return (
-    <MiniPage>
-      {n.coverUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
-        <img src={n.coverUrl} alt="" loading="lazy" className="aspect-[16/9] w-full shrink-0 rounded object-cover" />
-      )}
+    <MiniPage
+      cover={
+        n.coverUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
+          <img src={n.coverUrl} alt="" loading="lazy" className="aspect-[16/9] w-full shrink-0 object-cover" />
+        )
+      }
+    >
       <span className="line-clamp-2 shrink-0 text-[7px] leading-tight font-semibold text-neutral-900">{n.title}</span>
       <span className="line-clamp-6 text-[5.5px] leading-[1.6] text-neutral-400">{n.lead}</span>
     </MiniPage>

@@ -104,11 +104,12 @@ export function DeskBoard({ title, count, tools, children, testId }: { title: st
 
 export const deskGrid = 'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3 p-0 max-md:grid-cols-2 max-md:gap-2';
 
-/** Лист-превью внутри серой рамки карточки: страница выезжает снизу, как у образца. */
-export function MiniPage({ children }: { children: ReactNode }) {
+/** Лист-превью внутри серой части карточки. `cover` — снимок сверху во всю ширину листа, без полей и скруглений. */
+export function MiniPage({ cover, children }: { cover?: ReactNode; children: ReactNode }) {
   return (
-    <span className="absolute inset-x-[19%] top-[18%] bottom-0 flex flex-col gap-1.5 overflow-hidden rounded-t-lg bg-white p-2 shadow-[0_2px_12px_color-mix(in_srgb,var(--color-brand-950)_8%,transparent)] transition-transform duration-300 group-hover:-translate-y-1" aria-hidden>
-      {children}
+    <span className="absolute inset-x-[19%] top-[18%] bottom-0 flex flex-col overflow-hidden rounded-t-lg bg-white shadow-[0_2px_12px_color-mix(in_srgb,var(--color-brand-950)_8%,transparent)]" aria-hidden>
+      {cover}
+      <span className="flex min-h-0 flex-col gap-1.5 p-2">{children}</span>
     </span>
   );
 }
@@ -143,12 +144,12 @@ export function DeskCard({ preview, chips, title, author, icon, when, comments, 
 }) {
   const titleClass = 'line-clamp-1 w-full cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-[14.5px] leading-snug font-semibold text-neutral-900 after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand-700';
   return (
-    <li className="group relative flex min-w-0 flex-col rounded-2xl bg-white p-2 transition-shadow hover:shadow-[0_10px_30px_color-mix(in_srgb,var(--color-brand-950)_12%,transparent)]" {...data}>
-      <span className="relative block aspect-[16/10] overflow-hidden rounded-xl bg-neutral-100">
+    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white transition-shadow hover:shadow-[0_10px_30px_color-mix(in_srgb,var(--color-brand-950)_12%,transparent)]" {...data}>
+      <span className="relative block aspect-[16/10] overflow-hidden bg-neutral-100">
         {preview}
-        <span className="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1">{chips}</span>
+        <span className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1">{chips}</span>
       </span>
-      <span className="flex min-w-0 flex-col gap-2 px-1.5 pt-3 pb-1">
+      <span className="flex min-w-0 flex-col gap-2 p-3">
         {'href' in open ? (
           <Link href={open.href} title={title} className={titleClass} data-testid={titleTestId}>
             {title}

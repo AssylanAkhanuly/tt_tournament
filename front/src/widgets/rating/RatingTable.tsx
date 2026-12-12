@@ -290,7 +290,22 @@ export function RatingTable({
       actions={
         <>
           {onView && <ViewToggle cards={cards} onChange={onView} testIds={{ cards: 'rating-view-cards', table: 'rating-view-table' }} />}
-          <TableTools place="actions" groups={groups} actions={actions} />
+          {/* На сайте действие одно — сразу кнопкой, без «⋯» ✳ (12.12.2026, просьба владельца продукта); на телефоне — в панели настроек. */}
+          {inSite && !narrow ? (
+            canExport && (
+              <button
+                type="button"
+                onClick={() => download(exportHref)}
+                aria-label="Выгрузить в Excel"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-2 border border-neutral-200 bg-white px-5 font-[inherit] text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+                data-testid="rating-export"
+              >
+                <Download className="size-4" aria-hidden /> Excel
+              </button>
+            )
+          ) : (
+            <TableTools place="actions" groups={groups} actions={actions} />
+          )}
         </>
       }
       onRowAction={(r) => router.push(cardHref(r.userId))}
