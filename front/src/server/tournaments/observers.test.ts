@@ -15,8 +15,8 @@ import * as r from './roster';
 import { scheduleRoute } from './scheduleRoutes';
 
 /* Менеджеры-наблюдатели ✳ (30.11.2026, роли 3–4, flows/03-04 Э3.2): все модули соревнований на чтение —
-   календарь целиком с черновиками, состав, коллегия, заявки судей, допуск врача, расписание, — и ни одной
-   записи. Право на чтение у них отдельное от права на запись. */
+   календарь, состав, коллегия, заявки судей, допуск врача, расписание, — и ни одной записи. Право на чтение
+   у них отдельное от права на запись. Черновиков они не видят ✳ (08.12.2026): черновик — только правящим. */
 
 withTestDatabase([...RATING_TABLES, 'tournaments_refereeapplication', 'tournaments_publication']);
 
@@ -41,10 +41,12 @@ beforeEach(async () => { w = await makeWorld(); });
 const get = (route: Parameters<typeof callJson>[0], user: string, pk = w.t.id) => callJson(route, { user, params: { pk } });
 
 describe('observers read every competition module', () => {
-  it('see drafts in the calendar like the federation, unlike a plain user', async () => {
+  it('see only published tournaments in the calendar, like referees and plain users; drafts are the federation’s', async () => {
     const names = async (user: string) => ((await callJson(core.listRoute, { user })).data as { name: string }[]).map((t) => t.name).sort();
-    expect(await names(w.sports.id)).toEqual(['Кубок', 'Черновик']);
-    expect(await names(w.events.id)).toEqual(['Кубок', 'Черновик']);
+    expect(await names(w.chair.id)).toEqual(['Кубок', 'Черновик']);
+    expect(await names(w.sports.id)).toEqual(['Кубок']);
+    expect(await names(w.events.id)).toEqual(['Кубок']);
+    expect(await names(w.referee.id)).toEqual(['Кубок']);
     expect(await names(w.stranger.id)).toEqual(['Кубок']);
   });
 

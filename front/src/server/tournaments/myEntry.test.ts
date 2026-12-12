@@ -80,10 +80,10 @@ describe('my entry', () => {
   it('a draft is not visible to an athlete', async () => {
     const t = await tournament(admin.id, OPEN, { draft: true });
     expect((await mine(t.id)).status).toBe(404);
-    // Судьи черновики видят — и ответ им приходит, но заявку черновик не принимает.
+    // Судье черновик тоже не виден ✳ (08.12.2026): черновик — только правящим.
     const ref = await makeUser({ name: 'Судья' });
     await db().insert(usersRole).values({ id: randomUUID(), userId: ref.id, kind: 'referee', scope: 'system', scopeId: null, region: '', ageGroup: '', grantedById: null, createdAt: new Date().toISOString() });
-    expect((await mine(t.id, ref.id)).data).toMatchObject({ can_apply: false, closed: 'Турнир ещё не опубликован — заявки не принимаются.' });
+    expect((await mine(t.id, ref.id)).status).toBe(404);
   });
 
   it('only logged in', async () => {

@@ -155,7 +155,9 @@ export function ScheduleDay({
                       <span className="block truncate text-[12px] font-medium">
                         {shortName(m.player1.name)} — {shortName(m.player2.name)}
                       </span>
-                      <span className="block truncate text-[11px] opacity-70">{m.referee ? shortName(m.referee.name) : 'судья не назначен'}</span>
+                      {!schedule.noTableReferees && (
+                        <span className="block truncate text-[11px] opacity-70">{m.referee ? shortName(m.referee.name) : 'судья не назначен'}</span>
+                      )}
                     </>
                   );
                   const cls =

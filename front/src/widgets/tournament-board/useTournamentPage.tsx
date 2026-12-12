@@ -38,6 +38,7 @@ export function useTournamentPage({
   recruitment = true,
   readOnly = false,
   refereesReadOnly = false,
+  playersReadOnly = false,
   observe = false,
   paramsExtra,
 }: {
@@ -56,6 +57,8 @@ export function useTournamentPage({
   readOnly?: boolean;
   /** «Судьи» только смотреть (с «Доступом к правке») — главный судья ✳ 24.11.2026. */
   refereesReadOnly?: boolean;
+  /** «Спортсмены» только смотреть — главный судья ✳ 09.12.2026 (карта ролей Э6.2). */
+  playersReadOnly?: boolean;
   /** Наблюдатель (роли 3–4) ✳ 30.11.2026: всё на чтение, заявки судей — тоже. */
   observe?: boolean;
 }) {
@@ -81,6 +84,8 @@ export function useTournamentPage({
     view: view === 'day' || view === 'groups' || view === 'bracket' || view === 'table' ? view : 'matches',
     pending,
     scheduleEmpty: sched.data?.status === 'none',
+    noGroups: tournament.data?.format === 'single_elimination' || tournament.data?.format === 'double_elimination',
+    noBracket: tournament.data?.format === 'groups',
     scheduleDot: !!sched.data && (sched.data.canApprove || (!!sched.data.returnNote && sched.data.canSubmit)),
     // Закрытый протокол — в ГСК ✳ (01.12.2026): вкладка у председателя ГСК и администратора, точка — пока идёт правка.
     protocol: watchesProtocol && (proto.data?.state === 'closed' || proto.data?.state === 'final'),
@@ -97,7 +102,7 @@ export function useTournamentPage({
         {tournament.error}
       </p>
     ) : (
-      <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} observe={observe} paramsExtra={paramsExtra} />
+      <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} playersReadOnly={playersReadOnly} observe={observe} paramsExtra={paramsExtra} />
     ),
   };
 }

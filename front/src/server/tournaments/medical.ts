@@ -9,6 +9,7 @@ import { isoPy, json, notFound, nowMicro, readData } from '../http/drf';
 import type { Tournament } from './admission';
 import { tournamentRow } from './wire';
 import { OBSERVERS } from './roles';
+import { fileUrl } from '../files/storage';
 
 /* Допуск участников врачом соревнований ✳ (перенос back/tournaments/medical.py — 29.11.2026; ROLES.md
    роль 18, ADMISSION.md «Допуск врача»). Врач — роль `competition_doctor` с областью «турнир». Допуск
@@ -74,7 +75,7 @@ async function payload(x: Exec, t: Tournament, user: User) {
     required: doctor !== null,
     can_decide: (await isDoctor(x, t, user)) && t.scheduleStatus !== 'final',
     participants: rows.map(({ p, u, card }) => ({
-      user_id: p.userId, name: u.name, region: card ? card.region : '', birth_year: card ? card.birthYear : null,
+      user_id: p.userId, name: u.name, avatar: fileUrl(u.avatar), sex: card ? card.sex : '', region: card ? card.region : '', birth_year: card ? card.birthYear : null,
       status: p.medicalStatus, note: p.medicalNote, by: p.medicalById ? names.get(p.medicalById) ?? '' : '', at: isoPy(p.medicalAt),
     })),
   };

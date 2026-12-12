@@ -140,7 +140,7 @@ export async function playoffView(x: Exec, t: Tournament) {
     id: wireId(m), stage: 'playoff', group: 0, group_name: roundLabel(m.roundNumber - 1, rounds), round: null, number: m.matchNumber,
     player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
     table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: playoffStatus(m), score1: m.score1, score2: m.score2,
-    winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [],
+    winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
   }));
   return { advance: ADVANCE, rounds, map, list, kind: undefined, sections: undefined };
 }

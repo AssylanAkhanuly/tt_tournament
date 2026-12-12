@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
@@ -17,7 +17,8 @@ import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhe
 import { canCorrect, settleIfDue } from './protocol';
 import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
 import { isSheetFormat } from './doubleElimPlan';
-import { canEnterScores } from './authority';
+import { canCall, canEnterScores, canRun } from './authority';
+import { notifyMatchCalled } from './notify';
 
 /* Счёт матча судьёй стола ✳ (перенос back/tournaments/scoring.py — 29.11.2026; flows/09 Э9.2–Э9.5). Судья,
    которого расписание посадило на матч, ведёт его по партиям: партия сразу видна, по набранным партиям —
@@ -92,8 +93,17 @@ function checkLive(t: Tournament) {
   if (t.status === 'finished') throw new ScoringError('Турнир завершён — счёт не меняется.');
 }
 
-async function checkReferee(x: Exec, { m, t }: Loaded, user: User) {
-  if (!isTableReferee(m, user) && !(await canEnterScores(x, t, user))) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
+/** Счёт вносит судья стола, а без судей стола — главный судья или секретарь. Пара вызвана «без судьи» ✳ (09.12.2026,
+ *  flows/06 Э6.5) — её счёт вносит главный судья (или тот, у кого полномочия); игроки счёт не вносят (решение владельца
+ *  продукта 09.12.2026: «игроки не вносят, только главный судья»). */
+async function mayScore(x: Exec, { m, t }: Loaded, user: User) {
+  if (isTableReferee(m, user) || (await canEnterScores(x, t, user))) return true;
+  return m.noReferee && !!m.calledAt && (await canRun(x, t, user));
+}
+
+async function checkReferee(x: Exec, l: Loaded, user: User) {
+  const { m, t } = l;
+  if (!(await mayScore(x, l, user))) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
   checkLive(t);
   if (m.status === FINISHED) throw new ScoringError('Результат подтверждён — правит только главный судья.');
   if (!m.player1Id || !m.player2Id) throw new ScoringError('Пара этого матча ещё не определена.');
@@ -197,6 +207,21 @@ async function submitResult(x: Exec, l: Loaded, user: User, score1: unknown, sco
   await log(x, l, user);
 }
 
+/** «Вызвать пару на стол» ✳ (09.12.2026; flows/06 Э6.6): пара и стол известны, матч не сыгран. Повторный вызов
+ *  меняет режим. Игрокам и судье стола — уведомление «вы вызваны на стол N». */
+async function callPair(x: Exec, l: Loaded, user: User, noRefereeIn: unknown) {
+  const { m, t } = l;
+  if (!(await canCall(x, t, user))) throw new ScoringDenied('Пару вызывает главный судья или тот, у кого полномочия.');
+  checkLive(t);
+  if (m.status === FINISHED) throw new ScoringError('Матч уже сыгран.');
+  if (!m.player1Id || !m.player2Id) throw new ScoringError('Пара этого матча ещё не определена.');
+  if (!m.tableNumber) throw new ScoringError('У матча нет стола.');
+  const noReferee = noRefereeIn === true || noRefereeIn === 'true';
+  if (!noReferee && !m.refereeId && !t.noTableReferees) throw new ScoringError('На столе нет судьи — вызовите пару «без судьи».');
+  await save(x, l, { calledAt: nowMicro(), calledById: user.id, noReferee });
+  await notifyMatchCalled(x, { ...m, noReferee }, l.kind === 'group' ? 'group' : 'bracket', t.id);
+}
+
 /** Сменился победитель матча плей-офф: в следующем матче он заменяет прежнего — пока тот матч не начат
     (ENGINE.md R4; пошаговое правило для сыгранной ветки ждём от судей — QUESTIONS 21.8). У сетки «до двух
     поражений» ✳ (04.12.2026) так же меняется и проигравший в нижней сетке или встрече за места. */
@@ -248,12 +273,16 @@ async function correct(x: Exec, l: Loaded, user: User, games: unknown, score1: u
 
 type Extras = Map<string, { region?: string; sex?: string; figure?: string | null }>;
 
-/** Регион и пол — из рейтинговой карточки, фигура — из профиля сборной. */
+/** Регион и пол — из рейтинговой карточки; фигура — снимок «в рост» учётки ✳ (09.12.2026, миграция 0023), а у члена
+ *  сборной — его фигура из профиля сборной (она главнее). */
 export async function peopleExtras(x: Exec, ids: string[]): Promise<Extras> {
   const out: Extras = new Map();
   if (!ids.length) return out;
   for (const p of await x.select({ u: profiles.userId, region: profiles.region, sex: profiles.sex }).from(profiles).where(inArray(profiles.userId, ids))) {
     out.set(p.u, { region: p.region, sex: p.sex });
+  }
+  for (const u of await x.select({ u: usersUser.id, figure: usersUser.figure }).from(usersUser).where(and(inArray(usersUser.id, ids), isNotNull(usersUser.figure)))) {
+    if (u.figure) out.set(u.u, { ...(out.get(u.u) ?? {}), figure: fileUrl(u.figure) });
   }
   for (const m of await x.select({ u: nationalMembers.userId, figure: nationalMembers.figure }).from(nationalMembers)
     .where(and(inArray(nationalMembers.userId, ids), ne(nationalMembers.figure, ''))).orderBy(asc(nationalMembers.id))) {
@@ -295,6 +324,8 @@ export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extra
     result_by: m.resultById ? users.get(m.resultById)?.name ?? '' : '',
     result_at: isoPy(m.resultAt),
     can_score: live && !finished && isTableReferee(m, user) && !!m.player1Id && !!m.player2Id,
+    called_at: isoPy(m.calledAt),
+    no_referee: m.noReferee,
     can_correct: live && finished && !m.isWalkover && (await canCorrect(x, t, user)),
   };
 }
@@ -351,7 +382,7 @@ export const scoringRoute = withLogin(async (_request, ctx: Ctx, user) => {
 
 class UnknownAction extends Error {}
 
-/** POST … {action: start | game | set_game | undo | submit | correct, …}. */
+/** POST … {action: call | start | game | set_game | undo | submit | correct, …}. */
 export const scoringPostRoute = withLogin(async (request, ctx: Ctx, user) => {
   const { pk, matchId } = await ctx.params;
   const x = db();
@@ -363,6 +394,7 @@ export const scoringPostRoute = withLogin(async (request, ctx: Ctx, user) => {
     await x.transaction(async (tx) => {
       const l = (await load(tx, pk, matchId, true))!;
       switch (d.action) {
+        case 'call': return callPair(tx, l, user, d.no_referee);
         case 'start': return start(tx, l, user);
         case 'game': return recordGame(tx, l, user, d.a, d.b);
         case 'set_game': return setGame(tx, l, user, d.index, d.a, d.b);

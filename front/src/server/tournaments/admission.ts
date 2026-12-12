@@ -3,6 +3,8 @@ import 'server-only';
 import { and, count, eq, gte, inArray, isNull, lte, ne, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
+import { unpaidRequired } from '../fees/service';
+import { missingFor } from './applicationDocuments';
 import {
   ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentgroup as groups,
   tournamentsTournamentparticipant as participants, tournamentsTournamenttemplate as templates, usersRole, usersUser,
@@ -133,7 +135,7 @@ export async function findTemplate(x: Exec, code: string) {
 /** Значения вида копируются в турнир (не читаются на лету): правка вида не трогает заведённые турниры. */
 export const seeded = (t: typeof templates.$inferSelect) => ({
   templateId: t.id, category: t.category, applicantKinds: [...((t.applicantKinds as string[]) ?? [])],
-  participantLimit: t.participantLimit, regionQuota: t.regionQuota,
+  participantLimit: t.participantLimit, regionQuota: t.regionQuota, annualFeeRequired: t.annualFeeRequired,
 });
 
 // ── Проверки ─────────────────────────────────────────────────────────
@@ -227,8 +229,21 @@ const regionQuota: Check = async (x, t, athletes) => {
   return errors;
 };
 
+/** Годовой взнос ✳ (08.12.2026; TZ §9.2, решение совещания 04.11.2026, FEES.md): у турнира с флагом «годовой взнос»
+    неоплаченный обязательный взнос года турнира блокирует заявку, а не регистрацию. Год — по началу турнира, без
+    даты — текущий. Нет обязательного вида на год — не проверяется. */
+/** Год взноса турнира — год его начала (без даты — текущий). */
+export const feeYearOf = (t: Pick<Tournament, 'startsAt'>) => (t.startsAt ? Number(String(t.startsAt).slice(0, 4)) : new Date().getFullYear());
+
+const annualFee: Check = async (x, t, athletes) => {
+  if (!t.annualFeeRequired) return [];
+  const year = feeYearOf(t);
+  const unpaid = await unpaidRequired(x, year, athletes.map((a) => a.id));
+  return athletes.filter((a) => unpaid.has(a.id)).map((a) => athleteError(a, `Не оплачен регистрационный взнос за ${year} год.`));
+};
+
 /** Порядок — порядок сообщений на экране. */
-export const CHECKS: Check[] = [age, sex, ratingCutoff, participantLimit, regionQuota];
+export const CHECKS: Check[] = [annualFee, age, sex, ratingCutoff, participantLimit, regionQuota];
 
 /** Карточки, проходящие условия турнира, которые от состава не зависят: пол, ценз, возраст. */
 export async function eligibleWhere(x: Exec, t: Tournament): Promise<SQL[]> {
@@ -251,6 +266,10 @@ export async function hasConditions(x: Exec, t: Tournament) {
  *  пройдут квоту вдвоём. */
 export async function apply(x: Exec, t: Tournament, by: User | null, key: string, athletesIn: User[]) {
   const a = await permit(x, t, by, key);
+  // Заявка за других — одна: поданную не дополняют ✳ (09.12.2026, решение владельца продукта).
+  if (a.key !== 'self' && by && (await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.enteredById, by.id))).limit(1)).length) {
+    throw new AdmissionError(FINAL_APPLICATION);
+  }
   const athletes = [...new Map(athletesIn.map((u) => [u.id, u])).values()];
   if (!athletes.length) throw new AdmissionError('В заявке нет спортсменов.');
   return x.transaction(async (raw) => {
@@ -265,6 +284,13 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
       .where(and(eq(participants.tournamentId, t.id), inArray(participants.userId, athletes.map((u) => u.id))))).map((r) => r.u));
     errors.push(...athletes.filter((u) => already.has(u.id)).map((u) => athleteError(u, 'Уже в турнире.')));
     if (!errors.length) for (const check of CHECKS) errors.push(...(await check(tx, locked, athletes)));
+    // Документы к заявке ✳ (09.12.2026; TZ «флаги турнира», flows/12 Э12.3): у турнира с флагом заявитель за других
+    // прикладывает файлы до подачи; спортсмен сам их не прикладывает — экрана для этого у него нет.
+    if (!errors.length && locked.documentsRequired && a.key !== 'self' && by) {
+      // Документ — у каждого спортсмена заявки ✳ (09.12.2026): без него отказ называет спортсмена.
+      const missing = await missingFor(tx, t.id, by.id, athletes.map((u) => u.id));
+      errors.push(...athletes.filter((u) => missing.has(u.id)).map((u) => athleteError(u, 'Приложите документы.')));
+    }
     if (errors.length) throw new AdmissionError('Заявка не прошла проверку.', errors);
     const created = [];
     for (const u of athletes) {
@@ -277,8 +303,13 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
 
 /** Почему заявленного не отозвать (null — можно): только тот, кто заявил, пока приём открыт и турнир не
  *  начат. Одно правило на ручку отзыва и на «можно ли отозвать» в ответе спортсмену (`myEntry.ts`). */
-export function withdrawRefusal(t: Tournament, entry: Pick<typeof participants.$inferSelect, 'enteredById'> | null, byId: string): string | null {
+/** Поданная заявка за других не меняется ✳ (09.12.2026, решение владельца продукта: «тренер после заявки не правит,
+ *  включая отзыв»): отзывает только спортсмен свою собственную заявку. */
+export const FINAL_APPLICATION = 'Заявка подана — состав не меняется.';
+
+export function withdrawRefusal(t: Tournament, entry: Pick<typeof participants.$inferSelect, 'enteredById' | 'enteredAs'> | null, byId: string): string | null {
   if (!entry || entry.enteredById !== byId) return 'Отозвать можно только заявленного вами.';
+  if (entry.enteredAs !== 'self') return FINAL_APPLICATION;
   if (t.status !== 'open' || t.scheduleStatus === 'final') return 'Турнир уже начат — состав не меняется.';
   if (!playersOpen(t)) return PLAYERS_CLOSED;
   return null;

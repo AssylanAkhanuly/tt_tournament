@@ -4,7 +4,7 @@
    `RoleShell` с его ролью и разделами. Новая страница кабинета оборачивается
    сюда. */
 
-import { CalendarDays, FileSignature } from 'lucide-react';
+import { CalendarDays, UsersRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { ROLE_REGIONAL_HEAD_COACH } from '@/entities/session';
@@ -14,8 +14,9 @@ import type { ShellSubItem } from '@/widgets/app-shell';
 /** Разделы кабинета. Новый раздел — строка здесь. */
 const NAV: RoleNavItem[] = [
   { label: 'Соревнования', href: '/coach', icon: <CalendarDays size={16} /> },
-  // Рапорты на командирование главному тренеру сборной ✳ (19.11.2026, Э12.8 / Э11.4).
-  { label: 'Рапорты', href: '/coach/reports', icon: <FileSignature size={16} /> },
+  // Спортсмены своего региона ✳ (09.12.2026, просьба владельца продукта).
+  { label: 'Спортсмены', href: '/coach/players', icon: <UsersRound size={16} /> },
+  // «Рапорты» из меню сняты ✳ (09.12.2026, просьба владельца продукта); страница `/coach/reports` — по адресу.
 ];
 
 export function CoachShell({
@@ -26,6 +27,8 @@ export function CoachShell({
   home,
   sub,
   actions,
+  sections,
+  section,
   children,
 }: {
   active: string;
@@ -38,6 +41,9 @@ export function CoachShell({
   sub?: ShellSubItem[];
   /** Полоса внизу рабочей области. */
   actions?: ReactNode;
+  /** Разделы страницы вкладками (страница турнира) ✳ (09.12.2026): сайдбар остаётся разделами кабинета. */
+  sections?: RoleNavItem[];
+  section?: string;
   children: ReactNode;
 }) {
   return (
@@ -51,6 +57,8 @@ export function CoachShell({
       bleed={bleed}
       sub={sub}
       actions={actions}
+      sections={sections}
+      section={section}
     >
       {children}
     </RoleShell>

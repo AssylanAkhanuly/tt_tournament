@@ -87,3 +87,29 @@ export async function clearScoreNotifications(x: Exec, userId: string | null, ki
     // не роняет запрос
   }
 }
+
+/** Вызов пары на стол ✳ (09.12.2026; flows/06 Э6.6): обоим игрокам и судье стола «вы вызваны на стол N». Повторный вызов
+ *  заменяет прежнее уведомление о вызове этого матча. «Без судьи» — судье стола уведомления нет. */
+export async function notifyMatchCalled(
+  x: Exec, match: MatchLike & { refereeId: string | null; noReferee: boolean }, kind: Kind, tournamentId: string,
+) {
+  try {
+    const people = await names(x, [match.player1Id, match.player2Id]);
+    const table = match.tableNumber;
+    const to = [match.player1Id, match.player2Id, match.noReferee ? null : match.refereeId].filter((v): v is string => !!v);
+    await x.delete(notes).where(and(inArray(notes.userId, to), eq(notes.matchKind, kind), eq(notes.matchId, match.id), eq(notes.type, 'match_called')));
+    for (const user of to) {
+      const isReferee = user === match.refereeId && user !== match.player1Id && user !== match.player2Id;
+      const opponent = match.player1Id === user ? match.player2Id : match.player1Id;
+      const body = isReferee
+        ? `Стол ${table}: ${people.get(match.player1Id ?? '') ?? ''} — ${people.get(match.player2Id ?? '') ?? ''}`
+        : `Стол ${table}: вы против ${(opponent && people.get(opponent)) || 'соперника'}`;
+      await x.insert(notes).values({
+        userId: user, type: 'match_called', title: `Вы вызваны на стол ${table}`, body, tournamentId, matchKind: kind, matchId: match.id,
+        tableNumber: table, isRead: false, createdAt: nowMicro(),
+      });
+    }
+  } catch {
+    // уведомление не роняет вызов
+  }
+}

@@ -14,6 +14,7 @@
    Что можно, решает сервер (`GET …/my-entry/`), полоса правил не повторяет. HeroUI + Tailwind. */
 
 import { AlertDialog, Button, Chip, toast } from '@heroui/react';
+import Link from 'next/link';
 import { useState } from 'react';
 
 import {
@@ -53,6 +54,8 @@ function EntryState({ entry }: { entry: NonNullable<MyEntry['entry']> }) {
 export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tournamentId: string; userId: string; onChanged?: () => void }) {
   const mine = useMyEntry(tournamentId);
   const [busy, setBusy] = useState(false);
+  // Отказ «не оплачен регистрационный взнос» ✳ (08.12.2026, решение совещания 04.11.2026; FEES.md) — рядом «Оплатить».
+  const [feeDue, setFeeDue] = useState(false);
 
   async function run(action: () => Promise<unknown>, done?: string) {
     setBusy(true);
@@ -65,6 +68,7 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
       // Отказ — тостом ✳ (01.12.2026), с причинами по строкам, если сервер их назвал.
       const reasons = e instanceof ApplicationRefused ? [...new Set(e.errors.map((x) => x.detail))] : [];
       toast.danger(reasons.length ? reasons.join(' · ') : (e as Error).message);
+      setFeeDue(reasons.some((r) => r.includes('регистрационный взнос')));
     } finally {
       setBusy(false);
     }
@@ -101,6 +105,11 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
       )}
 
       <div className="ml-auto flex gap-2 max-md:w-full">
+        {m.canApply && feeDue && (
+          <Link href="/player/fees" className="inline-flex h-10 items-center rounded-xl border border-solid border-neutral-300 px-4 text-[14px] font-medium max-md:h-12 max-md:w-full max-md:justify-center" data-testid="self-pay">
+            Оплатить
+          </Link>
+        )}
         {m.canApply && (
           <Button
             variant="primary"

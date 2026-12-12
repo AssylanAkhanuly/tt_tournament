@@ -31,6 +31,7 @@ import {
   type TournamentParticipant,
   type TournamentReferee,
 } from '@/entities/tournament';
+import { DocumentsReview } from '@/features/tournament-application';
 import { ApplicationDrawer } from '@/features/referee-recruitment';
 import { AccessCell } from '@/features/tournament-authority';
 import { ProtocolView, ScheduleSection, TablesBoard } from '@/features/tournament-schedule';
@@ -74,6 +75,9 @@ export type SectionView = {
   pending: number;
   /** Расписания ещё нет — его виды переключать незачем, они неактивны ✳ (07.12.2026). */
   scheduleEmpty?: boolean;
+  /** Вид, которого у формата нет, неактивен ✳ (07.12.2026): у «Групп» нет сетки, у сеток по листу — групп. */
+  noGroups?: boolean;
+  noBracket?: boolean;
   /** Расписание ждёт действия смотрящего. */
   scheduleDot?: boolean;
   /** Протокол закрыт и прислан в ГСК — вкладка «Протокол» видна; `protocolDot` — свежий (идёт правка). */
@@ -99,9 +103,9 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
       return [
         { label: 'Матчи', href: base, active: !at || at.view === 'matches', disabled: !!at?.scheduleEmpty, icon: <List size={18} /> },
         { label: 'День', href: base + '?view=day', active: at?.view === 'day', disabled: !!at?.scheduleEmpty, icon: <CalendarDays size={18} /> },
-        { label: 'Группы', href: base + '?view=groups', active: at?.view === 'groups', disabled: !!at?.scheduleEmpty, icon: <Grid3x3 size={18} /> },
+        { label: 'Группы', href: base + '?view=groups', active: at?.view === 'groups', disabled: !!at?.scheduleEmpty || !!at?.noGroups, icon: <Grid3x3 size={18} /> },
         // Карта плей-офф по итогам групп ✳ (30.10.2026).
-        { label: 'Сетка', href: base + '?view=bracket', active: at?.view === 'bracket', disabled: !!at?.scheduleEmpty, icon: <Network size={18} className="rotate-90" /> },
+        { label: 'Сетка', href: base + '?view=bracket', active: at?.view === 'bracket', disabled: !!at?.scheduleEmpty || !!at?.noBracket, icon: <Network size={18} className="rotate-90" /> },
       ];
     // «Столы» — без подпунктов: вид переключается в заголовке экрана ✳ (23.11.2026).
     return undefined;
@@ -113,6 +117,8 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
     children: sub(s.id),
     // Жёлтая точка — расписание ждёт действия смотрящего ✳ (01.12.2026): утвердить (ГСК) или исправить возвращённое.
     dot: (s.id === 'schedule' && !!at?.scheduleDot) || (s.id === 'protocol' && !!at?.protocolDot),
+    // «Столы» без расписания неактивны ✳ (09.12.2026, просьба владельца продукта): показывать там нечего.
+    disabled: s.id === 'tables' && !!at?.scheduleEmpty,
   }));
 }
 
@@ -249,7 +255,7 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
                   {shown.map((p) => (
                     <RatingPlayerCard
                       key={p.id}
-                      r={{ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex }}
+                      r={{ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex, photo: p.avatar }}
                       place={place.get(p.id) ?? 0}
                       onOpen={() => (readOnly ? router.push('/rating/' + p.userId) : setOpen(p.id))}
                       testId="participant-card"
@@ -282,6 +288,8 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
             ) : (
               <SettingsButton isDisabled />
             )}</PageCorner>}
+            {/* Документы к заявкам ✳ (09.12.2026): смотреть — и тем, у кого состав только на чтение (главный судья). */}
+            <DocumentsReview tournamentId={id} />
             {!readOnly && <AddToRosterDialog tournamentId={id} role="player" onAdded={participants.reload} />}
           </>
         }
@@ -517,6 +525,7 @@ export function TournamentSection({
   recruitment = true,
   readOnly = false,
   refereesReadOnly = false,
+  playersReadOnly = false,
   observe = false,
   paramsExtra,
 }: {
@@ -530,6 +539,9 @@ export function TournamentSection({
   observe?: boolean;
   /** «Судьи» только смотреть, с «Доступом к правке» — главный судья ✳ 24.11.2026. */
   refereesReadOnly?: boolean;
+  /** «Спортсмены» только смотреть — главный судья ✳ (09.12.2026; карта ролей Э6.2 «Заявки участников — только чтение:
+   *  условия проверяет система»): ни «Добавить», ни «Убрать». */
+  playersReadOnly?: boolean;
   /** «Настройки» приёма заявок у «Спортсменов»: у главного судьи их нет —
    *  приём ведёт председатель ГСК. */
   recruitment?: boolean;
@@ -542,7 +554,7 @@ export function TournamentSection({
     if (observe) return <RefereesObserved id={id} />;
     return readOnly || refereesReadOnly ? <RefereesReadOnly id={id} /> : <Referees id={id} />;
   }
-  return <Players id={id} recruitment={recruitment} readOnly={readOnly} />;
+  return <Players id={id} recruitment={recruitment} readOnly={readOnly || playersReadOnly} />;
 }
 
 /** «Столы» — ход турнира. Полосы полномочий («Только просмотр», «Вернуть полномочия», «Журнал») нет ✳ (01.12.2026,

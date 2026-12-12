@@ -57,7 +57,7 @@ export async function doubleView(x: Exec, t: Tournament) {
     id: -m.id, stage: 'playoff', group: 0, group_name: sectionLabel(m, lower), round: null, number: m.matchNumber,
     player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
     table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: m.status === 'in_progress' && m.score1 === null ? 'pending' : m.status,
-    score1: m.score1, score2: m.score2, winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [],
+    score1: m.score1, score2: m.score2, winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
   }));
   return { kind: 'double' as const, rounds: Math.max(...rows.map((m) => m.roundNumber)), sections, list };
 }

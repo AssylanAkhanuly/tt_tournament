@@ -4,6 +4,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { useLoad } from '@/shared/lib/useLoad';
+
 import type { SectionMatch } from '@/server/tournaments/bracketGraph';
 
 /** ✳ 30.11.2026: `cancelled` — «Отменён» (TZ.md §4.3). */
@@ -58,6 +60,9 @@ export type TournamentSummary = {
   applicantKinds: string[];
   participantLimit: number | null;
   regionQuota: number | null;
+  /** Флаги допуска ✳: годовой взнос (08.12.2026, FEES.md) и документы к заявке (09.12.2026, ADMISSION.md). */
+  annualFeeRequired: boolean;
+  documentsRequired: boolean;
   /** В каком качестве текущий пользователь может подать заявку — решает сервер. */
   canApplyAs: string[];
   /** Условия допуска заморожены первой заявкой (или турнир начат) — правка закрыта. */
@@ -225,6 +230,8 @@ type Raw = {
   applicant_kinds: string[];
   participant_limit: number | null;
   region_quota: number | null;
+  annual_fee_required?: boolean;
+  documents_required?: boolean;
   can_apply_as: string[];
   admission_locked: boolean;
   sex: TournamentSex;
@@ -286,6 +293,8 @@ const toSummary = (t: Raw): TournamentSummary => ({
   applicantKinds: t.applicant_kinds ?? [],
   participantLimit: t.participant_limit ?? null,
   regionQuota: t.region_quota ?? null,
+  annualFeeRequired: t.annual_fee_required ?? false,
+  documentsRequired: t.documents_required ?? false,
   canApplyAs: t.can_apply_as ?? [],
   admissionLocked: t.admission_locked ?? false,
   sex: t.sex ?? '',
@@ -787,6 +796,9 @@ export type ScheduledMatch = {
   /** Победитель (id); у неявки он есть, счёт условный. */
   winner: string | null;
   isWalkover: boolean;
+  /** Вызов пары на стол ✳ (09.12.2026, flows/06 Э6.6): когда; «без судьи» — счёт вносит главный судья. */
+  calledAt: Date | null;
+  noReferee: boolean;
 };
 
 /** Итог игрока в группе: место, очки (победа 2, поражение 1, неявка 0), победы,
@@ -835,6 +847,10 @@ export type Schedule = {
   canCorrect: boolean;
   /** Внести счёт несыгранного матча — у турнира «без судей стола» главному судье и секретарю ✳ (07.12.2026). */
   canEnter: boolean;
+  /** Вызывать пары на стол ✳ (09.12.2026): ведущий ход турнира, а без передачи полномочий — и главный секретарь. */
+  canCall: boolean;
+  /** Турнир «без судей стола» ✳ (07.12.2026): колонки и подписи судьи стола не нужны. */
+  noTableReferees: boolean;
   settings: ScheduleSettings;
   /** Игроки группы — по посеву, с итогом. */
   groups: { id: number; name: string; players: (SchedulePerson & { standing: GroupStanding })[] }[];
@@ -881,7 +897,7 @@ export type ManualMatch = {
 
 type RawSchedule = Omit<
   Schedule,
-  | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'canEnter' | 'settings' | 'matches' | 'canManual' | 'canBuild'
+  | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'canEnter' | 'canCall' | 'noTableReferees' | 'settings' | 'matches' | 'canManual' | 'canBuild'
   | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
   can_approve?: boolean;
@@ -891,6 +907,8 @@ type RawSchedule = Omit<
   can_run?: boolean;
   can_correct?: boolean;
   can_enter?: boolean;
+  can_call?: boolean;
+  no_table_referees?: boolean;
   games_to_win: number;
   can_finish: boolean;
   can_unfinish?: boolean;
@@ -901,11 +919,13 @@ type RawSchedule = Omit<
   can_build: boolean;
   manual_matches: ManualMatch[];
   settings: { tables: number; match_minutes: number; days: PlayDay[] };
-  matches: (Omit<ScheduledMatch, 'groupName' | 'scheduledAt' | 'isWalkover' | 'stage'> & {
+  matches: (Omit<ScheduledMatch, 'groupName' | 'scheduledAt' | 'isWalkover' | 'stage' | 'calledAt' | 'noReferee'> & {
     stage?: 'group' | 'playoff';
     group_name: string;
     scheduled_at: string | null;
     is_walkover: boolean;
+    called_at?: string | null;
+    no_referee?: boolean;
   })[];
 };
 
@@ -920,6 +940,8 @@ const toSchedule = (r: RawSchedule): Schedule => ({
   canRun: r.can_run ?? false,
   canCorrect: r.can_correct ?? false,
   canEnter: r.can_enter ?? false,
+  canCall: r.can_call ?? false,
+  noTableReferees: r.no_table_referees ?? false,
   settings: {
     tables: r.settings.tables,
     matchMinutes: r.settings.match_minutes,
@@ -943,6 +965,8 @@ const toSchedule = (r: RawSchedule): Schedule => ({
     score2: m.score2,
     winner: m.winner,
     isWalkover: m.is_walkover,
+    calledAt: m.called_at ? new Date(m.called_at) : null,
+    noReferee: m.no_referee ?? false,
   })),
   referees: r.referees,
   mode: r.mode ?? '',
@@ -1180,6 +1204,9 @@ export type Admission = {
   sex: TournamentSex;
   ratingMin: number | null;
   ratingMax: number | null;
+  /** Флаги — только там, где их правят («Условия участия»); нет — не отправляются. */
+  annualFeeRequired?: boolean;
+  documentsRequired?: boolean;
 };
 
 export async function updateAdmission(id: string, a: Admission): Promise<TournamentSummary> {
@@ -1194,6 +1221,8 @@ export async function updateAdmission(id: string, a: Admission): Promise<Tournam
       sex: a.sex,
       rating_min: a.ratingMin,
       rating_max: a.ratingMax,
+      ...(a.annualFeeRequired === undefined ? {} : { annual_fee_required: a.annualFeeRequired }),
+      ...(a.documentsRequired === undefined ? {} : { documents_required: a.documentsRequired }),
     }),
   });
   const body = await res.json().catch(() => ({}));
@@ -1227,9 +1256,30 @@ export type ApplicationAthlete = {
   region: string;
   birthYear: number | null;
   rating: number | null;
+  /** Пол по рейтинговой карточке и фото — для аватара (заглушка своего пола без фото) ✳ 09.12.2026. */
+  sex: string;
+  avatar: string | null;
+  /** Допуск врача — только у «кого я заявил» ✳ 09.12.2026: `required` — у турнира есть врач; `status` — '' (ждёт),
+   *  `admitted`, `denied`; `note` — причина недопуска. */
+  medical?: { required: boolean; status: string; note: string };
+  /** Годовой взнос ✳ (09.12.2026, TZ §9.2) — только в кандидатах турнира с флагом «годовой взнос» и заданным взносом
+   *  года: `paid` · `review` (квитанция на проверке) · `unpaid`. Нет — взнос не требуется. */
+  fee?: 'paid' | 'review' | 'unpaid';
+  feeYear?: number;
 };
 
-type RawAthlete = { id: string; name: string; region: string; birth_year: number | null; rating: string | null };
+type RawAthlete = {
+  id: string;
+  name: string;
+  region: string;
+  birth_year: number | null;
+  rating: string | null;
+  sex?: string;
+  avatar?: string | null;
+  medical?: { required: boolean; status: string; note: string };
+  fee?: 'paid' | 'review' | 'unpaid';
+  fee_year?: number;
+};
 
 const toAthlete = (a: RawAthlete): ApplicationAthlete => ({
   id: a.id,
@@ -1237,6 +1287,11 @@ const toAthlete = (a: RawAthlete): ApplicationAthlete => ({
   region: a.region,
   birthYear: a.birth_year,
   rating: num(a.rating),
+  sex: a.sex ?? '',
+  avatar: a.avatar ?? null,
+  medical: a.medical,
+  fee: a.fee,
+  feeYear: a.fee_year,
 });
 
 /** Кого заявитель `as` может заявить и кто ещё не в турнире; поиск по имени. */
@@ -1298,21 +1353,25 @@ export async function withdrawApplication(id: string, athleteId: string): Promis
 
 export type MedicalStatus = '' | 'admitted' | 'denied';
 export const MEDICAL_LABEL: Record<MedicalStatus, string> = { '': 'Не решено', admitted: 'Допущен', denied: 'Не допущен' };
-export type MedicalRow = { userId: string; name: string; region: string; birthYear: number | null; status: MedicalStatus; note: string; by: string; at: string | null };
+export type MedicalRow = { userId: string; name: string; avatar: string | null; sex: string; region: string; birthYear: number | null; status: MedicalStatus; note: string; by: string; at: string | null };
 export type MedicalAdmission = { doctor: string | null; required: boolean; canDecide: boolean; participants: MedicalRow[] };
 
 type RawMedical = {
   doctor: string | null;
   required: boolean;
   can_decide: boolean;
-  participants: { user_id: string; name: string; region: string; birth_year: number | null; status: MedicalStatus; note: string; by: string; at: string | null }[];
+  participants: { user_id: string; name: string; avatar: string | null; sex: string; region: string; birth_year: number | null; status: MedicalStatus; note: string; by: string; at: string | null }[];
 };
 const toMedical = (r: RawMedical): MedicalAdmission => ({
   doctor: r.doctor,
   required: r.required,
   canDecide: r.can_decide,
-  participants: r.participants.map((p) => ({ userId: p.user_id, name: p.name, region: p.region, birthYear: p.birth_year, status: p.status, note: p.note, by: p.by, at: p.at })),
+  participants: r.participants.map((p) => ({ userId: p.user_id, name: p.name, avatar: p.avatar ?? null, sex: p.sex ?? '', region: p.region, birthYear: p.birth_year, status: p.status, note: p.note, by: p.by, at: p.at })),
 });
+
+/** Вызвать пару на стол ✳ (09.12.2026): с судьёй стола или «без судьи» (счёт вносит главный судья). */
+export const callPair = (tournamentId: string, matchId: number, noReferee: boolean) =>
+  send(`/api/tournaments/${tournamentId}/group-matches/${matchId}/scoring/`, 'POST', { action: 'call', no_referee: noReferee });
 
 export async function fetchMedical(tournamentId: string): Promise<MedicalAdmission> {
   return toMedical(await getJson<RawMedical>(`/api/tournaments/${tournamentId}/medical/`, 'Допуск'));
@@ -1362,6 +1421,9 @@ export type ScoringMatch = {
   resultAt: string | null;
   canScore: boolean;
   canCorrect: boolean;
+  /** Вызов на стол ✳ (09.12.2026): когда; «без судьи» — на столе нет судьи, счёт вносит главный судья. */
+  calledAt: string | null;
+  noReferee: boolean;
 };
 
 type RawScoring = {
@@ -1384,6 +1446,8 @@ type RawScoring = {
   result_at: string | null;
   can_score: boolean;
   can_correct: boolean;
+  called_at?: string | null;
+  no_referee?: boolean;
 };
 
 const toScoring = (r: RawScoring): ScoringMatch => ({
@@ -1406,6 +1470,8 @@ const toScoring = (r: RawScoring): ScoringMatch => ({
   resultAt: r.result_at,
   canScore: r.can_score,
   canCorrect: r.can_correct,
+  calledAt: r.called_at ?? null,
+  noReferee: r.no_referee ?? false,
 });
 
 /** Партия по правилам: до 11, при 10 : 10 — до разрыва в два (то же правило, что на сервере). */
@@ -1589,3 +1655,39 @@ export function tournamentPhoto(id: string): string {
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `/tournament/${PHOTOS[h % PHOTOS.length]}.webp`;
 }
+
+// ── Документы к заявке ✳ (09.12.2026; ADMISSION.md «Документы к заявке») ───────────────────────────────
+
+/** Документ к заявке — у спортсмена (`athlete`), приложил заявитель (`applicant`) ✳ 09.12.2026. */
+export type ApplicationDocument = { id: string; name: string; applicant: { id: string; name: string }; athlete: { id: string; name: string }; uploadedAt: string | null; url: string };
+export type ApplicationDocuments = { required: boolean; canUpload: boolean; documents: ApplicationDocument[] };
+
+const DOCS = (id: string) => `/api/tournaments/${id}/application-documents/`;
+
+export async function fetchApplicationDocuments(id: string): Promise<ApplicationDocuments> {
+  const res = await fetch(DOCS(id), { credentials: 'include' });
+  const body = (await res.json().catch(() => ({}))) as ApplicationDocuments & { detail?: string };
+  if (!res.ok) throw new Error(body.detail ?? `Ошибка (${res.status})`);
+  return body;
+}
+
+export async function uploadApplicationDocument(id: string, athleteId: string, file: File): Promise<ApplicationDocument> {
+  const form = new FormData();
+  form.append('athlete', athleteId);
+  form.append('file', file);
+  const res = await fetch(DOCS(id), { method: 'POST', credentials: 'include', body: form });
+  const body = (await res.json().catch(() => ({}))) as ApplicationDocument & { detail?: string };
+  if (!res.ok) throw new Error(body.detail ?? `Ошибка (${res.status})`);
+  return body;
+}
+
+export async function deleteApplicationDocument(id: string, docId: string): Promise<void> {
+  const res = await fetch(DOCS(id) + docId + '/', { method: 'DELETE', credentials: 'include' });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { detail?: string };
+    throw new Error(body.detail ?? `Ошибка (${res.status})`);
+  }
+}
+
+export const useApplicationDocuments = (id: string, enabled = true) =>
+  useLoad(() => (enabled ? fetchApplicationDocuments(id) : Promise.resolve(null)), 'app-docs-' + id + (enabled ? '' : '-off'));

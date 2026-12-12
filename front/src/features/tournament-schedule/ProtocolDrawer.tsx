@@ -6,7 +6,7 @@
    (`tournaments/protocol.ts`).
 
    ✳ (01.12.2026, решение владельца продукта: «убрать всё») — ни значков состояния («Сыгран», «Правка до…»), ни
-   кнопки «Протокол» с панелью: когда закрыть можно, в нижней полосе — одна «Отправить в ГСК» (закрыть протокол — это и
+   кнопки «Протокол» с панелью: когда закрыть можно, в нижней полосе — одна «Отправить» (одним словом ✳ 07.12.2026; куда — в окне подтверждения; закрыть протокол — это и
    есть отправить его председателю ГСК, у того — вкладка «Протокол», `ProtocolView`); итог — тостом. */
 
 import { AlertDialog, Button, toast } from '@heroui/react';
@@ -47,7 +47,7 @@ export function ProtocolClose({ tournamentId, rev, onChanged }: { tournamentId: 
   return (
     <AlertDialog>
       <Button variant="primary" className="rounded-xl" isDisabled={busy} data-testid="protocol-close">
-        <Send size={16} /> Отправить в ГСК
+        <Send size={16} /> Отправить
       </Button>
       <AlertSheet className="rounded-xl" testId="protocol-close-confirm">
         <AlertDialog.Header>

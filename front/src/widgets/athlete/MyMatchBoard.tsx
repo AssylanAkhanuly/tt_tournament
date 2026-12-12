@@ -5,11 +5,13 @@
    снизу, — партии столбцами и счёт матча крупно справа. Я всегда сверху, даже если в паре я второй:
    счёт и партии разворачиваются под меня. Под табло — соперник: рейтинг и личные встречи.
 
-   Счёт ведёт судья стола; спортсмен его не вводит (решение совещания 04.11.2026). Данные — `useMyMatches`
+   Счёт ведёт судья стола, а у пары «без судьи» — главный судья; спортсмен счёт не вносит ✳ (09.12.2026, решение
+   владельца продукта). Вызов на стол — полосой «Вас вызвали на стол N» на карточке матча. Данные — `useMyMatches`
    (опрос раз в 15 с): записанная судьёй партия появляется сама. Очков идущей партии здесь нет — они живут
    на телефоне судьи до записи партии. */
 
 import { Chip, Spinner } from '@heroui/react';
+import { Megaphone } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useMyMatches, type MyMatch, type ScoringPlayer } from '@/entities/tournament';
@@ -97,6 +99,13 @@ function MatchCard({ kind, m, userId }: { kind: keyof typeof KIND; m: MyMatch; u
         )}
         <span className="ml-auto flex gap-3 text-[13px] font-medium text-neutral-600">{facts}</span>
       </header>
+      {/* Вызов на стол ✳ (09.12.2026, flows/06 Э6.6): полоса до начала матча. */}
+      {m.calledAt && m.status !== 'finished' && (
+        <div className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-amber-900" data-testid="my-match-called">
+          <Megaphone size={18} className="shrink-0" />
+          <span className="text-[15px] font-semibold">Вас вызвали на стол {m.table}</span>
+        </div>
+      )}
       <div className="min-w-0">
         <p className="m-0 truncate text-[16px] font-semibold" data-testid="my-match-tournament">{m.tournament.name}</p>
         {place && <p className="m-0 mt-0.5 text-[13px] text-neutral-500">{place}</p>}

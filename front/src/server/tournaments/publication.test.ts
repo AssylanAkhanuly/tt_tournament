@@ -34,14 +34,15 @@ async function world() {
 }
 
 describe('a new tournament is a draft', () => {
-  it('the organiser and referees see it; an athlete and a guest do not', async () => {
+  it('the organiser sees it; a referee, an athlete and a guest do not (08.12.2026)', async () => {
     const w = await world();
     const mine = await w.gsk.detail();
     expect(mine.data.publication).toBeNull();
     expect(mine.data.has_unpublished_changes).toBe(true);
     expect(mine.data.can_publish).toBe(true);
     expect((await w.gsk.list())?.name).toBe('Кубок черновик');
-    expect((await w.judge.list())?.name).toBe('Кубок черновик');
+    expect(await w.judge.list()).toBeUndefined();
+    expect((await w.judge.detail()).status).toBe(404);
     expect(await w.player.list()).toBeUndefined();
     expect((await w.player.detail()).status).toBe(404);
     expect((await w.guest.detail()).status).toBe(404);

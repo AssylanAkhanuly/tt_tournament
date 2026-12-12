@@ -255,10 +255,11 @@ describe('schedule', () => {
     }
   });
 
-  it('the chief referee manages roster and info of their own tournament only', async () => {
+  it('the chief referee sees the roster but does not add athletes (map Э6.2); edits info of their own tournament only', async () => {
     expect((await callJson(participantsRoute, { user: w.chief.id, params: { pk: w.t.id } })).status).toBe(200);
     const newbie = await makeUser({ name: 'Новичок', roles: ['player'] });
-    expect((await callJson(participantAddRoute, { user: w.chief.id, body: { user_id: newbie.id }, params: { pk: w.t.id } })).status).toBe(201);
+    expect((await callJson(participantAddRoute, { user: w.chief.id, body: { user_id: newbie.id }, params: { pk: w.t.id } })).status).toBe(403);
+    expect((await callJson(participantAddRoute, { user: w.admin.id, body: { user_id: newbie.id }, params: { pk: w.t.id } })).status).toBe(201);
     expect((await callJson(updateRoute, { user: w.chief.id, method: 'PATCH', body: { city: 'Шымкент' }, params: { pk: w.t.id } })).status).toBe(200);
     const foreign = await tournament(w.admin.id, { name: 'Чужой', status: 'open' });
     expect((await callJson(participantsRoute, { user: w.chief.id, params: { pk: foreign.id } })).status).toBe(403);

@@ -278,7 +278,21 @@ const admissionOf = (t: TournamentSummary): Admission => ({
   sex: t.sex,
   ratingMin: t.ratingMin,
   ratingMax: t.ratingMax,
+  annualFeeRequired: t.annualFeeRequired,
+  documentsRequired: t.documentsRequired,
 });
+/** Флаг допуска переключателем ✳ (09.12.2026: «Годовой взнос», «Документы к заявке»). */
+function FlagSwitch({ label, value, onChange, isDisabled, testId }: { label: string; value: boolean; onChange: (v: boolean) => void; isDisabled?: boolean; testId: string }) {
+  return (
+    <Switch isSelected={value} onChange={onChange} isDisabled={isDisabled} aria-label={label} data-testid={testId}>
+      <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+      </Switch.Content>
+    </Switch>
+  );
+}
 /** Пол «Все» в выборе — ключ `all`: пустой ключ выпадающему списку не годится. */
 const SEX_KEYS: { id: string; sex: TournamentSex }[] = [
   { id: 'all', sex: '' },
@@ -436,6 +450,8 @@ function ConditionsDialog({ t, isOpen, onOpenChange, onSaved }: { t: TournamentS
           ))}
           {row('Предел участников', <LimitInput label="Предел участников" value={adm.participantLimit} onChange={(v) => setA('participantLimit', v)} isDisabled={locked} testId="conditions-limit" />)}
           {row('Квота региона', <LimitInput label="Квота региона" value={adm.regionQuota} onChange={(v) => setA('regionQuota', v)} isDisabled={locked} testId="conditions-quota" />)}
+          {row('Годовой взнос', <FlagSwitch label="Годовой взнос" value={!!adm.annualFeeRequired} onChange={(v) => setA('annualFeeRequired', v)} isDisabled={locked} testId="conditions-annual-fee" />)}
+          {row('Документы к заявке', <FlagSwitch label="Документы к заявке" value={!!adm.documentsRequired} onChange={(v) => setA('documentsRequired', v)} isDisabled={locked} testId="conditions-documents" />)}
           {row('Начало', <DateInput label="Начало" hideLabel value={startsOn} onChange={setStartsOn} testId="conditions-starts" />)}
           {row('Окончание', <DateInput label="Окончание" hideLabel value={endsAt} onChange={setEndsAt} testId="conditions-ends" />)}
           {error && <p className="m-0 mt-2 text-[13px] text-red-600" role="alert" data-testid="conditions-error">{error}</p>}
@@ -845,10 +861,11 @@ function PhoneHero({ t, s, bracketHref }: { t: TournamentSummary; s: Schedule | 
               key={tab.href}
               type="button"
               aria-current={tab.active || undefined}
+              disabled={tab.disabled && !tab.active}
               onClick={() => open(tab.href)}
               className={
                 'flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap ' +
-                (tab.active ? 'bg-brand-200 text-brand-950' : 'bg-white/15 text-white backdrop-blur-sm')
+                (tab.active ? 'bg-brand-200 text-brand-950' : tab.disabled ? 'bg-white/10 text-white/40' : 'bg-white/15 text-white backdrop-blur-sm')
               }
               data-testid="phone-tab"
             >
@@ -941,7 +958,7 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
   const top = useMemo<RatingCardData[]>(
     () =>
       (participants.data ?? [])
-        .map((p) => ({ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex }))
+        .map((p) => ({ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex, photo: p.avatar }))
         .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name, 'ru'))
         .slice(0, 5),
     [participants.data],

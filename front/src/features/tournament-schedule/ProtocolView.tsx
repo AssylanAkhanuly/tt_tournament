@@ -112,7 +112,8 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
   const at = (place: number) => p.placings.find((x) => x.place === place);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white" data-testid="protocol-view" data-state={p.state}>
+    // Прокручивается страница целиком, с пьедесталом ✳ (07.12.2026); дети не ужимаются (правило 7 в front/CLAUDE.md).
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white [&>*]:shrink-0" data-testid="protocol-view" data-state={p.state}>
       {p.placings.length > 0 ? (
         <>
           <div className="mx-auto grid w-full max-w-3xl grid-cols-3 items-end gap-3 px-6 pt-8 pb-6 max-md:px-4" data-testid="results-podium-row">
@@ -120,6 +121,9 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
             <Tile p={at(1)} first />
             <Tile p={at(3)} />
           </div>
+          {/* Обычный блок вокруг таблицы: `DataTable` заполняет родителя-колонку и прокручивается внутри себя — под
+              пьедесталом от неё оставалась полоска, а заголовок уезжал. В блоке она растёт по строкам. */}
+          <div>
           <DataTable
             ariaLabel="Итоговые места"
             testId="results-table"
@@ -131,6 +135,7 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
             empty="Мест нет"
             rowProps={(r) => ({ 'data-testid': 'results-row', 'data-place': String(r.place) })}
           />
+          </div>
         </>
       ) : (
         <p className="m-0 p-6 text-[14px] text-neutral-500">Итоговых мест нет — результаты вносились вручную.</p>

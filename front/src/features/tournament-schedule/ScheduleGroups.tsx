@@ -27,6 +27,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { GripVertical } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -86,7 +87,7 @@ function PlayerRow({
       <td className="border-b border-neutral-100 px-3 py-2.5">
         <span
           ref={setNodeRef}
-          className={'inline-flex max-w-full items-center gap-1.5 ' + (isDragging ? 'opacity-40' : '')}
+          className={'inline-flex max-w-full items-center gap-2 ' + (isDragging ? 'opacity-40' : '')}
           data-testid="schedule-name"
         >
           {draggable && (
@@ -102,6 +103,7 @@ function PlayerRow({
               <GripVertical size={14} aria-hidden />
             </button>
           )}
+          <PersonAvatar name={player.name} src={player.avatar} id={player.id} />
           <span className="truncate">{player.name}</span>
         </span>
       </td>

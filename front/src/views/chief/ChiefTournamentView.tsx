@@ -15,7 +15,7 @@ import { ChiefShell } from './ChiefShell';
 const SECTIONS: TournamentSectionId[] = ['info', 'players', 'referees', 'schedule', 'tables'];
 
 export function ChiefTournamentView({ id, section }: { id: string; section: TournamentSectionId }) {
-  const page = useTournamentPage({ id, section, cabinet: 'chief', back: '/chief', sections: SECTIONS, recruitment: false, refereesReadOnly: true });
+  const page = useTournamentPage({ id, section, cabinet: 'chief', back: '/chief', sections: SECTIONS, recruitment: false, refereesReadOnly: true, playersReadOnly: true });
   return (
     // Сайдбар — разделы кабинета («Турниры»), разделы турнира — вкладками под
     // названием ✳ (23.11.2026, решение владельца продукта; как у администратора);

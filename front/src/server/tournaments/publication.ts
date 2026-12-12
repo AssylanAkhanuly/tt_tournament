@@ -9,7 +9,6 @@ import { clubsClubadmin, tournamentsPublication as publications, tournamentsTour
 import type { User } from '../auth/session';
 import { isoDateTime, nowMicro } from '../http/drf';
 import type { Tournament } from './admission';
-import { OBSERVERS } from './roles';
 
 /* Публикация турнира ✳ (30.11.2026, решение владельца продукта: «турнир после заведения публикуется, у
    каждой публикации видны изменения»; выбраны «зрители видят последнюю опубликованную версию» и «в версии —
@@ -32,7 +31,7 @@ export const FIELDS = [
   ['venue', 'venue'], ['format', 'format'], ['group_size', 'groupSize'], ['games_to_win', 'gamesToWin'], ['level', 'level'],
   ['is_rating', 'isRating'], ['template_id', 'templateId'], ['category', 'category'], ['sex', 'sex'], ['age_min', 'ageMin'],
   ['age_max', 'ageMax'], ['rating_min', 'ratingMin'], ['rating_max', 'ratingMax'], ['applicant_kinds', 'applicantKinds'],
-  ['participant_limit', 'participantLimit'], ['region_quota', 'regionQuota'],
+  ['participant_limit', 'participantLimit'], ['region_quota', 'regionQuota'], ['annual_fee_required', 'annualFeeRequired'], ['documents_required', 'documentsRequired'],
 ] as const satisfies readonly (readonly [string, keyof Tournament])[];
 
 export type Snapshot = Record<string, unknown>;
@@ -54,7 +53,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 export function changesBetween(before: Snapshot | null, after: Snapshot): Change[] {
   const empty = (v: unknown) => v === null || v === '' || (Array.isArray(v) && !v.length);
   return FIELDS.map(([key]) => key)
-    .filter((k) => (before ? !same(before[k], after[k]) : !empty(after[k])))
+    // Поля, которых в старом снимке нет (`annual_fee_required` ✳ 08.12.2026, `documents_required` ✳ 09.12.2026), не меняются, пока пусты: иначе каждый
+    // опубликованный турнир разом стал бы «изменённым».
+    .filter((k) => (before ? (k in before ? !same(before[k], after[k]) : !empty(after[k] ?? null) && after[k] !== false) : !empty(after[k])))
     .map((k) => ({ field: k, before: before ? (before[k] ?? null) : null, after: after[k] ?? null }));
 }
 
@@ -77,22 +78,24 @@ export async function latestOf(x: Exec, ids: string[]): Promise<Map<string, Publ
   return new Map(rows.map(({ p }) => [p.tournamentId, p]));
 }
 
-/** Кто что видит: правящие — живые сведения и черновики; судьи — черновики; остальные — опубликованное. */
+/** Кто что видит: федерация (председатель ГСК, администратор) — черновики; правящие — живые сведения опубликованного;
+ *  остальные — последнюю публикацию. */
 export async function accessOf(x: Exec, user: User | null) {
   if (!user) return { edits: () => false, seesDrafts: () => false, federation: false };
   const roles = await x.select({ kind: usersRole.kind, scope: usersRole.scope, scopeId: usersRole.scopeId }).from(usersRole).where(eq(usersRole.userId, user.id));
   const clubs = new Set((await x.select({ c: clubsClubadmin.clubId }).from(clubsClubadmin).where(eq(clubsClubadmin.userId, user.id))).map((r) => r.c));
   const federation = user.isStaff || roles.some((r) => r.kind === 'gsk_chairman' || r.kind === 'federation_admin');
   const chiefOf = new Set(roles.filter((r) => r.kind === 'chief_referee' && r.scope === 'tournament').map((r) => r.scopeId));
-  const referee = roles.some((r) => r.kind === 'referee' || r.scope === 'tournament');
-  // Наблюдатели (роли 3–4) видят календарь целиком, черновики тоже (flows/03-04 Э3.2: «все состояния»), но не правят.
-  const observer = roles.some((r) => OBSERVERS.includes(r.kind));
   const edits = (t: Tournament) => federation || (!!t.clubId && clubs.has(t.clubId)) || chiefOf.has(t.id);
   // `federation` — может отменить и перенести турнир (TZ.md §4.3, `cancellation.ts`).
-  return { edits, seesDrafts: (t: Tournament) => edits(t) || referee || observer, federation };
+  // Черновик — только федерации ✳ (09.12.2026, решение владельца продукта: «никто, кроме ГСК и администратора, не видит
+  // черновиков»; до того — всем правящим, 08.12.2026): администратор клуба и главный судья видят свой турнир с первой
+  // публикации, судьи и наблюдатели (роли 3–4) — тоже.
+  const seesDrafts = (t: Tournament) => federation && !!t;
+  return { edits, seesDrafts, federation };
 }
 
-/** Турниры, которые человек видит: черновики — только правящим и судьям. */
+/** Турниры, которые человек видит: черновики — только федерации. */
 export async function visible(x: Exec, user: User | null, rows: Tournament[]) {
   const [access, latest] = await Promise.all([accessOf(x, user), latestOf(x, rows.map((t) => t.id))]);
   return rows.filter((t) => latest.has(t.id) || access.seesDrafts(t));

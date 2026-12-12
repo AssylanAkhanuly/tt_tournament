@@ -13,31 +13,36 @@
    региона (`canApplyAs` решает сервер): кто подаёт, видно в сведениях.
    Без обёрток и полей — от края до края (`bleed`). */
 
-import { Spinner } from '@heroui/react';
+import { Chip, Spinner } from '@heroui/react';
 import { FileText, Info } from 'lucide-react';
 
 import { num2 } from '@/entities/rating/lib/format';
 import { ROLE_REGIONAL_HEAD_COACH } from '@/entities/session';
 import {
+  recruitmentLabel,
   tournamentHref,
+  useApplicationDocuments,
+  type ApplicationDocument,
   useMyApplications,
   useTournament,
   type ApplicationAthlete,
   type TournamentSummary,
 } from '@/entities/tournament';
-import { ApplicationDialog, WithdrawButton } from '@/features/tournament-application';
+import { ApplicationDialog, AthleteFiles } from '@/features/tournament-application';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import type { RoleNavItem } from '@/views/workspace';
 import { TournamentOverview } from '@/widgets/tournament-board';
 
 import { CoachShell } from './CoachShell';
+import { PersonName } from '@/shared/ui/PersonName';
 
 export type CoachSection = 'info' | 'entries';
 
-const SECTION_LABEL: Record<CoachSection, string> = { info: 'Сведения', entries: 'Заявлены' };
+// «Заявка» ✳ (09.12.2026, просьба владельца продукта; до того — «Заявлены»).
+const SECTION_LABEL: Record<CoachSection, string> = { info: 'Сведения', entries: 'Заявка' };
 
 const COLUMNS: DataColumn<ApplicationAthlete>[] = [
-  { id: 'name', label: 'Спортсмен', rowHeader: true, sortValue: (a) => a.name, render: (a) => a.name },
+  { id: 'name', label: 'Спортсмен', rowHeader: true, sortValue: (a) => a.name, render: (a) => <PersonName name={a.name} src={a.avatar} id={a.id} sex={a.sex} /> },
   { id: 'year', label: 'Год рождения', sortValue: (a) => a.birthYear, render: (a) => a.birthYear ?? '—' },
   { id: 'region', label: 'Регион', sortValue: (a) => a.region, render: (a) => a.region || '—' },
   {
@@ -50,73 +55,116 @@ const COLUMNS: DataColumn<ApplicationAthlete>[] = [
   },
 ];
 
-/** Колонки «Заявлены» с «Отозвать» в конце строки — пока приём открыт. */
-const entryColumns = (t: TournamentSummary, onWithdrawn: () => void): DataColumn<ApplicationAthlete>[] =>
-  t.playerRecruitment.active && t.status === 'open'
-    ? [
-        ...COLUMNS,
-        {
-          id: 'withdraw',
-          label: '',
-          sortable: false,
-          align: 'right',
-          render: (a) => <WithdrawButton tournamentId={t.id} athlete={a} onWithdrawn={onWithdrawn} />,
-        },
-      ]
-    : COLUMNS;
+/** «Допуск врача» ✳ (09.12.2026; карта ролей, тренер k7): решение врача соревнований по каждому заявленному — только у
+ *  турнира с врачом; причина недопуска — под чипом. */
+const MEDICAL: DataColumn<ApplicationAthlete> = {
+  id: 'medical',
+  label: 'Допуск врача',
+  sortValue: (a) => a.medical?.status ?? '',
+  render: (a) => {
+    const s = a.medical?.status ?? '';
+    return (
+      <span className="flex flex-col items-start gap-0.5" data-testid="coach-entry-medical" data-status={s || 'pending'}>
+        <Chip size="sm" variant="soft" color={s === 'admitted' ? 'success' : s === 'denied' ? 'danger' : 'default'}>
+          {s === 'admitted' ? 'Допущен' : s === 'denied' ? 'Не допущен' : 'Ждёт врача'}
+        </Chip>
+        {s === 'denied' && a.medical?.note && <span className="text-[12px] text-red-600">{a.medical.note}</span>}
+      </span>
+    );
+  },
+};
+
+/** Колонки «Заявки» — с «Допуском врача», если у турнира есть врач. «Отозвать» нет ✳ (09.12.2026, решение владельца
+ *  продукта: «тренер после заявки не правит, включая отзыв»; сервер тоже не даёт). */
+const entryColumns = (medical: boolean, docs: ApplicationDocument[] | null): DataColumn<ApplicationAthlete>[] => [
+  ...COLUMNS,
+  ...(docs ? [documentsColumn(docs)] : []),
+  ...(medical ? [MEDICAL] : []),
+];
+
+/** «Документы» ✳ (09.12.2026, решение владельца продукта: «к каждому игроку, а не пачкой») — файлы спортсмена, только
+ *  смотреть: после заявки тренер ничего не правит. */
+const documentsColumn = (docs: ApplicationDocument[]): DataColumn<ApplicationAthlete> => ({
+  id: 'documents',
+  label: 'Документы',
+  sortable: false,
+  render: (a) => <AthleteFiles files={docs.filter((d) => d.athlete.id === a.id)} testId="coach-entry-documents" />,
+});
 
 const applies = (t: TournamentSummary | null) => !!t?.canApplyAs.includes(ROLE_REGIONAL_HEAD_COACH);
 
-/** Разделы турнира в сайдбаре: «Заявлены» — только где тренер подаёт заявку. */
-function sections(id: string, t: TournamentSummary | null): RoleNavItem[] {
+/** Разделы турнира вкладками ✳ (09.12.2026; до того — в сайдбаре вместо разделов кабинета): «Заявлены» — только где
+ *  тренер подаёт заявку, и неактивна, пока он никого не заявил ✳ (09.12.2026, просьба владельца продукта). Сайдбар
+ *  остаётся кабинетом — «Соревнования», «Спортсмены», «Рапорты». */
+function sections(id: string, t: TournamentSummary | null, entered: boolean): RoleNavItem[] {
   const nav: RoleNavItem[] = [
     { label: SECTION_LABEL.info, href: tournamentHref('coach', id, 'info'), icon: <Info size={16} /> },
   ];
   if (applies(t))
-    nav.push({ label: SECTION_LABEL.entries, href: tournamentHref('coach', id, 'entries'), icon: <FileText size={16} /> });
+    nav.push({ label: SECTION_LABEL.entries, href: tournamentHref('coach', id, 'entries'), icon: <FileText size={16} />, disabled: !entered });
   return nav;
 }
 
-function Entries({ t, onChanged }: { t: TournamentSummary; onChanged: () => void }) {
-  const mine = useMyApplications(t.id);
-  const reload = () => {
-    mine.reload();
-    onChanged();
-  };
+function Entries({ t, rows, error }: { t: TournamentSummary; rows: ApplicationAthlete[] | null; error: string | null }) {
+  // Документы к заявке ✳ (09.12.2026) — колонкой у каждого спортсмена, если турнир их требует или они приложены.
+  const docs = useApplicationDocuments(t.id);
+  const showDocs = !!docs.data && (docs.data.required || docs.data.documents.length > 0);
   return (
-    <section className="h-full" data-testid="coach-entries">
+    <section className="flex h-full flex-col" data-testid="coach-entries">
       <DataTable
         ariaLabel="Заявленные спортсмены"
         testId="coach-entries-table"
-        rows={mine.data ?? []}
-        columns={entryColumns(t, reload)}
+        rows={rows ?? []}
+        columns={entryColumns(!!rows?.some((a) => a.medical?.required), showDocs ? docs.data!.documents : null)}
         getId={(a) => a.id}
-        loading={!mine.data && !mine.error}
-        error={mine.error}
+        loading={!rows && !error}
+        error={error}
         empty="Пока никого"
         rowProps={(a) => ({ 'data-testid': 'coach-entry', 'data-name': a.name })}
-        actions={
-          <ApplicationDialog
-            tournamentId={t.id}
-            as={ROLE_REGIONAL_HEAD_COACH}
-            isDisabled={!t.playerRecruitment.active}
-            onSubmitted={reload}
-          />
-        }
       />
     </section>
+  );
+}
+
+/** Полоса внизу страницы турнира ✳ (09.12.2026, просьба владельца продукта: «заявка — в подвале, а не в таблице»):
+ *  срок приёма и «Подать заявку» — на обеих вкладках, пока заявка не подана; после подачи полосы нет. */
+function ApplyBar({ t, onSubmitted }: { t: TournamentSummary; onSubmitted: () => void }) {
+  // Приём без срока виден по самой кнопке — подписи нет; срок и «Приём закрыт» — подписью (как у полосы судьи).
+  const r = t.playerRecruitment;
+  const term = r.active && !r.until ? null : recruitmentLabel(r);
+  return (
+    <div className="flex w-full flex-wrap items-center gap-3" data-testid="coach-apply-bar">
+      {term && (
+        <span className="text-[14px] text-neutral-600" data-testid="coach-recruitment">
+          {term}
+        </span>
+      )}
+      <div className="ml-auto max-md:w-full">
+        <ApplicationDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} isDisabled={!t.playerRecruitment.active} onSubmitted={onSubmitted} />
+      </div>
+    </div>
   );
 }
 
 export function CoachTournamentView({ id, section }: { id: string; section: CoachSection }) {
   const tournament = useTournament(id);
   const t = tournament.data;
+  const mine = useMyApplications(id);
+  const entered = (mine.data?.length ?? 0) > 0;
+  const changed = () => {
+    mine.reload();
+    tournament.reload();
+  };
 
   return (
     <CoachShell
-      active={SECTION_LABEL[section]}
+      active="Соревнования"
       bleed
-      nav={sections(id, t)}
+      home="/coach"
+      sections={sections(id, t, entered)}
+      section={SECTION_LABEL[section]}
+      // Заявка одна и после подачи не меняется ✳ (09.12.2026) — после подачи полосы нет совсем.
+      actions={t && applies(t) && mine.data && !entered ? <ApplyBar t={t} onSubmitted={changed} /> : undefined}
     >
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
@@ -125,10 +173,11 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
       ) : !t ? (
         <Spinner className="m-auto" />
       ) : section === 'entries' && applies(t) ? (
-        <Entries t={t} onChanged={tournament.reload} />
+        <Entries t={t} rows={mine.data} error={mine.error} />
       ) : (
-        // С `bleed` рабочая область не прокручивается сама — прокрутка здесь.
-        <div className="h-full overflow-y-auto">
+        // С `bleed` рабочая область не прокручивается сама — прокрутка здесь. `data-page-top` — отступа под вкладки нет:
+        // баннер уходит под плавающие вкладки ✳ (09.12.2026, просьба владельца продукта «плавающими»).
+        <div className="h-full overflow-y-auto" data-page-top>
           <TournamentOverview t={t} />
         </div>
       )}

@@ -19,7 +19,7 @@
    экран перечитывает его раз в 15 секунд, пока открыт — счёт идёт со столов. */
 
 import { Button, Chip, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { LayoutGrid, List, Pencil } from 'lucide-react';
+import { LayoutGrid, List, Megaphone, Pencil } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -29,6 +29,7 @@ import { shortName } from '@/shared/lib/name';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
+import { CallDialog } from './CallDialog';
 import { CorrectScoreDialog } from './CorrectScoreDialog';
 import { groupTone } from './groupTone';
 
@@ -86,16 +87,19 @@ function Side({ p, score, lead, align }: { p: SchedulePerson; score: number | nu
   );
 }
 
-function TableCard({ table, m, s }: { table: number; m: ScheduledMatch | null; s: Schedule }) {
+function TableCard({ table, m, s, onCall }: { table: number; m: ScheduledMatch | null; s: Schedule; onCall: (m: ScheduledMatch) => void }) {
   const isLive = !!m && live(m);
+  // Вызов пары ✳ (09.12.2026, flows/06 Э6.6): у несыгранного матча — «Вызвать»; у вызванного кнопка — значком «Вызвать
+  // ещё раз». Жёлтых чипа и подписи у вызванной пары нет (решение владельца продукта 09.12.2026).
+  const called = !!m && !isLive && !!m.calledAt;
   const shown = isLive ? [m!.score1 ?? 0, m!.score2 ?? 0] : [null, null];
   return (
     <article className="@container flex min-w-0 flex-col gap-1.5" data-testid="table-card" data-table={table} data-state={isLive ? 'live' : m ? 'next' : 'free'}>
-      <header className="flex items-center gap-2 px-1">
-        <span className="text-[13px] font-semibold">Стол {table}</span>
-        {m && <span className={'rounded-md px-1.5 py-0.5 text-[11px] font-semibold ' + groupTone(s.groups, m.group).chip}>{m.groupName}</span>}
-        {m?.round ? <span className="text-[12px] text-neutral-500">круг {m.round}</span> : null}
-        <span className="ml-auto">
+      <header className="flex min-w-0 items-center gap-2 overflow-hidden px-1 whitespace-nowrap">
+        <span className="shrink-0 text-[13px] font-semibold">Стол {table}</span>
+        {m && <span className={'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ' + groupTone(s.groups, m.group).chip}>{m.groupName}</span>}
+        {m?.round ? <span className="min-w-0 truncate text-[12px] text-neutral-500">круг {m.round}</span> : null}
+        <span className="ml-auto shrink-0">
           {isLive ? (
             <Chip size="sm" color="success" variant="soft">идёт</Chip>
           ) : m ? (
@@ -130,9 +134,22 @@ function TableCard({ table, m, s }: { table: number; m: ScheduledMatch | null; s
             <span className="truncate text-neutral-700">{shortName(m.referee.name)}</span>
             <span className="text-neutral-400">судья</span>
           </>
-        ) : m ? (
+        ) : m && !s.noTableReferees ? (
           <span className="text-neutral-400">судья не назначен</span>
         ) : null}
+        {s.canCall && m && !isLive && !finished(m) && (
+          <Button
+            size="sm"
+            variant={called ? 'ghost' : 'secondary'}
+            isIconOnly={called}
+            aria-label={called ? 'Вызвать ещё раз' : 'Вызвать'}
+            className={'ml-1 h-7 rounded-lg text-[12px] ' + (called ? 'w-7 min-w-7' : 'px-2')}
+            onPress={() => onCall(m)}
+            data-testid="table-call"
+          >
+            <Megaphone size={13} /> {called ? null : 'Вызвать'}
+          </Button>
+        )}
       </div>
     </article>
   );
@@ -216,6 +233,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
   const asTable = params.get('view') === 'table';
   // «Исправить счёт» ✳ (30.11.2026) — общее окно с «Расписанием», с основанием (`CorrectScoreDialog`).
   const [fixing, setFixing] = useState<ScheduledMatch | null>(null);
+  const [calling, setCalling] = useState<ScheduledMatch | null>(null);
   // Вид — в адресе (`?view=table`): переживает перезагрузку и ссылку.
   function setView(v: string) {
     const next = new URLSearchParams(params.toString());
@@ -232,7 +250,15 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
   const s = loaded.data;
   if (loaded.error && !s) return <p className="p-6 text-[13px] text-red-600">{loaded.error}</p>;
   if (!s) return <Spinner className="m-auto" />;
-  if (s.status === 'none') return <p className="m-auto text-[14px] text-neutral-500" data-testid="tables-empty">Расписания пока нет</p>;
+  // По прямому адресу без расписания — подпись посередине области (вкладка «Столы» тогда неактивна ✳ 09.12.2026).
+  if (s.status === 'none')
+    return (
+      <div className="flex h-full min-h-[60vh] w-full items-center justify-center">
+        <p className="m-0 text-[14px] text-neutral-500" data-testid="tables-empty">
+          Расписания пока нет
+        </p>
+      </div>
+    );
 
   const used = s.matches.map((m) => m.table ?? 0);
   const count = Math.max(s.settings.tables, ...used);
@@ -249,7 +275,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
           ariaLabel="Столы"
           testId="tables-table"
           rows={tables.map((t) => ({ table: t, m: onTable(s.matches, t) }))}
-          columns={TABLE_COLUMNS}
+          columns={s.noTableReferees ? TABLE_COLUMNS.filter((c) => c.id !== 'referee') : TABLE_COLUMNS}
           getId={(r) => String(r.table)}
           search={{ placeholder: 'Игрок или судья', text: (r) => (r.m ? [r.m.player1.name, r.m.player2.name, r.m.referee?.name ?? ''].join(' ') : '') }}
           defaultSort={{ column: 'table', direction: 'ascending' }}
@@ -281,7 +307,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
               : (rows) => (
                   <div className="grid min-h-full grid-cols-2 content-start gap-x-4 gap-y-5 bg-neutral-50 p-5 max-md:p-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                     {rows.map((r) => (
-                      <TableCard key={r.table} table={r.table} m={r.m} s={s} />
+                      <TableCard key={r.table} table={r.table} m={r.m} s={s} onCall={setCalling} />
                     ))}
                   </div>
                 )
@@ -343,6 +369,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
         </Panel>
       </aside>
       <CorrectScoreDialog tournamentId={tournamentId} match={fixing} gamesToWin={s.gamesToWin} onClose={() => setFixing(null)} onDone={reload} />
+      <CallDialog tournamentId={tournamentId} match={calling} noTableReferees={s.noTableReferees} onClose={() => setCalling(null)} onCalled={reload} />
     </div>
   );
 }

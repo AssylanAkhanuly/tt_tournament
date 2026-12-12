@@ -44,6 +44,8 @@ export function seasonRow(s: Season): TournamentSummary {
     applicantKinds: [],
     participantLimit: null,
     regionQuota: null,
+    annualFeeRequired: false,
+    documentsRequired: false,
     canApplyAs: [],
     admissionLocked: true,
     sex: '',

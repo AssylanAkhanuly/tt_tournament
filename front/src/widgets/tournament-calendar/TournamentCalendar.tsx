@@ -298,7 +298,6 @@ export function TournamentCalendar({
     }
     return map;
   }, [tournaments]);
-  const undated = tournaments.filter((t) => !t.startsAt);
 
   const step = (months: number) => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + months, 1));
 
@@ -381,16 +380,7 @@ export function TournamentCalendar({
         })}
       </div>
 
-      {undated.length > 0 && (
-        <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-t border-neutral-200 px-6 py-2">
-          <span className="shrink-0 text-[12px] font-semibold text-neutral-500">Без даты: {undated.length}</span>
-          {undated.map((t) => (
-            <div key={t.id} className="w-48 shrink-0">
-              <TournamentEvent t={t} onOpen={onOpen} />
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Полосы «Без даты» под месяцем нет ✳ (08.12.2026, просьба владельца продукта): турниры без даты — в «Таблице». */}
 
     </div>
   );

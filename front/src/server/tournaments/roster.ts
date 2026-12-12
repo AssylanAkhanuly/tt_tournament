@@ -17,14 +17,18 @@ import { fileUrl } from '../files/storage';
 import { isoPy, isoUtc, isUuid, json, noContent, notFound, nowMicro, readData } from '../http/drf';
 import { getOrCreateProfile } from '../rating/services';
 import { countsAsJudged } from '../referees/registry';
+import { clearanceOf } from '../attestation/service';
+import { canApply } from '../attestation/rules';
 import { chairsRefereeOf } from '../regional/scope';
 import { serializeUser } from '../users/service';
 import {
-  AdmissionError, apply, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament,
+  AdmissionError, apply, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament, feeYearOf,
 } from './admission';
+import { feeStatuses } from '../fees/service';
+import { requiresAdmission } from './medical';
 import { canManage } from './core';
 import { freshParticipant } from './model';
-import { canSee, isChief, isFederation, isObserver, POSITIONS, positionLabel, REFEREE_POSITIONS, refereeRole, referees, SINGLE, type Referee } from './roles';
+import { canSee, isFederation, isObserver, POSITIONS, positionLabel, REFEREE_POSITIONS, refereeRole, referees, SINGLE, type Referee } from './roles';
 import { serializeParticipants, serializeTournament, tournamentRow } from './wire';
 import { PublicationError, publishedRow } from './publication';
 
@@ -53,15 +57,6 @@ const brigade = (handler: (request: Request, t: Tournament, user: User) => Promi
   withLogin<PkCtx>(async (request, { params }, user) => {
     const t = await loadTournament(params);
     if (!t || !(await canSee(db(), t.id, user))) return denied(user, 'У вас недостаточно прав для выполнения данного действия.');
-    return handler(request, t, user);
-  });
-
-/** Председатель ГСК, администратор — или главный судья этого турнира. */
-const chairOrChief = (handler: (request: Request, t: Tournament, user: User) => Promise<Response>) =>
-  withLogin<PkCtx>(async (request, { params }, user) => {
-    const t = await loadTournament(params);
-    if (!(await isFederation(user)) && !(t && (await isChief(db(), t.id, user)))) return denied(user, 'У вас недостаточно прав для выполнения данного действия.');
-    if (!t) return notFound();
     return handler(request, t, user);
   });
 
@@ -184,9 +179,14 @@ export const refereeProfileRoute = withLogin<{ params: Promise<{ userId: string 
   const roles = await db().select({ r: usersRole, t: tournaments }).from(usersRole).innerJoin(tournaments, eq(tournaments.id, usersRole.scopeId))
     .where(and(eq(usersRole.userId, target.id), inArray(usersRole.kind, POSITIONS), eq(usersRole.scope, 'tournament')))
     .orderBy(desc(tournaments.startsAt), desc(tournaments.id));
-  const judged = await db().select({ t: groups.tournamentId, n: count() }).from(groupMatches).innerJoin(groups, eq(groups.id, groupMatches.groupId))
+  // Матчи судьёй стола — и групп, и сетки ✳ (07.12.2026): у сеток по листу («до одного / двух поражений») и у
+  // плей-офф матчи лежат в таблице матчей сетки; раньше счёт видел только группы.
+  const judgedGroups = await db().select({ t: groups.tournamentId, n: count() }).from(groupMatches).innerJoin(groups, eq(groups.id, groupMatches.groupId))
     .where(and(eq(groupMatches.refereeId, target.id), eq(groupMatches.status, 'finished'))).groupBy(groups.tournamentId);
-  const per = new Map(judged.map((j) => [j.t, j.n]));
+  const judgedBracket = await db().select({ t: matches.tournamentId, n: count() }).from(matches)
+    .where(and(eq(matches.refereeId, target.id), eq(matches.status, 'finished'))).groupBy(matches.tournamentId);
+  const per = new Map<string, number>();
+  for (const j of [...judgedGroups, ...judgedBracket]) per.set(j.t, (per.get(j.t) ?? 0) + j.n);
   const history = roles.map(({ r, t }) => ({
     tournament: { id: t.id, name: t.name, starts_at: isoPy(t.startsAt), ends_at: t.endsAt, status: t.status, city: t.city },
     position: r.kind, position_label: positionLabel(r.kind), matches: per.get(t.id) ?? 0,
@@ -197,7 +197,9 @@ export const refereeProfileRoute = withLogin<{ params: Promise<{ userId: string 
   return json({
     user: person(target), is_referee: isReferee, tournaments: counted.length,
     as_chief: counted.filter((h) => h.position === 'chief_referee').length,
-    matches: [...per.values()].reduce((s, n) => s + n, 0), last: counted[0]?.tournament.starts_at ?? null, history,
+    matches: [...per.values()].reduce((s, n) => s + n, 0),
+    // «Последний» — по последней дате: турнир без даты (в списке он первым — у Postgres пустое при убывании выше) его не затирает.
+    last: counted.find((h) => h.tournament.starts_at)?.tournament.starts_at ?? null, history,
   });
 });
 
@@ -210,7 +212,17 @@ export const participantsRoute = brigade(async (request, t) => {
 });
 
 /** POST participants/ {user_id} — председатель, администратор или главный судья. */
-export const participantAddRoute = chairOrChief(async (request, t) => {
+/** Председатель ГСК и администратор федерации ✳ (09.12.2026; карта ролей Э6.2: главный судья заявки участников только
+ *  смотрит — условия проверяет система). */
+const federationOnly = (handler: (request: Request, t: Tournament, user: User) => Promise<Response>) =>
+  withLogin<PkCtx>(async (request, { params }, user) => {
+    if (!(await isFederation(user))) return denied(user, 'У вас недостаточно прав для выполнения данного действия.');
+    const t = await loadTournament(params);
+    if (!t) return notFound();
+    return handler(request, t, user);
+  });
+
+export const participantAddRoute = federationOnly(async (request, t) => {
   const user = await userFrom(await readData(request));
   if (!user) return bad('Учётка не найдена.');
   try {
@@ -223,7 +235,7 @@ export const participantAddRoute = chairOrChief(async (request, t) => {
 });
 
 /** GET candidates/?role=player|referee&q= — учётки, которых в списке ещё нет (20 строк). */
-export const candidatesRoute = chairOrChief(async (request, t, user) => {
+export const candidatesRoute = federationOnly(async (request, t, user) => {
   const q = new URL(request.url).searchParams;
   const role = q.get('role') === 'referee' ? 'referee' : 'player';
   if (role === 'referee' && !(await isFederation(user))) return json({ detail: 'Судей добавляет председатель ГСК.' }, { status: 403 });
@@ -309,7 +321,8 @@ export const participantRemoveRoute = withLogin<PartCtx>(async (_request, { para
   const x = db();
   const t = await tournamentRow(x, pk);
   if (!t) return notFound();
-  if (!((await canManage(x, user, t)) || (await isFederation(user)) || (await isChief(x, t.id, user)))) return json({ detail: 'Нет прав.' }, { status: 403 });
+  // Главный судья спортсменов не убирает ✳ (09.12.2026, карта ролей Э6.2 «только чтение»).
+  if (!((await canManage(x, user, t)) || (await isFederation(user)))) return json({ detail: 'Нет прав.' }, { status: 403 });
   if (t.status !== 'open') return bad('Нельзя удалить участника из уже начатого турнира.');
   const id = /^\d+$/.test(participantId) ? Number(participantId) : -1;
   const gone = await x.delete(participants).where(and(eq(participants.id, id), eq(participants.tournamentId, t.id))).returning({ id: participants.id });
@@ -391,6 +404,8 @@ export const myApplicationPostRoute = refereeOnly(async (request, t, user) => {
   if (positions.includes('referee') && !refereesOpen(t)) return bad(t.noTableReferees ? 'Турнир идёт без судей стола.' : 'Приём заявок судей стола закрыт.');
   if (positions.some((p) => p !== 'referee' && !brigadeOpen.includes(p))) return bad('На эту должность заявки не принимаются.');
   if (await refereeRole(db(), t.id, user.id)) return bad('Вы уже в судейской коллегии турнира.');
+  // Просроченная аттестация закрывает заявку ✳ (08.12.2026, решение владельца продукта; REFEREES.md «Аттестация»).
+  if (!canApply(await clearanceOf(db(), user.id))) return bad('Аттестация просрочена — пройдите тест.');
   const current = await mine(t, user);
   if (current?.status === 'pending') return bad('Заявка на этот турнир уже подана.');
   const [a] = current
@@ -440,8 +455,10 @@ export const applicationDecisionRoute = (decision: 'accept' | 'reject') =>
 
 // ── Заявки на участие (admission) ───────────────────────────────────
 
+// `sex` и `avatar` ✳ (09.12.2026, просьба владельца продукта «аватары в окне заявки»): фото или заглушка своего пола.
 const athleteRow = (u: User, card: typeof profiles.$inferSelect | undefined, extra: Record<string, unknown> = {}) => ({
-  id: u.id, name: u.name, region: card?.region ?? '', birth_year: card?.birthYear ?? null, rating: card ? card.value : null, ...extra,
+  id: u.id, name: u.name, region: card?.region ?? '', birth_year: card?.birthYear ?? null, rating: card ? card.value : null,
+  sex: card?.sex ?? '', avatar: fileUrl(u.avatar), ...extra,
 });
 
 /** GET applications/mine/ — кого я заявил. */
@@ -451,7 +468,10 @@ export const myEntriesRoute = withLogin<PkCtx>(async (_request, { params }, user
   const rows = await db().select({ p: participants, u: usersUser, card: profiles }).from(participants).innerJoin(usersUser, eq(usersUser.id, participants.userId))
     .leftJoin(profiles, eq(profiles.userId, participants.userId))
     .where(and(eq(participants.tournamentId, t.id), eq(participants.enteredById, user.id))).orderBy(asc(usersUser.name), asc(participants.id));
-  return json(rows.map(({ p, u, card }) => athleteRow(u, card ?? undefined, { entered_as: p.enteredAs })));
+  // Допуск врача ✳ (09.12.2026; карта ролей, тренер k7 «Врач допустил — спортсмены в составе»): заявитель видит решение по
+  // каждому; у турнира без врача `required` — false.
+  const required = await requiresAdmission(db(), t);
+  return json(rows.map(({ p, u, card }) => athleteRow(u, card ?? undefined, { entered_as: p.enteredAs, medical: { required, status: p.medicalStatus, note: p.medicalNote } })));
 });
 
 /** POST applications/ {as, athlete_ids} — заявка списком: все или никто. */
@@ -522,7 +542,9 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
   if (text) where.push(ilike(usersUser.name, `%${text.replace(/[\\%_]/g, (c) => '\\' + c)}%`));
   const rows = await x.select({ u: usersUser, card: profiles }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id))
     .where(and(...where)).orderBy(asc(usersUser.name), asc(usersUser.id)).limit(50);
-  return json(rows.map(({ u, card }) => athleteRow(u, card ?? undefined)));
+  // Взнос года у каждого ✳ (09.12.2026, TZ §9.2) — только у турнира с флагом «годовой взнос» и заданным взносом года.
+  const fees = t.annualFeeRequired ? await feeStatuses(x, feeYearOf(t), rows.map((r) => r.u.id)) : null;
+  return json(rows.map(({ u, card }) => athleteRow(u, card ?? undefined, fees ? { fee: fees.get(u.id) ?? 'unpaid', fee_year: feeYearOf(t) } : {})));
 });
 
 // ── Самозапись и запись по ссылке ───────────────────────────────────

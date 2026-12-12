@@ -33,6 +33,8 @@ export function freshTournament(fields: Partial<TournamentInsert> & Pick<Tournam
     refereeRecruitmentOpen: false,
     refereeRecruitmentUntil: null,
     noTableReferees: false,
+    annualFeeRequired: false,
+    documentsRequired: false,
     brigadeRecruitmentPositions: [],
     brigadeRecruitmentUntil: null,
     playerRecruitmentOpen: true,

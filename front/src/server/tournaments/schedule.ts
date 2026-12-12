@@ -12,7 +12,7 @@ import { fileUrl } from '../files/storage';
 import { isoPy, localDateOf, localToday, nowMicro } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
-import { canEnterScores, canRun, holdsAuthority } from './authority';
+import { canCall, canEnterScores, canRun, holdsAuthority } from './authority';
 import { canCorrect } from './protocol';
 import { byRating, FINISHED, insertGroupMatch, LETTERS, PENDING, standardSeedOrder } from './bracket';
 import * as manual from './manualResults';
@@ -564,6 +564,10 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     can_correct: t.scheduleStatus === FINAL && (await canCorrect(x, t, user)),
     // «Без судей стола» ✳ (07.12.2026): счёт несыгранного матча вносит главный судья или секретарь.
     can_enter: t.scheduleStatus === FINAL && t.status !== 'finished' && (await canEnterScores(x, t, user)),
+    // Вызов пары на стол ✳ (09.12.2026, flows/06 Э6.6).
+    can_call: t.scheduleStatus === FINAL && t.status !== 'finished' && (await canCall(x, t, user)),
+    // Без судей стола ✳ (07.12.2026) экраны не показывают «судья не назначен» — его и не будет.
+    no_table_referees: t.noTableReferees,
     mode: t.resultsMode,
     can_manual: canManual,
     can_build: t.scheduleStatus === 'none' && t.resultsMode !== 'manual' && work,
@@ -576,7 +580,8 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     players,
     playoff: po
       ? { advance: po.advance, rounds: po.rounds, matches: po.map, ...(po.kind ? { kind: po.kind, sections: po.sections } : {}) }
-      : playoffPreview(gs, members, matchRows.map((r) => r.m)),
+      : // У «Групп» ✳ (07.12.2026) плей-офф нет — и предпросмотра сетки по итогам групп тоже.
+        t.format === 'groups' ? { advance: 0, rounds: [], matches: [] } : playoffPreview(gs, members, matchRows.map((r) => r.m)),
     settings: {
       tables: t.scheduleTables,
       days: daysOf(t.scheduleDays).length ? t.scheduleDays : tournamentDays(t),
@@ -591,7 +596,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
       id: m.id, stage: 'group', group: m.groupId, group_name: g.name, round: m.roundNumber, number: m.matchNumber,
       player1: person(users.get(m.player1Id)), player2: person(users.get(m.player2Id)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
       table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: m.status, score1: m.score1, score2: m.score2,
-      winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [],
+      winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
     })), ...(po?.list ?? [])],
     referees: (await tableReferees(x, t)).map(person),
   };

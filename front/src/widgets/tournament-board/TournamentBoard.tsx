@@ -14,7 +14,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
 import { fetchSeasons } from '@/entities/league';
-import { awaitsPublication, useTournaments } from '@/entities/tournament';
+import { awaitsPublication, useTournaments, type TournamentSummary } from '@/entities/tournament';
 import { useLoad } from '@/shared/lib/useLoad';
 import { CreateTournamentDialog } from '@/features/tournament-create';
 import { CalendarPublish } from '@/features/tournament-publication';
@@ -47,6 +47,9 @@ export function TournamentBoard({
   canCreate,
   only,
   leaguePath,
+  publish = false,
+  publishedOnly = true,
+  filter,
 }: {
   /** Страница турнира для «Подробнее» и строки таблицы. */
   detailsPath: (id: string) => string;
@@ -58,6 +61,16 @@ export function TournamentBoard({
    *  таблице рядом с турнирами ✳ (19.11.2026), а «Новый турнир» умеет завести
    *  сезон; нет — только турниры. */
   leaguePath?: (seasonId: string) => string;
+  /** Публикация в этом кабинете. По умолчанию нет ✳ (09.12.2026, решение владельца продукта: «никто, кроме ГСК и
+   *  администратора, не видит черновиков и публикации календаря») — включают только кабинеты администратора федерации и
+   *  председателя ГСК; учётка с правом публиковать в другой роли в чужом кабинете не публикует. */
+  publish?: boolean;
+  /** Какие турниры кабинету показывать ✳ (09.12.2026: старшему тренеру региона — только те, куда заявку подаёт он);
+   *  нет — все. */
+  filter?: (t: TournamentSummary) => boolean;
+  /** Только опубликованные — по умолчанию; черновики показывают только кабинеты администратора и председателя ГСК
+   *  (`publishedOnly={false}`), тем же решением 09.12.2026. */
+  publishedOnly?: boolean;
 }) {
   const router = useRouter();
   const view = useBoardView();
@@ -69,8 +82,9 @@ export function TournamentBoard({
 
   // Публикация — над календарём, одна на все турниры ✳ (30.11.2026, решение владельца продукта): кнопка у того,
   // кто может публиковать хоть один турнир экрана; число — сколько ждёт публикации.
-  const mine = (tournaments.data ?? []).filter((t) => !only || only.includes(t.id));
-  const publisher = mine.some((t) => t.canPublish);
+  const shown = (tournaments.data ?? []).filter((t) => (!only || only.includes(t.id)) && (!publishedOnly || t.publication !== null) && (!filter || filter(t)));
+  const mine = shown;
+  const publisher = publish && mine.some((t) => t.canPublish);
   const awaiting = mine.filter(awaitsPublication).length;
   const toolbar = (
     <>
@@ -96,7 +110,7 @@ export function TournamentBoard({
     );
   }
   if (!tournaments.data) return <Spinner className="m-auto" />;
-  const rows = [...(only ? tournaments.data.filter((t) => only.includes(t.id)) : tournaments.data), ...leagueRows];
+  const rows = [...shown, ...leagueRows];
   return view === 'table' ? (
     <TournamentTable tournaments={rows} onOpen={open} toolbar={toolbar} />
   ) : (

@@ -49,6 +49,15 @@ export async function canEnterScores(x: Exec, t: Tournament, user: User | null):
   return kind === 'chief_referee' || kind === 'chief_secretary';
 }
 
+/** Кто вызывает пару на стол ✳ (09.12.2026; flows/06 Э6.6, flows/07 «Вызвать пару»): тот, кто ведёт ход турнира, а пока
+    полномочия не переданы — ещё и главный секретарь. Полномочия переданы — вызывает только их держатель. */
+export async function canCall(x: Exec, t: Tournament, user: User | null): Promise<boolean> {
+  if (!user) return false;
+  if (await canRun(x, t, user)) return true;
+  if (await activeHolderId(x, t)) return false;
+  return (await position(x, t.id, user)) === 'chief_secretary';
+}
+
 export async function transfer(x: Exec, t: Tournament, by: User, userId: unknown) {
   if ((await position(x, t.id, by)) !== 'chief_referee') throw new AuthorityDenied('Передать полномочия может только главный судья турнира.');
   if (await activeHolderId(x, t)) throw new AuthorityError('Полномочия уже переданы — сначала верните их.');

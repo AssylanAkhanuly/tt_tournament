@@ -84,6 +84,8 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       applicant_kinds: kindsOf(t),
       participant_limit: t.participantLimit,
       region_quota: t.regionQuota,
+      annual_fee_required: t.annualFeeRequired,
+      documents_required: t.documentsRequired,
       can_apply_as: kindsOf(t).filter((k) => acting.includes(k)),
       admission_locked: t.status !== 'open' || participantCount > 0,
       sex: t.sex,

@@ -331,6 +331,7 @@ function MatchForm({
               testId="schedule-match-table"
             />
           </Row>
+          {!schedule.noTableReferees && (
           <Row label="Судья">
             <Pick
               label="Судья"
@@ -341,6 +342,7 @@ function MatchForm({
               testId="schedule-match-referee"
             />
           </Row>
+          )}
         </div>
       </Drawer.Body>
       <Drawer.Footer className="flex justify-end gap-2">
@@ -438,7 +440,9 @@ export function ScheduleSection({
   const fixable = (m: ScheduledMatch) => m.status === 'finished' && !m.isWalkover;
   // «Без судей стола» ✳ (07.12.2026): несыгранный матч с известной парой — «Внести счёт» главному судье и секретарю.
   const enterable = (m: ScheduledMatch) => m.status !== 'finished' && !!m.player1 && !!m.player2;
-  const opensScore = (m: ScheduledMatch) => (s ? (s.canCorrect && fixable(m)) || (s.canEnter && enterable(m)) : false);
+  // Пара вызвана «без судьи» ✳ (09.12.2026, flows/06 Э6.5): её счёт вносит главный судья (тот, кто ведёт ход турнира).
+  const mayEnter = (m: ScheduledMatch) => !!s && (s.canEnter || (s.canRun && m.noReferee && !!m.calledAt));
+  const opensScore = (m: ScheduledMatch) => (s ? (s.canCorrect && fixable(m)) || (mayEnter(m) && enterable(m)) : false);
 
   async function run(action: () => Promise<Schedule>) {
     setBusy(true);
@@ -729,7 +733,7 @@ export function ScheduleSection({
           ariaLabel="Матчи"
           testId="schedule-matches"
           rows={s.matches}
-          columns={matchColumns(s.groups)}
+          columns={matchColumns(s.groups).filter((c) => !s.noTableReferees || c.id !== 'referee')}
           getId={(m) => String(m.id)}
           search={{ placeholder: 'Игрок или судья', text: (m) => m.player1.name + ' ' + m.player2.name + ' ' + (m.referee?.name ?? '') }}
           count={(n) => 'Матчей: ' + n}
@@ -738,7 +742,7 @@ export function ScheduleSection({
           pageSize={50}
           empty="Матчей нет"
           onRowAction={
-            s.canEdit ? (m) => setOpen(m.id) : s.canCorrect || s.canEnter ? (m) => opensScore(m) && setFixing(m) : undefined
+            s.canEdit ? (m) => setOpen(m.id) : s.canCorrect || s.canEnter || s.canRun ? (m) => opensScore(m) && setFixing(m) : undefined
           }
           rowProps={(m) => ({
             'data-testid': 'schedule-match',
@@ -755,7 +759,7 @@ export function ScheduleSection({
           onOpen={
             s.canEdit
               ? setOpen
-              : s.canCorrect || s.canEnter
+              : s.canCorrect || s.canEnter || s.canRun
                 ? (id) => {
                     const m = s.matches.find((x) => x.id === id);
                     if (m && opensScore(m)) setFixing(m);
