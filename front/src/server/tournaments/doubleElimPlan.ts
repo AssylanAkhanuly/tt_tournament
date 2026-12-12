@@ -203,6 +203,9 @@ export const SINGLE_ELIMINATION_SIZE = 32;
     У них общий путь: план по листу → граф → расписание, номера встреч — номера листа. */
 export const SHEET_FORMATS = ['single_elimination', 'double_elimination'] as const;
 export const isSheetFormat = (format: string | null | undefined) => (SHEET_FORMATS as readonly string[]).includes(format ?? '');
+/** Встречи — с листа: у них записаны места (`placeLo`). У «олимпийской» сетки, заведённой до 07.12.2026, формат тот же,
+    а мест во встречах нет — её места считаются по кругу вылета ✳ (12.12.2026: у таких турниров пропали «Результаты»). */
+export const isSheetBracket = (format: string | null | undefined, rows: { placeLo: number | null }[]) => isSheetFormat(format) && rows.some((m) => m.placeLo !== null);
 /** В сетке есть нижняя (проигравшие верхней играют дальше за 3-е место) — только у «до двух поражений». */
 export const hasLowerBracket = (format: string | null | undefined) => format === 'double_elimination';
 

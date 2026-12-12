@@ -54,7 +54,8 @@ test('черновик не виден гостю; опубликованная 
   await page.getByTestId('comment-input').fill('Проверено');
   await page.getByTestId('comment-send').click();
   await expect(page.getByTestId('comment-reply').getByTestId('comment-text')).toHaveText('Проверено');
-  await expect(page.getByTestId('comments-count')).toHaveText('2');
+  // Число — на вкладке: у панели сбоку своего заголовка нет.
+  await expect(page.getByTestId('news-side-comments')).toContainText('2');
 
   // Гость — второе окно: черновика нет нигде.
   const guest = await (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();

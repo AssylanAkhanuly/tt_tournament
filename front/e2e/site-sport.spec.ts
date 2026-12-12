@@ -132,6 +132,7 @@ test('завершённое соревнование: места, сетка, �
   await expect(page.getByTestId('site-page-title')).toHaveText(CUP);
 
   // Места: победитель финала — 1, финалист — 2, проигравшие полуфиналов делят 3-е.
+  await page.locator('[data-testid="competition-tab"][data-tab="results"]').click();
   const places = page.getByTestId('competition-placing');
   await expect(places).toHaveCount(4);
   expect(await places.evaluateAll((els) => els.map((e) => e.getAttribute('data-place')))).toEqual(['1', '2', '3', '3']);
@@ -185,19 +186,21 @@ test('«Сборные»: карточки по возрастным групп�
 
   // Тренер юниоров — в юниорской сборной, не в кадетской; главный тренер — везде.
   const coaches = page.getByTestId('team-coaches');
-  await expect(coaches.getByText('Тренер юношей (проверки)')).toHaveCount(0);
-  await expect(coaches.getByText('Главный тренер сборной (проверки)')).toHaveCount(1);
+  const coach = (name: string) => page.locator(`[data-testid="team-coach"][data-athlete="${name}"]`);
+  await expect(coaches).toBeVisible();
+  await expect(coach('Тренер юношей (проверки)')).toHaveCount(0);
+  await expect(coach('Главный тренер сборной (проверки)')).toHaveCount(1);
   await page.locator(`[data-testid="team-tab"][data-team="${E2E_TEAM_COACH.ageGroup}"]`).click();
   await page.waitForURL((u) => u.searchParams.get('team') === 'junior');
-  await expect(page.getByTestId('team-coaches').getByText('Тренер юношей (проверки)')).toHaveCount(1);
+  await expect(coach('Тренер юношей (проверки)')).toHaveCount(1);
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
 });
 
 test('календарь сайта — опубликованный «Календарь»: отдельного раздела у администратора нет', async ({ page }) => {
   await signIn(page, E2E_ADMIN);
   await page.waitForURL((u) => u.pathname === '/dashboard');
-  await expect(page.locator('a[href="/dashboard/site/documents"]').first()).toBeVisible();
-  await expect(page.locator('a[href="/dashboard/site/calendar"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Документы', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Календарь сайта' })).toHaveCount(0);
 
   // Черновика на сайте нет; опубликованный из «Календаря» — есть.
   const name = `[e2e] Сайт: публикация ${Date.now()}`;

@@ -135,9 +135,6 @@ export const updateNews = async (id: string, f: Partial<NewsFields>) => toItem(a
 export const setNewsPublished = async (id: string, published: boolean) =>
   toItem(await request<RawItem>(`/api/site/news/${id}/publish/`, jsonInit('POST', { published })));
 
-/** Перевод — новым черновиком на языке `to`; в ответе — он. */
-export const translateNews = async (id: string, to: NewsLang) => toItem(await request<RawItem>(`/api/site/news/${id}/translate/`, jsonInit('POST', { to })));
-
 export const deleteNews = (id: string) => request<null>(`/api/site/news/${id}/`, { method: 'DELETE' });
 
 export async function uploadNewsCover(id: string, file: File): Promise<NewsItem> {

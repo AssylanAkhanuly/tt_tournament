@@ -11,6 +11,7 @@ import { Chip, CloseButton } from '@heroui/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
+import { replaceQuery } from '@/shared/lib/replaceQuery';
 import { fetchAudit, fetchUser, type AuditEntry } from '@/entities/access';
 import { tournamentHref } from '@/entities/tournament';
 import { useNarrow } from '@/shared/kit/app';
@@ -193,7 +194,7 @@ export function AdminLogView() {
             {person && (
               <Chip variant="soft" className="pr-1" data-testid="log-person">
                 <span className="truncate">{who.data?.name ?? '…'}</span>
-                <CloseButton aria-label="Снять отбор по человеку" className="size-5" onPress={() => router.replace(path)} />
+                <CloseButton aria-label="Снять отбор по человеку" className="size-5" onPress={() => replaceQuery(path)} />
               </Chip>
             )}
           </>

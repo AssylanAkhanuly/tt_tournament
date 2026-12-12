@@ -7,7 +7,7 @@ import { tournamentsGroupparticipant as groupParts, tournamentsMatch as matches,
 import { fileUrl } from '../files/storage';
 import type { Tournament } from './admission';
 import { finalPlaces } from './bracketGraph';
-import { isSheetFormat } from './doubleElimPlan';
+import { isSheetBracket } from './doubleElimPlan';
 import { peopleExtras } from './scoring';
 
 /* Итоговые места турнира ✳ (01.12.2026, решение владельца продукта: вкладка «Результаты» как «Race Result»).
@@ -38,7 +38,7 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
   // даёт последняя встреча игрока (`finalPlaces`: победитель встречи без продолжения — `place_lo`, проигравший —
   // `place_hi`; у 16 два третьих места, как на листе федерации).
   const ms = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
-  if (ms.length && isSheetFormat(t.format)) {
+  if (isSheetBracket(t.format, ms)) {
     for (const m of ms) {
       if (!m.winnerId || !m.player1Id || !m.player2Id) continue;
       add(won, m.winnerId);

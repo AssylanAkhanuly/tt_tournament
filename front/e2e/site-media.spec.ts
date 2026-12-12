@@ -90,7 +90,7 @@ test('документ: заведён, опубликован, файл зам�
   await expect(dialog.getByTestId('doc-version')).toHaveCount(1);
   await expect(dialog.getByTestId('doc-version')).toContainText('Регламент.pdf');
   await page.screenshot({ path: SHOTS + 'admin-document.png' });
-  await dialog.getByRole('heading').click();
+  await dialog.getByRole('heading').first().click();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('doc-row').filter({ hasText: title })).toHaveAttribute('data-published', 'true');
@@ -259,7 +259,7 @@ test('видео: ссылка YouTube разбирается, гостю — к
   await dialog.getByTestId('video-publish').click();
   await expect(dialog.getByTestId('video-dialog-state')).toHaveText('Опубликовано');
   await page.screenshot({ path: SHOTS + 'admin-video.png' });
-  await dialog.getByRole('heading').click();
+  await dialog.getByRole('heading').first().click();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('video-row').filter({ hasText: title })).toHaveAttribute('data-published', 'true');

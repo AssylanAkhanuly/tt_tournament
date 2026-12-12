@@ -12,7 +12,7 @@ import { num } from '../rating/decimal';
 import { fio } from '../rating/routes';
 import { kindsOf, playersOpen, REGISTRY } from '../tournaments/admission';
 import { sectionLabel, sectionMatches, type SectionMatch } from '../tournaments/bracketGraph';
-import { hasLowerBracket, isSheetFormat } from '../tournaments/doubleElimPlan';
+import { hasLowerBracket, isSheetBracket } from '../tournaments/doubleElimPlan';
 import { placings } from '../tournaments/placings';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { tournamentRow } from '../tournaments/wire';
@@ -180,7 +180,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
   const shown = (finished: boolean) => finished || scheduled;
   const rounds = Math.max(0, ...bMatches.filter((m) => !m.isConsolation).map((m) => m.roundNumber));
   // Сетка «до двух поражений» ✳ (04.12.2026) — не плакат олимпийской: разделы с номерами федерации (`sections`).
-  const double = isSheetFormat(t.format) && bMatches.length > 0;
+  const double = isSheetBracket(t.format, bMatches);
   const lower = hasLowerBracket(t.format);
   // Сетка — только у турнира на выбывание: матчи протокола, внесённые вручную (`manual`), — список, а не сетка ✳
   // (11.12.2026: один такой матч без игроков рисовался «Финалом» с двумя «—»). И хоть у одного матча есть игрок.

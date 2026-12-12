@@ -4,12 +4,11 @@ import path from 'node:path';
 
 import { db, type Exec } from '../db/client';
 import { json, noContent, notFound, readData } from '../http/drf';
-import { read, remove, save } from '../files/storage';
+import { remove, save } from '../files/storage';
 import { adminOnly } from '../users/admin';
 import { commentCounts } from './comments';
 import { refreshLanding } from './landing';
 import { adminNews, authorCard, createNews, deleteNews, editWire, NEWS_SORTS, newsRow, NewsError, ownImages, setCover, setPublished, updateNews, type NewsSort } from './news';
-import { translateArticle, TranslateError, type TranslateLang } from './translate';
 
 /* Ручки новостей сайта ✳ (30.11.2026, flows/01 Э1.8, Э1.14; SITE.md «Новости»). Только администратору
    федерации: он один ведёт публичную часть сайта. Гостю ручки не нужны — страницы `/news` читают базу
@@ -78,29 +77,6 @@ export const deleteRoute = adminOnly<IdCtx>(async (_request, { params }, user) =
   for (const name of await ownImages(db(), row.body)) await remove(name);
   refreshLanding();
   return noContent();
-});
-
-/** POST /api/site/news/<id>/translate/ {to} ✳ (12.12.2026) — перевод новым черновиком: дата и обложка те же, исходная
- *  новость не меняется. Перевод машинный, поэтому сам не публикуется — его читает администратор. */
-export const translateRoute = adminOnly<IdCtx>(async (request, { params }, user) => {
-  const row = await newsRow(db(), (await params).id);
-  if (!row) return notFound();
-  const to = (await readData(request)).to;
-  if ((to !== 'ru' && to !== 'kz' && to !== 'en') || to === row.lang) return json({ to: ['Выберите другой язык.'] }, { status: 400 });
-  try {
-    const t = await translateArticle(request, { title: row.title, lead: row.lead, body: row.body }, row.lang as TranslateLang, to);
-    let created = await createNews(db(), user, { title: t.title.slice(0, 300), lead: t.lead.slice(0, 1000), body_html: t.body, published_on: row.publishedOn, lang: to });
-    if (row.cover) {
-      // Загруженная обложка — своей копией: удалят одну новость — у другой она останется.
-      const file = row.cover.startsWith('news/') ? await read(row.cover) : null;
-      const cover = file ? await save('news', path.basename(row.cover), file) : row.cover.startsWith('news/') ? '' : row.cover;
-      if (cover) created = await setCover(db(), created, cover);
-    }
-    return json(editWire(created), { status: 201 });
-  } catch (e) {
-    if (e instanceof TranslateError) return json({ detail: e.message }, { status: 502 });
-    return failed(e);
-  }
 });
 
 /** POST /api/site/news/<id>/publish/ `{published: true|false}` — «Опубликовать» / «Снять». */

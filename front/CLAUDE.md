@@ -727,8 +727,8 @@ TypeScript-копия движка удалена вместе с её тест�
   `news-lang-ru|kz|en` (`aria-pressed`), на листе `news-field-title|lead` (поля без рамки), текст `news-field-body` — `features/rich-text` (TipTap:
   панель `text-toolbar`, `text-block` → `text-block-<p|h2|h3|h4|ul|ol|quote>`, `text-bold`, `text-link` →
   `text-link-input`, `text-comment`; слева от абзаца — `block-gutter`: `block-add` → `block-menu`
-  (`text-image` → скрытый `text-image-input`, `text-video` → `text-video-input`, `text-video-add`, `block-add-<вид>`)), обложка (`news-cover-pick` → скрытый `news-cover-input`, `news-cover` — в `NewsAside`, вкладка «Инфо» справа: `news-about`, `news-field-date`, `news-author`, `news-readers`, `news-read-time`, `news-date`, `news-copy-link`,
-  `news-others`; вкладки `news-side-info|comments`), `news-translate` → `news-translate-<язык>`, `news-publish` над листом («Опубликовать»; опубликована и не правлена — «Опубликовано», неактивна; `data-published`) и
+  (`text-image` → скрытый `text-image-input`, `text-video` → `text-video-input`, `text-video-add`, `block-add-<вид>`)), обложка (`news-cover-pick` → скрытый `news-cover-input`, `news-cover` — в `NewsAside`, вкладка «Инфо» справа: `news-about`, `news-field-date` (`data-date`), `news-author`, `news-readers`, `news-read-time`, `news-copy-link`,
+  `news-others`; вкладки `news-side-info|comments`), `news-publish` над листом («Опубликовать»; опубликована и не правлена — «Опубликовано», неактивна; `data-published`) и
   `news-save` внизу («Сохранить как черновик» — у опубликованной снимает с сайта) ✳ 12.12.2026, `news-delete` → `news-confirm`, `news-open-site`.
   В PATCH уходят только изменённые поля, текст — HTML (`body_html`), чистит сервер; после ответа форма сравнивается с
   тем, что он сохранил. Новая обложка у новой новости уходит после её заведения.

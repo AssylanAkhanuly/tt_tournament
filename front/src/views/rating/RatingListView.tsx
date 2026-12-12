@@ -22,6 +22,7 @@ import type { ColumnFiltersState, OnChangeFn, PaginationState, SortingState } fr
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { replaceQuery } from '@/shared/lib/replaceQuery';
 import { createAthlete, ratingExportUrl, useCountries, useRatingList, useRegions, type NewAthlete } from '@/entities/rating';
 import { useSession } from '@/entities/session';
 import { AthleteDialog, ImportListDialog } from '@/features/rating-admin';
@@ -60,7 +61,7 @@ export function RatingListView({ shell, regions: own }: { shell?: (children: Rea
   const inSite = useInSiteFrame();
   const asked = useSearchParams().get('view') === 'cards';
   const cards = inSite || asked;
-  const setView = (c: boolean) => router.replace(path + (c ? '?view=cards' : ''), { scroll: false });
+  const setView = (c: boolean) => replaceQuery(path, c ? 'view=cards' : '');
   // Лист председателя — в его кабинете (`/gsk`) ✳ (24.11.2026), как у остальных ролей. `/rating` — страница сайта
   // для всех, и для вошедшего тоже ✳ (04.12.2026, решение владельца продукта: «гость платформы не видит, в неё —
   // только через вход»): никуда не уводит и правки председателя не показывает. Гостя из кабинета — на вход.

@@ -27,6 +27,7 @@ import {
   type AdminUser,
   type Invitation,
 } from '@/entities/access';
+import { replaceQuery } from '@/shared/lib/replaceQuery';
 import { useSession } from '@/entities/session';
 import { InviteDialog, UserPanel } from '@/features/user-admin';
 import { useNarrow } from '@/shared/kit/app';
@@ -132,7 +133,7 @@ function UsersTable({ options, invite }: { options: AccessOptions | null; invite
     const next = new URLSearchParams(params.toString());
     if (id) next.set('user', id);
     else next.delete('user');
-    router.replace(path + (next.toString() ? '?' + next : ''), { scroll: false });
+    replaceQuery(path, next.toString());
   };
 
   return (

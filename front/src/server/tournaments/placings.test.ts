@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { db } from '../db/client';
 import { withTestDatabase } from '../testing/db';
 import { PLAYOFF_TABLES, playoffMatchesOf, playPlayoff, scheduledWorld } from '../testing/playoff';
-import { reload } from '../testing/rating';
+import { tournamentsMatch } from '../db/schema';
+import { player, reload, tournament } from '../testing/rating';
+import { blankMatch } from './bracket';
 import { finalPlaces } from './bracketGraph';
 import { placings } from './placings';
 import { view } from './protocol';
@@ -42,4 +44,19 @@ describe('placings of a double elimination net', () => {
     expect(p.state).toBe('played');
     expect(p.placings.map((r) => r.place)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   }, 60_000);
+});
+
+describe('placings of an older single elimination net', () => {
+  it('matches without sheet places: the final decides 1 and 2, semi-final losers share 3', async () => {
+    const [a, b, c, d] = await Promise.all(['А', 'Б', 'В', 'Г'].map((n) => player(n)));
+    const t = await tournament(a.id, { name: 'Кубок', status: 'finished', format: 'single_elimination' });
+    const played = (round: number, n: number, p1: string, p2: string, won: string) =>
+      db().insert(tournamentsMatch).values(blankMatch({ tournamentId: t.id, roundNumber: round, matchNumber: n, player1Id: p1, player2Id: p2, score1: won === p1 ? 3 : 1, score2: won === p1 ? 1 : 3, winnerId: won, status: 'finished' }));
+    await played(1, 1, a.id, d.id, a.id);
+    await played(1, 2, b.id, c.id, c.id);
+    await played(2, 1, a.id, c.id, c.id);
+    const rows = await placings(db(), (await reload(t.id))!);
+    expect(rows.map((r) => r.place)).toEqual([1, 2, 3, 3]);
+    expect(rows.slice(0, 2).map((r) => r.player.id)).toEqual([c.id, a.id]);
+  });
 });
