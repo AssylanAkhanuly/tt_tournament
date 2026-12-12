@@ -12,8 +12,8 @@
      вкладки — «Инфо» (`NewsAside`: обложка, автор, цифры, ссылка, другие его новости) и «Комментарии» (`features/site-comments`). Верхней полосы образца (путь, аватары, «поделиться») нет — решение
      владельца продукта. В базу уходит только изменённое поле. Удаление — с подтверждением. */
 
-import { AlertDialog, Button, ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
-import { ArrowLeft, ExternalLink, EyeOff, FilePen, FileText, Globe, MoreHorizontal, Newspaper, Plus, Send, Trash2 } from 'lucide-react';
+import { AlertDialog, Button, Popover, ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
+import { ArrowLeft, ExternalLink, EyeOff, FilePen, FileText, Globe, Languages, MoreHorizontal, Newspaper, Plus, Send, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
@@ -24,8 +24,8 @@ import {
   fetchNewsItem,
   LANG_LABEL,
   NewsRequestError,
-  removeNewsCover,
   setNewsPublished,
+  translateNews,
   updateNews,
   uploadNewsCover,
   uploadNewsImage,
@@ -321,6 +321,8 @@ function Editor({ initial }: { initial: NewsItem | null }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [wait, setWait] = useState(false);
   const [side, setSide] = useState<'info' | 'comments'>('info');
   const [talk, setTalk] = useState(initial?.comments ?? 0);
   const { user: me } = useSession();
@@ -370,9 +372,28 @@ function Editor({ initial }: { initial: NewsItem | null }) {
 
   const publish = (on: boolean) =>
     run(async () => {
-      const current = dirty ? await save() : item;
-      return current ? setNewsPublished(current.id, on) : null;
+      const current = dirty || !item ? await save() : item;
+      // Состояние уже то — лишней строки в журнале не заводим.
+      return current && current.isPublished !== on ? setNewsPublished(current.id, on) : current;
     });
+
+  /** Перевести сохранённое: правки в форме сначала уходят на сервер. Готовый черновик открывается сразу. */
+  async function translate(to: NewsLang) {
+    setTranslating(false);
+    const source = dirty ? await save() : item;
+    if (!source) return;
+    setWait(true);
+    setBusy(true);
+    setError(null);
+    try {
+      router.push('/dashboard/news/' + (await translateNews(source.id, to)).id);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setWait(false);
+      setBusy(false);
+    }
+  }
 
   async function remove() {
     if (!item) return;
@@ -386,11 +407,6 @@ function Editor({ initial }: { initial: NewsItem | null }) {
       setBusy(false);
     }
   }
-
-  const removeCover = () => {
-    if (cover) setCover(null);
-    else if (item) void run(() => removeNewsCover(item.id));
-  };
 
   const fieldError = (k: string) => errors[k] && <span className="text-[12px] text-red-600">{errors[k]}</span>;
 
@@ -425,10 +441,44 @@ function Editor({ initial }: { initial: NewsItem | null }) {
                 </Tooltip>
               ))}
             </div>
+            {item && (
+              // Перевод ✳ (12.12.2026, просьба владельца продукта) — новым черновиком на другом языке.
+              <Popover isOpen={translating} onOpenChange={setTranslating}>
+                <Button size="sm" variant="ghost" className="rounded-xl bg-white" isDisabled={busy} data-testid="news-translate">
+                  <Languages size={16} /> {wait ? 'Перевожу…' : 'Перевести'}
+                </Button>
+                <Popover.Content placement="bottom start" className="rounded-2xl">
+                  <Popover.Dialog className="flex min-w-44 flex-col p-1.5" aria-label="Перевести">
+                    {LANGS.filter(([l]) => l !== item.lang).map(([l, label]) => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => void translate(l)}
+                        className="flex cursor-pointer items-center gap-2.5 rounded-xl border-0 bg-transparent px-2.5 py-2 text-left font-[inherit] text-[13.5px] font-medium text-neutral-800 hover:bg-neutral-100"
+                        data-testid={'news-translate-' + l}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- флаг из public/flags */}
+                        <img src={`/flags/${FLAG[l]}.svg`} alt="" className="size-5 rounded-full" /> {label}
+                      </button>
+                    ))}
+                  </Popover.Dialog>
+                </Popover.Content>
+              </Popover>
+            )}
             <span className="ml-auto flex items-center gap-2">
-              <DeskChip tone={item?.isPublished ? 'green' : 'peach'} testId="news-state">
-                {stateLabel(!!item?.isPublished)}
-              </DeskChip>
+              {/* Вместо отметки состояния — действие ✳ (12.12.2026, просьба владельца продукта). Опубликована и не правлена —
+                  публиковать нечего. */}
+              <Button
+                size="sm"
+                variant="primary"
+                className="rounded-xl"
+                isDisabled={busy || (!!item?.isPublished && !dirty)}
+                onPress={() => void publish(true)}
+                data-testid="news-publish"
+                data-published={String(!!item?.isPublished)}
+              >
+                {item?.isPublished && !dirty ? 'Опубликовано' : 'Опубликовать'}
+              </Button>
             </span>
           </div>
           <article className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-3xl bg-white max-md:shrink-0 max-md:overflow-visible">
@@ -483,18 +533,10 @@ function Editor({ initial }: { initial: NewsItem | null }) {
                     <Trash2 size={16} />
                   </Button>
                 )}
-                <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy || (!!item && !dirty)} onPress={() => void save()} data-testid="news-save">
-                  Сохранить
+                {/* Всегда черновик: у опубликованной — снимает с сайта, поэтому так и подписана. */}
+                <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy || (!!item && !dirty && !item.isPublished)} onPress={() => void publish(false)} data-testid="news-save">
+                  Сохранить как черновик
                 </Button>
-                {item?.isPublished ? (
-                  <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy} onPress={() => void publish(false)} data-testid="news-unpublish">
-                    Снять
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void publish(true)} data-testid="news-publish">
-                    Опубликовать
-                  </Button>
-                )}
               </span>
             </footer>
           </article>
@@ -527,12 +569,10 @@ function Editor({ initial }: { initial: NewsItem | null }) {
               publishedOn={form.publishedOn}
               onDate={set('publishedOn')}
               dateError={errors.published_on}
-              lang={form.lang}
               body={form.body}
               cover={preview}
               comments={talk}
               onPickCover={() => file.current?.click()}
-              onRemoveCover={removeCover}
             />
           )}
           {item && (narrow || side === 'comments') && <CommentsPanel key={item.id} type="news" id={item.id} quote={quote} untitled={!narrow} onCount={setTalk} className="min-h-0 flex-1 max-md:flex-none" />}

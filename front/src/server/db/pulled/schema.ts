@@ -1507,6 +1507,7 @@ export const siteNews = pgTable("site_news", {
 	authorName: varchar("author_name", { length: 150 }).default('').notNull(),
 	source: varchar({ length: 16 }).default('').notNull(),
 	sourceId: integer("source_id"),
+	readers: integer().default(0).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

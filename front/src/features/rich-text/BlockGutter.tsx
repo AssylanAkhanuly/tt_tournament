@@ -2,8 +2,8 @@
 
 /* «+» слева от абзаца ✳ (12.12.2026, просьба владельца продукта, образец — Notion; ручки перетаскивания образца нет —
    его же решение). Стоит у блока под указателем, без указателя — у блока с курсором; в списке — у каждого пункта.
-   Открывает рядом меню: фото, видео (ссылка — здесь же), виды абзаца; вставленное встаёт под блоком, а пустой абзац
-   заменяет. На телефоне — у блока с курсором. */
+   Открывает рядом меню: фото, видео (ссылка — здесь же), виды абзаца. Фото и видео встают под блоком, а пустой абзац
+   заменяют; вид меняет сам блок. На телефоне — у блока с курсором. */
 
 import { Popover } from '@heroui/react';
 import type { Editor } from '@tiptap/react';
@@ -13,8 +13,8 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { parseYoutubeId } from '@/shared/lib/siteMedia';
 
 /** Блок: узел верхнего уровня, под которым встаёт вставка; `top` — где стоит «+», от верха обёртки. */
-type Block = { topPos: number; top: number };
-export type GutterItem = { id: string; label: string; icon: LucideIcon; insert: (editor: Editor, at: { from: number; to: number }) => void };
+type Block = { topPos: number; /** Сам блок; в списке — его пункт. */ pos: number; top: number };
+export type GutterItem = { id: string; label: string; icon: LucideIcon; /** Сменить вид блока, у которого открыто меню. */ turn: (editor: Editor, at: { pos: number }) => void };
 
 /** Вставить фото или ролик. Пустая строка следом — только в конце текста: там иначе негде печатать дальше. */
 export function insertMedia(editor: Editor, nodes: object[], at?: { from: number; to: number }) {
@@ -47,7 +47,7 @@ export function BlockGutter({ editor, items, onFiles, children }: { editor: Edit
       const box = el.getBoundingClientRect();
       const line = parseFloat(getComputedStyle(el).lineHeight) || BUTTON;
       const media = el.matches('img, iframe');
-      return { topPos, top: box.top - wrap.current.getBoundingClientRect().top + (media ? 8 : (line - BUTTON) / 2) };
+      return { topPos, pos, top: box.top - wrap.current.getBoundingClientRect().top + (media ? 8 : (line - BUTTON) / 2) };
     },
     [editor],
   );
@@ -195,8 +195,10 @@ export function BlockGutter({ editor, items, onFiles, children }: { editor: Edit
                       type="button"
                       className={row}
                       onClick={() => {
-                        if (held) it.insert(editor, target(held));
+                        const at = held;
                         close();
+                        // После закрытия меню: оно возвращает фокус кнопке, и курсор из текста ушёл бы.
+                        if (at) setTimeout(() => !editor.isDestroyed && it.turn(editor, at), 0);
                       }}
                       data-testid={'block-add-' + it.id}
                     >

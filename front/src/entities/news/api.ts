@@ -22,6 +22,8 @@ export type NewsListItem = {
   author: string | null;
   /** Комментариев администраторов; в ответе одной новости не считается. */
   comments: number;
+  /** Сколько браузеров открыли новость на сайте. */
+  readers: number;
 };
 
 /** `body` — HTML (очищенный сервером): его открывает редактор. */
@@ -49,6 +51,7 @@ type RawItem = {
   body_html?: string;
   author?: string | null;
   comments?: number;
+  readers?: number;
   author_card?: { avatar: string | null; published: number; drafts: number; others: { id: string; title: string; published_on: string; cover_url: string | null }[] };
 };
 
@@ -66,6 +69,7 @@ const toItem = (r: RawItem): NewsItem => ({
   body: r.body_html ?? '',
   author: r.author ?? null,
   comments: r.comments ?? 0,
+  readers: r.readers ?? 0,
   authorCard: r.author_card
     ? { ...r.author_card, others: r.author_card.others.map((o) => ({ id: o.id, title: o.title, publishedOn: o.published_on, coverUrl: o.cover_url })) }
     : null,
@@ -131,6 +135,9 @@ export const updateNews = async (id: string, f: Partial<NewsFields>) => toItem(a
 export const setNewsPublished = async (id: string, published: boolean) =>
   toItem(await request<RawItem>(`/api/site/news/${id}/publish/`, jsonInit('POST', { published })));
 
+/** Перевод — новым черновиком на языке `to`; в ответе — он. */
+export const translateNews = async (id: string, to: NewsLang) => toItem(await request<RawItem>(`/api/site/news/${id}/translate/`, jsonInit('POST', { to })));
+
 export const deleteNews = (id: string) => request<null>(`/api/site/news/${id}/`, { method: 'DELETE' });
 
 export async function uploadNewsCover(id: string, file: File): Promise<NewsItem> {
@@ -146,4 +153,3 @@ export async function uploadNewsImage(file: File): Promise<string> {
   return (await request<{ url: string }>('/api/site/news/images/', { method: 'POST', body: form })).url;
 }
 
-export const removeNewsCover = async (id: string) => toItem(await request<RawItem>(`/api/site/news/${id}/cover/`, { method: 'DELETE' }));

@@ -1346,6 +1346,7 @@ erDiagram
         uuid authorId FK
         string source "откуда перенесена"
         int sourceId "id в базе старого сайта"
+        int readers "сколько браузеров открыли"
     }
     SITE_COMMENT {
         uuid id PK

@@ -1,6 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { POST as readersPost } from '../../../app/api/site/news/readers/route';
 import { db } from '../db/client';
 import { auditEntry } from '../db/schema';
 import { withTestDatabase } from '../testing/db';
@@ -101,5 +102,57 @@ describe('fields', () => {
     expect((await callJson(routes.deleteRoute, { user: w.admin.id, method: 'DELETE', params: { id: r.data.id } })).status).toBe(204);
     expect(await newsArticle(db(), 'udalit')).toBeNull();
     expect(await lastAudit()).toMatchObject({ action: 'news_deleted', objectLabel: 'Удалить' });
+  });
+
+  it('readers: only a published item counts, and counting is not an edit', async () => {
+    const w = await world();
+    const r = await w.create({ title: 'Читают', published_on: '2026-11-30' });
+    const read = () => readersPost(new Request('http://test/api/site/news/readers/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: r.data.slug }) }));
+    expect((await read()).status).toBe(204);
+    const before = (await w.publish(r.data.id, true)).data;
+    expect(before.readers).toBe(0);
+    await read();
+    await read();
+    const after = await callJson(routes.detailRoute, { user: w.admin.id, params: { id: r.data.id } });
+    expect([after.data.readers, after.data.updated_at]).toEqual([2, before.updated_at]);
+  });
+});
+
+describe('translation', () => {
+  const answer = (article: object, finish = 'stop') => vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ choices: [{ finish_reason: finish, message: { content: JSON.stringify(article) } }] })));
+  const translate = (id: string, to: string, user: string) => callJson(routes.translateRoute, { user, method: 'POST', body: { to }, params: { id } });
+  beforeEach(() => vi.stubEnv('AI_GATEWAY_API_KEY', 'test-key'));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('makes a draft in the other language, cleans the html and leaves the source alone', async () => {
+    const w = await world();
+    const r = await w.create({ title: 'Итоги', lead: 'Анонс', body_html: '<p>Текст</p>', published_on: '2026-11-01', lang: 'ru' });
+    await w.publish(r.data.id, true);
+    const call = answer({ title: 'Results', lead: 'Lead', body: '<p>Text</p><script>alert(1)</script>' });
+    vi.stubGlobal('fetch', call);
+    const t = await translate(r.data.id, 'en', w.admin.id);
+    expect(t.status).toBe(201);
+    expect(t.data).toMatchObject({ title: 'Results', lead: 'Lead', body_html: '<p>Text</p>', lang: 'en', is_published: false, published_on: '2026-11-01' });
+    expect(t.data.id).not.toBe(r.data.id);
+    const source = await callJson(routes.detailRoute, { user: w.admin.id, params: { id: r.data.id } });
+    expect(source.data).toMatchObject({ title: 'Итоги', lang: 'ru', is_published: true });
+    // Наружу — только заголовок, анонс и текст.
+    const sent = JSON.parse(String(call.mock.calls[0][1].body)) as { messages: { content: string }[] };
+    expect(Object.keys(JSON.parse(sent.messages[1].content)).sort()).toEqual(['body', 'lead', 'title']);
+  });
+
+  it('refuses the same language and strangers; a cut or failed answer creates nothing', async () => {
+    const w = await world();
+    const r = await w.create({ title: 'Итоги', published_on: '2026-11-01', lang: 'ru' });
+    expect((await translate(r.data.id, 'ru', w.admin.id)).status).toBe(400);
+    expect((await translate(r.data.id, 'kz', w.chair.id)).status).toBe(403);
+    vi.stubGlobal('fetch', answer({ title: 'Қ', lead: '', body: '' }, 'length'));
+    expect((await translate(r.data.id, 'kz', w.admin.id)).data.detail).toContain('неполным');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 402 })));
+    expect((await translate(r.data.id, 'kz', w.admin.id)).data.detail).toContain('нет средств');
+    expect((await callJson(routes.listRoute, { user: w.admin.id })).data.count).toBe(1);
   });
 });

@@ -40,7 +40,8 @@ test('черновик не виден гостю; опубликованная 
   await expect(page.getByTestId('news-cover')).toBeVisible();
   await page.getByTestId('news-save').click();
   await page.waitForURL((url) => /\/dashboard\/news\/[0-9a-f-]{36}$/.test(url.pathname));
-  await expect(page.getByTestId('news-editor').getByTestId('news-state')).toHaveText('Черновик');
+  await expect(page.getByTestId('news-publish')).toHaveAttribute('data-published', 'false');
+  await expect(page.getByTestId('news-save')).toBeDisabled();
   await expect(page.getByTestId('news-cover')).toHaveAttribute('src', /\/media\/news\//);
   await page.screenshot({ path: 'test-results/news/editor-draft.png', fullPage: true });
 
@@ -62,7 +63,7 @@ test('черновик не виден гостю; опубликованная 
 
   // Публикация.
   await page.getByTestId('news-publish').click();
-  await expect(page.getByTestId('news-editor').getByTestId('news-state')).toHaveText('Опубликовано');
+  await expect(page.getByTestId('news-publish')).toHaveText('Опубликовано');
   await page.getByTestId('news-side-info').click();
   const href = await page.getByTestId('news-open-site').getAttribute('href');
   expect(href).toMatch(/^\/news\/e2e-novost-\d+$/);

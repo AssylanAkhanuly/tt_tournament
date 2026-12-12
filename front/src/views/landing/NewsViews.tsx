@@ -18,6 +18,7 @@ import type { NewsArticle, NewsCard } from '@/server/site/news';
 
 import { newsDate } from './format';
 import { LeadCard, NewsCardItem, SideCard } from './NewsCards';
+import { NewsReader } from './NewsReader';
 import { CONTAINER } from './shot';
 import { HeroSearch, PageHero } from './PageHero';
 import { HEADING, SiteFrame } from './SiteFrame';
@@ -177,6 +178,7 @@ export function NewsArticleView({ article, more }: { article: NewsArticle; more:
         )}
         <div className={PROSE} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
       </article>
+      <NewsReader slug={article.slug} />
       {more.length > 0 && (
         <section className="border-t border-neutral-200">
           <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">

@@ -13,6 +13,7 @@ import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
+import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import StarterKit from '@tiptap/starter-kit';
@@ -36,20 +37,25 @@ const BLOCKS: Block[] = [
   { id: 'quote', label: 'Цитата', icon: Quote, on: (e) => e.isActive('blockquote'), set: (e) => void e.chain().focus().toggleBlockquote().run() },
 ];
 
-/** Виды абзаца в меню «+»: новый блок под текущим, курсор — в нём. */
-const TYPES: Record<string, object> = {
-  h2: { type: 'heading', attrs: { level: 2 } },
-  h3: { type: 'heading', attrs: { level: 3 } },
-  h4: { type: 'heading', attrs: { level: 4 } },
-  ul: { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] },
-  ol: { type: 'orderedList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] },
-  quote: { type: 'blockquote', content: [{ type: 'paragraph' }] },
-};
-const INSERTS: GutterItem[] = BLOCKS.filter((b) => TYPES[b.id]).map(({ id, label, icon }) => ({
+/** Виды абзаца в меню «+» ✳ (12.12.2026, просьба владельца продукта: «не работают»): меняют ту строку, у которой
+ *  открыли меню, — прежде под ней появлялась пустая, и казалось, что ничего не произошло. Выбранный второй раз —
+ *  возвращает обычный абзац. `pos` — начало блока; у списка — его пункта. */
+const INSERTS: GutterItem[] = BLOCKS.filter((b) => b.id !== 'p').map(({ id, label, icon, on, set }) => ({
   id,
   label,
   icon,
-  insert: (e, at) => void e.chain().insertContentAt(at, TYPES[id]).focus(at.from + 1).run(),
+  turn: (e, at) => {
+    // Фото и ролик видом текста не становятся: под ними заводится новая строка.
+    const node = e.state.doc.nodeAt(at.pos);
+    if (node?.isAtom) e.chain().insertContentAt(at.pos + node.nodeSize, { type: 'paragraph' }).setTextSelection(at.pos + node.nodeSize + 1).run();
+    else {
+      // Курсор — в конец первой строки блока: `near` находит её на любой вложенности (пункт списка, цитата).
+      const inside = TextSelection.near(e.state.doc.resolve(at.pos + 1), 1);
+      e.commands.setTextSelection(inside.$from.end());
+    }
+    if (on(e)) e.chain().focus().clearNodes().run();
+    else set(e);
+  },
 }));
 
 const TEXT = [

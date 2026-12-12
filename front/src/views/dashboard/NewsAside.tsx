@@ -2,21 +2,26 @@
 
 /* «О новости» сбоку от редактора ✳ (12.12.2026, образец владельца продукта — карточка справа на «CMS edit page» Untitled
    UI, pinterest.com/pin/569494315405451101). Карточка во всю высоту колонки, прокручивается внутри себя. Сверху во всю
-   ширину, без полей и скруглений, обложка новости и кнопки на ней — «Изменить обложку» и «Убрать», на её нижнем крае — снимок
+   ширину, без полей и скруглений, обложка новости и на ней «Изменить обложку», на её нижнем крае — снимок
    автора с галочкой у опубликованной; имя, три числа, дата публикации полем, «Копировать ссылку» и «На сайте»; ниже «О новости»
-   — адрес, когда правили, сколько читать, чипы языка и состояния — и другие новости автора. Через точечные линии. */
+   — адрес, когда правили, сколько читателей и сколько читать — и другие новости автора. Через точечные линии. */
 
-import { Button } from '@heroui/react';
-import { BadgeCheck, BookOpenText, Check, ChevronRight, Clock3, ExternalLink, FilePen, ImagePlus, Link2, MessageSquareText, Newspaper, X } from 'lucide-react';
+import { Button, Tooltip } from '@heroui/react';
+import { BadgeCheck, BookOpenText, Check, ChevronRight, Clock3, ExternalLink, Eye, FilePen, ImagePlus, Link2, MessageSquareText, Newspaper } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
-import { LANG_LABEL, type AuthorCard, type NewsItem, type NewsLang } from '@/entities/news';
+import { type AuthorCard, type NewsItem } from '@/entities/news';
 import { ago } from '@/shared/lib/ago';
 import { DateInput } from '@/shared/ui/DateInput';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
 const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.');
+const readersText = (n: number) => {
+  const d = n % 10;
+  const dd = n % 100;
+  return `${n.toLocaleString('ru-RU')} ${d === 1 && dd !== 11 ? 'читатель' : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'читателя' : 'читателей'}`;
+};
 /** Слов в минуту — как у «N мин чтения» на сайте (`server/site/news.ts`). */
 const WPM = 180;
 
@@ -41,9 +46,7 @@ const Fact = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
   </li>
 );
 
-const Tag = ({ children }: { children: ReactNode }) => <span className="rounded-lg border border-neutral-200 px-2 py-1 text-[12px] leading-none font-medium text-neutral-700">{children}</span>;
-
-export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dateError, lang, body, cover, comments, onPickCover, onRemoveCover }: {
+export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dateError, body, cover, comments, onPickCover }: {
   item: NewsItem | null;
   card: AuthorCard | null;
   author: string;
@@ -51,12 +54,10 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
   publishedOn: string;
   onDate: (iso: string) => void;
   dateError?: string;
-  lang: NewsLang;
   body: string;
   cover: string | null;
   comments: number;
   onPickCover: () => void;
-  onRemoveCover: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const live = !!item?.isPublished;
@@ -71,8 +72,6 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
       // Буфер закрыт браузером (страница не по https) — адрес виден строкой ниже.
     }
   };
-  // Кнопки поверх снимка: белая подложка — читаются на любом кадре.
-  const onCover = 'flex h-8 cursor-pointer items-center rounded-full border-0 bg-white/90 font-[inherit] text-neutral-900 shadow-sm backdrop-blur-sm hover:bg-white';
   return (
     <section className="min-h-0 flex-1 overflow-y-auto rounded-3xl bg-white [scrollbar-width:none] max-md:flex-none max-md:overflow-hidden" aria-label="О новости" data-testid="news-about">
       <div className="relative aspect-[5/2] bg-[linear-gradient(120deg,var(--color-brand-100),color-mix(in_srgb,var(--color-qtt-lilac)_45%,var(--color-white))_55%,color-mix(in_srgb,var(--color-qtt-peach)_70%,var(--color-white)))]">
@@ -80,14 +79,14 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
             <img src={cover} alt="" className="size-full object-cover" data-testid="news-cover" />
-            <span className="absolute top-3 right-3 flex gap-1.5">
-              <button type="button" onClick={onPickCover} className={`${onCover} gap-1.5 px-3 text-[13px] font-medium`} data-testid="news-cover-pick">
-                <ImagePlus size={15} aria-hidden /> Изменить обложку
-              </button>
-              <button type="button" onClick={onRemoveCover} aria-label="Убрать обложку" title="Убрать обложку" className={`${onCover} w-8 justify-center p-0`} data-testid="news-cover-remove">
-                <X size={16} />
-              </button>
-            </span>
+            <button
+              type="button"
+              onClick={onPickCover}
+              className="absolute top-3 right-3 flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-white/90 px-3 font-[inherit] text-[13px] font-medium text-neutral-900 shadow-sm backdrop-blur-sm hover:bg-white"
+              data-testid="news-cover-pick"
+            >
+              <ImagePlus size={15} aria-hidden /> Изменить обложку
+            </button>
           </>
         ) : (
           <button type="button" onClick={onPickCover} className="flex size-full cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent font-[inherit] text-[13px] font-medium text-neutral-700" data-testid="news-cover-pick">
@@ -121,12 +120,17 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
         {item && (
           <>
             <div className="mt-4 mb-5 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" className="rounded-xl" isDisabled={!live} onPress={() => void copy()} data-testid="news-copy-link">
-                {copied ? <Check size={15} /> : <Link2 size={15} />} {copied ? 'Скопировано' : 'Копировать ссылку'}
-              </Button>
+              {/* Значками, подпись — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
+              <Tooltip delay={150} closeDelay={0}>
+                <Button isIconOnly size="sm" variant="outline" aria-label="Копировать ссылку" className="rounded-xl" isDisabled={!live} onPress={() => void copy()} data-testid="news-copy-link">
+                  {copied ? <Check size={16} className="text-qtt-teal" /> : <Link2 size={16} />}
+                </Button>
+                <Tooltip.Content placement="bottom" offset={8}>{copied ? 'Скопировано' : 'Копировать ссылку'}</Tooltip.Content>
+              </Tooltip>
               {live && (
-                <a href={'/news/' + item.slug} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-neutral-200 px-3 text-[13px] font-medium text-neutral-900 hover:bg-neutral-50" data-testid="news-open-site">
-                  На сайте <ExternalLink size={13} />
+                // Ссылкой, а не кнопкой: её открывают в новой вкладке и копируют.
+                <a href={'/news/' + item.slug} target="_blank" rel="noreferrer" aria-label="На сайте" title="На сайте" className="inline-flex size-8 items-center justify-center rounded-xl border border-neutral-200 text-neutral-900 hover:bg-neutral-50" data-testid="news-open-site">
+                  <ExternalLink size={15} />
                 </a>
               )}
             </div>
@@ -135,15 +139,13 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
             <ul className="m-0 mt-2.5 flex list-none flex-col gap-2 p-0">
               <Fact icon={<Link2 />}>/news/{item.slug}</Fact>
               <Fact icon={<Clock3 />}>Изменено {ago(item.updatedAt)}</Fact>
+              <Fact icon={<Eye />}>
+                <span data-testid="news-readers">{readersText(item.readers)}</span>
+              </Fact>
               <Fact icon={<BookOpenText />}>
                 {words.toLocaleString('ru-RU')} сл. · {Math.max(1, Math.round(words / WPM))} мин чтения
               </Fact>
             </ul>
-            <div className="mt-3.5 flex flex-wrap gap-1.5">
-              <Tag>{live ? 'Опубликовано' : 'Черновик'}</Tag>
-              <Tag>{LANG_LABEL[lang]}</Tag>
-              {item.source === 'ttfrk' && <Tag>Старый сайт</Tag>}
-            </div>
           </>
         )}
         {!!card?.others.length && (

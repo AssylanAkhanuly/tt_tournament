@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { and, asc, count, desc, eq, ilike, ne, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, ne, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { siteNews, usersUser } from '../db/schema';
@@ -160,6 +160,11 @@ export async function setCover(x: Exec, row: NewsRow, cover: string): Promise<Ne
 export const newsRow = async (x: Exec, id: string): Promise<NewsRow | null> =>
   /^[0-9a-f-]{36}$/i.test(id) ? ((await x.select().from(siteNews).where(eq(siteNews.id, id)))[0] ?? null) : null;
 
+/** Ещё один читатель ✳ 12.12.2026: только у опубликованной; `updated_at` не трогаем — новость не правили. */
+export async function countReader(x: Exec, slug: string) {
+  await x.update(siteNews).set({ readers: sql`${siteNews.readers} + 1` }).where(and(eq(siteNews.slug, slug), eq(siteNews.isPublished, true)));
+}
+
 // ── Чтение ───────────────────────────────────────────────────────────
 
 /** Обложка: загруженная — из хранилища (`/media/news/…`), перенесённая без файла — адрес старого сайта. */
@@ -170,7 +175,7 @@ const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
 /** Строка списка у администратора. */
 const adminWire = (n: NewsRow) => ({
   id: n.id, slug: n.slug, title: n.title, published_on: n.publishedOn, is_published: n.isPublished, lang: n.lang,
-  cover_url: coverUrl(n.cover), source: n.source, updated_at: new Date(n.updatedAt).toISOString(),
+  cover_url: coverUrl(n.cover), source: n.source, updated_at: new Date(n.updatedAt).toISOString(), readers: n.readers,
   // Карточка списка ✳ 12.12.2026: своего анонса нет — начало текста; автор — кто завёл (у перенесённых — как там).
   lead: n.lead || excerpt(n.body), author: n.authorName || null,
 });

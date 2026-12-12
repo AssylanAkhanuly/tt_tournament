@@ -88,16 +88,16 @@ export function QuickTile({ icon, tone, title, sub, on, onPress, testId, data }:
   );
 }
 
-/** Доска: полупрозрачная подложка, заголовок с числом, справа инструменты. */
+/** Доска: заголовок с числом и инструменты — над подложкой ✳ (12.12.2026, просьба владельца продукта), на ней — карточки. */
 export function DeskBoard({ title, count, tools, children, testId }: { title: string; count?: number; tools?: ReactNode; children: ReactNode; testId?: string }) {
   return (
-    <section className="rounded-3xl bg-[color-mix(in_srgb,var(--color-white)_55%,transparent)] p-4 max-md:-mx-1 max-md:p-3" data-testid={testId}>
-      <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
+    <section data-testid={testId}>
+      <header className="mt-2 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
         <h2 className="m-0 text-[16px] font-semibold text-neutral-900">{title}</h2>
         {count !== undefined && <span className="rounded-full bg-white px-2.5 py-0.5 text-[12px] font-semibold text-neutral-500 tabular-nums" data-testid="desk-count">{count.toLocaleString('ru-RU')}</span>}
         <div className="ml-auto flex items-center gap-2">{tools}</div>
       </header>
-      {children}
+      <div className="rounded-3xl bg-[color-mix(in_srgb,var(--color-white)_55%,transparent)] p-4 max-md:-mx-1 max-md:p-3">{children}</div>
     </section>
   );
 }
