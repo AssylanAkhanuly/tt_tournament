@@ -14,7 +14,7 @@ import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
    федерации и значки соцсетей; справа три колонки разделов — «Федерация», «Соревнования», «Ещё»; черта и строка «©».
    Адреса и телефонов в подвале больше нет — у образца их нет; они на странице «Контакты». */
 
-/** Три колонки образца из разделов сайта: две группы меню и «Ещё» — разделы без подменю. */
+/** Колонки из разделов сайта: группы меню и «Ещё» — разделы без подменю. */
 const COLUMNS = [
   ...SITE_NAV.filter((i) => i.items).map((i) => ({ title: i.label, links: i.items! })),
   { title: 'Ещё', links: SITE_NAV.filter((i) => !i.items).map(({ href, label }) => ({ href, label })) },
@@ -41,7 +41,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             </ul>
           )}
         </div>
-        <nav aria-label="Разделы сайта" className="grid grid-cols-2 gap-x-16 gap-y-10 sm:grid-cols-3 lg:gap-x-24">
+        <nav aria-label="Разделы сайта" className="grid grid-cols-2 gap-x-16 gap-y-10 sm:grid-cols-4 lg:gap-x-16">
           {COLUMNS.map((c) => (
             <div key={c.title} className="flex flex-col gap-6">
               <span className="text-lg font-medium">{c.title}</span>

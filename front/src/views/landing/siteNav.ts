@@ -25,7 +25,15 @@ export const SITE_NAV: SiteNavItem[] = [
     ],
   },
   { href: '/teams', label: 'Сборные' },
-  { href: '/rating', label: 'Рейтинг' },
+  {
+    href: '/rating',
+    label: 'Рейтинг',
+    // ✳ 12.12.2026, просьба владельца продукта.
+    items: [
+      { href: '/rating', label: 'Спортсмены' },
+      { href: '/rating/referees', label: 'Судьи' },
+    ],
+  },
   { href: '/gallery', label: 'Галерея' },
   { href: '/contacts', label: 'Контакты' },
 ];

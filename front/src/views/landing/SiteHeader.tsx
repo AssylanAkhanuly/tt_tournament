@@ -1,6 +1,6 @@
 'use client';
 
-import { Menu, Search, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -11,15 +11,15 @@ import { CONTAINER } from './shot';
 import { isActive, SITE_NAV, type SiteNavItem } from './siteNav';
 
 /* Шапка сайта ✳ (03.12.2026, «ТЗ новый сайт» §4; меню — как у нынешнего ttfrk.kz, вид — QTT): знак, разделы
-   (у групп — выпадающий список по наведению и фокусу), поиск, «Войти». На телефоне ✳ (10.12.2026) поиска и «Войти» в шапке
-   нет: «Войти» и «Регистрация» — внизу меню; кнопка меню и разделы
+   (у групп — выпадающий список по наведению и фокусу), «Войти». Поиска по сайту в шапке нет ✳ (12.12.2026, просьба владельца
+   продукта), страница `/search` — по адресу. На телефоне ✳ (10.12.2026) «Войти» в шапке нет: «Войти» и «Регистрация» — внизу меню; кнопка меню и разделы
    списком во весь экран. Переключателя языков нет: переводов сайта нет, пустой переключатель обещал бы то,
    чего нет (SITE.md «Чего ещё нет»).
 
    ✳ 10.12.2026 — по образцу «Sport88» (решение владельца продукта; до того в тот же день — тёмная полоса «Shot
    News»): белая полоса, знак слева, разделы по центру — «Главная» первой, серым, без стрелок у групп (подменю — по
    наведению), выбранный — тёмным с коралловой чертой прямо под словом; справа
-   поиск, «Регистрация» рамкой (у образца — «Subscribe») и «Войти»; колонка — та же, что у главной (`CONTAINER`). */
+   «Регистрация» рамкой (у образца — «Subscribe») и «Войти»; колонка — та же, что у главной (`CONTAINER`). */
 
 /** «Главная» первым пунктом — как «Home» у образца «Sport88» ✳ 10.12.2026; только в шапке (подвал и меню телефона —
  *  из `SITE_NAV`). */
@@ -65,9 +65,6 @@ export function SiteHeader() {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-4 lg:ml-0">
-          <Link href="/search" aria-label="Поиск по сайту" className="hidden size-9 items-center lg:flex justify-center text-neutral-900 hover:text-brand-600" data-testid="site-search-link">
-            <Search className="size-5" aria-hidden />
-          </Link>
           <Link href="/register" className="hidden h-10 items-center rounded-lg border border-neutral-200 px-4 text-xs font-bold tracking-wider text-qtt-coral uppercase shadow-sm hover:border-qtt-coral sm:inline-flex" data-testid="site-register">
             Регистрация
           </Link>
@@ -113,7 +110,7 @@ export function SiteHeader() {
             ))}
           </ul>
           {/* Вход и регистрация — внутри меню ✳ (10.12.2026, просьба владельца продукта): на узком экране в шапке
-              только знак и кнопка меню, поиска нет. */}
+              только знак и кнопка меню. */}
           <div className="flex flex-col gap-2 border-t border-neutral-100 px-4 py-4">
             <Link href="/login" className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-base font-semibold text-white" onClick={() => setOpen(false)} data-testid="site-menu-login">
               Войти

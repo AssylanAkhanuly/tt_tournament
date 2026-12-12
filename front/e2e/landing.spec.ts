@@ -39,7 +39,7 @@ test.describe('телефон', () => {
     await expect(page.getByRole('navigation', { name: 'Разделы', exact: true })).toBeHidden();
     // ✳ 10.12.2026: в шапке телефона нет поиска и «Войти» — вход внутри меню.
     await expect(page.getByTestId('site-login')).toBeHidden();
-    await expect(page.getByTestId('site-search-link')).toBeHidden();
+    await expect(page.getByTestId('site-search-link')).toHaveCount(0);
     await page.getByTestId('site-menu-toggle').click();
     await expect(page.getByTestId('site-menu-login')).toHaveAttribute('href', '/login');
     await page.getByTestId('site-menu-toggle').click();
