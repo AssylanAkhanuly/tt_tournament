@@ -13,7 +13,7 @@
      владельца продукта. В базу уходит только изменённое поле. Удаление — с подтверждением. */
 
 import { AlertDialog, Button, ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
-import { ArrowLeft, ExternalLink, EyeOff, FilePen, FileText, Globe, MoreHorizontal, Newspaper, Plus, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, EyeOff, FilePen, FileText, Globe, MoreHorizontal, Newspaper, Plus, Send, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
@@ -432,6 +432,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
                 data-testid="news-publish"
                 data-published={String(!!item?.isPublished)}
               >
+                {item?.isPublished && !dirty ? <Check size={16} /> : <Send size={15} />}
                 {item?.isPublished && !dirty ? 'Опубликовано' : 'Опубликовать'}
               </Button>
             </span>
@@ -490,7 +491,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
                 )}
                 {/* Всегда черновик: у опубликованной — снимает с сайта, поэтому так и подписана. */}
                 <Button size="sm" variant="outline" className="rounded-xl" isDisabled={busy || (!!item && !dirty && !item.isPublished)} onPress={() => void publish(false)} data-testid="news-save">
-                  Сохранить как черновик
+                  <FilePen size={15} /> Сохранить как черновик
                 </Button>
               </span>
             </footer>
