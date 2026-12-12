@@ -5,7 +5,7 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { db, type Exec } from '../db/client';
 import {
-  ratingRatingentry as entries, ratingRatingparams, ratingRatingprofile as profiles, tournamentsTournament as tournaments,
+  nationalNationalteammember as members, ratingRatingentry as entries, ratingRatingparams, ratingRatingprofile as profiles, tournamentsTournament as tournaments,
   tournamentsTournamentparticipant as participants, usersUser as users,
 } from '../db/schema';
 import { denied, GSK_MESSAGE, hasRole, isGskChairman, withUser, type User } from '../auth/session';
@@ -96,11 +96,15 @@ export const listRoute = async (request: Request) => {
   page = Math.max(1, page);
   const x = db();
   const [{ n }] = await x.select({ n: count() }).from(profiles).innerJoin(users, eq(users.id, profiles.userId)).where(where);
-  const rows = await x.select({ p: profiles, name: users.name, avatar: users.avatar }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
+  const rows = await x.select({ p: profiles, name: users.name, avatar: users.avatar, figure: users.figure }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
     .where(where).orderBy(...order(params)).limit(size).offset((page - 1) * size);
+  // Снимок «в рост» для карточек сайта ✳ (12.12.2026): у члена сборной — его, иначе учётки.
+  const figures = new Map(
+    rows.length ? (await x.select({ id: members.userId, figure: members.figure }).from(members).where(inArray(members.userId, rows.map((r) => r.p.userId)))).map((m) => [m.id, m.figure]) : [],
+  );
   const [latest] = await x.select({ at: profiles.updatedAt }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
     .where(where).orderBy(desc(profiles.updatedAt)).limit(1);
-  return json({ count: n, page, page_size: size, results: rows.map((r) => ({ ...profileWire(r.p, r.name), avatar: fileUrl(r.avatar, request) })), updated_at: isoUtc(latest?.at ?? null) });
+  return json({ count: n, page, page_size: size, results: rows.map((r) => ({ ...profileWire(r.p, r.name), avatar: fileUrl(r.avatar, request), figure: fileUrl(figures.get(r.p.userId) || r.figure || null, request) })), updated_at: isoUtc(latest?.at ?? null) });
 };
 
 /** «Фамилия Имя Отчество» → «ФАМИЛИЯ Имя Отчество» (правило экрана `fio()`); служебная метка — как есть. */

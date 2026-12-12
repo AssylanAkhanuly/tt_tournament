@@ -19,6 +19,7 @@
    его смене (рейтинг-лист). */
 
 import { SearchField, Table, type SortDescriptor } from '@heroui/react';
+import { Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { SortIcon, TablePagination } from './table';
@@ -83,6 +84,7 @@ export function DataTable<T>({
   server,
   cards,
   bare,
+  site,
 }: {
   ariaLabel: string;
   rows: T[];
@@ -115,6 +117,9 @@ export function DataTable<T>({
   cards?: (rows: T[]) => ReactNode;
   /** Без белой подложки — внутри доски (`widgets/content-desk`) ✳ 12.12.2026. */
   bare?: boolean;
+  /** Таблица на странице сайта ✳ (12.12.2026, просьба владельца продукта: «поиск — как в новостях»): полоса по центру,
+      поиск — серая «таблетка» с «Найти», отбор и действия рядом той же формы. Ищет по-прежнему на ходу. */
+  site?: boolean;
 }) {
   const [ownQuery, setOwnQuery] = useState('');
   const [ownSort, setOwnSort] = useState<SortDescriptor | null>(defaultSort ?? null);
@@ -161,7 +166,36 @@ export function DataTable<T>({
 
   return (
     <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare ? '' : 'bg-white')} data-testid={testId}>
-      {(search || filters || count || actions) && (
+      {site && (search || filters || actions) ? (
+        <div className="-mt-4 flex shrink-0 items-center justify-center gap-2 px-5 pb-8 md:gap-3 md:pb-10 [&>:not(form)_button]:h-11 [&>:not(form)_button]:rounded-full [&>button]:h-11 [&>button]:rounded-full" data-testid="table-site-bar">
+          {search && (
+            <form
+              role="search"
+              className="flex w-full max-w-2xl min-w-0 items-center gap-2 rounded-full bg-neutral-100 p-1.5 pl-5 focus-within:ring-2 focus-within:ring-brand-300"
+              onSubmit={(e) => {
+                e.preventDefault();
+                // Отбор уже применён — на телефоне убираем клавиатуру, чтобы показать строки.
+                (document.activeElement as HTMLElement | null)?.blur();
+              }}
+            >
+              <Search className="size-5 shrink-0 text-qtt-coral" aria-hidden />
+              <input
+                value={query}
+                onChange={(e) => onQuery(e.target.value)}
+                placeholder={search.placeholder}
+                aria-label="Поиск"
+                className="h-11 min-w-0 flex-1 border-0 bg-transparent text-base text-ellipsis text-neutral-900 outline-none placeholder:text-neutral-400"
+                data-testid={search.testId}
+              />
+              <button type="submit" className="h-11 shrink-0 cursor-pointer rounded-full border-0 bg-qtt-coral px-5 text-sm font-semibold text-white shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-qtt-coral)_22%,transparent)] hover:brightness-95 md:px-7">
+                Найти
+              </button>
+            </form>
+          )}
+          {filters}
+          {actions}
+        </div>
+      ) : (search || filters || count || actions) && (
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 px-6 py-3 max-md:flex-nowrap max-md:px-4">
           {search && (
             // На телефоне поиск — на всю строку, значок настроек рядом.

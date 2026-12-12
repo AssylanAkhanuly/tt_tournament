@@ -55,7 +55,7 @@ describe('login by email', () => {
     const { response, jar } = await signIn('gsk@fnt.kz', 'pass-12345');
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.roles).toEqual([{ kind: 'gsk_chairman', label: 'Председатель Главной судейской коллегии', scope: 'system', scope_id: null }]);
+    expect(data.roles).toEqual([{ kind: 'gsk_chairman', label: 'Председатель Главной судейской коллегии', scope: 'system', scope_id: null, region: '' }]);
     expect(Object.keys(jar).sort()).toEqual(['access_token', `acct_${user.id}`, 'refresh_token']);
     const lines = response.headers.getSetCookie();
     expect(lines.find((l) => l.startsWith('acct_'))).toMatch(/HttpOnly; Max-Age=2592000; Path=\/; SameSite=None; Secure/);

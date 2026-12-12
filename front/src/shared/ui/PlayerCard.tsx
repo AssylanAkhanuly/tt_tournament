@@ -50,7 +50,8 @@ export function PlayerCard({
   selected?: boolean;
   /** Значок в левом верхнем углу (допуск сборной). */
   corner?: ReactNode;
-  onPress: () => void;
+  /** Нет — карточка только показывает (рейтинг судей на сайте). */
+  onPress?: () => void;
   onDoubleClick?: () => void;
   testId: string;
   /** `data-*` для проверок: `{ player: 'Иванов Иван' }` → `data-player`. */
@@ -58,9 +59,10 @@ export function PlayerCard({
   placeTestId?: string;
 }) {
   const dataAttrs = Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => ['data-' + k, v]));
+  const Tag = onPress ? 'button' : 'div';
   return (
-    <button
-      type="button"
+    <Tag
+      {...(onPress ? { type: 'button' as const } : {})}
       onClick={onPress}
       onDoubleClick={onDoubleClick}
       aria-pressed={selected}
@@ -93,14 +95,14 @@ export function PlayerCard({
           {facts.map((f) => (
             <span key={f.label} className="flex min-w-0 flex-col">
               <span className="text-[10px] font-semibold tracking-wide text-neutral-400 uppercase">{f.label}</span>
-              <span className="text-[12.5px] font-medium whitespace-nowrap tabular-nums" data-testid={f.testId}>
+              <span className="truncate text-[12.5px] font-medium tabular-nums" data-testid={f.testId}>
                 {f.value}
               </span>
             </span>
           ))}
         </span>
       </span>
-    </button>
+    </Tag>
   );
 }
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { E2E_GSK } from './global-setup';
 import { xlsxColumn } from './xlsx';
 
 /* Рейтинг игроков: лист и карточка спортсмена — сквозная проверка в браузере.
@@ -64,8 +65,30 @@ async function ожидатьДемо(page: Page, ожидание: string[]) {
   }).toPass();
 }
 
-test('лист открыт без входа и отсортирован по убыванию рейтинга', async ({ page }) => {
+/* Лист таблицей — в кабинете председателя ГСК ✳ (12.12.2026): на сайте рейтинг карточками (проверка ниже). */
+test.beforeEach(async ({ page }) => {
+  expect((await page.request.post('/api/auth/login/email/', { data: { email: E2E_GSK.email, password: E2E_GSK.password } })).status()).toBe(200);
+});
+
+test('на сайте рейтинг — карточками, без входа: порядок, поиск, карточка открывается', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
   await page.goto('/rating');
+  const cards = page.getByTestId('rating-card');
+  await expect(cards).toHaveCount(30);
+  await expect(page.getByTestId('rating-row')).toHaveCount(0);
+  const values = (await cards.getByTestId('rating-value').allTextContents()).map((v) => Number(v.replace(',', '.')));
+  expect([...values].sort((a, b) => b - a)).toEqual(values);
+  await page.getByPlaceholder('Фамилия или регион').fill('Ким Виктор');
+  await expect(cards).toHaveCount(1);
+  await cards.first().click();
+  await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
+  await expect(page.locator('h1')).toHaveText('Ким Виктор');
+  await context.close();
+});
+
+test('лист отсортирован по убыванию рейтинга', async ({ page }) => {
+  await page.goto('/gsk');
   await expect(page.locator('[data-testid="rating-row"]').first()).toBeVisible();
 
   await ожидатьДемо(page, ДЕМО);
@@ -78,7 +101,7 @@ test('лист открыт без входа и отсортирован по �
 });
 
 test('фильтр по полу оставляет только женщин', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await фильтр(page, 'Пол', 'Женщины');
 
   // Из показательных остаются две женщины и ни одного мужчины: не сработай
@@ -87,7 +110,7 @@ test('фильтр по полу оставляет только женщин', 
 });
 
 test('возрастная выборка сужает список, не меняя значений', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   const общий = await строка(page, 'Оспанов Тимур').getByTestId('rating-value').textContent();
 
   await фильтр(page, 'Возраст', 'U15');
@@ -99,7 +122,7 @@ test('возрастная выборка сужает список, не мен
 });
 
 test('поиск находит спортсмена по фамилии', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await page.getByPlaceholder('Фамилия или регион').fill('Ким');
 
   await expect(строка(page, 'Ким Виктор')).toBeVisible();
@@ -107,7 +130,7 @@ test('поиск находит спортсмена по фамилии', async
 });
 
 test('строка листа открывает карточку спортсмена', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await строка(page, 'Ким Виктор').click();
 
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
@@ -117,7 +140,7 @@ test('строка листа открывает карточку спортсм
 });
 
 test('карточка сходится: рейтинг равен сумме изменений в истории', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await строка(page, 'Оспанов Тимур').click();
   await expect(page.getByTestId('card-history-row').first()).toBeVisible();
 
@@ -146,7 +169,7 @@ test('карточка сходится: рейтинг равен сумме и
 const поле = (page: Page, подпись: string) => page.getByText(подпись, { exact: true }).first().locator('..');
 
 test('в карточке новичка виден переходный период и стартовое значение 1,00', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await строка(page, 'Оспанов Тимур').click();
 
   // Происхождение старта на экран не выводится ✳ (10.09.2026) — только число.
@@ -156,7 +179,7 @@ test('в карточке новичка виден переходный пер�
 });
 
 test('в карточке легионера видно, что старт посчитан из позиции ITTF', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await строка(page, 'Ли Александр').click();
 
   // Rmax = 90, k = 10, позиция 100: 90 − 10 × ln(100) = 43,95 (пример п. 17.12).
@@ -170,7 +193,7 @@ test('у спортсмена без рейтинга карточки нет, �
 });
 
 test('на карточке — динамика рейтинга графиком и история таблицей ✳ (24.11.2026)', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await строка(page, 'Ахметов Ерлан').click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
   // Вид профиля: график — блок «Динамика рейтинга», таблица со слагаемыми — ниже.
@@ -191,7 +214,7 @@ const имена = (page: Page) =>
   page.locator('[data-testid="rating-row"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-player') ?? ''));
 
 test('сортировка колонкой идёт по всему листу', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await expect(page.locator('[data-testid="rating-row"]').first()).toBeVisible();
   // Без спроса лист по убыванию рейтинга: первый — сильнейший показательный.
   await ожидатьДемо(page, ДЕМО);
@@ -249,7 +272,7 @@ async function выгрузить(page: Page) {
 }
 
 test('выгрузка в Excel повторяет отбор на экране', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await page.getByPlaceholder('Фамилия или регион').fill('Ким');
   await expect(строка(page, 'Ким Виктор')).toBeVisible();
   await expect(строка(page, 'Ахметов Ерлан')).toHaveCount(0);
@@ -272,7 +295,7 @@ test('выгрузка в Excel повторяет отбор на экране'
 });
 
 test('в выгрузку идёт весь лист в показанном порядке, а не страница', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await expect(page.locator('[data-testid="rating-row"]').first()).toBeVisible();
 
   /* По фамилии с конца алфавита: спортсмены соседних проверок помечены
@@ -297,7 +320,7 @@ test('в выгрузку идёт весь лист в показанном п�
    значками. Лист по 100 строк, засев даёт больше сотни: вторая страница
    начинается со 101-го номера — номер сквозной по листу, а не по странице. */
 test('вторая страница листа продолжает нумерацию', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   const первая = page.locator('[data-testid="rating-row"]').first();
   await expect(первая.locator('td').first()).toHaveText('1');
   await expect(page.getByRole('button', { name: 'Предыдущая страница' })).toBeDisabled();
@@ -310,7 +333,7 @@ test('вторая страница листа продолжает нумера
 });
 
 test('карточка спортсмена — на всю рабочую область, без обёрток ✳ (03.11.2026)', async ({ page }) => {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await строка(page, 'Ахметов Ерлан').click();
   // Вид профиля ✳ (24.11.2026): шапка с фигурой и местом, показатели, история.
   const профиль = page.getByTestId('player-profile');

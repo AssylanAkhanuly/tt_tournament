@@ -262,24 +262,31 @@ describe('settings and conditions', () => {
 });
 
 describe('withdrawing', () => {
-  it('a coach withdraws an athlete they entered; the quota frees up', async () => {
+  it('a submitted coach application is final: no withdrawal, no second one', async () => {
     await submit(w.coach.id, w.almaty.slice(0, 2));
-    expect((await withdraw(w.coach.id, w.almaty[0].id)).status).toBe(204);
-    expect(await entered()).toEqual(new Set(['Алматинец 1']));
-    expect((await submit(w.coach.id, w.almaty.slice(2, 4))).status).toBe(201);
+    const back = await withdraw(w.coach.id, w.almaty[0].id);
+    expect([back.status, back.data.detail]).toEqual([400, 'Заявка подана — состав не меняется.']);
+    expect((await submit(w.coach.id, w.almaty.slice(2, 4))).status).toBe(400);
+    expect(await entered()).toEqual(new Set(['Алматинец 0', 'Алматинец 1']));
   });
 
-  it('not someone else’s entry; not after recruitment closes', async () => {
+  it('not someone else’s entry', async () => {
     await submit(w.coach.id, w.almaty.slice(0, 1));
     const other = await makeUser({ name: 'Другой тренер' });
     await grant(other.id, COACH, 'region');
     expect((await withdraw(other.id, w.almaty[0].id)).status).toBe(400);
     expect((await withdraw(w.almaty[0].id, w.almaty[0].id)).status).toBe(400);
+    expect(await entered()).toEqual(new Set(['Алматинец 0']));
+  });
+
+  it('a self applicant cannot withdraw after recruitment closes', async () => {
+    await setT({ applicantKinds: ['self'] });
+    await joinSelf(w.astana.id);
     await setT({ playerRecruitmentOpen: false });
-    const res = await withdraw(w.coach.id, w.almaty[0].id);
+    const res = await withdraw(w.astana.id, w.astana.id);
     expect(res.status).toBe(400);
     expect(res.data.detail).toContain('закрыт');
-    expect(await entered()).toEqual(new Set(['Алматинец 0']));
+    expect((await entered()).size).toBe(1);
   });
 
   it('a self applicant withdraws their own entry', async () => {

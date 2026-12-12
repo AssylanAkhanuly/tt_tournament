@@ -77,11 +77,16 @@ describe('annual athlete fee', () => {
     expect(await configure(w.economist.id)).toMatchObject({ amount: '5000.00', basisNumber: '12', configured: true });
   });
 
-  it('an unset fee blocks nothing; a set and unpaid fee blocks the application; a confirmed receipt unblocks it', async () => {
+  it('an unset fee blocks nothing', async () => {
+    const w = await world();
+    const sent = await callJson(roster.applicationsRoute, { user: w.coach.id, body: { as: COACH, athlete_ids: [w.a.id] }, params: { pk: w.tid } });
+    expect(sent.status).toBe(201);
+  });
+
+  // Заявка у тренера одна (ADMISSION.md, 09.12.2026), поэтому каждый случай — со своей первой заявкой.
+  it('a set and unpaid fee blocks the application; a confirmed receipt unblocks it', async () => {
     const w = await world();
     const apply = (ids: string[]) => callJson(roster.applicationsRoute, { user: w.coach.id, body: { as: COACH, athlete_ids: ids }, params: { pk: w.tid } });
-    expect((await apply([w.a.id])).status).toBe(201);
-
     const fee = await configure(w.economist.id);
     const refused = await apply([w.b.id]);
     expect(refused.status).toBe(400);

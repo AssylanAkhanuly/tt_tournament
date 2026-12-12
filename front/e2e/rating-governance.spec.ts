@@ -31,7 +31,7 @@ async function войти(page: Page, next: string) {
 }
 
 async function карточка(page: Page, имя: string) {
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await page.getByPlaceholder('Фамилия или регион').fill(имя);
   await строка(page, имя).click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
@@ -63,8 +63,7 @@ test('в меню нет выпусков и апелляций, на карто
 
 test('лист председателя — в кабинете /gsk, вид «Карточки · Таблица» переключателем над листом', async ({ page }) => {
   await войти(page, '/gsk');
-  // Публичный адрес у председателя ведёт в кабинет, вместе с видом.
-  await page.goto('/rating?view=cards');
+  await page.goto('/gsk?view=cards');
   await page.waitForURL((url) => url.pathname === '/gsk' && url.search === '?view=cards');
   const first = page.getByTestId('rating-card').first();
   await expect(first).toBeVisible();
@@ -90,7 +89,7 @@ test('журнал: исправление — строкой с основан�
   await expect(текущий(page)).toContainText('49,50');
 
   // Лист живой: исправление видно сразу.
-  await page.goto('/rating');
+  await page.goto('/gsk');
   await page.getByPlaceholder('Фамилия или регион').fill(ИМЯ);
   await expect(строка(page, ИМЯ).getByTestId('rating-value')).toHaveText('49,50');
 

@@ -147,7 +147,7 @@ export function SideCard({ n, testId = 'news-card', titleTestId = 'news-card-tit
           <p className="m-0 line-clamp-3 text-base leading-snug font-semibold tracking-tight text-neutral-900 group-hover:text-brand-600 md:text-lg" data-testid={titleTestId}>
             {n.title}
           </p>
-          {n.lead && <p className="m-0 line-clamp-3 hidden text-sm leading-relaxed text-neutral-500 sm:block">{n.lead}</p>}
+          {n.lead && <p className="m-0 line-clamp-4 text-sm leading-relaxed text-neutral-500 max-sm:hidden">{n.lead}</p>}
           <time dateTime={n.publishedOn} className="inline-flex items-center gap-1.5 text-xs text-neutral-500">
             <Clock className="size-3.5" aria-hidden />
             {newsDate(n.publishedOn)}

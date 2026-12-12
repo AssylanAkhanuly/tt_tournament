@@ -11,7 +11,7 @@ import { E2E_GSK } from './global-setup';
    заводится в `global-setup`. */
 
 const строка = (page: Page, имя: string) =>
-  page.locator('[data-testid="rating-row"][data-player="' + имя + '"]');
+  page.locator(`[data-testid="rating-row"][data-player="${имя}"], [data-testid="rating-card"][data-player="${имя}"]`);
 
 // Текущий рейтинг — карточка показателя «Рейтинг» профиля ✳ (24.11.2026).
 const текущий = (page: Page) => page.getByTestId('kpi-rating');

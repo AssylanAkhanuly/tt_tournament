@@ -219,10 +219,22 @@ test('гость видит рейтинг в рамке сайта: шапка 
   await expect(page.getByTestId('rating-site-body')).toBeVisible();
   await expect(page.getByTestId('login-link')).toHaveCount(0);
   await expect(page.locator('[data-testid="site-nav-item"][aria-current="page"]')).toHaveText('Рейтинг');
-  await page.locator('[data-testid="rating-row"]').first().click();
+  await page.getByTestId('rating-card').first().click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId('site-header')).toBeVisible();
   await expect(page.locator('footer')).toBeVisible();
+});
+
+test('рейтинг судей на сайте: карточки без входа, слагаемых и журнала в странице нет', async ({ page }) => {
+  await page.goto('/rating');
+  await page.locator('[data-testid="rating-tab"][data-value="referees"]').click();
+  await page.waitForURL(/\/rating\/referees$/);
+  const cards = page.getByTestId('public-referee-row');
+  await expect(cards.first()).toBeVisible();
+  const name = (await cards.first().getAttribute('data-name'))!;
+  await page.getByTestId('public-referees-search').fill(name);
+  await expect(cards.first()).toHaveAttribute('data-name', name);
+  expect(await page.content()).not.toMatch(/"(lines|pending|s3)"/);
 });
 
 test.describe('телефон', () => {

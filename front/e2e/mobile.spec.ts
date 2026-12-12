@@ -108,7 +108,7 @@ test('на телефоне таблицы и график — от края д�
 
   // Карточка — вид профиля ✳ (24.11.2026): блоки в ширину экрана, без бокового сдвига.
   await page.goto('/rating');
-  await page.locator('[data-testid="rating-row"][data-player="Ахметов Ерлан"]').click();
+  await page.locator('[data-testid="rating-card"][data-player="Ахметов Ерлан"]').click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
   const история = page.getByTestId('player-card');
   await expect(история).toBeVisible();

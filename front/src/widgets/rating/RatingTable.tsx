@@ -28,6 +28,7 @@ import { useRouter } from 'next/navigation';
 import { fio, num2, type ListImportResult, type NewAthlete, type RatingList, type RatingProfile } from '@/entities/rating';
 import { useNarrow } from '@/shared/kit/app';
 import { downloadFile } from '@/shared/lib/download';
+import { useInSiteFrame } from '@/shared/lib/siteFrame';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { TableTools, type TableAction } from '@/shared/ui/TableTools';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
@@ -194,6 +195,7 @@ export function RatingTable({
   // незачем. На телефоне у каждого — свой вид в панели ✳ (03.11.2026): форма
   // спортсмена и что уйдёт в файл.
   const summary = groups.filter((g) => g.active !== g.items[0]).map((g) => g.active);
+  const inSite = useInSiteFrame();
   const actions: TableAction[] = [
     ...(onAddAthlete
       ? [
@@ -274,6 +276,7 @@ export function RatingTable({
 
   return (
     <DataTable
+      site={inSite}
       ariaLabel="Рейтинг-лист"
       rows={rows}
       columns={columns(narrow, pagination.pageIndex * pagination.pageSize)}
@@ -292,7 +295,7 @@ export function RatingTable({
       }
       onRowAction={(r) => router.push(cardHref(r.userId))}
       rowProps={(r) => ({ 'data-testid': 'rating-row', 'data-player': r.name })}
-      cards={cards ? (shown) => <RatingCards rows={shown} first={pagination.pageIndex * pagination.pageSize} onOpen={(id) => router.push(cardHref(id))} /> : undefined}
+      cards={cards ? (shown) => <RatingCards site={inSite} rows={shown} first={pagination.pageIndex * pagination.pageSize} onOpen={(id) => router.push(cardHref(id))} /> : undefined}
       server={{
         query,
         // Поиск — фильтр колонки «Фамилия Имя Отчество» (состояние экрана).

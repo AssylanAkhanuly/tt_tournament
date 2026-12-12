@@ -20,13 +20,13 @@ function split(name: string): { surname: string; rest: string } {
 
 /** Карточка спортсмена как в рейтинг-листе — общая для листа и обзора турнира ✳ (23.11.2026). */
 /** `photo` ✳ (09.12.2026) — снимок спортсмена; нет — заглушка фигуры своего пола. */
-export type RatingCardData = { userId: string; name: string; value: number | null; region: string; birthYear: number | null; sex: string; photo?: string | null };
+export type RatingCardData = { userId: string; name: string; value: number | null; region: string; birthYear: number | null; sex: string; photo?: string | null; /** Снимок «в рост» без фона — вместо аватара ✳ (12.12.2026). */ figure?: string | null };
 
 export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card' }: { r: RatingCardData; place: number; onOpen: () => void; testId?: string }) {
   const { surname, rest } = split(r.name);
   return (
     <PlayerCard
-      figure={r.photo ? <PlayerFigure src={r.photo} photo /> : <PlayerFigure src={placeholderFigure(r.userId, r.sex)} />}
+      figure={r.figure ? <PlayerFigure src={r.figure} /> : r.photo ? <PlayerFigure src={r.photo} photo /> : <PlayerFigure src={placeholderFigure(r.userId, r.sex)} />}
       place={place}
       surname={surname}
       rest={rest}
@@ -42,9 +42,12 @@ export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card' }: {
   );
 }
 
-export function RatingCards({ rows, first, onOpen }: { rows: RatingProfile[]; first: number; onOpen: (userId: string) => void }) {
+/** `site` — на странице сайта: без серой подложки, в колонке сайта. */
+export const SITE_CARDS = 'mx-auto grid w-full max-w-[1448px] gap-4 px-5 pb-14 sm:grid-cols-2 md:px-8 xl:grid-cols-3 xl:px-16';
+
+export function RatingCards({ rows, first, onOpen, site }: { rows: RatingProfile[]; first: number; onOpen: (userId: string) => void; site?: boolean }) {
   return (
-    <div className="grid gap-4 bg-neutral-100 p-4 sm:grid-cols-2 2xl:grid-cols-3" data-testid="rating-cards">
+    <div className={site ? SITE_CARDS : 'grid gap-4 bg-neutral-100 p-4 sm:grid-cols-2 2xl:grid-cols-3'} data-testid="rating-cards">
       {rows.map((r, i) => (
         <RatingPlayerCard key={r.userId} r={r} place={first + i + 1} onOpen={() => onOpen(r.userId)} />
       ))}

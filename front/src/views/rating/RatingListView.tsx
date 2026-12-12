@@ -25,6 +25,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createAthlete, ratingExportUrl, useCountries, useRatingList, useRegions, type NewAthlete } from '@/entities/rating';
 import { useSession } from '@/entities/session';
 import { AthleteDialog, ImportListDialog } from '@/features/rating-admin';
+import { useInSiteFrame } from '@/shared/lib/siteFrame';
 import { ALL_COUNTRIES, ALL_REGIONS, RatingTable, type RatingFacets } from '@/widgets/rating';
 import { useCardHref } from './cardHref';
 import { RatingShell } from './RatingShell';
@@ -42,6 +43,8 @@ const STATUS_QUERY: Record<string, { status?: string; all?: boolean }> = {
 };
 
 const PAGE_SIZE = 100;
+/** Карточек на странице сайта — делится на две и три колонки. */
+const SITE_PAGE_SIZE = 30;
 
 /** `shell` ✳ (30.11.2026) — оболочка другого кабинета (менеджеры-наблюдатели, `/manager/rating`): тот же лист
  *  на чтение, без правки председателя; по умолчанию — `RatingShell`. */
@@ -53,7 +56,10 @@ export function RatingListView({ shell, regions: own }: { shell?: (children: Rea
   const path = usePathname();
   // Вид листа ✳ (23.11.2026): таблица или карточки (`?view=cards`) — переключателем
   // справа над листом ✳ (24.11.2026), как у состава турнира и сборной.
-  const cards = useSearchParams().get('view') === 'cards';
+  // На сайте — только карточками ✳ (12.12.2026, просьба владельца продукта).
+  const inSite = useInSiteFrame();
+  const asked = useSearchParams().get('view') === 'cards';
+  const cards = inSite || asked;
   const setView = (c: boolean) => router.replace(path + (c ? '?view=cards' : ''), { scroll: false });
   // Лист председателя — в его кабинете (`/gsk`) ✳ (24.11.2026), как у остальных ролей. `/rating` — страница сайта
   // для всех, и для вошедшего тоже ✳ (04.12.2026, решение владельца продукта: «гость платформы не видит, в неё —
@@ -79,7 +85,7 @@ export function RatingListView({ shell, regions: own }: { shell?: (children: Rea
   const [facets, setFacets] = useState<RatingFacets>({ sex: 'Все', age: 'Все возрасты', status: 'Активные', region: own?.[0] ?? ALL_REGIONS, country: ALL_COUNTRIES });
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: inSite ? SITE_PAGE_SIZE : PAGE_SIZE });
 
   const q = String(columnFilters.find((f) => f.id === 'name')?.value ?? '');
   const sort = sorting[0] ? (sorting[0].desc ? '-' : '') + sorting[0].id : undefined;
