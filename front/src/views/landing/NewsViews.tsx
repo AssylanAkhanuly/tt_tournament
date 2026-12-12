@@ -18,11 +18,13 @@ import type { NewsArticle, NewsCard } from '@/server/site/news';
 
 import { newsDate } from './format';
 import { LeadCard, NewsCardItem, SideCard } from './NewsCards';
+import { NewsCover, WholeCover } from './NewsCover';
 import { NewsReader } from './NewsReader';
+import { Comments } from '@/features/site-comments';
 import { TEXT_COLOR_CLASSES } from '@/shared/lib/textColors';
 import { CONTAINER } from './shot';
 import { HeroSearch, PageHero } from './PageHero';
-import { HEADING, SiteFrame } from './SiteFrame';
+import { HEADING, SiteFrame, TITLE } from './SiteFrame';
 
 /** Лента дочитывается сама ✳ (11.12.2026, просьба владельца продукта: бесконечная прокрутка вместо страниц).
     Метка под лентой попадает в окно (с запасом в экран) — запрашивается следующая порция
@@ -151,28 +153,40 @@ const PROSE = [
 ].join(' ');
 
 export function NewsArticleView({ article, more }: { article: NewsArticle; more: NewsCard[] }) {
+  const href = '/news/' + article.slug;
+  const meta = (
+    <>
+      <time dateTime={article.publishedOn} data-testid="news-article-date">
+        {newsDate(article.publishedOn)}
+      </time>
+      {article.author ? ' · ' + article.author : ''}
+    </>
+  );
+  // «Назад» — в левом верхнем углу, с обложкой и без неё ✳ 12.12.2026, просьба владельца продукта.
+  const back = (on: string) => (
+    <Link href="/news" className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ${on}`} data-testid="news-back">
+      <ArrowLeft className="size-4" aria-hidden /> Новости
+    </Link>
+  );
   return (
     <SiteFrame testId="site-news-article">
-      <PageHero
-        kicker={
-          <Link href="/news" className="inline-flex items-center gap-1 hover:text-neutral-900">
-            <ArrowLeft className="size-3.5" aria-hidden /> Новости
-          </Link>
-        }
-        title={article.title}
-      >
-        <p className="m-0 text-sm text-neutral-500">
-          <time dateTime={article.publishedOn} data-testid="news-article-date">
-            {newsDate(article.publishedOn)}
-          </time>
-          {article.author ? ' · ' + article.author : ''}
-        </p>
-      </PageHero>
-      <article className="mx-auto max-w-3xl px-4 pb-14 md:px-8 md:pb-20">
-        {article.cover && (
-          // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
-          <img src={article.cover} alt="" className="mb-8 aspect-[16/9] w-full object-cover" data-testid="news-article-cover" />
-        )}
+      {article.cover ? (
+        <NewsCover src={article.cover} back={back('bg-white/90 text-neutral-900 backdrop-blur-sm hover:bg-white')}>
+          <h1 className={`${TITLE} m-0 max-w-5xl`} data-testid="site-page-title">
+            {article.title}
+          </h1>
+          <p className="m-0 text-[15px] text-white/80">{meta}</p>
+        </NewsCover>
+      ) : (
+        <div className="relative">
+          <div className={`${CONTAINER} absolute inset-x-0 top-5 z-10 md:top-7`}>{back('bg-neutral-100 text-neutral-900 hover:bg-neutral-200')}</div>
+          <PageHero title={article.title}>
+            <p className="m-0 text-sm text-neutral-500">{meta}</p>
+          </PageHero>
+        </div>
+      )}
+      <article className="mx-auto max-w-3xl px-4 pt-10 pb-12 md:px-8 md:pt-14 md:pb-16">
+        {article.cover && <WholeCover src={article.cover} />}
         {article.lead && (
           <p className="m-0 mb-6 text-xl leading-relaxed font-medium text-neutral-900" data-testid="news-article-lead">
             {article.lead}
@@ -180,6 +194,9 @@ export function NewsArticleView({ article, more }: { article: NewsArticle; more:
         )}
         <div className={PROSE} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
       </article>
+      <div className="mx-auto max-w-3xl px-4 pb-14 md:px-8 md:pb-20">
+        <Comments news={article.id} look="site" back={href + '#comments'} />
+      </div>
       <NewsReader slug={article.slug} />
       {more.length > 0 && (
         <section className="border-t border-neutral-200">

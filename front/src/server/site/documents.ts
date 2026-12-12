@@ -9,7 +9,6 @@ import type { Exec } from '../db/client';
 import { siteDocument, siteDocumentVersion } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
-import { commentCounts, dropComments } from './comments';
 import {
   DOCUMENT_CATEGORY_LABEL,
   DOCUMENT_EXTENSIONS,
@@ -155,7 +154,6 @@ export async function setDocumentPublished(x: Exec, user: User, row: DocumentRow
 export async function deleteDocument(x: Exec, user: User, row: DocumentRow): Promise<string[]> {
   const versions = await x.select({ file: siteDocumentVersion.file }).from(siteDocumentVersion).where(eq(siteDocumentVersion.documentId, row.id));
   await x.delete(siteDocument).where(eq(siteDocument.id, row.id));
-  await dropComments(x, 'document', row.id);
   await log(x, user, 'document_deleted', row, row.isPublished ? [{ label: 'Состояние', before: 'опубликован', after: null }] : []);
   return [row.file, ...versions.map((v) => v.file)].filter(isStored);
 }
@@ -209,18 +207,17 @@ async function withVersions(x: Exec, rows: DocumentRow[]): Promise<DocumentItem[
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
 const order = [desc(siteDocument.publishedOn), desc(siteDocument.createdAt), asc(siteDocument.title)];
 
-export type AdminDocument = DocumentItem & { isPublished: boolean; source: string; updatedAt: string; comments: number };
+export type AdminDocument = DocumentItem & { isPublished: boolean; source: string; updatedAt: string };
 
 /** Все документы для кабинета (их десятки, а не тысячи — отбор и поиск считает таблица). */
 export async function adminDocuments(x: Exec): Promise<AdminDocument[]> {
   const rows = await x.select().from(siteDocument).orderBy(...order);
   const items = await withVersions(x, rows);
-  const comments = await commentCounts(x, 'document', rows.map((r) => r.id));
-  return items.map((d, i) => ({ ...d, comments: comments.get(d.id) ?? 0, isPublished: rows[i].isPublished, source: rows[i].source, updatedAt: new Date(rows[i].updatedAt).toISOString() }));
+  return items.map((d, i) => ({ ...d, isPublished: rows[i].isPublished, source: rows[i].source, updatedAt: new Date(rows[i].updatedAt).toISOString() }));
 }
 
 export const adminDocument = async (x: Exec, row: DocumentRow): Promise<AdminDocument> =>
-  ({ ...(await withVersions(x, [row]))[0], comments: (await commentCounts(x, 'document', [row.id])).get(row.id) ?? 0, isPublished: row.isPublished, source: row.source, updatedAt: new Date(row.updatedAt).toISOString() });
+  ({ ...(await withVersions(x, [row]))[0], isPublished: row.isPublished, source: row.source, updatedAt: new Date(row.updatedAt).toISOString() });
 
 export type DocumentQuery = { category?: string; year?: number; q?: string };
 

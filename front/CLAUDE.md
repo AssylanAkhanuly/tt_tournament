@@ -726,15 +726,16 @@ TypeScript-копия движка удалена вместе с её тест�
 - `/dashboard/news/new`, `/dashboard/news/<id>` (`AdminNewsEditView`, `news-editor`) — над листом язык флагами
   `news-lang-ru|kz|en` (`aria-pressed`), на листе `news-field-title|lead` (поля без рамки), текст `news-field-body` — `features/rich-text` (TipTap:
   панель `text-toolbar`, `text-block` → `text-block-<p|h2|h3|h4|ul|ol|quote>`, `text-bold`, `text-link` →
-  `text-link-input`, `text-comment`; слева от абзаца — `block-gutter`: `block-add` → `block-menu`
+  `text-link-input`, `text-color` → `text-color-<цвет>`; слева от абзаца — `block-gutter`: `block-add` → `block-menu`
   (`text-image` → скрытый `text-image-input`, `text-video` → `text-video-input`, `text-video-add`, `block-add-<вид>`)), обложка (`news-cover-pick` → скрытый `news-cover-input`, `news-cover` — в `NewsAside`, вкладка «Инфо» справа: `news-about`, `news-field-date` (`data-date`), `news-author`, `news-readers`, `news-read-time`, `news-copy-link`,
   `news-others`; вкладки `news-side-info|comments`), `news-publish` над листом («Опубликовать»; опубликована и не правлена — «Опубликовано», неактивна; `data-published`) и
   `news-save` внизу («Сохранить как черновик» — у опубликованной снимает с сайта) ✳ 12.12.2026, `news-delete` → `news-confirm`, `news-open-site`.
   В PATCH уходят только изменённые поля, текст — HTML (`body_html`), чистит сервер; после ответа форма сравнивается с
   тем, что он сохранил. Новая обложка у новой новости уходит после её заведения.
-- **Комментарии** ✳ (12.12.2026) — `features/site-comments/CommentsPanel` (`comments`, `comment`, `comment-reply`,
-  `comment-input`, `comment-send`, `comment-reply-to`, `comment-delete`, `comments-count`) у новости и в окне документа;
-  транспорт — `entities/site-comment`. Устройство — [SITE.md](../SITE.md) «Новости».
+- **Комментарии** ✳ (12.12.2026) — `features/site-comments/Comments` (`comments`, `comment`, `comment-reply`,
+  `comment-input`, `comment-send`, `comment-reply-to`, `comment-delete`, `comments-count`, гостю — `comment-sign-in` с
+  `comment-login`): открытые, на странице новости (`look="site"`) и во вкладке редактора (`look="desk"`); транспорт —
+  `entities/site-comment`. Устройство — [SITE.md](../SITE.md) «Новости».
 Проверка — `e2e/news.spec.ts`.
 
 **«Отменить / перенести»** ✳ (30.11.2026, TZ.md §4.3, flows/01 Э1.9) —

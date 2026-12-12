@@ -137,7 +137,7 @@ export async function setPublished(x: Exec, user: User, row: NewsRow, on: boolea
 
 export async function deleteNews(x: Exec, user: User, row: NewsRow) {
   await x.delete(siteNews).where(eq(siteNews.id, row.id));
-  await dropComments(x, 'news', row.id);
+  await dropComments(x, row.id);
   await logNews(x, user, 'news_deleted', row, row.isPublished ? [{ label: 'Состояние', before: 'опубликована', after: null }] : []);
 }
 
@@ -226,7 +226,7 @@ export async function adminNews(x: Exec, query: AdminNewsQuery) {
   // Карточки состояний над списком: всего, без поиска и отбора.
   const states = await x.select({ on: siteNews.isPublished, n: count() }).from(siteNews).groupBy(siteNews.isPublished);
   const of = (on: boolean) => states.find((s) => s.on === on)?.n ?? 0;
-  const comments = await commentCounts(x, 'news', rows.map((r) => r.id));
+  const comments = await commentCounts(x, rows.map((r) => r.id));
   return { count: n, results: rows.map((r) => ({ ...adminWire(r), comments: comments.get(r.id) ?? 0 })), totals: { published: of(true), draft: of(false) } };
 }
 
@@ -236,7 +236,7 @@ export async function adminNews(x: Exec, query: AdminNewsQuery) {
 export const NEWS_PAGE_SIZE = 12;
 
 export type NewsCard = { slug: string; title: string; lead: string; cover: string | null; publishedOn: string; readMin: number };
-export type NewsArticle = NewsCard & { body: string; author: string | null };
+export type NewsArticle = NewsCard & { id: string; body: string; author: string | null };
 
 const READ_WPM = 180;
 const readMin = (body: string) => Math.max(1, Math.round(htmlToText(body).split(/\s+/).filter(Boolean).length / READ_WPM));
@@ -260,7 +260,7 @@ export async function newsFeed(x: Exec, query: { q?: string; page: number; pageS
 export async function newsArticle(x: Exec, slug: string): Promise<NewsArticle | null> {
   const [n] = await x.select().from(siteNews).where(and(eq(siteNews.slug, slug), eq(siteNews.isPublished, true)));
   // Анонс — только свой: начало текста под заголовком повторило бы первый абзац.
-  return n ? { ...card(n), lead: n.lead, body: n.body, author: n.authorName || null } : null;
+  return n ? { ...card(n), id: n.id, lead: n.lead, body: n.body, author: n.authorName || null } : null;
 }
 
 /** Соседние новости под статьёй — последние опубликованные, кроме этой. */

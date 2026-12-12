@@ -17,7 +17,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import StarterKit from '@tiptap/starter-kit';
-import { Bold, Check, ChevronDown, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, MessageSquareText, Pilcrow, Quote, Strikethrough, Underline, Unlink, type LucideIcon } from 'lucide-react';
+import { Bold, Check, ChevronDown, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Pilcrow, Quote, Strikethrough, Underline, Unlink, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { TEXT_COLOR_CLASSES, TEXT_COLORS } from '@/shared/lib/textColors';
@@ -70,7 +70,7 @@ const TEXT = [
   '[&_p.is-editor-empty:first-child]:before:pointer-events-none [&_p.is-editor-empty:first-child]:before:float-left [&_p.is-editor-empty:first-child]:before:h-0 [&_p.is-editor-empty:first-child]:before:text-neutral-400 [&_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',
 ].join(' ');
 
-export function RichText({ initial, onChange, placeholder, label, testId, onComment, onImage }: {
+export function RichText({ initial, onChange, placeholder, label, testId, onImage }: {
   /** HTML при открытии; дальше текст ведёт сам редактор. */
   initial: string;
   /** Текст изменил человек: само открытие старого текста правкой не считается. */
@@ -78,8 +78,6 @@ export function RichText({ initial, onChange, placeholder, label, testId, onComm
   placeholder: string;
   label: string;
   testId: string;
-  /** «Комментарий» в панели — выделенный текст. */
-  onComment?: (quote: string) => void;
   /** Загрузить картинку и вернуть её адрес; картинки выбирают, бросают в текст или вставляют из буфера. */
   onImage: (file: File) => Promise<string>;
 }) {
@@ -147,7 +145,7 @@ export function RichText({ initial, onChange, placeholder, label, testId, onComm
   if (!editor) return <div className="min-h-64" aria-hidden />;
   return (
     <>
-      <Toolbar editor={editor} onComment={onComment} />
+      <Toolbar editor={editor} />
       <BlockGutter editor={editor} items={INSERTS} onFiles={(files, at) => upload.current(files, at)}>
         <EditorContent editor={editor} />
       </BlockGutter>
@@ -180,7 +178,7 @@ function Tool({ icon: Icon, label, on, onPress, testId }: { icon: LucideIcon; la
 
 const Split = () => <span className="mx-1 h-5 w-px shrink-0 bg-neutral-200" aria-hidden />;
 
-function Toolbar({ editor, onComment }: { editor: Editor; onComment?: (quote: string) => void }) {
+function Toolbar({ editor }: { editor: Editor }) {
   const [link, setLink] = useState<string | null>(null);
   const [palette, setPalette] = useState(false);
   const state = useEditorState({
@@ -309,17 +307,6 @@ function Toolbar({ editor, onComment }: { editor: Editor; onComment?: (quote: st
               </button>
               <Split />
               <Tool icon={Link2} label="Ссылка" on={state.link} onPress={() => setLink((editor.getAttributes('link').href as string | undefined) ?? '')} testId="text-link" />
-              {onComment && (
-                <Tool
-                  icon={MessageSquareText}
-                  label="Комментарий"
-                  onPress={() => {
-                    const { from, to } = editor.state.selection;
-                    onComment(editor.state.doc.textBetween(from, to, ' ').trim());
-                  }}
-                  testId="text-comment"
-                />
-              )}
             </>,
           )}
     </BubbleMenu>

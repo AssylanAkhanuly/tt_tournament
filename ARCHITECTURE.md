@@ -1350,8 +1350,8 @@ erDiagram
     }
     SITE_COMMENT {
         uuid id PK
-        string objectType "news | document"
-        uuid objectId "новость или документ"
+        string objectType "news"
+        uuid objectId "новость"
         uuid parentId FK "у ответа"
         uuid authorId FK
         string authorName

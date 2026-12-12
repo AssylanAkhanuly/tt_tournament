@@ -52,6 +52,7 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   news_published: { label: 'Опубликовал новость', category: 'site' },
   news_unpublished: { label: 'Снял новость с публикации', category: 'site' },
   news_deleted: { label: 'Удалил новость', category: 'site' },
+  news_comment_deleted: { label: 'Удалил комментарий к новости', category: 'site' },
   // Документы и галерея сайта ✳ (03.12.2026, SITE.md «Документы и галерея»; site/documents.ts, site/gallery.ts).
   document_published: { label: 'Опубликовал документ', category: 'site' },
   document_unpublished: { label: 'Снял документ с публикации', category: 'site' },

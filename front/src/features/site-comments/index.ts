@@ -1,1 +1,1 @@
-export { CommentsPanel } from './CommentsPanel';
+export { Comments } from './Comments';

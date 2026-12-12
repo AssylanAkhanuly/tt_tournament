@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { E2E_ADMIN } from './global-setup';
+import { E2E_ADMIN, E2E_PLAYER } from './global-setup';
 
 /* Новости сайта ✳ (30.11.2026, SITE.md «Новости»; flows/01 Э1.8, Э1.14).
 
@@ -45,17 +45,10 @@ test('черновик не виден гостю; опубликованная 
   await expect(page.getByTestId('news-cover')).toHaveAttribute('src', /\/media\/news\//);
   await page.screenshot({ path: 'test-results/news/editor-draft.png', fullPage: true });
 
-  // Комментарий и ответ ✳ 12.12.2026: обсуждение внутри кабинета.
+  // К черновику комментариев нет: они вышли бы на сайт вместе с ним ✳ 12.12.2026.
   await page.getByTestId('news-side-comments').click();
-  await page.getByTestId('comment-input').fill('Проверить даты');
-  await page.getByTestId('comment-input').press('Enter');
-  await expect(page.getByTestId('comment').getByTestId('comment-text')).toHaveText('Проверить даты');
-  await page.getByTestId('comment-reply-to').click();
-  await page.getByTestId('comment-input').fill('Проверено');
-  await page.getByTestId('comment-send').click();
-  await expect(page.getByTestId('comment-reply').getByTestId('comment-text')).toHaveText('Проверено');
-  // Число — на вкладке: у панели сбоку своего заголовка нет.
-  await expect(page.getByTestId('news-side-comments')).toContainText('2');
+  await expect(page.getByTestId('comments-empty')).toBeVisible();
+  await expect(page.getByTestId('comment-input')).toHaveCount(0);
 
   // Гость — второе окно: черновика нет нигде.
   const guest = await (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();
@@ -90,6 +83,26 @@ test('черновик не виден гостю; опубликованная 
   await expect(guest.getByTestId('news-article-cover')).toHaveAttribute('src', /\/media\/news\//);
   await guest.waitForLoadState('networkidle');
   await guest.screenshot({ path: 'test-results/news/article.png', fullPage: true });
+
+  // Комментарии: гость видит приглашение войти; вошёл — вернулся сюда же, написал, ответ виден другому гостю сразу.
+  await expect(guest.getByTestId('comment-input')).toHaveCount(0);
+  await guest.getByTestId('comment-login').click();
+  await guest.waitForURL(/\/login/);
+  await guest.getByLabel('Эл. почта').fill(E2E_PLAYER.email);
+  await guest.getByLabel('Пароль').fill(E2E_PLAYER.password);
+  await guest.getByRole('button', { name: 'Войти' }).click();
+  await guest.waitForURL('**' + href + '#comments');
+  await guest.getByTestId('comment-input').fill('Было здорово');
+  await guest.getByTestId('comment-input').press('Enter');
+  await expect(guest.getByTestId('comment').getByTestId('comment-text')).toHaveText('Было здорово');
+  await guest.getByTestId('comment-reply-to').click();
+  await guest.getByTestId('comment-input').fill('Ждём следующий');
+  await guest.getByTestId('comment-send').click();
+  await expect(guest.getByTestId('comment-reply').getByTestId('comment-text')).toHaveText('Ждём следующий');
+  const stranger = await (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();
+  await stranger.goto(href!);
+  await expect(stranger.getByTestId('comments-count')).toHaveText('2');
+  await expect(stranger.getByTestId('comment-delete')).toHaveCount(0);
 
   // Телефон: страница не шире экрана.
   await guest.setViewportSize({ width: 390, height: 844 });

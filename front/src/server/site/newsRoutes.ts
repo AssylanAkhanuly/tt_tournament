@@ -52,7 +52,7 @@ export const createRoute = adminOnly(async (request, _ctx, user) => {
 /** GET /api/site/news/<id>/ — новость для формы и карточка её автора. */
 export const detailRoute = adminOnly<IdCtx>(async (_request, { params }) => {
   const row = await newsRow(db(), (await params).id);
-  return row ? json({ ...editWire(row), comments: (await commentCounts(db(), 'news', [row.id])).get(row.id) ?? 0, author_card: await authorCard(db(), row) }) : notFound();
+  return row ? json({ ...editWire(row), comments: (await commentCounts(db(), [row.id])).get(row.id) ?? 0, author_card: await authorCard(db(), row) }) : notFound();
 });
 
 /** PATCH /api/site/news/<id>/ — правка полей; присланы не все — меняется присланное. */

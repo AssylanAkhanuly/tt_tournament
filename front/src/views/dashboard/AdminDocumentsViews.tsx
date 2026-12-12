@@ -27,7 +27,6 @@ import {
   type AdminDocument,
   type DocumentFields,
 } from '@/entities/site-media';
-import { CommentsPanel } from '@/features/site-comments';
 import { useNarrow } from '@/shared/kit/app';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABEL, fileFormat, type DocumentCategory } from '@/shared/lib/siteMedia';
 import { useLoad } from '@/shared/lib/useLoad';
@@ -230,7 +229,7 @@ export function AdminDocumentsView() {
                           titleTestId="doc-title"
                           author={fileLabel(d.format, d.size) || 'Файл'}
                           when={ddmmyyyy(d.publishedOn)}
-                          comments={d.comments}
+                          comments={0}
                           menu={menu(d)}
                           open={{ onPress: () => setOpen({ doc: d }) }}
                           data={data(d)}
@@ -345,14 +344,14 @@ function DocumentDialog({ initial, dropped, folder, onClose, onChanged }: {
 
   return (
     <>
-      <ModalSheet isOpen onOpenChange={(v) => !v && onClose()} size="lg" className={'rounded-3xl ' + (doc ? 'sm:max-w-4xl' : '')} testId="doc-dialog">
+      <ModalSheet isOpen onOpenChange={(v) => !v && onClose()} size="lg" className="rounded-3xl" testId="doc-dialog">
         <Modal.Header>
           <Modal.Heading className="flex flex-wrap items-center gap-2 text-lg font-semibold">
             {doc ? doc.title : 'Загрузить документ'}
             {doc && <StateChip on={doc.isPublished} testId="doc-dialog-state" />}
           </Modal.Heading>
         </Modal.Header>
-        <Modal.Body className={doc ? 'grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]' : 'flex flex-col gap-4'}>
+        <Modal.Body className="flex flex-col gap-4">
           <div className="flex min-w-0 flex-col gap-4">
           <input
             ref={pick}
@@ -482,7 +481,6 @@ function DocumentDialog({ initial, dropped, folder, onClose, onChanged }: {
             </p>
           )}
           </div>
-          {doc && <CommentsPanel key={doc.id} type="document" id={doc.id} onCount={onChanged} className="h-full min-h-80 bg-neutral-100 md:max-h-[32rem]" />}
         </Modal.Body>
         <Modal.Footer className="flex flex-wrap gap-2">
           {doc && (

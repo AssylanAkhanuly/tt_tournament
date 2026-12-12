@@ -196,14 +196,14 @@ site_news: SITE_NEWS {
   readers: "int — сколько браузеров открыли"
 }
 
-# Комментарии администраторов к материалам сайта ✳ 12.12.2026 (просьба владельца продукта). Материал — вид и id:
-# таблиц материалов несколько. Гостю не видны. Ответ — комментарий с parent_id, один уровень.
+# Комментарии читателей под новостью ✳ 12.12.2026 (решение владельца продукта). Видны всем, пишут вошедшие. Материал —
+# вид и id (сейчас только новость). Ответ — комментарий с parent_id, один уровень.
 site_comment: SITE_COMMENT {
   shape: sql_table
   class: new
   id: uuid {constraint: primary_key}
-  object_type: "news | document"
-  object_id: "uuid — новость или документ"
+  object_type: "news"
+  object_id: "uuid — новость"
   parent_id: "uuid → SITE_COMMENT, у ответа" {constraint: foreign_key}
   author_id: "uuid → USER" {constraint: foreign_key}
   author_name: "string — имя на момент записи"

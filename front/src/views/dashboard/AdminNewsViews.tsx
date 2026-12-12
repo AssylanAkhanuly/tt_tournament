@@ -36,7 +36,7 @@ import {
 } from '@/entities/news';
 import { useSession } from '@/entities/session';
 import { RichText } from '@/features/rich-text';
-import { CommentsPanel } from '@/features/site-comments';
+import { Comments } from '@/features/site-comments';
 import { useNarrow } from '@/shared/kit/app';
 import { ago } from '@/shared/lib/ago';
 import { useLoad } from '@/shared/lib/useLoad';
@@ -323,7 +323,6 @@ function Editor({ initial }: { initial: NewsItem | null }) {
   const [side, setSide] = useState<'info' | 'comments'>('info');
   const [talk, setTalk] = useState(initial?.comments ?? 0);
   const { user: me } = useSession();
-  const [quote, setQuote] = useState<{ text: string; n: number }>();
   const file = useRef<HTMLInputElement>(null);
 
   const saved = item ? fieldsOf(item) : null;
@@ -465,14 +464,6 @@ function Editor({ initial }: { initial: NewsItem | null }) {
                     label="Текст"
                     testId="news-field-body"
                     onImage={uploadNewsImage}
-                    onComment={
-                      item
-                        ? (text) => {
-                            setSide('comments');
-                            setQuote((v) => ({ text, n: (v?.n ?? 0) + 1 }));
-                          }
-                        : undefined
-                    }
                   />
                 </div>
               </div>
@@ -531,7 +522,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
               onPickCover={() => file.current?.click()}
             />
           )}
-          {item && (narrow || side === 'comments') && <CommentsPanel key={item.id} type="news" id={item.id} quote={quote} untitled={!narrow} onCount={setTalk} className="min-h-0 flex-1 max-md:flex-none" />}
+          {item && (narrow || side === 'comments') && <Comments key={item.id} news={item.id} look="desk" closed={!item.isPublished} onCount={setTalk} className="min-h-0 flex-1 max-md:flex-none" />}
         </div>
       </Desk>
       <AlertSheet isOpen={confirm} onOpenChange={(open) => !open && setConfirm(false)} testId="news-confirm">
