@@ -3,7 +3,7 @@
 /* Оболочка страниц кабинета судьи: `RoleShell` с ролью судьи и разделами
    кабинета. Новая страница кабинета оборачивается сюда. */
 
-import { FileText, House } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, FileText, History, House, ListOrdered, Trophy } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { ROLE_REFEREE } from '@/entities/session';
@@ -15,8 +15,19 @@ const NAV: RoleNavItem[] = [
   // Главная вместо календаря и «Моего стола» ✳ (01.12.2026, решение владельца продукта): матч стола, назначения,
   // приём заявок судей — на ней (`RefereeHome`).
   { label: 'Главная', href: '/referee', icon: <House size={16} /> },
-  // Свои документы для реестра и рейтинга судей ✳ (30.11.2026, flows/00j Э0.8, Э0.11; REFEREES.md).
+  // Календарь турниров — подать заявку на судейство ✳ (08.12.2026, просьба владельца продукта): «Подробнее» ведёт на
+  // страницу турнира кабинета судьи с полосой «Подать заявку».
+  { label: 'Календарь', href: '/referee/calendar', icon: <CalendarDays size={16} /> },
+  // Рейтинг судей открыт судьям ✳ (07.12.2026, TZ.md §7.2; REFEREES.md «Рейтинг судей»).
+  { label: 'Рейтинг судей', href: '/referee/rating', icon: <Trophy size={16} /> },
+  // Онлайн-аттестация ✳ (08.12.2026, flows/00j Э0.14; REFEREES.md «Аттестация»): своим разделом и карточкой сбоку
+  // в профиле (как медкарта у сборной) — обе ведут на `/referee/attestation` (просьба владельца продукта).
+  { label: 'Аттестация', href: '/referee/attestation', icon: <ClipboardCheck size={16} /> },
+  // Журнал начислений, документы и история судейства — разделами меню ✳ (08.12.2026, просьба владельца продукта); сюда же
+  // ведут плитки своего профиля.
+  { label: 'Журнал начислений', href: '/referee/journal', icon: <ListOrdered size={16} /> },
   { label: 'Документы', href: '/referee/documents', icon: <FileText size={16} /> },
+  { label: 'История судейства', href: '/referee/history', icon: <History size={16} /> },
   // «Лига» из меню снята ✳ (23.11.2026, решение владельца продукта); страница
   // `/referee/league` (встречи Лиги, которые он судит) осталась по адресу.
 ];

@@ -1,1 +1,1 @@
-export { RefereeCardView, RefereeDocumentsView, RefereeRegistryView } from './RefereeViews';
+export { RefereeCardView, RefereeDocumentsView, RefereeRatingView, RefereeRegistryView } from './RefereeViews';

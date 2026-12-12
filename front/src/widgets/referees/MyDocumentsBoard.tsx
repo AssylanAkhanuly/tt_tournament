@@ -68,7 +68,10 @@ function Actions({ doc, busy, onSubmit, onDelete }: { doc: RefereeDocument; busy
   );
 }
 
-export function MyDocumentsBoard() {
+/** `embedded` ✳ (08.12.2026, решение владельца продукта: документы подаются из своего профиля судьи) — только
+    карточка «Документы» без страницы и строки реестра: её кладёт `RefereeProfileView` под профиль. «Загрузить
+    удостоверение» тогда стоит рядом с «Добавить документ». */
+export function MyDocumentsBoard({ embedded = false }: { embedded?: boolean } = {}) {
   const narrow = useNarrow();
   const me = useMyReferee();
   const catalog = useCatalog();
@@ -111,51 +114,66 @@ export function MyDocumentsBoard() {
     },
   ];
 
+  const uploadCertificate =
+    !me.data.category && !certificateOnReview ? (
+      <Button variant="primary" className="rounded-xl" onPress={() => setDialog({ kind: 'category' })} data-testid="upload-certificate">
+        <Upload size={15} /> Загрузить удостоверение
+      </Button>
+    ) : undefined;
+
+  const panel = (
+    <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white" data-testid={embedded ? 'my-documents' : undefined}>
+      <h2 className="m-0 px-5 pt-5 pb-3 text-[15px] font-semibold">Документы</h2>
+      {error && (
+        <p className="px-5 pb-2 text-[13px] text-red-600" role="alert" data-testid="my-document-error">
+          {error}
+        </p>
+      )}
+      <DataTable
+        ariaLabel="Мои документы"
+        testId="my-documents-table"
+        rows={docs}
+        columns={columns}
+        fixed={narrow}
+        getId={(d) => d.id}
+        empty="Документов пока нет"
+        actions={
+          <span className="flex items-center gap-2">
+            {embedded && uploadCertificate}
+            <Button variant="secondary" className="rounded-xl" onPress={() => setDialog({})} data-testid="upload-open">
+              <Plus size={15} /> Добавить документ
+            </Button>
+          </span>
+        }
+        rowProps={(d) => ({ 'data-testid': 'my-document-row', 'data-title': d.title, 'data-status': d.status })}
+      />
+    </section>
+  );
+  const dialogEl = (
+    <DocumentUploadDialog
+      key={dialog?.kind ?? 'any'}
+      catalog={catalog.data}
+      isOpen={dialog !== null}
+      initialKind={dialog?.kind}
+      onOpenChange={(open) => !open && setDialog(null)}
+      onCreated={() => me.reload()}
+    />
+  );
+
+  if (embedded)
+    return (
+      <>
+        {panel}
+        {dialogEl}
+      </>
+    );
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="my-documents">
       <div className="flex flex-col gap-4 p-4 max-md:pb-24">
-        <RegistryCard
-          row={me.data}
-          action={
-            !me.data.category && !certificateOnReview ? (
-              <Button variant="primary" className="rounded-xl" onPress={() => setDialog({ kind: 'category' })} data-testid="upload-certificate">
-                <Upload size={15} /> Загрузить удостоверение
-              </Button>
-            ) : undefined
-          }
-        />
-        <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white">
-          <h2 className="m-0 px-5 pt-5 pb-3 text-[15px] font-semibold">Документы</h2>
-          {error && (
-            <p className="px-5 pb-2 text-[13px] text-red-600" role="alert" data-testid="my-document-error">
-              {error}
-            </p>
-          )}
-          <DataTable
-            ariaLabel="Мои документы"
-            testId="my-documents-table"
-            rows={docs}
-            columns={columns}
-            fixed={narrow}
-            getId={(d) => d.id}
-            empty="Документов пока нет"
-            actions={
-              <Button variant="secondary" className="rounded-xl" onPress={() => setDialog({})} data-testid="upload-open">
-                <Plus size={15} /> Добавить документ
-              </Button>
-            }
-            rowProps={(d) => ({ 'data-testid': 'my-document-row', 'data-title': d.title, 'data-status': d.status })}
-          />
-        </section>
+        <RegistryCard row={me.data} action={uploadCertificate} />
+        {panel}
       </div>
-      <DocumentUploadDialog
-        key={dialog?.kind ?? 'any'}
-        catalog={catalog.data}
-        isOpen={dialog !== null}
-        initialKind={dialog?.kind}
-        onOpenChange={(open) => !open && setDialog(null)}
-        onCreated={() => me.reload()}
-      />
+      {dialogEl}
     </div>
   );
 }

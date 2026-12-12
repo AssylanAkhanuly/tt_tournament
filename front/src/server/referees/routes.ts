@@ -15,6 +15,7 @@ import {
   createDraft, decide, deleteDraft, DocumentError, documentsOf, FILE_TYPES, isRegisteredReferee, readDecision, readNewDocument, submitDraft,
   wireDocuments, type Upload,
 } from './documents';
+import { ratingList } from './ratingData';
 import { registry } from './registry';
 
 /* Ручки реестра судей и документов ✳ (30.11.2026; REFEREES.md «Ручки»). Реестр, карточка и очередь — председателю
@@ -148,4 +149,37 @@ export const myDocumentDeleteRoute = withLogin<PkCtx>(async (_request, ctx, user
   } catch (e) {
     return refused(e);
   }
+});
+
+// ── Рейтинг судей ✳ (07.12.2026; TZ.md §7.2, REFEREES.md «Рейтинг судей») ─────────────────────────────────
+
+/** Рейтинг открыт судьям (TZ §7.2: «судья видит рейтинг-лист всех судей и карточку любого») и комиссии. Контактов
+    и документов в ответе нет — только рейтинговое. */
+const ratingReader = <C>(handler: (request: Request, ctx: C, user: User) => Promise<Response>) =>
+  withLogin<C>(async (request, ctx, user) =>
+    (await isFederation(user)) || (await isRegisteredReferee(db(), user.id)) ? handler(request, ctx, user) : denied(user, 'Рейтинг судей видят судьи и комиссия.'));
+
+/** Год рейтинга из `?year=`; без него — текущий по времени Казахстана (UTC+5). */
+const ratingYear = (request: Request) => {
+  const asked = Number(new URL(request.url).searchParams.get('year'));
+  return Number.isInteger(asked) && asked >= 2000 && asked <= 2100 ? asked : new Date(Date.now() + 5 * 3600_000).getUTCFullYear();
+};
+
+/** GET /api/referees/rating/?year= — рейтинг-лист судей за год. */
+export const ratingRoute = ratingReader(async (request, _ctx, user) => {
+  const year = ratingYear(request);
+  const rows = await ratingList(db(), year);
+  // Документы судьи видят он сам и комиссия (REFEREES.md): число поданных — только комиссии ✳ (08.12.2026).
+  const commission = await isFederation(user);
+  // Журнал — только в карточке: в листе он лишний вес.
+  return json({ year, rows: rows.map((r) => ({ ...r, lines: undefined, pending: commission ? r.pending : undefined })) });
+});
+
+/** GET /api/referees/<id>/rating/?year= — карточка рейтинга судьи: слагаемые, место и журнал начислений. */
+export const refereeRatingRoute = ratingReader<PkCtx>(async (request, ctx, user) => {
+  const id = await pkOf(ctx);
+  const year = ratingYear(request);
+  const row = id ? (await ratingList(db(), year)).find((r) => r.id === id) : undefined;
+  if (!row) return notFound();
+  return json({ year, ...row, pending: (await isFederation(user)) || user.id === id ? row.pending : undefined });
 });

@@ -125,3 +125,53 @@ export const STATUS_LABEL: Record<DocumentStatus, string> = {
 };
 
 export const day = (iso: string | null) => (iso ? new Date(iso.length === 10 ? iso + 'T12:00' : iso).toLocaleDateString('ru-RU') : '—');
+
+// ── Рейтинг судей ✳ (07.12.2026; TZ.md §7.2, REFEREES.md «Рейтинг судей») — считает сервер, экран показывает ──
+
+export type RatingComponent = 'S1' | 'S2' | 'S3' | 'S4';
+
+export type RefereeRatingRow = {
+  id: string;
+  name: string;
+  avatar: string | null;
+  region: string;
+  category: string | null;
+  s1: number;
+  s2: number;
+  s3: number;
+  s4: number;
+  total: number;
+  /** В зачёте (п. 6.3.1 Положения): S1 и S2 есть, баллы не менее чем в трёх категориях. */
+  counted: boolean;
+  /** Место — только у тех, кто в зачёте. */
+  place: number | null;
+  /** Поданных документов без решения — приходит только комиссии ✳ (08.12.2026). */
+  pending?: number;
+};
+
+/** Строка журнала начислений: за что, как посчитано, сколько. */
+export type RatingLine = {
+  component: RatingComponent;
+  date: string | null;
+  title: string;
+  basis: string;
+  points: number;
+  source: { tournamentId: string } | { documentId: string } | null;
+};
+
+export type RefereeRatingCard = RefereeRatingRow & { year: number; lines: RatingLine[] };
+
+export const fetchRefereeRating = (year: number) =>
+  request<{ year: number; rows: RefereeRatingRow[] }>(`/api/referees/rating/?year=${year}`, {}, 'Рейтинг судей');
+export const fetchRefereeRatingCard = (id: string, year: number) =>
+  request<RefereeRatingCard>(`/api/referees/${id}/rating/?year=${year}`, {}, 'Рейтинг судьи');
+
+export const useRefereeRating = (year: number) => useLoad(() => fetchRefereeRating(year), 'rating-' + year);
+/** `rev` — перечитать после решения по документу (новая категория сразу даёт S2). */
+export const useRefereeRatingCard = (id: string, year: number, rev = 0) => useLoad(() => fetchRefereeRatingCard(id, year), `${id}-${year}-${rev}`);
+
+/** Годы рейтинга для выбора: текущий и два прошлых (Положение действует с 2026 года — раньше не показываем). */
+export function ratingYears(now = new Date()): number[] {
+  const current = now.getFullYear();
+  return [current, current - 1, current - 2].filter((y) => y >= 2026);
+}

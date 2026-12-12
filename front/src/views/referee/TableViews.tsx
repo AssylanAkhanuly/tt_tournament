@@ -356,7 +356,13 @@ export function MatchScoringView({ tournamentId, matchId }: { tournamentId: stri
           {m.status === 'finished' ? (
             <ResultSent m={m} />
           ) : m.canScore && m.status === 'pending' ? (
-            <div className="m-auto">
+            <div className="m-auto flex flex-col items-center gap-3">
+              {/* Пара вызвана на стол ✳ (09.12.2026, flows/06 Э6.6) — сигнал начинать. */}
+              {m.calledAt && (
+                <span className="rounded-full bg-amber-50 px-4 py-1.5 text-[14px] font-semibold text-amber-900" data-testid="table-called">
+                  Пара вызвана на стол {m.table} · {new Date(m.calledAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              )}
               <Button size="lg" className="h-14 min-w-64 rounded-xl" onPress={() => void act({ action: 'start' })} data-testid="table-start">
                 <Play size={18} /> Старт матча
               </Button>

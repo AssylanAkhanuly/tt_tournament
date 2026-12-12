@@ -1,6 +1,7 @@
-export { RefereeView } from './RefereeView';
+export { RefereeCalendarView, RefereeView } from './RefereeView';
 export { RefereeTournamentView } from './RefereeTournamentView';
 export { RefereeLeagueView } from './RefereeLeagueView';
 export { RefereeChiefTourView } from './RefereeChiefTourView';
 export { MatchScoringView } from './TableViews';
-export { RefereeDataView, RefereeDocumentsView, RefereeProfileView } from './RefereeProfileView';
+export { RefereeDataView, RefereeDocumentsView, RefereeHistoryView, RefereeJournalView, RefereeProfileView } from './RefereeProfileView';
+export { RefereeAttestationResultView, RefereeAttestationTestView, RefereeAttestationView, RefereeRatingCardView, RefereeRatingListView } from './RefereeRatingViews';

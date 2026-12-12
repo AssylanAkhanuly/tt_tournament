@@ -158,11 +158,12 @@ test('судья подаёт документы, председатель ре�
   await expect(regRow.getByTestId('registry-pending')).toHaveCount(0);
   await regRow.click();
   await gsk.waitForURL((u) => u.pathname === '/gsk/referees/' + id);
-  await expect(gsk.getByTestId('registry-card-category')).toContainText('Судья национальной категории');
-  await expect(gsk.getByTestId('registry-card-proof')).toContainText(certificate);
+  // Категория — над именем в шапке профиля (блока «В реестре судей» нет ✳ 08.12.2026); документы — внизу карточки.
   await expect(gsk.getByTestId('referee-profile')).toBeVisible();
+  await expect(gsk.getByTestId('member-hero')).toContainText('Судья национальной категории');
   const cardDocs = gsk.getByTestId('card-documents');
   await expect(cardDocs.getByTestId('document-row')).toHaveCount(2);
+  await expect(cardDocs.getByTestId('document-row').filter({ hasText: certificate })).toHaveAttribute('data-status', 'accepted');
   await gsk.screenshot({ path: SHOTS + 'card.png' });
 
   // Судья видит решения: баллы у принятого, причину у отклонённого.

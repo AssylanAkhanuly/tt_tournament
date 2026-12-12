@@ -23,10 +23,14 @@ test('судья: своя карточка из меню человека, ис
   const card = page.getByTestId('referee-profile');
   await expect(card.getByTestId('member-name')).toContainText('Судья');
   // Засев назначает учётку проверок судьёй демо-чемпионата — строка в истории и турнир в показателях.
-  const row = card.getByTestId('referee-history-row').filter({ hasText: '[demo] Чемпионат Республики Казахстан' });
+  // «История судейства» — плиткой профиля, ведёт на свою страницу (она же — пункт меню).
+  expect(Number((await page.getByTestId('profile-section-history-value').textContent())?.trim())).toBeGreaterThanOrEqual(1);
+  await page.getByTestId('profile-section-history').click();
+  await page.waitForURL('**/referee/history');
+  const row = page.getByTestId('referee-history-row').filter({ hasText: '[demo] Чемпионат Республики Казахстан' });
   await expect(row).toHaveCount(1);
   await expect(row).toHaveAttribute('data-position', 'referee');
-  expect(Number(await card.getByTestId('kpi-tournaments').locator('span').nth(1).textContent())).toBeGreaterThanOrEqual(1);
+  await page.goto('/referee/profile');
   await page.screenshot({ path: 'test-results/referee-profile/profile.png' });
 
   await page.getByTestId('profile-edit-data').click();

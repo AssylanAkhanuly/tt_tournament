@@ -5,9 +5,10 @@
    решение. Баллы стоят подсказкой сервера по таблицам Положения — решает председатель: «Принять» с ними
    или со своими. У удостоверения вместо баллов — категория (заявленная судьёй), баллы — её S2.
    «Отклонить» просит причину — она уходит судье; без причины кнопка неактивна (Э5.9). Решённый документ
-   только смотреть. HeroUI `Drawer` (`SidePanel`) + Tailwind. */
+   только смотреть. Окно посередине экрана ✳ (08.12.2026, просьба владельца продукта: «диалогом, не панелью справа»),
+   на телефоне — панель снизу: `ModalSheet` + Tailwind. */
 
-import { Button, Drawer, Input, Label, TextArea, TextField } from '@heroui/react';
+import { Button, Input, Label, Modal, TextArea, TextField } from '@heroui/react';
 import { FileText, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
@@ -21,7 +22,7 @@ import {
 } from '@/entities/referee';
 import { Picker } from '@/shared/ui/Picker';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 function Row({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
   return (
@@ -71,7 +72,7 @@ function Review({ doc, catalog, onDecided, onOpenReferee }: {
 
   return (
     <>
-      <Drawer.Body className="flex flex-col pt-2">
+      <Modal.Body className="flex flex-col pt-2">
         <button
           type="button"
           className="mb-3 flex items-center gap-3 rounded-xl text-left hover:bg-neutral-50"
@@ -140,9 +141,9 @@ function Review({ doc, catalog, onDecided, onOpenReferee }: {
             {error}
           </p>
         )}
-      </Drawer.Body>
+      </Modal.Body>
       {open && (
-        <Drawer.Footer className="flex justify-end gap-2">
+        <Modal.Footer className="flex justify-end gap-2">
           {rejecting ? (
             <>
               <Button variant="tertiary" className="rounded-xl" onPress={() => setRejecting(false)}>
@@ -168,7 +169,7 @@ function Review({ doc, catalog, onDecided, onOpenReferee }: {
               </Button>
             </>
           )}
-        </Drawer.Footer>
+        </Modal.Footer>
       )}
     </>
   );
@@ -184,16 +185,12 @@ export function DocumentReviewPanel({ doc, catalog, onClose, onDecided, onOpenRe
   onOpenReferee: (id: string) => void;
 }) {
   return (
-    <Drawer.Backdrop isOpen={doc !== null} onOpenChange={(v) => !v && onClose()}>
-      <SideContent>
-        <SideDialog className="sm:w-[30rem]" data-testid="review-panel">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header className="border-b border-neutral-200 pb-4">
-            <Drawer.Heading className="text-lg font-semibold">Документ</Drawer.Heading>
-          </Drawer.Header>
-          {doc && <Review key={doc.id + doc.status} doc={doc} catalog={catalog} onDecided={onDecided} onOpenReferee={onOpenReferee} />}
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+    <ModalSheet size="md" testId="review-panel" isOpen={doc !== null} onOpenChange={(v) => !v && onClose()}>
+      <Modal.CloseTrigger aria-label="Закрыть" />
+      <Modal.Header className="border-b border-neutral-200 pb-4">
+        <Modal.Heading className="text-lg font-semibold">Документ</Modal.Heading>
+      </Modal.Header>
+      {doc && <Review key={doc.id + doc.status} doc={doc} catalog={catalog} onDecided={onDecided} onOpenReferee={onOpenReferee} />}
+    </ModalSheet>
   );
 }
