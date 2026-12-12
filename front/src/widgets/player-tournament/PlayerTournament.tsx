@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { placeholderFigure } from '@/shared/lib/figure';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
+import { MatchCallBanner } from '@/features/match-call';
 import { tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
 const CARD = 'rounded-[18px] bg-neutral-50';
@@ -348,6 +349,8 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
               <Fact icon={<Layers size={18} />} value={FORMAT_SHORT[t.format] ?? '—'} label={FORMAT_LABEL[t.format] ?? 'Система'} />
               <Fact icon={<Medal size={18} />} value={LEVEL_SHORT[t.level] ?? '—'} label={LEVEL_LABEL[t.level] ?? 'Уровень'} />
             </div>
+
+            <MatchCallBanner tournamentId={t.id} />
 
             {next && (
               <section className="flex items-center gap-3 rounded-[18px] bg-brand-600 px-4 py-3 text-white" data-testid="player-next-match">

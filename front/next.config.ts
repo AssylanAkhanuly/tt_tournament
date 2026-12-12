@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // No Next.js badge in dev: it sits on top of the scoreboard overlays.
   devIndicators: false,
+  // Dev server opened from a phone on the local network (http://192.168.x.x:3001): without this
+  // Next blocks its dev resources for other hosts, the page never hydrates and no button works
+  // (the site burger, 11.12.2026). Dev only — production builds ignore it.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   // API addresses end with a slash (as they did under Django, and the clients
   // still call them that way); don't let Next redirect them away.
   skipTrailingSlashRedirect: true,

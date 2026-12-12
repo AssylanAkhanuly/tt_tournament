@@ -15,7 +15,7 @@ import { roleLabel } from '../users/service';
 /** Разделы отбора «Тип» на экране журнала. Взносов и результатов матчей пока нет — нет и разделов.
  *  ✳ 30.11.2026: `site` — новости сайта (SITE.md); `referees` — решения по документам судей (REFEREES.md); `documents` —
  *  шаблоны документов юриста (ACCESS.md). */
-export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating', 'site', 'referees', 'documents'] as const;
+export const CATEGORIES = ['roles', 'accounts', 'tournaments', 'rating', 'site', 'referees', 'documents', 'fees'] as const;
 export type AuditCategory = (typeof CATEGORIES)[number];
 
 /** Действие → подпись в журнале и раздел. Новое действие — строка здесь и вызов `audit` в его ручке. */
@@ -47,6 +47,8 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   athlete_updated: { label: 'Изменил личные данные спортсмена', category: 'rating' },
   rating_list_imported: { label: 'Загрузил рейтинг-лист', category: 'rating' },
   age_categories_updated: { label: 'Изменил возрастные категории турнира', category: 'tournaments' },
+  // Документы к заявке ✳ (09.12.2026, ADMISSION.md).
+  application_document_uploaded: { label: 'Приложил документ к заявке', category: 'tournaments' },
   news_published: { label: 'Опубликовал новость', category: 'site' },
   news_unpublished: { label: 'Снял новость с публикации', category: 'site' },
   news_deleted: { label: 'Удалил новость', category: 'site' },
@@ -80,6 +82,15 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   // Документы судей ✳ (30.11.2026, REFEREES.md «Документы», flows/05 Э5.6).
   referee_document_accepted: { label: 'Принял документ судьи', category: 'referees' },
   referee_document_rejected: { label: 'Отклонил документ судьи', category: 'referees' },
+  // Аттестация судей ✳ (08.12.2026, REFEREES.md «Аттестация»).
+  attestation_settings_changed: { label: 'Изменил настройки аттестации', category: 'referees' },
+  attestation_attempt_granted: { label: 'Добавил попытку аттестации', category: 'referees' },
+  // Взносы ✳ (08.12.2026, роль 2, FEES.md).
+  fee_kind_saved: { label: 'Изменил сумму взноса', category: 'fees' },
+  fee_receipt_uploaded: { label: 'Приложил квитанцию', category: 'fees' },
+  fee_receipt_confirmed: { label: 'Подтвердил квитанцию', category: 'fees' },
+  fee_receipt_rejected: { label: 'Отказал по оплате', category: 'fees' },
+  fee_marked_paid: { label: 'Отметил оплату вручную', category: 'fees' },
   // Календарь сайта ✳ (03.12.2026, SITE.md «Соревнования, календарь, результаты, сборные»; site/events.ts).
   site_event_created: { label: 'Завёл событие календаря сайта', category: 'site' },
   site_event_updated: { label: 'Изменил событие календаря сайта', category: 'site' },

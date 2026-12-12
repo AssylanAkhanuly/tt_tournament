@@ -1,77 +1,63 @@
-import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
+import { Copyright } from 'lucide-react';
 import Link from 'next/link';
 
 import type { SiteSettings } from '@/server/site/settings';
 import { Brand } from '@/shared/kit/brand';
 
+import { CONTAINER } from './shot';
 import { SITE_NAV } from './siteNav';
+import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 
-/* Подвал сайта ✳ (03.12.2026): знак, все разделы колонками (как подвал ttfrk.kz), контакты и соцсети из
-   настроек сайта (`server/site/settings.ts`). Чего нет в настройках, того нет и в подвале. */
+/* Подвал сайта ✳ (03.12.2026): знак, разделы колонками, соцсети из настроек сайта (`server/site/settings.ts`).
 
-const SOCIAL_LABEL: Record<keyof SiteSettings['social'], string> = {
-  facebook: 'Facebook',
-  instagram: 'Instagram',
-  youtube: 'YouTube',
-  telegram: 'Telegram',
-  tiktok: 'TikTok',
-};
+   ✳ 10.12.2026 — по образцу «Shot News» (решение владельца продукта: «шаблон — на 100 %»): слева знак, подпись
+   федерации и значки соцсетей; справа три колонки разделов — «Федерация», «Соревнования», «Ещё»; черта и строка «©».
+   Адреса и телефонов в подвале больше нет — у образца их нет; они на странице «Контакты». */
+
+/** Три колонки образца из разделов сайта: две группы меню и «Ещё» — разделы без подменю. */
+const COLUMNS = [
+  ...SITE_NAV.filter((i) => i.items).map((i) => ({ title: i.label, links: i.items! })),
+  { title: 'Ещё', links: SITE_NAV.filter((i) => !i.items).map(({ href, label }) => ({ href, label })) },
+];
 
 export function SiteFooter({ settings }: { settings: SiteSettings }) {
-  const { contacts, social } = settings;
-  const links = (Object.keys(SOCIAL_LABEL) as (keyof typeof SOCIAL_LABEL)[]).filter((k) => social[k]);
+  const { social } = settings;
+  const links = socialsOf(social);
   return (
     <footer className="bg-brand-950 text-white" data-testid="site-footer">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:px-8 lg:grid-cols-[1.3fr_2fr_1.2fr]">
-        <div className="flex flex-col gap-4">
+      <div className={`${CONTAINER} grid gap-12 pt-14 pb-12 md:pt-[72px] lg:grid-cols-[minmax(0,1fr)_auto]`}>
+        <div className="flex flex-col gap-7">
           <Brand inverse size="md" />
-          <p className="m-0 max-w-xs text-sm text-white/60">Федерация настольного тенниса Республики Казахстан</p>
-        </div>
-        <nav aria-label="Разделы сайта" className="grid grid-cols-2 gap-x-6 gap-y-6 text-sm sm:grid-cols-3">
-          {SITE_NAV.map((item) => (
-            <div key={item.href} className="flex flex-col gap-2">
-              <Link href={item.href} className="font-semibold text-white hover:text-brand-300">
-                {item.label}
-              </Link>
-              {item.items?.map((i) => (
-                <Link key={i.href} href={i.href} className="text-white/60 hover:text-white">
-                  {i.label}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="flex flex-col gap-3 text-sm" data-testid="site-footer-contacts">
-          {contacts.address && (
-            <p className="m-0 flex gap-2 text-white/70">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-brand-300" aria-hidden /> {contacts.address}
-            </p>
-          )}
-          {contacts.phones.map((p) => (
-            <a key={p} href={`tel:${p.replace(/[^\d+]/g, '')}`} className="flex gap-2 text-white/70 hover:text-white">
-              <Phone className="mt-0.5 size-4 shrink-0 text-brand-300" aria-hidden /> {p}
-            </a>
-          ))}
-          {contacts.email && (
-            <a href={`mailto:${contacts.email}`} className="flex gap-2 text-white/70 hover:text-white">
-              <Mail className="mt-0.5 size-4 shrink-0 text-brand-300" aria-hidden /> {contacts.email}
-            </a>
-          )}
+          <p className="m-0 max-w-sm text-[15px] leading-relaxed text-white/90">Федерация настольного тенниса Республики Казахстан</p>
           {links.length > 0 && (
-            <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
+            <ul className="m-0 flex list-none gap-4 p-0">
               {links.map((k) => (
                 <li key={k}>
-                  <a href={social[k]} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-white/70 hover:text-white" data-testid={`social-${k}`}>
-                    {SOCIAL_LABEL[k]} <ArrowUpRight className="size-3.5" aria-hidden />
+                  <a href={social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} className="flex text-white hover:text-white/70" data-testid={`social-${k}`}>
+                    <SocialIcon name={k} className="size-6" />
                   </a>
                 </li>
               ))}
             </ul>
           )}
         </div>
+        <nav aria-label="Разделы сайта" className="grid grid-cols-2 gap-x-16 gap-y-10 sm:grid-cols-3 lg:gap-x-24">
+          {COLUMNS.map((c) => (
+            <div key={c.title} className="flex flex-col gap-6">
+              <span className="text-lg font-medium">{c.title}</span>
+              {c.links.map((l) => (
+                <Link key={l.href + l.label} href={l.href} className="text-base text-white/90 hover:text-white">
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </nav>
       </div>
-      <div className="border-t border-white/10">
-        <p className="mx-auto m-0 max-w-7xl px-4 py-5 text-xs text-white/40 md:px-8">© {new Date().getFullYear()} ФНТ РК</p>
+      <div className={CONTAINER}>
+        <p className="m-0 flex items-center gap-2 border-t border-white/60 py-12 text-base text-white/90">
+          <Copyright className="size-5" aria-hidden /> ФНТ РК, {new Date().getFullYear()}. Все права защищены
+        </p>
       </div>
     </footer>
   );

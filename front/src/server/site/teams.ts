@@ -57,7 +57,7 @@ export type TeamAthlete = {
   achievements: TeamAchievement[];
 };
 
-export type TeamCoach = { id: string; name: string; role: string; photo: string | null };
+export type TeamCoach = { id: string; name: string; role: string; photo: string | null; /** Снимок «в рост» без фона ✳ 12.12.2026. */ figure: string | null };
 
 export type Team = { key: TeamKey; title: string; men: TeamAthlete[]; women: TeamAthlete[]; coaches: TeamCoach[] };
 
@@ -146,7 +146,7 @@ export async function nationalTeams(x: Exec, today = localToday()): Promise<Team
     for (const { r, u } of [...head, ...roles.filter(({ r }) => r.kind === 'national_team_coach' && r.ageGroup === key)]) {
       const c = coaches.get(u.id);
       const role = COACH_ROLES[r.kind];
-      if (!c) coaches.set(u.id, { id: u.id, name: u.name, role, photo: fileUrl(u.avatar || null) });
+      if (!c) coaches.set(u.id, { id: u.id, name: u.name, role, photo: fileUrl(u.avatar || null), figure: fileUrl(u.figure || null) });
       else if (!c.role.toLowerCase().includes(role.toLowerCase())) c.role += ', ' + role.toLowerCase();
     }
     return {

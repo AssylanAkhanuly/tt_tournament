@@ -36,6 +36,7 @@ import { AlertSheet } from '@/shared/ui/ModalSheet';
 import { TableTools } from '@/shared/ui/TableTools';
 
 import { AdminShell } from './AdminShell';
+import { PersonName } from '@/shared/ui/PersonName';
 
 const PAGE_SIZE = 50;
 const ALL_ROLES = 'Все роли';
@@ -65,12 +66,7 @@ function RoleChips({ user }: { user: AdminUser }) {
 }
 
 function Name({ user }: { user: AdminUser }) {
-  return (
-    <span className="block min-w-0 leading-tight">
-      <span className={'block truncate font-medium ' + (user.isActive ? '' : 'text-neutral-400 line-through')}>{user.name}</span>
-      {user.email && <span className="block truncate text-[12px] text-neutral-500">{user.email}</span>}
-    </span>
-  );
+  return <PersonName name={user.name} src={user.avatar} id={user.id} sub={user.email} muted={!user.isActive} />;
 }
 
 const WIDE: DataColumn<AdminUser>[] = [

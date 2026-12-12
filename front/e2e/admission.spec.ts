@@ -9,7 +9,7 @@ import { E2E_ADMIN, E2E_COACH } from './global-setup';
       замораживает — поля неактивны, у заголовка замок.
    2. Старший тренер региона в своём кабинете подаёт заявку списком: лишний
       по квоте валит всю заявку и подписан причиной, без него заявка проходит,
-      заявленные встают в «Заявлены».
+      заявленные встают во вкладку «Заявка».
 
    Спортсмены и турниры — «[e2e] », их сносит засев в global-setup. Готовит их
    отдельная API-сессия администратора, а не страница: страница входит тренером. */
@@ -137,20 +137,18 @@ test('старший тренер региона: заявка списком, �
   await page.waitForURL((url) => url.pathname === '/coach');
   await page.goto(`/coach/tournaments/${id}`);
 
-  // Сведения: кто подаёт и квота — из условий допуска турнира.
+  // Сведения: квота — из условий допуска турнира; строки «Заявку подаёт» нет ✳ (09.12.2026).
   const facts = page.getByTestId('tournament-fact');
-  await expect(facts.filter({ hasText: 'Заявку подаёт' })).toContainText('Старший тренер региона');
+  await expect(facts.filter({ hasText: 'Заявку подаёт' })).toHaveCount(0);
   await expect(facts.filter({ hasText: 'Квота региона' })).toContainText('3');
   // Сведения — без обёрток и полей: секция от края до края рабочей области.
   await expect(page.getByTestId('tournament-about')).not.toHaveClass(/rounded/);
   await page.screenshot({ path: 'test-results/admission/coach-info.png' });
 
-  // «Заявлены» — отдельный раздел в сайдбаре, «Подать заявку» — над таблицей.
-  await page.getByRole('button', { name: 'Заявлены', exact: true }).click();
-  await page.waitForURL((url) => url.pathname === `/coach/tournaments/${id}/entries`);
-  await expect(page.getByTestId('coach-entries')).toContainText('Пока никого');
-
-  await page.getByTestId('application-open').click();
+  // «Заявка» — вкладка, неактивна, пока никого не заявил; «Подать заявку» — в полосе внизу ✳ (09.12.2026).
+  const entriesTab = page.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Заявка', exact: true });
+  await expect(entriesTab).toBeDisabled();
+  await page.getByTestId('coach-apply-bar').getByTestId('application-open').click();
   const dialog = page.getByTestId('application-dialog');
   await dialog.getByTestId('application-search').fill(String(stamp));
   const candidates = dialog.getByTestId('application-candidate');
@@ -170,12 +168,15 @@ test('старший тренер региона: заявка списком, �
   const after = (await (await request.get(`/api/tournaments/${id}/`)).json()) as { participant_count: number };
   expect(after.participant_count).toBe(0);
 
-  // Убрали лишнего — заявка проходит, все трое в «Заявлены».
+  // Убрали лишнего — заявка проходит, вкладка «Заявка» открывается, все трое в ней.
   const extra = (await refused.getAttribute('data-name'))!;
   await refused.click();
   await expect(submit).toHaveText('Подать заявку (3)');
   await submit.click();
   await expect(dialog).toHaveCount(0);
+  await expect(entriesTab).toBeEnabled();
+  await entriesTab.click();
+  await page.waitForURL((url) => url.pathname === `/coach/tournaments/${id}/entries`);
   const entries = page.getByTestId('coach-entry');
   await expect(entries).toHaveCount(3);
   await expect(page.getByTestId('coach-entries')).not.toContainText(extra);

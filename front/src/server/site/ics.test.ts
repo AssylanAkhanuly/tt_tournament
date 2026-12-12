@@ -7,9 +7,9 @@ import { buildIcs, escapeText, foldLine, nextDay } from './ics';
    события на весь день с исключительным концом, постоянный UID. */
 
 const item = (over: Partial<CalendarItem> = {}): CalendarItem => ({
-  key: 't-11111111-1111-1111-1111-111111111111', source: 'platform', id: '11111111-1111-1111-1111-111111111111', title: 'Кубок РК',
+  key: 't-11111111-1111-1111-1111-111111111111', id: '11111111-1111-1111-1111-111111111111', title: 'Кубок РК',
   startsOn: '2026-12-15', endsOn: '2026-12-17', place: 'Астана, Saryarka', region: 'Астана', category: 'cup', status: 'upcoming',
-  cancelled: false, ageBand: 'adult', href: '/competitions/11111111-1111-1111-1111-111111111111', url: '', description: '', ...over,
+  cancelled: false, ageBand: 'adult', href: '/competitions/11111111-1111-1111-1111-111111111111', description: '', ...over,
 });
 
 const NOW = new Date('2026-12-03T10:20:30.456Z');
@@ -38,7 +38,7 @@ describe('ics', () => {
   it('builds an all-day VCALENDAR with an exclusive end, stable UID and CRLF', () => {
     const text = buildIcs([
       item(),
-      item({ key: 'e-2', source: 'event', title: 'WTT, Доха; финал', startsOn: '2026-12-20', endsOn: null, href: null, url: 'https://wtt.com', place: 'Доха', region: 'Катар', description: 'Строка 1\nСтрока 2' }),
+      item({ key: 't-2', title: 'WTT, Доха; финал', startsOn: '2026-12-20', endsOn: null, href: '/competitions/2', place: 'Доха', region: 'Катар', description: 'Строка 1\nСтрока 2' }),
       item({ key: 't-3', title: 'Отменён', cancelled: true }),
       item({ key: 't-4', title: 'Без даты', startsOn: null, endsOn: null }),
     ], { name: 'Календарь ФНТ РК', origin: 'https://ttfrk.kz', now: NOW });
@@ -59,7 +59,7 @@ describe('ics', () => {
     expect(lines).toContain('DTEND;VALUE=DATE:20261221');
     expect(lines).toContain('SUMMARY:WTT\\, Доха\\; финал');
     expect(lines).toContain('DESCRIPTION:Строка 1\\nСтрока 2');
-    expect(lines).toContain('URL:https://wtt.com');
+    expect(lines).toContain('URL:https://ttfrk.kz/competitions/2');
     expect(lines).toContain('STATUS:CANCELLED');
     expect(text).not.toContain('Без даты');
     expect(lines.at(-2)).toBe('END:VCALENDAR');

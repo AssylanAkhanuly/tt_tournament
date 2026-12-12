@@ -73,6 +73,8 @@ export const toProfile = (raw: RawProfile): RatingProfile => ({
   birthDate: (raw.birth_date as string) ?? null,
   ageCategory: (raw.age_category as RatingProfile['ageCategory']) ?? null,
   region: String(raw.region ?? ''),
+  photo: typeof raw.avatar === 'string' ? raw.avatar : null,
+  figure: typeof raw.figure === 'string' ? raw.figure : null,
   updatedAt: String(raw.updated_at ?? ''),
   removedAt: (raw.removed_at as string) ?? null,
 });

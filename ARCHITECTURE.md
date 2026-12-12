@@ -1075,6 +1075,9 @@ erDiagram
     AUDIT_ENTRY }o--o| USER : "кого касается (без ключа)"
     USER ||--o{ REFEREE_DOCUMENT : "судья подаёт"
     REFEREE_DOCUMENT }o--o| USER : "решил председатель"
+    ATTESTATION_TOPIC ||--o{ ATTESTATION_QUESTION : "вопросы темы"
+    USER ||--o{ ATTESTATION_ATTEMPT : "судья сдаёт тест"
+    USER ||--o{ ATTESTATION_GRANT : "добавлена попытка"
     TOURNAMENT ||--o{ ROLE : "область роли"
     CLUB ||--o{ ROLE : "область роли"
     TOURNAMENT_TABLE ||--o{ ROLE : "область роли"
@@ -1084,18 +1087,23 @@ erDiagram
     TOURNAMENT ||--o{ APPLICATION : "получает"
     TOURNAMENT ||--o{ REFEREE_APPLICATION : "конкурс судейства"
     USER ||--o{ REFEREE_APPLICATION : "судья подаёт"
-    USER ||--o{ MEMBERSHIP_FEE : "годовой взнос"
-    USER ||--o{ MEMBERSHIP_FEE : "экономист отмечает оплату"
+    FEE_KIND ||--o{ FEE_PAYMENT : "платёж по виду"
+    USER ||--o{ FEE_PAYMENT : "годовой взнос"
+    USER ||--o{ FEE_PAYMENT : "экономист решает"
     TOURNAMENT ||--o{ TOURNAMENT_PAYMENT : "плата за турнир"
     USER ||--o{ TOURNAMENT_PAYMENT : "платит за участие"
     APPLICATION ||--|{ APPLICATION_ITEM : "содержит игроков"
     USER ||--o{ APPLICATION_ITEM : "заявленный игрок"
+    TOURNAMENT ||--o{ APPLICATION_DOCUMENT : "документы заявок"
+    USER ||--o{ APPLICATION_DOCUMENT : "документ спортсмена"
     APPLICATION_ITEM ||--o| ENTRY : "принята — создаёт сторону"
 
     TOURNAMENT ||--o{ TOURNAMENT_TABLE : "имеет"
     TOURNAMENT ||--o{ TOURNAMENT_AGE_CATEGORY : "возрастные ограничения"
     TOURNAMENT ||--o{ TOURNAMENT_PUBLICATION : "версии публикации"
     USER |o--o{ SITE_NEWS : "автор новости"
+    USER |o--o{ SITE_COMMENT : "автор комментария"
+    SITE_NEWS |o--o{ SITE_COMMENT : "обсуждение"
     TOURNAMENT ||--o{ ENTRY : "составы и посев"
     TOURNAMENT ||--o{ MATCH : "содержит"
 
@@ -1147,8 +1155,9 @@ erDiagram
     USER ||--o{ BRACKET_TEMPLATE : "автор шаблона"
     TOURNAMENT }o--o| TOURNAMENT_TEMPLATE : "заведён по пресету регламента"
     USER |o--o{ TOURNAMENT_TEMPLATE : "владелец кастомного шаблона"
-    USER ||--o{ MEMBERSHIP_FEE : "годовой взнос федерации"
-    USER ||--o{ MEMBERSHIP_FEE : "экономист отмечает оплату"
+    FEE_KIND ||--o{ FEE_PAYMENT : "платёж по виду"
+    USER ||--o{ FEE_PAYMENT : "годовой взнос федерации"
+    USER ||--o{ FEE_PAYMENT : "экономист решает"
     TOURNAMENT ||--o{ SCOREBOARD : "плашки столов в трансляции"
     USER ||--o{ NOTIFICATION : "уведомления по семи событиям"
     USER ||--o{ PUSH_TOKEN : "устройства приложения"
@@ -1176,6 +1185,7 @@ erDiagram
         string email UK "временный вход по паролю, только для ролей"
         string city
         string photoUrl
+        string figureUrl "снимок в рост (0023, 09.12.2026)"
         uuid clubId FK "необязателен"
     }
     ROLE {
@@ -1232,6 +1242,44 @@ erDiagram
         datetime decidedAt
         uuid decidedById FK
     }
+    ATTESTATION_SETTINGS {
+        int validityMonths "срок допуска, 12"
+        int passScore "проходной, 17"
+        int attempts "попыток, 2"
+        int minutes "минут, 40"
+        int remindDays "напоминание, 30"
+    }
+    ATTESTATION_TOPIC {
+        uuid id PK
+        string title
+        int quota "вопросов в тесте"
+    }
+    ATTESTATION_QUESTION {
+        uuid id PK
+        uuid topicId FK
+        string text
+        json options "четыре варианта"
+        int correct "0…3"
+        string explanation
+        bool active
+    }
+    ATTESTATION_ATTEMPT {
+        uuid id PK
+        uuid userId FK
+        string status "идёт | сдан | не сдан | сгорела"
+        datetime deadline
+        datetime finishedAt
+        json questionIds
+        json answers
+        int score
+        int passScore
+    }
+    ATTESTATION_GRANT {
+        uuid id PK
+        uuid userId FK
+        uuid grantedById FK
+        string note
+    }
     CLUB {
         uuid id PK
         string name
@@ -1273,7 +1321,7 @@ erDiagram
         string feeModel "none | entry_fee | annual_membership — модель денег"
         int entryFee "сумма, если feeModel = entry_fee"
         boolean needsTableReferees "судьи на столах"
-        boolean needsDocuments "документы к заявке"
+        boolean needsDocuments "документы к заявке; в коде documents_required (0022): файл у каждого спортсмена"
         string ratingLimit "ценз: rating_min / rating_max, включительно"
         string level "чемпионат РК | республиканские | областные | любительские"
         boolean noThirdPlaceMatch "матча за 3-е место не было, бронзовых двое (п. 10.4)"
@@ -1298,6 +1346,16 @@ erDiagram
         uuid authorId FK
         string source "откуда перенесена"
         int sourceId "id в базе старого сайта"
+    }
+    SITE_COMMENT {
+        uuid id PK
+        string objectType "news | document"
+        uuid objectId "новость или документ"
+        uuid parentId FK "у ответа"
+        uuid authorId FK
+        string authorName
+        string body "до 2000 знаков"
+        datetime createdAt
     }
     TOURNAMENT_PUBLICATION {
         uuid id PK
@@ -1350,6 +1408,15 @@ erDiagram
         string source "игрок сам | старший тренер региона | клуб"
         string status "подана | принята | отклонена | отозвана"
         string rejectReason
+    }
+    APPLICATION_DOCUMENT {
+        uuid id PK
+        uuid tournamentId FK
+        uuid applicantId FK "кто приложил"
+        uuid athleteId FK "за кого"
+        string name
+        string file
+        datetime createdAt
     }
     APPLICATION_ITEM {
         uuid id PK
@@ -1538,6 +1605,9 @@ erDiagram
         string round "1/8 | 1/4 | 1/2 | финал · у группы — номер круга"
         datetime scheduledAt "начало по расписанию"
         uuid refereeId FK "судья стола этого матча"
+        datetime calledAt "вызов пары на стол (0024)"
+        uuid calledById FK "кто вызвал"
+        boolean noReferee "без судьи: счёт вносит игрок"
         uuid sideAId FK "ENTRY"
         uuid sideBId FK "ENTRY"
         uuid servingPlayerId FK "кто подаёт сейчас — игрок, даже в паре"
@@ -1673,16 +1743,26 @@ erDiagram
         int participantLimit "пусто — без предела"
         int regionQuota "пусто — без квоты"
     }
-    MEMBERSHIP_FEE {
+    FEE_KIND {
         uuid id PK
-        uuid userId FK
-        int year "календарный или сезон — вопрос 6.2"
-        string status "оплачен | не оплачен | просрочен"
-        datetime paidAt
-        string paidVia "epay | вручную"
-        string providerRef "reference платежа ePay, уникален"
-        uuid markedBy FK "только для отметки вручную"
-        string markedReason "основание ручной отметки"
+        int year "уникален — строка на год; вопрос 6.2"
+        decimal amount "сумма — вместе с основанием"
+        string basisTitle "документ-основание, виден плательщику"
+        string basisNumber
+        string basisFile
+        date validFrom
+    }
+    FEE_PAYMENT {
+        uuid id PK
+        uuid kindId FK "взнос года"
+        uuid payerUserId FK "спортсмен"
+        string status "unpaid | review | paid"
+        string method "bank | receipt | manual"
+        date paidOn "день подтверждения"
+        string receiptFile "квитанция спортсмена"
+        string note "пометка экономиста"
+        string reason "причина отказа"
+        uuid decidedBy FK "экономист"
     }
     SCOREBOARD {
         uuid id PK
@@ -1834,12 +1914,15 @@ erDiagram
   спрашивает «главный ли это старт», поэтому новый способ подать заявку — это
   класс в реестре, а не правка проверок. Правило-движок с условиями в базе
   отвергнут: проверок пять-шесть, федерация меняет числа, а не логику.
-- **Два разных платежа — две сущности.** `MEMBERSHIP_FEE` — годовой членский
-  взнос федерации (свой год, дата, три состояния: оплачен, не оплачен,
-  просрочен). `TOURNAMENT_PAYMENT` — плата за участие в конкретном турнире, её
+- **Два разных платежа — две сущности.** Годовой взнос федерации — `FEE_KIND`
+  (строка на год: сумма с основанием) и `FEE_PAYMENT` (платёж спортсмена за год:
+  не оплачен, квитанция на проверке, оплачен; взносов клубов нет — решение
+  владельца продукта 09.12.2026) ✳ (08.12.2026,
+  [FEES.md](FEES.md); прежний замысел — одна строка `MEMBERSHIP_FEE` на год). `TOURNAMENT_PAYMENT` — плата за участие в конкретном турнире, её
   ставит и отмечает администратор клуба. Это не одно и то же: взнос — членство на
   год, плата — вход в один турнир, и есть в том числе на любительских.
-- **`provider_ref` у взноса — ключ идемпотентности, а не справочное поле.**
+- **`provider_ref` у взноса — ключ идемпотентности, а не справочное поле** (появится вместе с
+  оплатой картой ePay — в `FEE_PAYMENT` его пока нет).
   Хранит `reference` платежа ePay и обязан быть уникальным: банк присылает
   подтверждение повторно, и без уникальности повтор оплатит взнос дважды.
   `paid_via` разделяет обычный ход (`epay`, ставится автоматически) и исключение

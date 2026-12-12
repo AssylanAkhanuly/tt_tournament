@@ -7,7 +7,8 @@ import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
    дерево; у встреч за места деревьев много (полоса мест у каждого своя). Колонка встречи — сколько встреч её
    дерева до неё по линии победителя; первая колонка — по номеру сверху вниз, дальше встреча стоит посередине
    тех, чьих победителей принимает (в нижней сетке, где второй вход — проигравший верхней, — вровень с
-   единственным). Положение `y` — в строках: центр первой встречи — 0,5. */
+   единственным). Положение `y` — в строках: центр первой встречи — 0,5. Пустые встречи (`hidden`: проход без
+   соперника, места, куда никто не пришёл ✳ 07.12.2026) не рисуются, но круг считают — см. ниже. */
 
 export type SectionCell<P> = { match: SectionMatch<P>; col: number; y: number };
 export type SectionTree<P> = { cells: SectionCell<P>[]; links: [number, number][]; rows: number; cols: number; placeLo: number; placeHi: number };
@@ -15,7 +16,7 @@ export type SectionLayout<P> = { section: Section; trees: SectionTree<P>[] };
 
 const ORDER: Section[] = ['upper', 'lower', 'places'];
 
-export function layoutSections<P>(matches: SectionMatch<P>[]): SectionLayout<P>[] {
+export function layoutSections<P>(matches: SectionMatch<P>[], hidden: (m: SectionMatch<P>) => boolean = () => false): SectionLayout<P>[] {
   const out: SectionLayout<P>[] = [];
   for (const section of ORDER) {
     const list = matches.filter((m) => m.section === section).sort((a, b) => a.number - b.number);
@@ -25,6 +26,8 @@ export function layoutSections<P>(matches: SectionMatch<P>[]): SectionLayout<P>[
       m.number,
       [m.a.from, m.b.from].flatMap((f) => (f && 'winner' in f && here.has(f.winner) ? [f.winner] : [])),
     ]));
+    const shown = new Set(list.filter((m) => !hidden(m)).map((m) => m.number));
+    const visibleFeeders = (n: number) => feeders.get(n)!.filter((f) => shown.has(f));
     // Деревья — по линиям победителя.
     const root = new Map<number, number>(list.map((m) => [m.number, m.number]));
     const find = (n: number): number => (root.get(n) === n ? n : find(root.get(n)!));
@@ -34,32 +37,40 @@ export function layoutSections<P>(matches: SectionMatch<P>[]): SectionLayout<P>[
 
     const layouts: SectionTree<P>[] = [];
     for (const members of trees.values()) {
-      const col = new Map<number, number>();
+      const visible = members.filter((m) => shown.has(m.number));
+      if (!visible.length) continue;
+      // Колонка — круг по всему дереву, с пустыми встречами: проход без соперника не переносит встречу в чужой
+      // круг; пустой первый круг целиком сдвигает колонки влево.
+      const depth = new Map<number, number>();
+      const depthOf = (n: number): number => {
+        if (!depth.has(n)) depth.set(n, feeders.get(n)!.length ? Math.max(...feeders.get(n)!.map(depthOf)) + 1 : 0);
+        return depth.get(n)!;
+      };
+      const shift = Math.min(...visible.map((m) => depthOf(m.number)));
+      // Строки — листья (встречи без показанных подающих) сверху вниз по сетке: обход от последней встречи дерева,
+      // сторона «а» раньше «б»; дальше встреча — посередине тех, чьих победителей принимает.
+      const top = members.find((m) => !members.some((o) => feeders.get(o.number)!.includes(m.number)))!;
       const y = new Map<number, number>();
-      const colOf = (n: number): number => {
-        if (!col.has(n)) col.set(n, feeders.get(n)!.length ? Math.max(...feeders.get(n)!.map(colOf)) + 1 : 0);
-        return col.get(n)!;
+      let leaf = 0;
+      const walk = (n: number) => {
+        const fs = feeders.get(n)!;
+        fs.forEach(walk);
+        if (!shown.has(n)) return;
+        const vs = visibleFeeders(n);
+        y.set(n, vs.length ? vs.reduce((sum, f) => sum + y.get(f)!, 0) / vs.length : leaf++ + 0.5);
       };
-      members.forEach((m) => colOf(m.number));
-      members.filter((m) => col.get(m.number) === 0).forEach((m, i) => y.set(m.number, i + 0.5));
-      const yOf = (n: number): number => {
-        if (!y.has(n)) {
-          const fs = feeders.get(n)!;
-          y.set(n, fs.reduce((sum, f) => sum + yOf(f), 0) / fs.length);
-        }
-        return y.get(n)!;
-      };
-      const cells = members.map((m) => ({ match: m, col: col.get(m.number)!, y: yOf(m.number) }));
+      walk(top.number);
+      const cells = visible.map((m) => ({ match: m, col: depthOf(m.number) - shift, y: y.get(m.number)! }));
       layouts.push({
         cells,
-        links: members.flatMap((m) => feeders.get(m.number)!.map((f) => [f, m.number] as [number, number])),
-        rows: cells.filter((c) => c.col === 0).length,
+        links: visible.flatMap((m) => visibleFeeders(m.number).map((f) => [f, m.number] as [number, number])),
+        rows: leaf,
         cols: Math.max(...cells.map((c) => c.col)) + 1,
-        placeLo: Math.min(...members.map((m) => m.placeLo)),
-        placeHi: Math.max(...members.map((m) => m.placeHi)),
+        placeLo: Math.min(...visible.map((m) => m.placeLo)),
+        placeHi: Math.max(...visible.map((m) => m.placeHi)),
       });
     }
-    out.push({ section, trees: layouts });
+    if (layouts.length) out.push({ section, trees: layouts });
   }
   return out;
 }

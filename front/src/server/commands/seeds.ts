@@ -6,6 +6,8 @@ import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
+  attestationTopic,
+  feePayment,
   clubsClub, leagueLeaguedivision, leagueLeagueseason, leagueLeaguetour, leagueLeaguetourReferees, leagueTeam, leagueTeammatch,
   nationalNationalteammember as members, nationalPlanitem as items, nationalTrainingevent as events, nationalTrainingplan as plans,
   nationalTravelreport, nationalUmoexam as umoExams, nationalUmovalue as umoValues, ratingRatingparams, ratingRatingprofile as profiles,
@@ -120,6 +122,12 @@ export async function seedRatingDemo(x: Exec, a: Args, out: Out) {
     await x.delete(siteFeedback).where(like(siteFeedback.name, '[e2e] %'));
     // Шаблоны документов, загруженные проверками ✳ (30.11.2026, e2e/role-cabinets.spec.ts): имя файла «[e2e] …».
     await x.delete(legalTemplateversion).where(like(legalTemplateversion.originalName, '[e2e] %'));
+    // Темы аттестации проверок ✳ (08.12.2026, e2e/attestation.spec.ts) — вопросы уходят каскадом.
+    await x.delete(attestationTopic).where(like(attestationTopic.title, '[e2e] %'));
+    // Взносы проверок ✳ (09.12.2026, e2e/economist.spec.ts): виды платежа — постоянный список, удалять нечего; платежи
+    // учёток проверок («e2e-…@») стираются, чтобы следующий прогон начинал с «не оплачен».
+    const e2eUsers = x.select({ id: usersUser.id }).from(usersUser).where(like(usersUser.email, 'e2e-%'));
+    await x.delete(feePayment).where(inArray(feePayment.payerUserId, e2eUsers));
     await x.delete(usersUser).where(like(usersUser.name, '[e2e] %'));
     // Коэффициенты — к значениям по умолчанию, иначе показательные числа зависели бы от калибровки.
     await x.delete(ratingRatingparams);

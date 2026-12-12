@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { db } from '../db/client';
-import { siteAlbum, siteTournamentCategory, siteVideo, tournamentsMatch, tournamentsTournament } from '../db/schema';
+import { siteAlbum, siteVideo, tournamentsMatch, tournamentsTournament } from '../db/schema';
 import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson } from '../testing/http';
@@ -108,11 +108,9 @@ describe('competition page: results, bracket, photos, streams ✳ 03.12.2026', (
       { id: randomUUID(), title: 'Финал', youtubeId: 'dQw4w9WgXcQ', publishedOn: '2026-12-15', tournamentId: w.pk, isPublished: true },
       { id: randomUUID(), title: 'Скрытое', youtubeId: 'xxxxxxxxxxx', publishedOn: '2026-12-15', tournamentId: w.pk, isPublished: false },
     ]);
-    await db().insert(siteTournamentCategory).values({ tournamentId: w.pk, category: 'top12' });
     page = (await competition(db(), w.pk))!;
     expect(page.albums).toEqual([{ slug: 'finals', title: 'Фото финала', cover: '/media/gallery/finals.jpg', eventOn: '2026-12-15' }]);
     expect(page.videos.map((v) => [v.title, v.youtubeId])).toEqual([['Финал', 'dQw4w9WgXcQ']]);
-    expect(page.siteCategory).toBe('top12');
   });
 
   it('matches entered as a list give no invented places; places of the final protocol are shown as recorded', async () => {

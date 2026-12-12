@@ -35,6 +35,7 @@ import { AthleteForm, ImportListForm } from '@/features/rating-admin';
 
 import { RatingCards } from './RatingCards';
 import { Button } from '@heroui/react';
+import { PersonName } from '@/shared/ui/PersonName';
 
 export const SEX_ITEMS = ['Все', 'Мужчины', 'Женщины'];
 export const AGE_ITEMS = ['Все возрасты', 'U11', 'U13', 'U15', 'U17', 'U19', 'U21'];
@@ -81,12 +82,7 @@ function columns(narrow: boolean, offset: number): DataColumn<RatingProfile>[] {
         rowHeader: true,
         sortable: true,
         render: (r) => (
-          <span className="block min-w-0 leading-tight">
-            <span className="block truncate font-medium">{fio(r.name)}</span>
-            <span className="block truncate text-[11.5px] text-neutral-500">
-              {[r.birthYear, r.region].filter(Boolean).join(' · ') || '—'}
-            </span>
-          </span>
+          <PersonName name={fio(r.name)} src={r.photo} id={r.userId} sex={r.sex} sub={[r.birthYear, r.region].filter(Boolean).join(' · ') || '—'} />
         ),
       },
       value,
@@ -100,7 +96,7 @@ function columns(narrow: boolean, offset: number): DataColumn<RatingProfile>[] {
       label: 'Фамилия Имя Отчество',
       rowHeader: true,
       sortable: true,
-      render: (r) => <span className="font-medium">{fio(r.name)}</span>,
+      render: (r) => <PersonName name={fio(r.name)} src={r.photo} id={r.userId} sex={r.sex} />,
     },
     {
       id: 'birth_year',

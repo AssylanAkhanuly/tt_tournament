@@ -13,3 +13,4 @@ export { RefereeHistory, RefereeProfile } from './RefereeProfile';
 export { ImageDialog } from './profile/ImageDialog';
 export { FederationReports } from './FederationReports';
 export { FederationSummary } from './FederationSummary';
+export { IndicatorTile, MiniBars, SegmentBar, TickArc, type IndicatorTone } from './profile/IndicatorTile';

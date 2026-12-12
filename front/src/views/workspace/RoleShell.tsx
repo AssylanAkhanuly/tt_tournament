@@ -84,7 +84,7 @@ export function RoleShell({
     <AppShell
       role={{ title }}
       roles={workspacesOf(user)}
-      person={{ name: user.name, email: user.email }}
+      person={{ name: user.name, email: user.email, avatar: user.avatar }}
       nav={sub && !sections ? nav.map((n) => (n.label === active ? { ...n, children: sub } : n)) : nav}
       tabs={sections?.map((s) => ({
         label: s.label,
@@ -92,6 +92,7 @@ export function RoleShell({
         icon: s.icon,
         active: s.label === section,
         dot: s.dot,
+        disabled: s.disabled,
         views: s.label === section ? (sub ?? s.children) : undefined,
       }))}
       active={active}

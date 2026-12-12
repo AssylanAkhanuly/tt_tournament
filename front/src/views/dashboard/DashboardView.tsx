@@ -18,7 +18,7 @@ import { seasonHref } from './leagueHref';
 export function DashboardView() {
   return (
     <AdminShell active="Календарь" bleed sub={boardViews('/dashboard', useBoardView())}>
-      <TournamentBoard detailsPath={(id) => tournamentHref('dashboard', id)} leaguePath={(id) => seasonHref(id)} canCreate />
+      <TournamentBoard detailsPath={(id) => tournamentHref('dashboard', id)} leaguePath={(id) => seasonHref(id)} canCreate publish publishedOnly={false} />
     </AdminShell>
   );
 }

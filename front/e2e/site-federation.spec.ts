@@ -142,19 +142,15 @@ test('партнёры: категория и ссылка — на /partners и
   await expect(card).toContainText('Телеканал о спорте');
   await expect(card.getByTestId('partner-link')).toHaveAttribute('href', 'https://example.org/partner');
   await expect(card.locator('img')).toHaveAttribute('src', /\/media\/site\/partners\//);
-  await guest.goto('/');
-  await expect(guest.locator('[data-testid="partner-band-group"][data-category="media"]').locator(`[data-name="${name}"]`)).toHaveCount(1);
 
   await row(page, 'partner', name).getByTestId('partner-toggle').click();
   await expect(row(page, 'partner', name)).toHaveAttribute('data-published', 'false');
   await guest.goto('/partners');
   await expect(guest.getByTestId('partner-card').filter({ hasText: name })).toHaveCount(0);
-  await guest.goto('/');
-  await expect(guest.locator(`[data-name="${name}"]`)).toHaveCount(0);
   await page.screenshot({ path: SHOTS + 'admin-partners-1440.png' });
 });
 
-test('баннер: опубликованные листаются на главной (ссылка, «вперёд», пауза); без баннеров — ближайший турнир', async ({ page, browser }, info) => {
+test('баннер: администратор заводит, публикует и удаляет', async ({ page }) => {
   const stamp = Date.now();
   const first = `[e2e] Баннер ${stamp}`;
   const second = `[e2e] Второй баннер ${stamp}`;
@@ -162,7 +158,6 @@ test('баннер: опубликованные листаются на гла�
   await warmRoutes(page, 'banners');
   await page.goto('/dashboard/site/banners');
   await expect(page.getByTestId('banners')).toBeVisible();
-  const othersPublished = await page.locator('[data-testid="banner-row"][data-published="true"]').count();
 
   const editor = page.getByTestId('banner-editor');
   for (const [title, link] of [[first, '/competitions'], [second, 'https://example.org']]) {
@@ -178,50 +173,13 @@ test('баннер: опубликованные листаются на гла�
     await expect(editor).toBeHidden();
   }
 
-  const guest = await guestPage(browser, info);
-  await guest.goto('/');
-  const banners = guest.getByTestId('hero-banners');
-  await expect(banners).toBeVisible();
-  // Есть свои баннеры — новостей в первом экране нет ✳ 04.12.2026.
-  await expect(guest.getByTestId('hero-news')).toHaveCount(0);
-  const slides = banners.getByTestId('hero-slide');
-  await expect(slides).toHaveCount(othersPublished + 2);
-  const mine = slides.filter({ hasText: first });
-  await expect(mine.getByTestId('hero-banner-link')).toHaveAttribute('href', '/competitions');
-  await expect(mine.locator('img')).toHaveAttribute('src', /\/media\/site\/banners\//);
-  await expect(slides.filter({ hasText: second }).getByTestId('hero-banner-link')).toHaveAttribute('target', '_blank');
-
-  // Пауза останавливает листание; «вперёд» переключает слайд.
-  await banners.getByTestId('hero-pause').click();
-  await expect(banners.getByTestId('hero-pause')).toHaveAttribute('aria-label', 'Листать');
-  const active = banners.locator('[data-testid="hero-slide"][data-active="true"]');
-  const was = await active.getAttribute('aria-label');
-  await banners.getByTestId('hero-next').click();
-  await expect(active).not.toHaveAttribute('aria-label', was ?? '');
-  await expect(active).toHaveCount(1);
-  // Скрытые слайды недоступны клавиатуре и читалке.
-  await expect(banners.locator('[data-testid="hero-slide"][data-active="false"]').first()).toHaveAttribute('aria-hidden', 'true');
-  // Перейти на свой слайд точкой — показать на снимке.
-  await banners.getByRole('button', { name: new RegExp(`: ${first.replace(/[[\]]/g, '\\$&')}$`) }).click();
-  await expect(mine).toHaveAttribute('data-active', 'true');
-  await guest.screenshot({ path: SHOTS + 'landing-banner-1440.png' });
-  await guest.setViewportSize({ width: 390, height: 844 });
-  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await guest.screenshot({ path: SHOTS + 'landing-banner-390.png' });
-
-  // Удалить оба — без чужих баннеров в первом экране снова последние новости.
+  // Главная баннеров больше не показывает ✳ 10.12.2026 (раскладка «Shot News», SITE.md) — проверяется ведение списка.
+  // Удалить оба.
   for (const title of [first, second]) {
     await row(page, 'banner', title).click();
     await editor.getByTestId('banner-delete').click();
     await page.getByTestId('banner-confirm-submit').click();
     await expect(row(page, 'banner', title)).toHaveCount(0);
-  }
-  await guest.goto('/');
-  if (othersPublished === 0) {
-    await expect(guest.getByTestId('hero-banners')).toHaveCount(0);
-    await expect(guest.getByTestId('hero-news').getByTestId('hero-story').first()).toHaveAttribute('data-active', 'true');
-  } else {
-    await expect(guest.getByTestId('hero-slide')).toHaveCount(othersPublished);
   }
 });
 
@@ -254,10 +212,8 @@ test('контакты: правка администратора — на ст�
     await expect(guest.getByTestId('contacts-social-telegram')).toHaveAttribute('href', 'https://t.me/ttfrk_e2e');
     await expect(guest.getByTestId('contact-map')).toBeVisible();
     await expect(guest.getByTestId('contact-map-pin')).toBeVisible();
-    await expect(guest.getByTestId('site-footer-contacts')).toContainText('e2e@ttfrk.kz');
+    // Подвал — только соцсети ✳ 10.12.2026 (образец «Shot News»); адреса и телефонов там и на главной больше нет.
     await expect(guest.getByTestId('social-telegram')).toHaveAttribute('href', 'https://t.me/ttfrk_e2e');
-    await guest.goto('/');
-    await expect(guest.getByTestId('site-contacts-block').getByTestId('contacts-email')).toContainText('e2e@ttfrk.kz');
 
     // Журнал: «было → стало» по почте.
     await page.goto('/dashboard/log');

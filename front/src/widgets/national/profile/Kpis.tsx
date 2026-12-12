@@ -36,13 +36,14 @@ const monthsAgo = (n: number) => {
 };
 const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-function Kpi({ label, value, note, testId, chart }: { label: string; value: ReactNode; note: ReactNode; testId: string; chart: Backdrop }) {
+/** Карточка показателя с графиком фоном — общая с профилем судьи (`RefereeProfile`). */
+export function Kpi({ label, value, note, testId, chart }: { label: string; value: ReactNode; note?: ReactNode; testId: string; chart: Backdrop }) {
   return (
     <div className={CARD + ' relative min-h-40 gap-1 overflow-hidden p-5'} data-testid={testId}>
       <KpiBackdrop chart={chart} label={label} />
       <span className="relative text-[13px] font-medium text-neutral-500">{label}</span>
       <span className="relative text-[28px] leading-tight font-bold tabular-nums">{value}</span>
-      <span className="relative text-[12.5px] text-neutral-500">{note}</span>
+      {note && <span className="relative text-[12.5px] text-neutral-500">{note}</span>}
     </div>
   );
 }

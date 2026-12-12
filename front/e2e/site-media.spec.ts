@@ -108,7 +108,8 @@ test('документ: заведён, опубликован, файл зам�
   const cats = await guest.getByTestId('doc-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-category')));
   expect(cats.length).toBeGreaterThan(0);
   expect(new Set(cats)).toEqual(new Set(['antidoping']));
-  await guest.getByTestId('docs-year-2019').click();
+  await guest.getByTestId('docs-year').click();
+  await guest.locator('[data-testid="docs-year-option"][data-value="2019"]').click();
   await guest.waitForURL('**/documents?category=antidoping&year=2019');
   const years = await guest.getByTestId('doc-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-year')));
   expect(new Set(years)).toEqual(new Set(['2019']));
@@ -137,7 +138,7 @@ test('документ: заведён, опубликован, файл зам�
   await noOverflow(guest, '/documents', 'documents-phone.png');
 
   // Удалить — с подтверждением; гостю файла больше нет.
-  await page.getByTestId('doc-row').filter({ hasText: title }).click();
+  await page.getByTestId('doc-row').filter({ hasText: title }).getByTestId('doc-title').click();
   await page.getByTestId('doc-dialog').getByTestId('doc-delete').click();
   await page.getByTestId('doc-confirm-submit').click();
   await expect(page.getByTestId('doc-row').filter({ hasText: title })).toHaveCount(0);
@@ -187,10 +188,10 @@ test('альбом: снимки, публикация, галерея и гла
   await expect(guest.getByTestId('album-card-title').first()).toHaveText(title);
   await guest.waitForLoadState('networkidle');
   await guest.screenshot({ path: SHOTS + 'gallery.png', fullPage: true });
-  // Главная: блок «Галерея», три альбома, наш — первым.
+  // Главная: блок «Галерея» — четыре альбома ✳ 10.12.2026 (образец «Shot News»), наш — первым.
   await guest.goto('/');
   const block = guest.getByTestId('site-gallery-block');
-  await expect(block.getByTestId('album-card')).toHaveCount(6);
+  await expect(block.getByTestId('album-card')).toHaveCount(4);
   await expect(block.getByTestId('album-card-title').first()).toHaveText(title);
   await block.scrollIntoViewIfNeeded();
   await guest.waitForLoadState('networkidle');
@@ -272,10 +273,10 @@ test('видео: ссылка YouTube разбирается, гостю — к
   await card.getByTestId('video-play').click();
   await expect(card.getByTestId('video-iframe')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');
   await guest.goto('/');
-  await expect(guest.getByTestId('site-video-block').getByTestId('video-card-title').first()).toHaveText(title);
-  await guest.getByTestId('site-video-block').scrollIntoViewIfNeeded();
+  await expect(guest.getByTestId('site-videos').getByTestId('video-card-title').first()).toHaveText(title);
+  await guest.getByTestId('site-videos').scrollIntoViewIfNeeded();
   await guest.waitForLoadState('networkidle');
-  await guest.getByTestId('site-video-block').screenshot({ path: SHOTS + 'landing-video.png' });
+  await guest.getByTestId('site-videos').screenshot({ path: SHOTS + 'landing-video.png' });
   await guest.setViewportSize({ width: 390, height: 844 });
   await noOverflow(guest, '/gallery?view=video', 'videos-phone.png');
 

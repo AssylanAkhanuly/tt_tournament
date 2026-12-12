@@ -59,8 +59,9 @@ test('рапорт в федерации: возврат автору, приё�
 
   // Администратор: рапорт пришёл, лист с составом, возврат автору с комментарием.
   const admin = await signIn(browser, E2E_ADMIN, '/dashboard');
-  await admin.getByRole('button', { name: 'Рапорты', exact: true }).first().click();
-  await admin.waitForURL((url) => url.pathname === '/dashboard/reports');
+  // В меню «Рапортов» нет ✳ (09.12.2026) — страница по адресу.
+  await expect(admin.getByRole('button', { name: 'Рапорты', exact: true })).toHaveCount(0);
+  await admin.goto('/dashboard/reports');
   const row = admin.locator(`[data-testid="fed-report-row"][data-event="${camp}"]`);
   await expect(row).toHaveAttribute('data-status', 'approved');
   await shot(admin, 'inbox.png');
@@ -113,8 +114,8 @@ test('рапорт в федерации: возврат автору, приё�
   await expect(row).toHaveAttribute('data-status', 'received');
 
   // Сводный рапорт по сбору: спортсмен в группе юношей, основание — принятый рапорт.
-  await admin.locator('[data-testid="nav-sub"]', { hasText: 'Сводный рапорт' }).click();
-  await admin.waitForURL((url) => url.searchParams.get('view') === 'summary');
+  // Подпункты «Рапортов» ушли из меню вместе с ним ✳ (09.12.2026) — сводный рапорт по адресу.
+  await admin.goto('/dashboard/reports?view=summary');
   const sum = admin.locator(`[data-testid="summary-row"][data-event="${camp}"]`);
   await expect(sum.getByTestId('summary-count')).toHaveText('1');
   await shot(admin, 'summary.png');

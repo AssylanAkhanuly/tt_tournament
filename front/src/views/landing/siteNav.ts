@@ -22,7 +22,6 @@ export const SITE_NAV: SiteNavItem[] = [
     items: [
       { href: '/calendar', label: 'Календарь' },
       { href: '/competitions', label: 'Все соревнования' },
-      { href: '/results', label: 'Результаты' },
     ],
   },
   { href: '/teams', label: 'Сборные' },

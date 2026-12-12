@@ -164,6 +164,10 @@ Storybook собирает свой файл CLI-командой `npm run kit:c
   отдаёт CSS из кэша. Лечится остановкой сервера и удалением `.next`.
   Проверка — в браузере: есть ли правило с этим классом в
   `document.styleSheets`.
+- **Сайт с телефона по адресу компьютера в сети** (`http://192.168.x.x:3001`) ✳ (11.12.2026): Next в dev
+  отдаёт свои ресурсы только `localhost`, страница с другого адреса не оживает — ни одна кнопка не работает
+  (так «не открывался бургер»). Разрешено `allowedDevOrigins` в `next.config.ts` (`192.168.*.*`, `10.*.*.*`);
+  сервер для телефона — `npx next dev -H 0.0.0.0 -p 3001`.
 - **Во второй копии репозитория (git worktree) с `node_modules` ссылкой-junction
   на основную Turbopack не стартует** ✳ (30.11.2026): «Symlink [project]/node_modules
   is invalid, it points out of the filesystem root». Там dev-сервер поднимается
@@ -316,11 +320,13 @@ OBS (1400 × 100). Знаки в ряд через тонкие линии, бе
 
 | Адрес | Что это | Кому |
 |---|---|---|
-| `/` | главная сайта федерации ✳ (30.11.2026; до того — перенаправление на `/login`): баннер с ближайшим турниром и цифрами, новости ✳ (`site-news`, три последние), ближайшие и завершённые соревнования (карточка ведёт на `/competitions/<id>`), лидеры рейтинга, партнёры, соцсети — [SITE.md](../SITE.md); вид — `views/landing`, данные — `server/site/landing.ts` | всем |
-| `/news`, `/news/<slug>` ✳ (30.11.2026) | лента новостей (`site-news-feed`: `news-card`, поиск `news-feed-search` формой `?q=`, страницы `?page=`) и новость (`site-news-article`: `news-article-body` — очищенный HTML с сервера); рамка сайта — макет `app/(site)/layout.tsx`, данные — `server/site/news.ts` прямо из базы | всем |
-| `/competitions/<id>` ✳ (30.11.2026) | страница соревнования для гостя (`site-competition`): только опубликованное, условия, участники, группы, матчи — `views/landing/CompetitionView`, данные — `server/site/competition.ts`; `/tournaments/<id>` без кабинета ведёт сюда | всем |
-| страницы сайта ✳ (03.12.2026) | группа маршрутов `app/(site)/`: макет рисует шапку (`SiteHeader`, меню — `views/landing/siteNav.ts`) и подвал (`SiteFooter`, контакты и соцсети из `site_setting`); `/federation`, `/partners`, `/contacts` (форма → `site_feedback`), `/search`, `/documents`, `/gallery`, `/gallery/<slug>`, `/competitions`, `/calendar` (+ `/calendar.ics`, `/competitions/<id>/calendar.ics`), `/results`, `/teams`; 404 — `app/not-found.tsx` в той же рамке. Гость на `/rating` и `/rating/<id>` — тоже в рамке сайта. Устройство, данные и проверки (`e2e/site-federation|site-media|site-sport.spec.ts`) — [SITE.md](../SITE.md) | всем |
-| `/dashboard/site/…` ✳ (03.12.2026) | контент сайта у администратора федерации, группа «Сайт» в `NAV` (`AdminShell`): `banners`, `leaders`, `partners` (один экран списка с панелью правки), `documents`, `gallery`, `calendar`, `contacts`, `feedback` — [SITE.md](../SITE.md) | администратор федерации |
+| `/` | главная сайта федерации ✳ (30.11.2026; до того — перенаправление на `/login`): ✳ (10.12.2026) раскладка образца «Shot News» блок в блок (`views/landing`: под шапкой полоса матчей `MatchStrip` — `match-strip` (фон белый, выбора турнира нет ✳ 10.12.2026), места кругами `match-strip-venue` (`aria-pressed`), `match-strip-all`, карточки бегущей строкой `match-strip-marquee` (как Marquee Magic UI, `animate-marquee` — `@theme inline` во входе Tailwind: без `inline` `var(--duration)` подставлялся на корне и анимации не было), `match-strip-item` с `data-live` — только у первой копии ленты (образец «Sport88»; шапка сайта — тоже по нему: белая, `site-register`, `site-login`); `NewsLead` — `news-lead-story`, `news-lead-item`; `ShotSections` — `site-news`, `landing-tournaments` (турниры на месте «Latest news»), `next-match`, `site-videos`, `site-leaders` с `leaders-men|women`, `site-gallery-block`, ✳ (11.12.2026) партнёры бегущей строкой `PartnersRun` — `landing-partners`, `landing-partners-row`, `landing-partner`; общие части — `shot.tsx`; баннеров, контактов и сборных на главной нет — SITE.md «Главная по образцу Shot News»); прежнее: ближайшие и завершённые соревнования (карточка ведёт на `/competitions/<id>`), лидеры рейтинга, партнёры, соцсети — [SITE.md](../SITE.md); вид — `views/landing`, данные — `server/site/landing.ts` | всем |
+| `/news`, `/news/<slug>` ✳ (30.11.2026) | лента новостей (`site-news-feed`: `news-card` — крупная, три сбоку и плитки «Ранее» ✳ 11.12.2026, образец Inkbyte, SITE.md «Новости»; вырез с кнопкой — `Notch` в `NewsCards.tsx`; поиск `news-feed-search` формой `?q=`, дальше — бесконечной прокруткой: метка `news-more`, порции `GET /api/site/news/feed/`; главная — те же карточки и фон, `NewsCards.tsx`) и новость (`site-news-article`: `news-article-body` — очищенный HTML с сервера); рамка сайта — макет `app/(site)/layout.tsx`, данные — `server/site/news.ts` прямо из базы | всем |
+| `/competitions/<id>` ✳ (30.11.2026) | страница соревнования для гостя (`site-competition`): только опубликованное, условия, участники, группы, матчи — ✳ (10.12.2026, образец — расписание NBA в X) ✳ (11.12.2026, образец «Sport Tournament Management App») — светлая: шапка-градиент с фактами и вкладками-таблетками `competition-tab` (`?tab=`, «Инфо» с условиями — первой), белый лист прокруткой заполняет `sticky`-снимок (копия вкладок `competition-tab-sticky`), участники карточками; расписание по дням — `CompetitionSchedule` — `views/landing/CompetitionView`, данные — `server/site/competition.ts`; `/tournaments/<id>` без кабинета ведёт сюда | всем |
+| страницы сайта ✳ (03.12.2026) | группа маршрутов `app/(site)/`: макет рисует шапку (`SiteHeader`, меню — `views/landing/siteNav.ts`) и подвал (`SiteFooter`, контакты и соцсети из `site_setting`); `/federation`, `/partners`, `/contacts` (форма → `site_feedback`), `/search`, `/documents`, `/gallery`, `/gallery/<slug>`, `/competitions` (✳ 11.12.2026 по образцу «Find a Court»: шапка-снимок со стеклянными таблетками месяцев `competitions-month-tab` — отбор `?month=`, без отборов — они только в адресе; карточки `competition-row` строкой — текст слева, снимок справа; поиск — `SiteSearch pill` с кнопкой и `id` для кружка в шапке), `/calendar` (+ `/calendar.ics`, `/competitions/<id>/calendar.ics`), `/teams`; 404 — `app/not-found.tsx` в той же рамке. Гость на `/rating` и `/rating/<id>` — тоже в рамке сайта. Устройство, данные и проверки (`e2e/site-federation|site-media|site-sport.spec.ts`) — [SITE.md](../SITE.md) | всем |
+| `/dashboard/site/…` ✳ (03.12.2026) | контент сайта у администратора федерации, группа «Сайт» в `NAV` (`AdminShell`): `banners`, `leaders`, `partners` (один экран списка с панелью правки), `documents`, `gallery`, `contacts`, `feedback` (`calendar` снят ✳ 12.12.2026: календарь сайта — опубликованный «Календарь») — [SITE.md](../SITE.md) | администратор федерации |
+| `/rating/referees` ✳ (12.12.2026) | рейтинг судей на сайте: `RefereeRatingView` (`public-referees`, строка `public-referee-row` с `data-name`; `public-referee-place|total`), шапка раздела — `RatingHero` (`rating-tab` с `data-value`), она же над `/rating`; наружу — без слагаемых и журнала | всем |
+| `/teams` ✳ (12.12.2026) | три карусели `TeamStage` (`team-coaches|men|women`: `team-carousel`, карточки `team-coach` / `team-athlete` с `data-on`, `team-place`, `team-prev|next`, выбранный — `team-current` с `data-athlete`) — SITE.md «Сборные» | всем |
 | `/rating` | рейтинг-лист — живые значения; колонки ✳ (15.09.2026, замечания федерации) ровно «№» (порядок в показанном списке с учётом страницы), «Рейтинг» (значение), «Фамилия Имя Отчество» (фамилия прописными — `fio()` в `entities/rating/lib/format`), «Год рождения», «Регион»; сортировка щелчком по заголовку колонки ✳ (16.09.2026); фильтры по полу, возрасту, статусу, поиск; справа над таблицей — «Выгрузить в Excel» ✳ (01.10.2026): весь отбор файлом `.xlsx`; председателю внизу — «Добавить спортсмена» ✳ (11.09.2026), после заведения открывается карточка | всем без входа, заведение — председатель ГСК |
 | `/gsk` ✳ (24.11.2026) | тот же рейтинг-лист в кабинете председателя ГСК; гостя отсюда — на вход. ✳ (04.12.2026) С `/rating` председателя больше не уводит: `/rating` и `/rating/<id>` — страницы сайта для всех, без правки; строка листа в кабинете открывает карточку с правкой `/gsk/rating/<id>` (`views/rating/cardHref.ts`). ✳ (30.11.2026) В «⋯» — «Загрузить из Excel» (`rating-import` → окно `ImportListDialog`, на телефоне — вид панели настроек с `ImportListForm`): файлы (`import-files`), колонка «Rж/Rи», «Проставить регион, где его нет»; «Проверить» (`import-check`, пробно) → цифры (`import-rows`, `import-existing`, `import-created`, `import-regions`) и таблица заводимых (`import-row`) → «Загрузить» (`import-apply`); после — лист перечитывается. В «Фильтрах» всем (и на `/rating`) — группа «Регион» со списком сервера (`useRegions`) | председатель ГСК |
 | `/gsk/journal` ✳ (03.11.2026; до 24.11.2026 — `/rating/journal`) | журнал изменений: все строки истории всех спортсменов, новые первыми — записано, спортсмен, запись (турнир и соперник или основание; отменённые зачёркнуты), было, изменение, стало, кто внёс; поиск по фамилии и «Вид записи» — считает сервер, страницы по 50; строка открывает карточку | председатель ГСК, гостя уводит на вход |
@@ -611,7 +617,8 @@ TypeScript-копия движка удалена вместе с её тест�
   `AthleteDialog`), что уйдёт в Excel и «Скачать» (`TableAction.panel`);
 - **календарь**: карточка турнира и «Ещё N» — панелью снизу (`CellCard`), в
   шапке — только месяц, мельче, без года; «Новый турнир» — круглая «+» в
-  правом нижнем углу области (у области `relative`).
+  правом нижнем углу области (у области `relative`) — ✳ (08.12.2026, просьба владельца продукта) и на десктопе,
+  в «Месяце» и «Таблице», только значком (`tournament-create-open`, имя — в `aria-label`).
 Правые панели карточек (спортсмен, судья, заявка, матч расписания, настройки
 приёма, сезона, параметры расписания, рапорт) на десктопе — `Drawer` справа, на
 телефоне ✳ (23.11.2026, решение владельца продукта: «диалоги — панелью снизу»)
@@ -690,8 +697,8 @@ TypeScript-копия движка удалена вместе с её тест�
   справа внизу) — `InviteDialog` (`invite-dialog`): ФИО, год, телефон, почта, роль →
   «Получить ссылку» → ссылка один раз (`invite-link`, «Скопировать»). «Приглашения» —
   таблица (`invitation-row`, `data-state`), строка ждущего — «Отозвать».
-- `/dashboard/reports` (`AdminReportsView`) ✳ (30.11.2026, NATIONAL.md «Рапорт в федерацию») — группа
-  «Сборная» в `NAV`; подпункты «Рапорты» и «Сводный рапорт» (`?view=summary`). «Рапорты» —
+- `/dashboard/reports` (`AdminReportsView`) ✳ (30.11.2026, NATIONAL.md «Рапорт в федерацию») — ✳ (09.12.2026, просьба
+  владельца продукта) в меню больше нет (группа «Сборная» снята), страница — по адресу; подпункты «Рапорты» и «Сводный рапорт» (`?view=summary`). «Рапорты» —
   `widgets/national/FederationReports`: `DataTable` (`fed-reports`, строка `fed-report-row` с `data-event` /
   `data-status`, состояние — `ReportStatusChip`), «Фильтры» — «Состояние»; строка — панель `fed-report-drawer`
   с тем же листом и историей, что у штаба (`ReportSheet` / `ReportHistory`, вынесены из `ReportsBoard`), в
@@ -710,16 +717,24 @@ TypeScript-копия движка удалена вместе с её тест�
 **«Новости»** ✳ (30.11.2026, flows/01 Э1.8, Э1.14; [SITE.md](../SITE.md) «Новости») — группа
 «Сайт» в `NAV`. Виды — `views/dashboard/AdminNewsViews.tsx`, транспорт — `entities/news`
 (единственное место, где фронт ходит в `/api/site/news/`).
-- `/dashboard/news` (`AdminNewsView`) — `DataTable` в серверном режиме (`news`, строка `news-row` с
-  `data-published` / `data-slug`): «Новость» (заголовок `news-title`, под ним дата, язык не русский и
-  «старый сайт»), «Состояние» (`news-state`), кнопка `news-toggle` «Опубликовать» / «Снять» одной
-  ширины; поиск `news-search`, «Фильтры» — «Состояние»; «+ Новость» (`news-create`).
-- `/dashboard/news/new`, `/dashboard/news/<id>` (`AdminNewsEditView`, `news-editor`) — поля
-  `news-field-title|date|lead|body`, язык `news-lang-ru|kz|en`, обложка (`news-cover-pick` → скрытый
-  `news-cover-input`, превью `news-cover`, `news-cover-remove`), `news-save`, `news-publish` /
-  `news-unpublish`, `news-delete` → `news-confirm`; у опубликованной — `news-open-site`. В PATCH уходят
-  только изменённые поля: текст перенесённой новости (HTML со старого сайта) без правки текста не
-  переписывается простым. Новая обложка у новой новости уходит после её заведения.
+- Вид новостей и документов сайта ✳ (12.12.2026, образец владельца продукта — Inkwise, dribbble.com/shots/27222028) —
+  `widgets/content-desk` (`Desk`, `DeskSearch`, `QuickTile`, `DeskBoard`, `DeskCard`, `MiniPage`, `DeskChip`); страницы
+  ставят `canvas` у `AdminShell`, сайдбар — обычный (решение владельца продукта). Доска внутри — тот же `DataTable` (`bare` — без белой подложки, вид `cards` или таблица).
+- `/dashboard/news` (`AdminNewsView`) — поиск `news-search`, плитки `news-create` и `news-state-tab` (`data-state`; числа —
+  `totals` ручки), доска: карточка или строка `news-row` (`data-published`, `data-slug`), `news-title`, `news-state`,
+  `card-comments`, «⋯» `news-menu` → `news-toggle`; вид `news-view-cards|table`, язык — «Фильтры», порядок `news-sort`.
+- `/dashboard/news/new`, `/dashboard/news/<id>` (`AdminNewsEditView`, `news-editor`) — над листом язык флагами
+  `news-lang-ru|kz|en` (`aria-pressed`), на листе `news-field-title|lead` (поля без рамки), текст `news-field-body` — `features/rich-text` (TipTap:
+  панель `text-toolbar`, `text-block` → `text-block-<p|h2|h3|h4|ul|ol|quote>`, `text-bold`, `text-link` →
+  `text-link-input`, `text-comment`; слева от абзаца — `block-gutter`: `block-add` → `block-menu`
+  (`text-image` → скрытый `text-image-input`, `text-video` → `text-video-input`, `text-video-add`, `block-add-<вид>`)), обложка (`news-cover-pick` → скрытый `news-cover-input`, `news-cover`,
+  `news-cover-remove` — в `NewsAside`, вкладка «Инфо» справа: `news-about`, `news-field-date`, `news-author`, `news-copy-link`,
+  `news-others`; вкладки `news-side-info|comments`), `news-save`, `news-publish` / `news-unpublish`, `news-delete` → `news-confirm`, `news-open-site`.
+  В PATCH уходят только изменённые поля, текст — HTML (`body_html`), чистит сервер; после ответа форма сравнивается с
+  тем, что он сохранил. Новая обложка у новой новости уходит после её заведения.
+- **Комментарии** ✳ (12.12.2026) — `features/site-comments/CommentsPanel` (`comments`, `comment`, `comment-reply`,
+  `comment-input`, `comment-send`, `comment-reply-to`, `comment-delete`, `comments-count`) у новости и в окне документа;
+  транспорт — `entities/site-comment`. Устройство — [SITE.md](../SITE.md) «Новости».
 Проверка — `e2e/news.spec.ts`.
 
 **«Отменить / перенести»** ✳ (30.11.2026, TZ.md §4.3, flows/01 Э1.9) —
@@ -821,21 +836,84 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
 [REFEREES.md](../REFEREES.md)). Транспорт — `entities/referee` (единственное место, где фронт
 ходит в `/api/referees/`; чип состояния `DocumentStatusChip`), добавление документа —
 `features/referee-document-upload` (`upload-*`), разбор — `features/referee-document-review`
-(`review-panel`, `review-accept`, `review-reject` → `review-reason-input` →
+(окно посередине экрана — `ModalSheet`, на телефоне панель снизу ✳ 08.12.2026, до того панель справа; `review-panel`, `review-accept`, `review-reject` → `review-reason-input` →
 `review-reject-confirm`), блоки — `widgets/referees` (`RegistryTable`, `RegistryCard`,
 `DocumentsTable`, `MyDocumentsBoard`), композиция — `views/gsk-referees`.
 - `/gsk/referees` — реестр (`registry`, строка `registry-row` с `data-name`, `data-category`;
   поиск `registry-search`, «Фильтры» — регион и категория с «Ждут подтверждения»),
   `/gsk/referees/<id>` — карточка (`registry-card`, `registry-card-category|proof|region|since`,
   документы судьи `card-documents`), `/gsk/documents` — очередь (`documents`, `document-row` с
-  `data-status`, `data-referee`, поиск `documents-search`). Меню `RatingShell`: «Судьи»,
-  «Документы» (второстепенный — на телефоне в «Меню»).
-- `/referee/documents` — «Документы» кабинета судьи (`my-documents`, `upload-open`,
+  `data-status`, `data-referee`, поиск `documents-search`). ✳ (08.12.2026, просьба владельца продукта) в меню
+  `RatingShell` их нет — страницы по адресу; карточка судьи `/gsk/referees/<id>` — `RefereeProfile` (без
+  `registry-card`), под ним документы судьи (`card-documents`, разбор — `DocumentReviewPanel`; решение перечитывает
+  рейтинг — `rev` у `RefereeProfile`). Ждущие решения — в «Рейтинге судей»: `referee-rating-pending` у имени и отбор
+  «Документы» (поле `pending` сервер отдаёт только комиссии).
+- `/referee/documents` — «Документы» кабинета судьи (в меню и на главной их нет ✳ 08.12.2026: подаются из своего
+  профиля `/referee/profile` — `MyDocumentsBoard embedded`, та же карточка без строки реестра; `my-documents`, `upload-open`,
   `upload-certificate`, `my-document-row` с `data-status`, `my-document-submit`,
   `my-document-delete`, `my-document-reason`).
 - «Тип» журнала администратора получил «Судьи» (`referees`).
 Проверка — `e2e/referee-registry.spec.ts`; первая сборка страниц и ручек dev-сервером
 (webpack в worktree) идёт десятки секунд — ожидания спеки длиннее обычных.
+
+**Рейтинг судей** ✳ (07.12.2026, TZ.md §7.2; [REFEREES.md](../REFEREES.md) «Рейтинг судей»). Считает сервер
+(`server/referees/rating.ts` — чистый расчёт по TDD, `ratingData.ts` — из базы, при каждом чтении); экран только
+показывает. Транспорт — `useRefereeRating(year)`, `useRefereeRatingCard(id, year)`, `ratingYears()` в
+`entities/referee`; блоки — `widgets/referees`: `RefereeRatingTable` (`referee-rating`, строка `referee-rating-row` с
+`data-name`, `data-counted`; место `referee-rating-place`, `referee-rating-s1…s4`, `referee-rating-total`; поиск
+`referee-rating-search`, «Фильтры» — «Зачёт» и «Регион», год `referee-rating-year`) и `RefereeRatingPanel`
+(`referee-rating-card`: `referee-rating-counted`, плитки `referee-rating-card-place|total|s1…s4`, год
+`referee-rating-card-year`, журнал `referee-rating-lines` со строками `rating-line` с `data-component`;
+`person` — фото, имя, регион и категория в шапке, где над панелью нет профиля). Где: председатель ГСК —
+`/gsk/referee-rating` (пункт «Рейтинг судей»), строка — карточка `/gsk/referees/<id>`; судья — `/referee/rating`,
+`/referee/rating/<id>` (`RefereeRatingViews`, там `RefereeRatingPanel`) и свой рейтинг в профиле `/referee/profile`.
+**Профиль судьи с рейтингом** ✳ (08.12.2026, «как профиль спортсмена»): `RefereeProfile` сам берёт карточку рейтинга —
+шапка (категория — `tag`, регион, место — `place`), `Kpi` профиля спортсмена без пояснений (`kpi-rating`,
+`kpi-tournaments`, `kpi-matches`, `kpi-components`), «Динамика рейтинга» (`referee-rating-card`: `…-place|total|s1…s4`,
+`referee-rating-counted`, год — `referee-rating-year-<год>`, линия `referee-rating-chart`), «Журнал начислений»
+(`referee-rating-journal`, общий `RatingLinesTable` из `entities/referee`). У своей карточки (`/referee/profile`, проп `dialogs` ✳ 08.12.2026, просьбы владельца продукта) прежних показателей
+нет — вместо них четыре плитки `IndicatorTile` (`widgets/national/profile`, по образцам «Patient Record» / «Order Status» /
+«Customer Satisfaction»): «Аттестация» (полукольцо делений, дни допуска, попытки; `profile-attestation` с `data-status`),
+«Журнал начислений» (R и полоса S1…S4), «Документы» (полоса по состояниям), «История судейства» (турниры, столбики по
+месяцам); число — `<testId>-value`. Каждая ведёт на свою страницу — она же пункт меню `RefereeShell`: `/referee/attestation`,
+`/referee/journal` (`RefereeJournalView`), `/referee/documents`, `/referee/history` (`RefereeHistoryView`). Кому рейтинг не отдан — прежние показатели
+(`kpi-chief`, `kpi-last`).
+Проверка — `server/referees/rating*.test.ts`, `e2e/referee-rating.spec.ts`, `e2e/referee-documents.spec.ts` (подача из
+профиля → «на проверке» в листе → решение в карточке → S2).
+
+**Аттестация судей** ✳ (08.12.2026; [REFEREES.md](../REFEREES.md) «Аттестация», flows/00j Э0.14). Правила — сервер
+(`server/attestation/rules.ts` по TDD, `service.ts`, `routes.ts`); транспорт — `entities/attestation` (единственное место,
+где фронт ходит в `/api/attestation/`); блоки — `widgets/attestation`.
+- **Судья** — карточка «Аттестация» сбоку своего профиля `/referee/profile` ✳ (08.12.2026, просьба владельца продукта: и пунктом меню «Аттестация», и карточкой как медкарта у сборной; `AttestationStatus` из `widgets/national/profile/SideBlocks` на общей с медкартой `ClearanceCard`, колонка — `side` у `RefereeProfile`: `profile-attestation`, кольцо `profile-attestation-state` с `data-status`, попытки `profile-attestation-attempts`, `profile-attestation-open`) ведёт на `/referee/attestation` (раздел меню «Аттестация»; `AttestationBoard`, `attestation`) — ✳ (08.12.2026, образец
+  владельца продукта — поток Uxcel «Completing an assessment» на Mobbin) страницами ✳ (просьба владельца продукта: «попытка — отдельной страницей»): `/referee/attestation` — `AttestationOverview`
+  (`Overview`, образцы «Go premium» и «My Products»: рядом баннер — факты `attestation-total|minutes|pass|attempts`,
+  «Начать тест» `attestation-start`, иллюстрация `/attestation/hero.webp` — и «Допуск» с кольцом дней (`attestation-valid-until`,
+  чип `attestation-state` с `data-state`); «Темы теста» лентой вбок со стрелками, без чисел (`attestation-topics`,
+  `attestation-topic-card`, фото `/attestation/topics/N.webp`); внизу «Попытки» таблицей `DataTable`
+  (`attestation-history`, строка `attestation-attempt` с `data-status`, балл полосой с отметкой порога). Картинки сгенерированы
+  fal.ai ✳ (08.12.2026, FLUX Pro 1.1; у баннера фон снят BiRefNet; в цветах QTT); нет файла — значки на цветной подложке. `/referee/attestation/test` — `AttestationTest`: «Перед началом» во всё окно (`attestation-prestart`, условия значками, «Начать» `attestation-start-ok`) и отсчёт 3 с
+  (`attestation-countdown`), попытку сервер заводит после отсчёта; `Exam` — шапки нет, слева во всю высоту время кольцом
+  (`exam-clock`, `exam-timer`), `ExamNav` (без легенды), «N/M» отвеченных (`exam-answered`), «Завершить тест» `exam-finish` —
+  без подписей и без «Выйти из теста» (на телефоне выход — крестик сверху, `exam-exit-ok`); в центре только вопрос (`quiz-question-text`, картинка `exam-question-image`)
+  и варианты `quiz-option-0…3` (`aria-pressed`): строками с номером клавиши, а при картинках у вариантов (`optionImages`) —
+  плитками (`data-layout="tiles"`); снизу, только под вопросом, `exam-prev` / `exam-next` (на последнем вопросе `exam-next` неактивна); клавиши 1–4 и ← →;
+  на телефоне — узкая полоса сверху (крестик, «N/M», время, «Завершить») и номера строкой; `/referee/attestation/result` — `AttestationResult` → `Review` ✳ (просьба владельца продукта: «разбор — как
+  экран теста»): во всё окно (`attestation-result`, `data-status`), слева балл (`quiz-result-right`), «Сдан / Не сдан», порог,
+  допуск (`attestation-state`), номера `review-nav` (верно — зелёным, ошибка — красным, `data-right`), «К аттестации»
+  `attestation-back`; в центре вопрос (`attestation-review-item`, `data-right`) и варианты общим `Options` в режиме разбора
+  (`data-mark` `right | wrong | idle`), под ними пояснение в рамке `review-explanation`; снизу `review-prev` / `review-next`. Картинки к вопросу и вариантам —
+  миграция `0019`, загрузка `POST /api/attestation/images/`, в окне вопроса администратора — `PicPick`
+  (`attestation-question-image[-input|-thumb|-remove]`, `attestation-question-option-image-<k>…`). Показательная база — `npm run manage -- seed_attestation_demo [--reset] [--grant email]`.
+- **Администратор федерации** — `/dashboard/attestation` (группа «Судьи» в `NAV`; `AdminAttestationView`, подпункты
+  «Результаты · Вопросы (`?view=bank`) · Настройки (`?view=settings`)»): `attestation-results` (строка
+  `attestation-result-row`, `attestation-row-state`, `attestation-row-left`, «+ Попытка» `attestation-grant-open` → окно
+  `attestation-grant`: `attestation-grant-note`, `attestation-grant-save`); банк `attestation-bank` — темы
+  `attestation-topic` (`attestation-topic-counts` «N в тесте · M в базе», красным — если вопросов меньше квоты),
+  `attestation-topic-add|edit|delete`, окно темы (`attestation-topic-title|quota|save`), вопросы
+  `attestation-question-row`, `attestation-question-add|edit|delete`, окно вопроса (`attestation-question-topic|text`,
+  варианты `attestation-question-option-0…3`, верный `attestation-question-correct-0…3`, `…-explanation`, `…-save`);
+  настройки `attestation-settings` (`attestation-setting-<поле>`, `attestation-settings-save`).
+Проверка — `server/attestation/*.test.ts`, `e2e/attestation.spec.ts`.
 
 **Кабинет судьи (`/referee`)** ✳ (29.10.2026, решение владельца продукта): один
 раздел — «Календарь», тот же `TournamentBoard`, что главная администратора, но
@@ -854,6 +932,12 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
 снова. Задуманный кабинет
 судьи шире (Э0.8, `flows/00j-kabinet-sudi.md`: назначения, карточка в реестре,
 рейтинг, аттестация) — этих разделов пока нет. Проверка — `e2e/workspaces.spec.ts`.
+**«Календарь» судьи** ✳ (08.12.2026, просьба владельца продукта: «календарь, чтобы подавать заявки»): пункт меню
+`RefereeShell` → `/referee/calendar` (`RefereeCalendarView`: `TournamentBoard` без «Нового турнира», без публикации и только опубликованные турниры —
+`publish={false}`, `publishedOnly`: в кабинете судьи он
+судья, даже если в другой роли вправе публиковать; во всю область — `bleed`; виды «Месяц · Таблица»),
+«Подробнее» — `/referee/tournaments/<id>` с полосой «Подать заявку». Итог попыток аттестации у судьи — только «Сдан» /
+«Не сдан» (`outcome` в `widgets/attestation/parts`; сгоревшая — тоже «Не сдан»).
 **Своя карточка судьи** ✳ (30.11.2026, Э0.8): «Профиль» в меню человека
 (`profileHref` у `RefereeShell` — `REFEREE_PROFILE`) ведёт на `/referee/profile`
 (`views/referee/RefereeProfileView`) — `RefereeProfile` из `widgets/national`, тот же, что на
@@ -893,6 +977,24 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
   у члена сборной, `RefereeProfile` (`actions`).
 Проверка — `e2e/athlete-cabinet.spec.ts` (заявка с отказом и отзывом, матч вживую, аналитика,
 свои данные с фото и журналом; десктоп и телефон).
+
+**Фото людей в таблицах и карточках** ✳ (09.12.2026, просьба владельца продукта: «аватары везде, где можно»): имя
+человека в таблице — `shared/ui/PersonName` (`person-name`: `PersonAvatar` — снимок или лицо фигуры-заглушки своего пола —
+и имя, вторая строка `sub`, `muted` — выключенная учётка). Стоит в рейтинг-листе (`RatingTable`), «Заявке» тренера,
+«Допуске участников» врача (и в окне решения — крупно), «Спортсменах» экономиста, «Пользователях»; в таблицах групп
+расписания — `PersonAvatar` у фамилии. Фото отдаёт сервер полем `avatar` (лист рейтинга, карточка спортсмена, допуск врача,
+строки взноса, учётки администратора); карточка рейтинг-листа (`RatingPlayerCard`, `photo`) и шапка карточки спортсмена
+(`PlayerProfileView` — `avatar` или фото карточки) показывают снимок, нет его — заглушку фигуры. Справа в шапке — снимок
+«в рост» (`figure` у учётки, миграция `0023`; у члена сборной — его собственный), нет — контур. Карточка человека в
+сайдбаре, «Меню» и страница аккаунта на телефоне — фото из сессии (`avatar` у `SessionUser`).
+
+**Показ для презентации** ✳ (09.12.2026): `scripts/presentation-demo.ts` — только локальная база. `headshots` /
+`photos` / `figures` (снимок «в рост» FLUX Kontext по аватару, тот же человек) — портреты вымышленных людей fal.ai (ключ читается из файла и не печатается; спортсмены — портрет в форме
+без фона, как у WTT, обрезка BiRefNet), `people` — учётки `demo-*@fnt.local` с ролями, рейтинговыми карточками и фото,
+`run` — пять турниров через настоящие ручки: опубликованный на приёме заявок (тренеры с документами, решения врача),
+идущий (группы, два матча на столах), и три сыгранных до рейтинга — «До одного поражения», «Группы» по «Ш4»
+(заявки самих спортсменок, отказ врача) и «До двух поражений»; протоколы закрыты, `settle_protocols` пересчитывает
+рейтинг. Повторный `run` сносит турниры показа и возвращает рейтинг людей показа к стартовому. Пароль учёток — переменная `DEMO_PASSWORD`.
 
 **Все таблицы — `shared/ui/DataTable`** ✳ (28.10.2026, решение владельца
 продукта: таблицы одинаковые). HeroUI `Table` без обёртки на всю область;
@@ -993,7 +1095,8 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
 (`PageCorner`; `tournament-settings`, имя — в `aria-label`), открывают окно (`ModalSheet`, не панель справа);
 у «Судей» в окне ✳ (07.12.2026, решение владельца продукта) — «Без судей стола» (`no-table-referees`: судья стола
 не назначается, счёт вносит главный судья или секретарь — щелчок по несыгранному матчу в «Расписании» открывает
-«Внести счёт», `canEnter` в снимке расписания), «Приём заявок судей стола» (`recruitment-*`; без судей стола — неактивен, серым)
+«Внести счёт», `canEnter` в снимке расписания), «Приём заявок судей стола» (`recruitment-*`; без судей стола — неактивен, серым; в расписании тогда нет ни колонки «Судья стола», ни выбора
+судьи в карточке матча, ни подписи «судья не назначен» в «Дне» и на «Столах» — `noTableReferees` в снимке расписания)
 и по переключателю на каждую должность бригады — главный судья, заместитель, главный секретарь
 (`brigade-switch-<должность>`, срок общий — `brigade-recruitment-until`); судья в заявке видит только
 должности с открытым приёмом ✳ (07.12.2026, просьба владельца продукта; так же у «Судей»; видны тем, кто их правит, —
@@ -1134,7 +1237,8 @@ Apple Sports и карточка «Matchday»; прежняя табло-сце�
 **Кабинет главного судьи (`/chief`) и «Расписание»** ✳ (30.10.2026, решение
 владельца продукта). Главный судья — роль одного турнира (`chief_referee` с
 `scope_id`), поэтому у него свой кабинет: `views/chief` (`ChiefShell`,
-`ChiefView` — только его турниры, `TournamentBoard only=…`;
+`ChiefView` — только его турниры, `TournamentBoard only=…`; «Спортсмены» у него только смотреть ✳ 09.12.2026 (`playersReadOnly`,
+карта ролей Э6.2; сервер добавление и удаление ему не даёт);
 `ChiefTournamentView` — `/chief/tournaments/<id>/info|players|schedule`, без
 «Судей» и без «Настроек» приёма). В «Работать как» он идёт после «Судьи»: судья
 после входа попадает в свой кабинет. «Расписание» —
@@ -1162,7 +1266,14 @@ Google Календаря; `ScheduleDay`: шкала игрового дня с�
 продукта): карта плей-офф по итогам групп, `widgets/bracket/PlayoffMap` (у формата «До двух
 поражений» ✳ 04.12.2026 — `SectionBracket`: разделы «Верхняя сетка», «Нижняя сетка», «Места»,
 деревья карточек с номером встречи федерации, `double-match` с `data-number`; на обзоре —
-только верхняя; раскладка — `entities/bracket/sections`). Рисует
+только верхняя; раскладка — `entities/bracket/sections`). ✳ (07.12.2026, просьба владельца продукта; образцы — сетки
+WTT, Challonge, ESPN) над колонками — круги (`double-round`: «1/8 финала … Финал» у сетки без нижней, иначе «Круг N»);
+пустые встречи — проход без соперника и места, куда никто не пришёл (сыграна без счёта и без одного из игроков) —
+не рисуются, круг при этом считается по всему дереву (`layoutSections(matches, hidden)`); встречи за места — блоками в
+ряд со своей полосой мест; поле белое на всю область (серой подложки нет — её резали отступы под вкладки и колонку
+видов), линии серые; аватар без снимка — лицо фигуры-заглушки, как `PersonAvatar`. Вид, которого у формата нет,
+неактивен (`noGroups` / `noBracket` в `SectionView`): у «Групп» — «Сетка» (сервер не отдаёт и предпросмотр плей-офф),
+у сеток по листу — «Группы». Рисует
 её **плакат** `BracketPoster` ✳ (23.11.2026, решение владельца продукта: «как
 сетка на лендинге Astana 2027»): половины зеркально сходятся к финалу с кубком
 (`public/bracket/trophy.webp` — с лендинга), тёмно-синий фон бренда, игрок —
@@ -1258,7 +1369,9 @@ Oswald — `--font-poster` из `app/layout.tsx`, ячейка счёта кор
 - **Профиль судьи** ✳ (24.11.2026, «как у спортсмена»): `/people/<id>` у судьи без рейтинговой карточки —
   `widgets/national/RefereeProfile` (`referee-profile`): шапка `ProfileHero`, показатели (турниров, главным
   судьёй, матчей судьёй стола, последний турнир), «История судейства» (`referee-history-row`), ниже «Роли и
-  контакты». Данные — `GET /api/tournaments/referees/<id>/profile/`.
+  контакты». Данные — `GET /api/tournaments/referees/<id>/profile/`. ✳ (07.12.2026) Матчи судьёй стола считаются и в сетке (плей-офф,
+  «до одного / двух поражений»), «последний турнир» — последний с датой (турнир без даты его не затирает); тест —
+  `server/tournaments/refereeProfile.test.ts`.
 Проверка — `e2e/brigade.spec.ts` (учётки `E2E_SECRETARY`, `E2E_DEPUTY`).
 
 **Плей-офф после групп и итоговый протокол** ✳ (30.11.2026; ENGINE.md «Сделано:
@@ -1280,11 +1393,16 @@ final`: «Сыгран», «Правка до …», «Протокол закр
 (`protocol-until`), «Правки счёта» (`protocol-correction`, основание —
 `protocol-correction-reason`), после завершения — «Рейтинг» (`protocol-rating-row`,
 колонки общие с ручным режимом — `ratingColumns.tsx`); в подвале главному судье у
-сыгранного турнира — «Закрыть протокол» (`protocol-close` → `protocol-close-ok`).
+сыгранного турнира — «Закрыть протокол» (`protocol-close` → `protocol-close-ok`). ✳ (07.12.2026) Кнопка в нижней
+полосе — одним словом «Отправить» (куда — в окне подтверждения: «Закрыть протокол и отправить в ГСК?»).
 Данные — `useProtocol` / `closeProtocol` в `entities/tournament`; после правки счёта
 протокол перечитывается вместе с расписанием. Сутки считает сервер (при чтении и
 командой `settle_protocols`). Проверка — `e2e/playoff-protocol.spec.ts` (десктоп и
 телефон; сутки «проходят» командой `settle_protocols --as-of`).
+
+**«Столы» без расписания неактивны** ✳ (09.12.2026, просьба владельца продукта): вкладка серая и не нажимается
+(`disabled` у вкладки — `ShellTab`, ставит `tournamentNav` по `scheduleEmpty`; на телефоне — так же у `phone-tab`);
+по прямому адресу — «Расписания пока нет» посередине области (`tables-empty`).
 
 **«Столы» у главного судьи** (и у администратора и председателя ГСК — `…/tables` в их кабинетах ✳ 24.11.2026: вкладка была, маршрута не было, открывалась 404) ✳ (23.11.2026, решение владельца продукта;
 flows/06 Э6.6): четвёртый раздел турнира в кабинете главного судьи
@@ -1306,6 +1424,19 @@ flows/06 Э6.6): четвёртый раздел турнира в кабине�
 страница прокручивается целиком: столы, потом обе панели. Проверка —
 `e2e/tables.spec.ts`.
 
+**Вызов пары на стол и матч «без судьи»** ✳ (09.12.2026, flows/06 Э6.5–Э6.6; ENGINE.md «Сделано: вызов пары»).
+«Столы»: у стола с несыгранным матчем тому, кто вызывает (`canCall` в снимке расписания), — «Вызвать» (`table-call`) →
+окно `CallDialog` (`call-dialog`: пара `call-pair`, судья `call-referee`, `call-submit` — с судьёй, `call-no-referee` —
+без судьи, отказ — `call-error`); у вызванного кнопка — значком «Вызвать ещё раз», жёлтых чипа и подписи нет ✳
+(09.12.2026, решение владельца продукта). Поля матча снимка — `calledAt`, `noReferee`. Судья стола: на экране старта —
+`table-called`. Спортсмен: «Вас вызвали на стол N» на странице турнира (`MatchCallBanner` из `features/match-call`,
+`player-called`) и в «Моём матче» (`my-match-called`). **Счёт игроки не вносят** ✳ (09.12.2026, решение владельца
+продукта): у пары «без судьи» «Внести счёт» в «Расписании» открывается главному судье (`canRun`, `mayEnter` в
+`ScheduleSection`).
+
+**Взнос в окне заявки** ✳ (09.12.2026, TZ §9.2; FEES.md «Взнос в окне заявки»): у кандидата турнира с флагом «годовой
+взнос» — чип `application-fee` (`data-fee` `paid | review | unpaid`) «Взнос оплачен / на проверке / не оплачен · год».
+
 **Протокол на «Сведениях» — скачать PDF** (с 24.11.2026 с экрана не открывается — «Изменить» снят) ✳ (30.10.2026, решение владельца
 продукта): значок в правом верхнем углу листа (`protocol-download`), при
 прокрутке листа остаётся на месте — липкая полоса нулевой высоты. Лист
@@ -1320,7 +1451,10 @@ flows/06 Э6.6): четвёртый раздел турнира в кабине�
 с `%PDF-`.
 
 **Публикация турнира и её версии** ✳ (30.11.2026, решение владельца продукта; TZ.md §4.3 «Публикация
-сведений»). Заведённый турнир — черновик: его видят правящие сведения и судьи, остальным его нет (сервер —
+сведений»). Заведённый турнир — черновик: ✳ (09.12.2026, решение владельца продукта) его видят только председатель ГСК и
+администратор федерации (`seesDrafts` — федерация), остальным — с первой публикации; в календаре черновики и «Опубликовать»
+только у кабинетов `/dashboard` и `/gsk/calendar` (`publish publishedOnly={false}` у `TournamentBoard`; по умолчанию —
+только опубликованные и без публикации), учётка с правами в чужом кабинете их там не видит (сервер —
 `server/tournaments/publication.ts`, таблица `tournaments_publication`, миграция `0003`). Правящему сведения
 приходят живыми, остальным — из последней публикации; заявки — только у опубликованного и по опубликованным
 условиям. **Публикуют из календаря** ✳ (30.11.2026, решения владельца продукта: «публикация — в календаре, а не у
@@ -1408,6 +1542,18 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 синий, без орнамента и узоров. Перепробованные варианты — орнамент по краям и
 на шве (в том числе сгенерированный fal.ai «половина синяя, половина белая»),
 линии, круговой узор, картинки fal.ai — сняты.
+
+**Кабинет старшего тренера региона — 09.12.2026** (просьбы владельца продукта): в меню — «Соревнования», «Спортсмены»
+(`/coach/players`, `CoachPlayersView`: рейтинг-лист в оболочке кабинета на его регионе — `regions` у `RatingListView`,
+регион роли приходит в сессии полем `region`, `regionsFor`), «Рапорты»; в календаре — только турниры, куда заявку подаёт
+он (`filter` у `TournamentBoard`: `applicantKinds` содержит `regional_head_coach`); «Рапорты» из меню сняты (страница
+`/coach/reports` — по адресу); страница турнира — разделы вкладками «Сведения · Заявка» (`Заявка` неактивна, пока он
+никого не заявил), сайдбар остаётся кабинетом (`sections` у `CoachShell`); «Подать заявку» — полосой внизу на обеих
+вкладках (`coach-apply-bar`, срок `coach-recruitment` — только «Приём до …» / «Приём закрыт»); в окне заявки — аватары
+(`PersonAvatar`: фото или заглушка своего пола); на «Заявке» — «Допуск врача» (`coach-entry-medical`) у турнира с врачом. «Сведения» (`TournamentOverview`, общий с
+судьёй) — баннер во всю ширину (`tournament-banner`: фото `tournamentPhoto`, вид соревнования, состояние, название, даты и
+место) под плавающими вкладками (`data-page-top`), плитки `tournament-tile-format|games|participants|level`, условия
+строками в две колонки (`tournament-fact`; строки «Заявку подаёт» нет), описание `tournament-description`.
 
 **Кабинет старшего тренера региона (`/coach`)** ✳ (19.11.2026, роль 12,
 `regional_head_coach`): `views/coach` — `CoachShell`, `CoachView`
@@ -1509,7 +1655,7 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 причиной, «Принять», «Открыть лигу»). Проверка — `e2e/club.spec.ts`, учётка —
 `E2E_CLUB_ADMIN` в `e2e/global-setup.ts`.
 
-**Кабинеты ролей 3–4, 15, 23–25** ✳ (30.11.2026; права и чего нет — [ACCESS.md](../ACCESS.md) «Кабинеты ролей»).
+**Кабинеты ролей 2, 3–4, 15, 23–25** ✳ (30.11.2026; роль 2 — 08.12.2026; права и чего нет — [ACCESS.md](../ACCESS.md) «Кабинеты ролей»).
 Каждый — `RoleShell` своей роли (у роли списком — `kind` массивом, `home` задан явно), строки в `WORKSPACES`:
 - **`/manager`** — менеджеры-наблюдатели (роли 3–4, `views/manager`): «Обзор» (`manager-overview`: счётчики
   `overview-season|today|soon|recruiting` — `StatTile`, списки `overview-running` / `overview-upcoming` со строками
@@ -1535,6 +1681,21 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 - **`/lawyer`** — юрист (роль 25, `views/lawyer`, транспорт `entities/legal`): «Шаблоны» (`templates`, строка
   `template-row` с `data-kind`, `template-current` — ссылка на файл; `features/template-upload`: скрытый
   `template-file` за кнопкой `template-upload`, версии `template-versions-open` → `template-versions`).
+- **`/economist`** ✳ (08.12.2026; по карте ролей 09.12.2026) — экономист (роль 2, `views/economist`, транспорт
+  `entities/fee`, блоки `widgets/fees`; [FEES.md](../FEES.md)). Платёж один — годовой взнос спортсмена ✳ (09.12.2026).
+  Меню — «Спортсмены» и «Журнал платежей». «Спортсмены» (`/economist`): плитка «Взнос <год>» (`fee-terms-open` с
+  `data-set`, сумма `fee-terms-amount`) → окно суммы и основания `fee-kind-dialog` (`fee-kind-amount|basis-title|
+  basis-number|valid-from`, файл `fee-kind-basis-upload` → `fee-kind-basis-input`, ссылка `fee-kind-basis-file`,
+  `fee-kind-save`); итоги `fee-total-paid|review|unpaid`; таблица `fees` (строка `fee-row` с `data-payer` / `data-club` /
+  `data-status`, `none` — взнос не задан; чип `fee-row-status`; год `fees-year`, «Фильтры» «Клуб» и «Регион», поиск
+  `fees-search`) → карточка — окно посередине `fee-card` ✳ 09.12.2026 (`fee-card-status|amount|method|decided|note|
+  reason|receipt`, история `fee-history-row`; сумма оплаты `fee-amount`; по состоянию — `fee-reject-open`,
+  `fee-confirm-note-open`, `fee-confirm`; пометка или причина в этом же окне — `fee-note` / `fee-reason`,
+  `fee-dialog-submit`). `/economist/journal` — `fee-journal` (строка `fee-journal-row` с
+  `data-action`, `fee-journal-details`, поиск `fee-journal-search`). У спортсмена — `/player/fees` (`MyFeesBoard`:
+  `my-fee-row` с `data-kind`, `my-fee-status`, `my-fee-basis`, `my-fee-reason`, `my-fee-receipt` →
+  `my-fee-receipt-input`); отказ заявки «не оплачен регистрационный взнос» — «Оплатить» `self-pay` на полосе заявки.
+  Проверка — `e2e/economist.spec.ts`, учётка `E2E_ECONOMIST`.
 Общее: счётчики и панели сводок — `shared/ui/StatTile` (`StatTile`, `StatTiles`, `Panel`); запрос новых транспортов
 — `shared/lib/http.ts` (JSON, куки, отказ текстом сервера). Проверка — `e2e/role-cabinets.spec.ts`, учётки —
 `E2E_SPORTS_MANAGER`, `E2E_COMPETITIONS_MANAGER`, `E2E_REGION_CHAIR` (+ `E2E_REGION_REFEREE`), `E2E_CLUB_HEAD`

@@ -3,7 +3,7 @@
 
    - События — на весь день: `DTSTART;VALUE=DATE` и `DTEND;VALUE=DATE` со днём **после** последнего (конец в
      iCalendar исключительный: турнир 15–17 декабря — это DTEND 18 декабря).
-   - UID постоянный — от id строки (`t-<uuid>@ttfrk.kz` у турнира, `e-<uuid>@ttfrk.kz` у события): повторная
+   - UID постоянный — от id строки (`t-<uuid>@ttfrk.kz`): повторная
      загрузка в календарь обновляет событие, а не дублирует.
    - Текст экранируется (`\`, `;`, `,`, перевод строки), строки длиннее 75 байт переносятся с пробелом в начале
      продолжения — по байтам UTF-8, не разрывая букву. Конец строки — CRLF.
@@ -64,7 +64,6 @@ export function buildIcs(items: CalendarItem[], opts: IcsOptions): string {
   ];
   for (const i of items) {
     if (!i.startsOn) continue;
-    const url = i.href ? opts.origin + i.href : i.url;
     const location = [i.place, i.region].filter(Boolean).join(', ');
     lines.push(
       'BEGIN:VEVENT',
@@ -75,7 +74,7 @@ export function buildIcs(items: CalendarItem[], opts: IcsOptions): string {
       `SUMMARY:${escapeText(i.title)}`,
       ...(location ? [`LOCATION:${escapeText(location)}`] : []),
       ...(i.description.trim() ? [`DESCRIPTION:${escapeText(i.description.trim())}`] : []),
-      ...(url ? [`URL:${url}`] : []),
+      `URL:${opts.origin}${i.href}`,
       `STATUS:${i.cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
       'TRANSP:TRANSPARENT',
       'END:VEVENT',

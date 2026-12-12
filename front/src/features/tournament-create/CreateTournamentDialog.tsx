@@ -48,7 +48,6 @@ import {
   type NewTournament,
   useTemplates,
 } from '@/entities/tournament';
-import { useNarrow } from '@/shared/kit/app';
 import { DateInput } from '@/shared/ui/DateInput';
 import { Picker } from '@/shared/ui/Picker';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
@@ -93,7 +92,6 @@ export function CreateTournamentDialog({
   withLeague?: boolean;
 }) {
   const state = useOverlayState();
-  const narrow = useNarrow();
   const [form, setForm] = useState<NewTournament>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -138,24 +136,18 @@ export function CreateTournamentDialog({
     // открытием через состояние, react-aria ругается «PressResponder without a
     // pressable child».
     <Modal state={state}>
-      {/* На телефоне — круглая кнопка «+» в правом нижнем углу области
-          ✳ (03.11.2026, решение владельца продукта): в шапке месяца ей не
-          хватало места. Родитель области — `relative`. */}
-      {narrow ? (
-        <Button
-          isIconOnly
-          variant="primary"
-          aria-label="Новый турнир"
-          className="absolute bottom-4 right-4 z-20 size-14 rounded-full shadow-lg"
-          data-testid="tournament-create-open"
-        >
-          <Plus size={24} />
-        </Button>
-      ) : (
-        <Button variant="primary" size="sm" className="rounded-xl" data-testid="tournament-create-open">
-          <Plus size={16} /> Новый турнир
-        </Button>
-      )}
+      {/* Круглая кнопка «+» в правом нижнем углу области — на телефоне ✳ (03.11.2026, решение владельца продукта: в
+          шапке месяца ей не хватало места) и ✳ (08.12.2026, просьба владельца продукта) на десктопе: только значок,
+          подпись — в `aria-label`. Родитель области — `relative`. */}
+      <Button
+        isIconOnly
+        variant="primary"
+        aria-label="Новый турнир"
+        className="absolute right-6 bottom-6 z-20 size-14 rounded-full shadow-lg max-md:right-4 max-md:bottom-4"
+        data-testid="tournament-create-open"
+      >
+        <Plus size={24} />
+      </Button>
       <ModalSheet size="md" className="rounded-xl" testId="tournament-create">
             <Modal.CloseTrigger />
             <Modal.Header>

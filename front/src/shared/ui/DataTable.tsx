@@ -82,6 +82,7 @@ export function DataTable<T>({
   testId,
   server,
   cards,
+  bare,
 }: {
   ariaLabel: string;
   rows: T[];
@@ -112,6 +113,8 @@ export function DataTable<T>({
   /** Вид карточками ✳ (23.11.2026): строки показанной страницы рисует вызывающий
       (сетка карточек) — полоса сверху, пустое состояние и страницы те же. */
   cards?: (rows: T[]) => ReactNode;
+  /** Без белой подложки — внутри доски (`widgets/content-desk`) ✳ 12.12.2026. */
+  bare?: boolean;
 }) {
   const [ownQuery, setOwnQuery] = useState('');
   const [ownSort, setOwnSort] = useState<SortDescriptor | null>(defaultSort ?? null);
@@ -157,7 +160,7 @@ export function DataTable<T>({
     '[&_th]:rounded-none [&_th:first-child]:pl-6 [&_td:first-child]:pl-6 [&_th:last-child]:pr-6 [&_td:last-child]:pr-6';
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col bg-white" data-testid={testId}>
+    <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare ? '' : 'bg-white')} data-testid={testId}>
       {(search || filters || count || actions) && (
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 px-6 py-3 max-md:flex-nowrap max-md:px-4">
           {search && (

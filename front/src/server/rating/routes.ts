@@ -9,6 +9,7 @@ import {
   tournamentsTournamentparticipant as participants, usersUser as users,
 } from '../db/schema';
 import { denied, GSK_MESSAGE, hasRole, isGskChairman, withUser, type User } from '../auth/session';
+import { fileUrl } from '../files/storage';
 import { workbook, XLSX_TYPE } from '../files/xlsx';
 import { actingRole, audit } from '../audit/log';
 import { bool, choice, decimal, fields, int, text } from '../http/fields';
@@ -95,11 +96,11 @@ export const listRoute = async (request: Request) => {
   page = Math.max(1, page);
   const x = db();
   const [{ n }] = await x.select({ n: count() }).from(profiles).innerJoin(users, eq(users.id, profiles.userId)).where(where);
-  const rows = await x.select({ p: profiles, name: users.name }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
+  const rows = await x.select({ p: profiles, name: users.name, avatar: users.avatar }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
     .where(where).orderBy(...order(params)).limit(size).offset((page - 1) * size);
   const [latest] = await x.select({ at: profiles.updatedAt }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
     .where(where).orderBy(desc(profiles.updatedAt)).limit(1);
-  return json({ count: n, page, page_size: size, results: rows.map((r) => profileWire(r.p, r.name)), updated_at: isoUtc(latest?.at ?? null) });
+  return json({ count: n, page, page_size: size, results: rows.map((r) => ({ ...profileWire(r.p, r.name), avatar: fileUrl(r.avatar, request) })), updated_at: isoUtc(latest?.at ?? null) });
 };
 
 /** «Фамилия Имя Отчество» → «ФАМИЛИЯ Имя Отчество» (правило экрана `fio()`); служебная метка — как есть. */
@@ -167,12 +168,13 @@ export const cardRoute = withUser<{ params: Promise<{ userId: string }> }>(async
   const x = db();
   const row = await visibleCard(userId, user);
   if (!row) return json({ detail: 'Рейтинговой карточки нет' }, { status: 404 });
+  const [owner] = await x.select({ avatar: users.avatar, figure: users.figure }).from(users).where(eq(users.id, userId));
   const withReverted = new URL(request.url).searchParams.get('with_reverted') === '1';
   const history = await historyOf(row.p.id, withReverted);
   const [{ better }] = await x.select({ better: count() }).from(profiles).where(and(isNull(profiles.removedAt), gt(profiles.value, row.p.value)));
   const [{ of }] = await x.select({ of: count() }).from(profiles).where(and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_VOID])));
   return json({
-    profile: profileWire(row.p, row.name),
+    profile: { ...profileWire(row.p, row.name), avatar: fileUrl(owner?.avatar ?? null, request), figure: fileUrl(owner?.figure ?? null, request) },
     history: history.map((h) => entryWire(h.e, h)),
     place: better + 1,
     of,

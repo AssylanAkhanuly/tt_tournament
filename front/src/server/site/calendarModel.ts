@@ -1,11 +1,10 @@
 /* Календарь сайта — чистая модель ✳ (03.12.2026, «ТЗ новый сайт» — «Раздел соревнования», «Раздел Календарь»;
    SITE.md «Соревнования, календарь, результаты, сборные»). Без базы и без `server-only`: этими же подписями и
-   правилами пользуются и сервер (`calendar.ts`), и страницы сайта, и кабинет администратора.
+   правилами пользуются и сервер (`calendar.ts`), и страницы сайта.
 
    - **Категории сайта** — список ТЗ сайта (Чемпионат РК, Кубок РК, TOP-12, молодёжные, международные, УТС) и
-     «Другие». У турнира платформы своей такой категории нет (TZ.md §4.1 — три вида), поэтому она хранится
-     отдельно (`site_tournament_category`), а без записи выводится из названия и возраста (`inferCategory`) —
-     правило наше, администратор его перебивает.
+     «Другие». У турнира платформы своей такой категории нет (TZ.md §4.1 — три вида), поэтому она выводится
+     из названия и возраста (`inferCategory`) — правило наше.
    - **Возрастные группы фильтра** — по верхней границе возраста турнира. Границы наши (ТЗ сайта говорит только
      «по возрастным группам»): до 13, до 15 (кадеты), до 19 (юниоры), до 21 (молодёжь), без верхней границы —
      взрослые. Значение подлежит утверждению федерацией.
@@ -43,7 +42,7 @@ export function ageBandOf(ageMax: number | null | undefined): AgeBand {
   return 'adult';
 }
 
-/** Категория турнира платформы без записи администратора — по названию, затем по возрасту. Правило наше. */
+/** Категория турнира платформы — по названию, затем по возрасту. Правило наше. */
 export function inferCategory(name: string, ageMax: number | null | undefined): SiteCategory {
   const n = name.toLowerCase();
   if (/(топ|top)\s*[-–—]?\s*12/.test(n)) return 'top12';
@@ -78,26 +77,23 @@ export function platformStatus(status: string, startsOn: string | null, endsOn: 
   return byDates === 'live' ? 'upcoming' : byDates;
 }
 
-/** Строка календаря сайта: турнир платформы или событие вне платформы (`site_event`). */
+/** Строка календаря сайта — опубликованный турнир платформы. */
 export type CalendarItem = {
-  /** `t-<uuid>` — турнир платформы, `e-<uuid>` — событие сайта. */
+  /** `t-<uuid>`: от него UID в .ics — менять нельзя, иначе у подписавшихся события задвоятся. */
   key: string;
-  source: 'platform' | 'event';
   id: string;
   title: string;
   startsOn: string | null;
   endsOn: string | null;
-  /** Город и зал или место события строкой. */
+  /** Город и зал строкой. */
   place: string;
   region: string;
   category: SiteCategory;
   status: SiteStatus;
   cancelled: boolean;
-  /** Только у турнира платформы: у события возраста нет. */
-  ageBand: AgeBand | null;
-  /** Своя страница — у турнира платформы; у события — внешняя ссылка, если есть. */
-  href: string | null;
-  url: string;
+  ageBand: AgeBand;
+  /** Страница соревнования. */
+  href: string;
   description: string;
 };
 
@@ -111,8 +107,6 @@ export type CalendarFilter = {
   region?: string;
   q?: string;
   year?: number;
-  /** Только турниры платформы (архив результатов). */
-  platformOnly?: boolean;
 };
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z'));
@@ -145,7 +139,6 @@ export function filterFromParams(p: Record<string, string | string[] | undefined
 
 /** Подходит ли строка под отбор. Даты — пересечение периода, а не только начало. */
 export function matches(item: CalendarItem, f: CalendarFilter): boolean {
-  if (f.platformOnly && item.source !== 'platform') return false;
   if (f.category && item.category !== f.category) return false;
   if (f.age && item.ageBand !== f.age) return false;
   if (f.status && item.status !== f.status) return false;

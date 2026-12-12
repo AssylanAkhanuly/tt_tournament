@@ -104,6 +104,9 @@ test('до двух поражений: заведение, расписание
     await expect(map.getByTestId('double-section')).toHaveCount(3);
     await expect(map.locator('[data-testid="double-match"][data-number="10"]')).toContainText('Проигравший № 6');
     await expect(map.locator('[data-testid="double-match"][data-number="7"]')).toContainText('Места 1–2');
+    // У сетки по листу групп нет — «Группы» неактивны ✳ (07.12.2026); над колонками — круги.
+    await expect(page.getByTestId('nav-sub').filter({ hasText: 'Группы' })).toBeDisabled();
+    await expect(map.getByTestId('double-section').first().getByTestId('double-round')).toHaveText(['Круг 1', 'Круг 2', 'Круг 3']);
     await page.screenshot({ path: `${SHOTS}/platform-bracket-draft.png`, fullPage: true });
 
     // ── «На согласование» → председатель ГСК «Утвердить» ──────────────────────
@@ -156,10 +159,10 @@ test('до двух поражений: заведение, расписание
 
     // ── Сайт: сетка разделами ────────────────────────────────────────────────
     expect((await page.request.post(`/api/tournaments/${id}/publish/`, { data: {} })).status()).toBe(201);
-    await page.goto(`/competitions/${id}`);
+    await page.goto(`/competitions/${id}?tab=bracket`);
     const site = page.getByTestId('competition-bracket');
     await expect(site).toHaveAttribute('data-kind', 'double');
-    await expect(site.getByTestId('bracket-stage')).toHaveText(['Верхняя', 'Нижняя', 'Места']);
+    await expect(site.getByTestId('bracket-stage')).toHaveText(['UB', 'LB']);
     await expect(site.getByTestId('double-match')).toHaveCount(7);
     await expect(site.getByTestId('double-section')).toHaveAttribute('data-section', 'upper');
     await site.getByTestId('competition-bracket-section').or(site).screenshot({ path: `${SHOTS}/site-bracket-upper.png` });
@@ -168,7 +171,9 @@ test('до двух поражений: заведение, расписание
     await expect(site.locator('[data-testid="double-match"][data-number="10"]')).toBeVisible();
     await site.screenshot({ path: `${SHOTS}/site-bracket-lower.png` });
     await site.getByTestId('bracket-all').click();
-    await expect(site.getByTestId('double-match')).toHaveCount(14);
+    // «Места» на сайте не показываются ✳ 11.12.2026 (просьба владельца продукта): «Вся сетка» — верхняя и нижняя.
+    await expect(site.getByTestId('double-section')).toHaveCount(2);
+    await expect(site.locator('[data-testid="double-section"][data-section="places"]')).toHaveCount(0);
     await site.screenshot({ path: `${SHOTS}/site-bracket-all.png` });
     // Телефон: окно в один раздел, сетка прокручивается вбок.
     await page.setViewportSize({ width: 390, height: 844 });

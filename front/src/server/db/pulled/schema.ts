@@ -15,6 +15,8 @@ export const usersUser = pgTable("users_user", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
 	avatar: varchar({ length: 100 }),
 	email: varchar({ length: 254 }),
+	// Снимок «в рост» ✳ (09.12.2026, миграция 0023).
+	figure: varchar({ length: 100 }),
 }, (table) => [
 	index("users_user_email_243f6e77_like").using("btree", table.email.asc().nullsLast().op("varchar_pattern_ops")),
 	index("users_user_phone_fe37f55c_like").using("btree", table.phone.asc().nullsLast().op("varchar_pattern_ops")),
@@ -428,6 +430,10 @@ export const tournamentsGroupmatch = pgTable("tournaments_groupmatch", {
 	games: jsonb().notNull(),
 	resultAt: timestamp("result_at", { withTimezone: true, mode: 'string' }),
 	resultById: uuid("result_by_id"),
+	// Вызов пары на стол ✳ (09.12.2026, миграция 0024): когда и кем вызвана, «без судьи» — счёт вносит игрок.
+	calledAt: timestamp("called_at", { withTimezone: true, mode: 'string' }),
+	calledById: uuid("called_by_id"),
+	noReferee: boolean("no_referee").default(false).notNull(),
 }, (table) => [
 	index("tournaments_groupmatch_group_id_a07cfce6").using("btree", table.groupId.asc().nullsLast().op("int8_ops")),
 	index("tournaments_groupmatch_player1_id_9bfbcbe0").using("btree", table.player1Id.asc().nullsLast().op("uuid_ops")),
@@ -516,6 +522,10 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 	games: jsonb().default([]).notNull(),
 	resultAt: timestamp("result_at", { withTimezone: true, mode: 'string' }),
 	resultById: uuid("result_by_id"),
+	// Вызов пары на стол ✳ (09.12.2026, миграция 0024): когда и кем вызвана, «без судьи» — счёт вносит игрок.
+	calledAt: timestamp("called_at", { withTimezone: true, mode: 'string' }),
+	calledById: uuid("called_by_id"),
+	noReferee: boolean("no_referee").default(false).notNull(),
 }, (table) => [
 	index("tournaments_match_loser_next_id_87cb4a48").using("btree", table.loserNextId.asc().nullsLast().op("int8_ops")),
 	index("tournaments_match_player1_id_03c37d4d").using("btree", table.player1Id.asc().nullsLast().op("uuid_ops")),
@@ -801,6 +811,7 @@ export const tournamentsTournamenttemplate = pgTable("tournaments_tournamenttemp
 	participantLimit: integer("participant_limit"),
 	regionQuota: smallint("region_quota"),
 	order: smallint().notNull(),
+	annualFeeRequired: boolean("annual_fee_required").default(false).notNull(),
 }, (table) => [
 	index("tournaments_tournamenttemplate_code_936b9d9b_like").using("btree", table.code.asc().nullsLast().op("varchar_pattern_ops")),
 	unique("tournaments_tournamenttemplate_code_key").on(table.code),
@@ -892,6 +903,10 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	cancelReason: varchar("cancel_reason", { length: 500 }).default('').notNull(),
 	// Настройки судей ✳ (07.12.2026, миграция 0017): без судей стола и отдельный приём заявок остальных должностей.
 	noTableReferees: boolean("no_table_referees").default(false).notNull(),
+	// Годовой взнос ✳ (08.12.2026, миграция 0021, FEES.md): неоплаченный обязательный взнос блокирует заявку.
+	annualFeeRequired: boolean("annual_fee_required").default(false).notNull(),
+	// Документы к заявке ✳ (09.12.2026, миграция 0022).
+	documentsRequired: boolean("documents_required").default(false).notNull(),
 	brigadeRecruitmentPositions: jsonb("brigade_recruitment_positions").$type<string[]>().default([]).notNull(),
 	brigadeRecruitmentUntil: date("brigade_recruitment_until"),
 }, (table) => [
@@ -1659,6 +1674,22 @@ export const siteDocument = pgTable("site_document", {
 	check("site_document_category_check", sql`(category)::text = ANY ((ARRAY['charter'::character varying, 'regulations'::character varying, 'competition_rules'::character varying, 'protocols'::character varying, 'orders'::character varying, 'reports'::character varying, 'antidoping'::character varying, 'accreditation'::character varying, 'methodical'::character varying, 'other'::character varying])::text[])`),
 ]);
 
+export const siteComment = pgTable("site_comment", {
+	id: uuid().primaryKey().notNull(),
+	objectType: varchar("object_type", { length: 16 }).notNull(),
+	objectId: uuid("object_id").notNull(),
+	parentId: uuid("parent_id"),
+	authorId: uuid("author_id"),
+	authorName: varchar("author_name", { length: 200 }).default('').notNull(),
+	body: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("site_comment_object_idx").using("btree", table.objectType.asc().nullsLast().op("text_ops"), table.objectId.asc().nullsLast().op("uuid_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({ columns: [table.parentId], foreignColumns: [table.id], name: "site_comment_parent_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.authorId], foreignColumns: [usersUser.id], name: "site_comment_author_id_fkey" }).onDelete("set null"),
+	check("site_comment_type_check", sql`(object_type)::text = ANY ((ARRAY['news'::character varying, 'document'::character varying])::text[])`),
+]);
+
 export const siteDocumentVersion = pgTable("site_document_version", {
 	id: uuid().primaryKey().notNull(),
 	documentId: uuid("document_id").notNull(),
@@ -1780,4 +1811,128 @@ export const siteFeedback = pgTable("site_feedback", {
 }, (table) => [
 	index("site_feedback_created_idx").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	foreignKey({ columns: [table.handledById], foreignColumns: [usersUser.id], name: "site_feedback_handled_by_id_fkey" }).onDelete("set null"),
+]);
+
+// Аттестация судей ✳ (0018_referee_attestation.sql, REFEREES.md «Аттестация»).
+export const attestationSettings = pgTable("attestation_settings", {
+	id: smallint().primaryKey().default(1).notNull(),
+	validityMonths: smallint("validity_months").default(12).notNull(),
+	passScore: smallint("pass_score").default(17).notNull(),
+	attempts: smallint().default(2).notNull(),
+	minutes: smallint().default(40).notNull(),
+	remindDays: smallint("remind_days").default(30).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedById: uuid("updated_by_id"),
+}, (table) => [
+	foreignKey({ columns: [table.updatedById], foreignColumns: [usersUser.id], name: "attestation_settings_updated_by_id_fkey" }).onDelete("set null"),
+]);
+
+export const attestationTopic = pgTable("attestation_topic", {
+	id: uuid().primaryKey().notNull(),
+	title: varchar({ length: 200 }).notNull(),
+	quota: smallint().default(0).notNull(),
+	sort: smallint().default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const attestationQuestion = pgTable("attestation_question", {
+	id: uuid().primaryKey().notNull(),
+	topicId: uuid("topic_id").notNull(),
+	text: varchar({ length: 2000 }).notNull(),
+	options: jsonb().$type<string[]>().notNull(),
+	correct: smallint().notNull(),
+	explanation: varchar({ length: 2000 }).default('').notNull(),
+	image: varchar({ length: 300 }).default('').notNull(),
+	optionImages: jsonb("option_images").$type<string[]>().default([]).notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	createdById: uuid("created_by_id"),
+}, (table) => [
+	index("attestation_question_topic_idx").using("btree", table.topicId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({ columns: [table.topicId], foreignColumns: [attestationTopic.id], name: "attestation_question_topic_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.createdById], foreignColumns: [usersUser.id], name: "attestation_question_created_by_id_fkey" }).onDelete("set null"),
+]);
+
+export const attestationAttempt = pgTable("attestation_attempt", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	status: varchar({ length: 12 }).default('in_progress').notNull(),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	deadline: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	finishedAt: timestamp("finished_at", { withTimezone: true, mode: 'string' }),
+	questionIds: jsonb("question_ids").$type<string[]>().notNull(),
+	answers: jsonb().$type<Record<string, number>>().default({}).notNull(),
+	score: smallint(),
+	total: smallint().notNull(),
+	passScore: smallint("pass_score").notNull(),
+}, (table) => [
+	index("attestation_attempt_user_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.startedAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({ columns: [table.userId], foreignColumns: [usersUser.id], name: "attestation_attempt_user_id_fkey" }).onDelete("cascade"),
+]);
+
+export const attestationGrant = pgTable("attestation_grant", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	grantedById: uuid("granted_by_id"),
+	note: varchar({ length: 300 }).default('').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("attestation_grant_user_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({ columns: [table.userId], foreignColumns: [usersUser.id], name: "attestation_grant_user_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.grantedById], foreignColumns: [usersUser.id], name: "attestation_grant_granted_by_id_fkey" }).onDelete("set null"),
+]);
+
+// Годовой взнос спортсмена ✳ (08.12.2026; миграция 0020, FEES.md): строка на год и платёж спортсмена за год.
+export const feeKind = pgTable("fee_kind", {
+	id: uuid().primaryKey().notNull(),
+	year: smallint().notNull(),
+	amount: numeric({ precision: 12, scale: 2 }).default('0').notNull(),
+	basisTitle: varchar("basis_title", { length: 300 }).default('').notNull(),
+	basisNumber: varchar("basis_number", { length: 100 }).default('').notNull(),
+	basisFile: varchar("basis_file", { length: 300 }).default('').notNull(),
+	validFrom: date("valid_from"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("fee_kind_year_key").on(table.year),
+]);
+
+export const feePayment = pgTable("fee_payment", {
+	id: uuid().primaryKey().notNull(),
+	kindId: uuid("kind_id").notNull(),
+	payerUserId: uuid("payer_user_id").notNull(),
+	status: varchar({ length: 8 }).notNull(),
+	method: varchar({ length: 8 }).default('').notNull(),
+	amount: numeric({ precision: 12, scale: 2 }).notNull(),
+	paidOn: date("paid_on"),
+	receiptFile: varchar("receipt_file", { length: 300 }).default('').notNull(),
+	receiptUploadedAt: timestamp("receipt_uploaded_at", { withTimezone: true, mode: 'string' }),
+	note: varchar({ length: 500 }).default('').notNull(),
+	reason: varchar({ length: 500 }).default('').notNull(),
+	decidedById: uuid("decided_by_id"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("fee_payment_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	unique("fee_payment_kind_id_payer_user_id_key").on(table.kindId, table.payerUserId),
+	foreignKey({ columns: [table.kindId], foreignColumns: [feeKind.id], name: "fee_payment_kind_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.payerUserId], foreignColumns: [usersUser.id], name: "fee_payment_payer_user_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.decidedById], foreignColumns: [usersUser.id], name: "fee_payment_decided_by_id_fkey" }).onDelete("set null"),
+]);
+
+// Документы к заявке ✳ (09.12.2026; миграция 0022, ADMISSION.md «Документы к заявке»): файлы у каждого спортсмена заявки.
+export const tournamentsApplicationdocument = pgTable("tournaments_applicationdocument", {
+	id: uuid().primaryKey().notNull(),
+	tournamentId: uuid("tournament_id").notNull(),
+	applicantId: uuid("applicant_id").notNull(),
+	athleteId: uuid("athlete_id").notNull(),
+	name: varchar({ length: 300 }).notNull(),
+	file: varchar({ length: 300 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("tournaments_applicationdocument_idx").using("btree", table.tournamentId.asc().nullsLast().op("uuid_ops"), table.applicantId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({ columns: [table.tournamentId], foreignColumns: [tournamentsTournament.id], name: "tournaments_applicationdocument_tournament_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.applicantId], foreignColumns: [usersUser.id], name: "tournaments_applicationdocument_applicant_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.athleteId], foreignColumns: [usersUser.id], name: "tournaments_applicationdocument_athlete_id_fkey" }).onDelete("cascade"),
 ]);

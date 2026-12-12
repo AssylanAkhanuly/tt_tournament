@@ -1,51 +1,51 @@
 'use client';
 
 /* Главная страница сайта федерации ✳ (30.11.2026, решение владельца продукта: «корень — лендинг по ТЗ нового
-   сайта»; ТЗ — docs/refs/tz-novyy-sayt-2026-11-29.docx, разбор и границы — SITE.md). Клиентский компонент: карусель,
-   отсчёт и плеер живут в браузере; данные приходят с сервера готовыми.
+   сайта»; ТЗ — docs/refs/tz-novyy-sayt-2026-11-29.docx, разбор и границы — SITE.md). Клиентский компонент: вкладки
+   рейтинга живут в браузере; данные приходят с сервера готовыми.
 
-   ✳ 04.12.2026 — раскладка по образцу владельца продукта «как можно ближе» (новостная главная USA TODAY): серая
-   страница и белая колонка, в ней — полоса из четырёх новостей, тёмный первый экран шире колонки (полоса видов
-   соревнований, крупный материал, «Календарь»), «Не пропустите» мозаикой с «Главным» справа, «Видео» с окном шире
-   колонки и списком справа. Ниже — остальное по ТЗ сайта §4: ближайший турнир и результаты с лидерами рейтинга,
-   сборные, галерея, партнёры, контакты. Шапку и подвал кладёт макет сайта (`app/(site)/layout.tsx`). */
+   ✳ 10.12.2026 (решение владельца продукта: «шаблон — на 100 %, даже если часть содержимого уйдёт») — раскладка
+   образца «Shot News — Sport News Web Design» (dribbble.com/shots/24020923) блок в блок; под шапкой — полоса ближайших
+   матчей (`MatchStrip`, ✳ 10.12.2026, образец — строка счёта «Sport88»); первый экран —
+   крупная новость и три строками (`NewsLead`); «В центре внимания»; «Соревнования» (на месте «Latest news» образца —
+   ближайший турнир крупно и три строками); «Ближайший матч»; «Видео» и
+   «Рейтинг» рядом; «Галерея»; ✳ 11.12.2026 «Партнёры» бегущей строкой (`PartnersRun`, как у лендинга Astana 2027). Белая страница, колонка образца 1320 px. Чего в образце нет, с главной снято: баннеры
+   администратора, полоса видов соревнований и «Календарь», «Последние результаты», международные, сборные,
+   партнёры, контакты (у каждого — свой раздел сайта). Список и причины — SITE.md «Главная по образцу Shot News».
+   Шапку и подвал кладёт макет сайта (`app/(site)/layout.tsx`). */
 
 import type { LandingData } from '@/server/site/landing';
+import type { PartnerGroup } from '@/server/site/partners';
 
-import { FederationSections } from './FederationSections';
-import { LandingHero } from './LandingHero';
-import { GallerySection, VideosSection } from './MediaSections';
-import { LandingNews, NewsStrip } from './NewsCards';
-import { SportSections } from './SportSections';
+import { NewsLead } from './NewsLead';
+import { PartnersRun } from './PartnersRun';
+import { MatchStrip } from './MatchStrip';
+import { GalleryCards, NextMatch, Tournaments, TrendingNews, VideosAndRating } from './ShotSections';
 
-/** Сколько новостей в каждом месте: первый экран (когда своих баннеров нет), полоса, мозаика, «Главное». */
-const HERO = 3;
-const STRIP = 4;
-const TILES = 6;
-const MORE = 6;
+/** Сколько в каждом блоке образца: новостей в первом экране и «В центре внимания», турниров в «Соревнованиях». */
+const LEAD = 4;
+const TRENDING = 4;
+const TOURNAMENTS = 4;
+const VIDEOS = 4;
+const ALBUMS = 4;
 
-export function LandingView({ data }: { data: LandingData }) {
-  const { sport, federation, media, news } = data;
+export function LandingView({ data, partners }: { data: LandingData; partners: PartnerGroup[] }) {
+  const { sport, media, news, matches, nextMatch } = data;
   // Отменённый на место ближайшего не встаёт ✳ 30.11.2026 — в календаре он остаётся с отметкой.
-  const featured = sport.upcoming.find((t) => t.status !== 'cancelled') ?? sport.recent[0] ?? null;
-  const stories = federation.banners.length ? [] : news.slice(0, HERO);
-  const s0 = stories.length;
-  const strip = news.slice(s0, s0 + STRIP);
-  const tiles = news.slice(s0 + STRIP, s0 + STRIP + TILES);
-  const more = news.slice(s0 + STRIP + TILES, s0 + STRIP + TILES + MORE);
+  const featured = sport.upcoming.find((t) => t.status !== 'cancelled') ?? null;
+  const trending = news.slice(LEAD, LEAD + TRENDING);
+  // «Соревнования»: ближайшие по дате начала, не хватает — последние завершённые.
+  const tournaments = [...sport.upcoming, ...sport.recent].slice(0, TOURNAMENTS);
   return (
-    <div className="bg-neutral-100 pb-12 text-neutral-900" data-testid="site-landing">
-      <div className="mx-auto max-w-7xl md:px-6 md:pt-6 lg:px-10">
-        <div className="divide-y divide-neutral-100 bg-white shadow-sm md:rounded-xl">
-          <NewsStrip news={strip} />
-          <LandingHero banners={federation.banners} stories={stories} events={sport.events} />
-          <LandingNews tiles={tiles} more={more} />
-          <VideosSection videos={media.videos} />
-          <SportSections data={sport} featured={featured} />
-          <GallerySection albums={media.albums} />
-          <FederationSections data={federation} />
-        </div>
-      </div>
+    <div className="bg-white text-neutral-900" data-testid="site-landing">
+      <MatchStrip matches={matches} />
+      <NewsLead news={news.slice(0, LEAD)} />
+      <TrendingNews news={trending} />
+      <Tournaments list={tournaments} />
+      <NextMatch match={nextMatch} tournament={featured} />
+      <VideosAndRating videos={media.videos.slice(0, VIDEOS)} leaders={sport.leaders} />
+      <GalleryCards albums={media.albums.slice(0, ALBUMS)} />
+      <PartnersRun groups={partners} />
     </div>
   );
 }

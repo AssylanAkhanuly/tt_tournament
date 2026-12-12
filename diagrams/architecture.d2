@@ -399,6 +399,8 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       email: "string — временный вход по паролю, только для ролей" {constraint: unique}
       city: string
       photo_url: string
+      # ✳ 09.12.2026 (миграция 0023): снимок «в рост» для шапки профиля спортсмена; у члена сборной главная — его фигура.
+      figure_url: "string — снимок в рост; нет — контур-заглушка своего пола"
       club_id: uuid {constraint: foreign_key}
     }
 
@@ -483,6 +485,59 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       decided_by_id: uuid {constraint: foreign_key}
     }
 
+    # Аттестация судей ✳ 08.12.2026 (flows/00j Э0.14, flows/05 Э5.13; REFEREES.md
+    # «Аттестация»): онлайн-тест по квотам тем; базу и попытки ведёт администратор
+    # федерации; числа — одна строка настроек; попытка хранит свои вопросы и порог.
+    attestation_settings: ATTESTATION_SETTINGS {
+      shape: sql_table
+      style: { fill: "#0ea5e9"; stroke: "#e0f2fe"; stroke-width: 2 }
+      id: "одна строка"
+      validity_months: "срок допуска, 12"
+      pass_score: "проходной, 17"
+      attempts: "попыток, 2"
+      minutes: "минут, 40"
+      remind_days: "напоминание, 30"
+    }
+    attestation_topic: ATTESTATION_TOPIC {
+      shape: sql_table
+      style: { fill: "#0ea5e9"; stroke: "#e0f2fe"; stroke-width: 2 }
+      id: uuid {constraint: primary_key}
+      title: str
+      quota: "вопросов в тесте; сумма квот — длина теста"
+    }
+    attestation_question: ATTESTATION_QUESTION {
+      shape: sql_table
+      style: { fill: "#0ea5e9"; stroke: "#e0f2fe"; stroke-width: 2 }
+      id: uuid {constraint: primary_key}
+      topic_id: uuid {constraint: foreign_key}
+      text: str
+      options: "четыре варианта"
+      correct: "0…3"
+      explanation: "к разбору"
+      active: "снят из базы — false"
+    }
+    attestation_attempt: ATTESTATION_ATTEMPT {
+      shape: sql_table
+      style: { fill: "#0ea5e9"; stroke: "#e0f2fe"; stroke-width: 2 }
+      id: uuid {constraint: primary_key}
+      user_id: uuid {constraint: foreign_key}
+      status: "идёт | сдан | не сдан | сгорела"
+      deadline: datetime
+      finished_at: datetime
+      question_ids: "вопросы попытки"
+      answers: "ответы"
+      score: int
+      pass_score: "порог на момент попытки"
+    }
+    attestation_grant: ATTESTATION_GRANT {
+      shape: sql_table
+      style: { fill: "#0ea5e9"; stroke: "#e0f2fe"; stroke-width: 2 }
+      id: uuid {constraint: primary_key}
+      user_id: uuid {constraint: foreign_key}
+      granted_by_id: uuid {constraint: foreign_key}
+      note: "основание"
+    }
+
     # Новость сайта ✳ 30.11.2026 (решение владельца продукта: контент сайта — своими
     # таблицами, без CMS; SITE.md). Черновик гостю не виден. Перенесённые со старого
     # сайта помечены источником и id старой базы.
@@ -501,6 +556,21 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       author_id: "uuid → USER" {constraint: foreign_key}
       source: "string — откуда перенесена (ttfrk)"
       source_id: "int — id в базе старого сайта"
+    }
+
+    # Комментарии администраторов к материалам сайта ✳ 12.12.2026 (просьба владельца продукта). Материал — вид и id:
+    # таблиц материалов несколько. Гостю не видны. Ответ — комментарий с parent_id, один уровень.
+    site_comment: SITE_COMMENT {
+      shape: sql_table
+      class: new
+      id: uuid {constraint: primary_key}
+      object_type: "news | document"
+      object_id: "uuid — новость или документ"
+      parent_id: "uuid → SITE_COMMENT, у ответа" {constraint: foreign_key}
+      author_id: "uuid → USER" {constraint: foreign_key}
+      author_name: "string — имя на момент записи"
+      body: "string — до 2000 знаков"
+      created_at: timestamp
     }
 
     club: CLUB {
@@ -616,10 +686,10 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       approval_by: "none | collegium — кто утверждает систему и протокол"
       judge_appointed_by: "organizer | collegium — кто назначает главного судью"
       rating_pool: "none | internal | official — куда идёт результат"
-      fee_model: "none | entry_fee | annual_membership — модель денег"
+      fee_model: "none | entry_fee | annual_membership — модель денег; годовой взнос сделан флагом annual_fee_required ✳ 08.12.2026"
       entry_fee: "int — сумма, если fee_model = entry_fee"
       needs_table_referees: "bool — судьи на столах"
-      needs_documents: "bool — документы к заявке"
+      needs_documents: "bool — документы к заявке; в коде documents_required ✳ 09.12.2026: файл у каждого спортсмена заявки за других"
       # ✳ 19.11.2026 в коде — две границы, включительно; пусто — без границы.
       rating_limit: "ценз по рейтингу: rating_min / rating_max"
       # Уровень задаёт коэффициент C рейтинговой формулы (таблица п. 13 Положения):
@@ -697,30 +767,43 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       decided_at: datetime
     }
 
-    # Годовой взнос. Отдельная сущность, а не флаг на игроке: у взноса свой год и
-    # своя дата оплаты. Платится картой через эквайринг Халык Банка (ePay), статус
-    # ставится автоматически по подтверждению банка (TZ §9.2).
-    # provider_ref — reference платежа ePay и ключ идемпотентности: банк присылает
-    # подтверждение повторно, без уникальности повтор оплатит взнос дважды.
-    # marked_by заполняется ТОЛЬКО при ручной отметке-исключении (платёж мимо
-    # системы, возврат, спор).
-    fee: MEMBERSHIP_FEE {
+    # Годовой взнос спортсмена ✳ (08.12.2026, миграции 0020–0021, FEES.md). Платёж
+    # один — годовой взнос спортсмена (решение владельца продукта 09.12.2026; взнос
+    # клуба за лигу и штрафы сняты). Строка на год — сумма вместе с документом-
+    # основанием, видным плательщику. Платёж — один на пару «год — спортсмен», нет
+    # строки — «не оплачен». Кто и почему менял — в журнале действий (AUDIT_ENTRY).
+    # Неоплаченный взнос года закрывает заявку на турнир с флагом annual_fee_required
+    # (TZ §9.2). Оплаты картой Halyk ePay пока нет: method «bank» — задел.
+    fee_kind: FEE_KIND {
       shape: sql_table
       class: new
       id: uuid {constraint: primary_key}
-      user_id: uuid {constraint: foreign_key}
-      year: "int — календарный или сезон, вопрос (Q 6.2)"
-      status: "оплачен | не оплачен | просрочен"
-      paid_at: datetime
-      paid_via: "epay | вручную"
-      provider_ref: "string — reference ePay, уникален"
-      marked_by: "uuid — только для отметки вручную" {constraint: foreign_key}
-      marked_reason: "string — основание ручной отметки"
+      year: "int — уникален; календарный год (вопрос 6.2 открыт)"
+      amount: "decimal — сумма вместе с основанием"
+      basis_title: "string — документ-основание"
+      basis_number: string
+      basis_file: "string — файл основания, виден плательщику"
+      valid_from: date
+    }
+
+    fee: FEE_PAYMENT {
+      shape: sql_table
+      class: new
+      id: uuid {constraint: primary_key}
+      kind_id: "uuid — взнос года" {constraint: foreign_key}
+      payer_user_id: "uuid — спортсмен" {constraint: foreign_key}
+      status: "unpaid | review | paid"
+      method: "bank | receipt | manual"
+      paid_on: "date — день подтверждения"
+      receipt_file: "string — квитанция спортсмена"
+      note: "string — пометка экономиста"
+      reason: "string — причина отказа"
+      decided_by: "uuid — экономист" {constraint: foreign_key}
     }
 
     # Плата ЗА КОНКРЕТНЫЙ ТУРНИР — отдельно от годового взноса. Её ставит
     # администратор клуба, и она есть в т.ч. на любительских турнирах. Годовой взнос
-    # (MEMBERSHIP_FEE) — членство в федерации; эта плата — вход в один турнир.
+    # (FEE_PAYMENT) — членство в федерации; эта плата — вход в один турнир.
     payment: TOURNAMENT_PAYMENT {
       shape: sql_table
       class: new
@@ -755,6 +838,20 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       source: "игрок сам | старший тренер региона | клуб"
       status: "подана | принята | отклонена"
       reject_reason: string
+    }
+
+    # ✳ 09.12.2026: документ к заявке — у каждого спортсмена (решение владельца продукта «к каждому игроку, а не пачкой»);
+    # в коде — tournaments_applicationdocument, миграция 0022 (ADMISSION.md «Документы к заявке»).
+    application_document: APPLICATION_DOCUMENT {
+      shape: sql_table
+      class: new
+      id: uuid {constraint: primary_key}
+      tournament_id: uuid {constraint: foreign_key}
+      applicant_id: "uuid — кто приложил (заявитель)" {constraint: foreign_key}
+      athlete_id: "uuid — за кого (спортсмен заявки)" {constraint: foreign_key}
+      name: string
+      file: string
+      created_at: datetime
     }
 
     application_item: APPLICATION_ITEM {
@@ -902,6 +999,10 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       # заняты дважды, судья не судит, пока играет сам.
       scheduled_at: "datetime — начало по расписанию"
       referee_id: "uuid — судья стола этого матча" {constraint: foreign_key}
+      # ✳ 09.12.2026 (миграция 0024, flows/06 Э6.6): вызов пары на стол; «без судьи» — итог вносит любой из игроков.
+      called_at: "datetime — когда пару вызвали на стол"
+      called_by_id: "uuid — кто вызвал" {constraint: foreign_key}
+      no_referee: "bool — вызвана «без судьи»: счёт вносит игрок"
       side_a_id: uuid {constraint: foreign_key}
       side_b_id: uuid {constraint: foreign_key}
       serving_player_id: uuid {constraint: foreign_key}

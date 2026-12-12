@@ -7,7 +7,6 @@
 import { closeDatabase, db } from '../src/server/db/client';
 import { CommandError, parseArgs, type Args, type Out } from '../src/server/commands/cli';
 import { importRatingList } from '../src/server/commands/importList';
-import { importOldEvents } from '../src/server/commands/importOldEvents';
 import { importOldNews } from '../src/server/commands/importOldNews';
 import { importOldSiteFederation } from '../src/server/commands/importOldSiteFederation';
 import { importRoster } from '../src/server/commands/importRoster';
@@ -46,13 +45,25 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
       out(`Завершено туров Лиги: ${await settleTours(x, now)}`);
     },
   },
+  seed_attestation_demo: {
+    help: '[--reset] [--grant email] — показательная база аттестации (5 тем, 25 вопросов); --grant — добавить судье попытку',
+    run: async (x, a, _f, out) => (await import('../src/server/commands/seedAttestation')).seedAttestationDemo(x, a, out),
+  },
+  attestation_reminders: {
+    help: '[--as-of 2026-12-01] — напомнить судьям, у кого аттестация истекает в пределах дней напоминания (одно на срок)',
+    run: async (x, a, _f, out) => {
+      const raw = a['as-of'];
+      const now = typeof raw === 'string' ? new Date(raw) : new Date();
+      if (Number.isNaN(now.getTime())) throw new CommandError('--as-of — дата.');
+      out(`Напоминаний отправлено: ${await (await import('../src/server/attestation/service')).sendReminders(x, now)}`);
+    },
+  },
   import_old_site_media: { help: 'dump.sql [--origin https://ttfrk.kz] [--dry-run] — галерея и документы старого сайта', run: async (x, a, f, out) => (await import('../src/server/commands/importOldSiteMedia')).importOldSiteMedia(x, a, f, out) },
   import_old_news: { help: 'dump.sql [--origin https://ttfrk.kz] [--media <папка public старого сайта>] [--dry-run] — новости старого сайта', run: (x, a, f, out) => importOldNews(x, a, f, out) },
   import_old_site_federation: {
     help: '[--media <папка public старого сайта>] [--dry-run] — руководство, партнёры и контакты старого сайта (недостающее, без перезаписи)',
     run: (x, a, _f, out) => importOldSiteFederation(x, a, out),
   },
-  import_old_site_events: { help: 'dump.sql [--dry-run] — календарь старого сайта в события календаря сайта', run: (x, a, f, out) => importOldEvents(x, a, f, out) },
   refresh_activity: {
     help: '— пересчитать статусы активности (п. 18)',
     run: async (x, _a, _f, out) => {

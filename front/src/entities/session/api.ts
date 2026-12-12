@@ -53,6 +53,8 @@ export const ROLE_CLUB_COACH = 'club_coach';
 export const ROLE_CLUB_HEAD_COACH = 'club_head_coach';
 /** Юрист ✳ (30.11.2026, роль 25): кабинет `/lawyer` — шаблоны документов. */
 export const ROLE_LAWYER = 'lawyer';
+/** Экономист / бухгалтер ✳ (08.12.2026, роль 2): кабинет `/economist` — взносы и виды платежей. */
+export const ROLE_ECONOMIST = 'economist';
 
 /** Рабочие места ролей, у которых в приложении есть кабинет: короткое
  *  название (полное с сервера длинное для меню) и адрес. Порядок — старшинство:
@@ -67,6 +69,7 @@ const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_COMPETITIONS_MANAGER, title: 'Менеджер по соревнованиям', to: '/manager' },
   { kind: ROLE_REGIONAL_REFEREE_CHAIR, title: 'Председатель коллегии региона', to: '/region-referees' },
   { kind: ROLE_LAWYER, title: 'Юрист', to: '/lawyer' },
+  { kind: ROLE_ECONOMIST, title: 'Экономист', to: '/economist' },
   { kind: ROLE_REFEREE, title: 'Судья', to: '/referee' },
   // После судьи: главный судья — роль одного турнира, а судья входит в свой
   // кабинет; в кабинет главного судьи — из меню «Работать как».
@@ -118,7 +121,11 @@ export function afterSignIn(user: SessionUser | null, asked: string | null): str
 }
 
 /** Роль человека; у ролей турнира `scope_id` — какого. */
-export type SessionRole = { kind: string; label: string; scope: string; scope_id?: string | null };
+export type SessionRole = { kind: string; label: string; scope: string; scope_id?: string | null; region?: string };
+
+/** Регионы, где у человека роль `kind` (роли с областью «регион») ✳ (09.12.2026). */
+export const regionsFor = (user: SessionUser | null, kind: string): string[] =>
+  [...new Set((user?.roles ?? []).filter((r) => r.kind === kind && r.region).map((r) => r.region!))];
 
 /** Турниры, где у человека роль `kind` (роли с областью «турнир»). */
 export const tournamentIdsFor = (user: SessionUser | null, kind: string): string[] =>
@@ -132,6 +139,8 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string | null;
+  /** Фото ✳ (09.12.2026) — в карточке человека оболочки. */
+  avatar: string | null;
   roles: SessionRole[];
 };
 
@@ -152,6 +161,7 @@ export const toUser = (raw: Record<string, unknown>): SessionUser => ({
   id: String(raw.id ?? ''),
   name: String(raw.name ?? ''),
   email: (raw.email as string | null) ?? null,
+  avatar: (raw.avatar as string | null) ?? null,
   roles: ((raw.roles as RawRole[] | undefined) ?? []).map((r) => ({
     kind: String(r.kind ?? ''),
     label: String(r.label ?? ''),

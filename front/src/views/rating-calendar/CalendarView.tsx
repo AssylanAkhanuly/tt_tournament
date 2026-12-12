@@ -38,6 +38,9 @@ export function CalendarView() {
           leaguePath={(id) => league.season(id)}
           // «Новый турнир» — и председателю ГСК ✳ (03.11.2026, решение владельца продукта).
           canCreate
+          // Черновики и публикация — только у ГСК и администратора ✳ (09.12.2026, решение владельца продукта).
+          publish
+          publishedOnly={false}
         />
       )}
     </RatingShell>

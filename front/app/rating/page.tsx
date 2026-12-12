@@ -4,6 +4,7 @@
 
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { RatingHero } from '@/views/landing/RatingHero';
 import { RatingListView } from '@/views/rating';
 
 export const metadata: Metadata = {
@@ -14,8 +15,11 @@ export const metadata: Metadata = {
 
 export default function RatingPage() {
   return (
-    <Suspense>
-      <RatingListView />
-    </Suspense>
+    <>
+      <RatingHero active="players" />
+      <Suspense>
+        <RatingListView />
+      </Suspense>
+    </>
   );
 }

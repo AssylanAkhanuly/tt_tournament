@@ -159,6 +159,7 @@ export function Picker({
       onSelectionChange={(k) => k !== null && onChange(String(k))}
       isDisabled={isDisabled}
       className={className}
+      placeholder={placeholder}
     >
       {showLabel && <Label>{label}</Label>}
       <Select.Trigger className="rounded-xl" data-testid={testId}>

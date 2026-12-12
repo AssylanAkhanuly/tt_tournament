@@ -37,6 +37,7 @@ import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-
 
 import { NationalMemberView } from './NationalViews';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
+import { MyFeesBoard } from '@/widgets/fees';
 
 function PlayerShell({ active, sub, actions, title, back, phoneBare, children }: {
   active: string;
@@ -149,6 +150,15 @@ export function PlayerDataView() {
   return (
     <PlayerShell active="" title="Изменение данных" back={{ label: 'Профиль', onPress: () => router.push(PLAYER_PROFILE) }}>
       <MyDataBoard />
+    </PlayerShell>
+  );
+}
+
+/** Свои взносы ✳ (08.12.2026; FEES.md): годовые взносы текущего года и квитанция. */
+export function PlayerFeesView() {
+  return (
+    <PlayerShell active="Взносы">
+      <MyFeesBoard year={new Date().getFullYear()} />
     </PlayerShell>
   );
 }

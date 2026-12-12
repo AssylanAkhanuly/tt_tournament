@@ -16,12 +16,15 @@ export const metadata: Metadata = { title: 'Соревнования — Фед�
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function CompetitionsPage({ searchParams }: { searchParams: SP }) {
-  const f = filterFromParams(await searchParams);
+  const sp = await searchParams;
+  const f = filterFromParams(sp);
+  // Месяц из полосы месяцев ✳ (11.12.2026): отбирает показанное, а не запрос — счётчики месяцев считаются по всему.
+  const month = typeof sp.month === 'string' && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : undefined;
   // Без отбора по датам, состоянию и названию — текущий сезон (с 1 января): календарь старого сайта, перенесённый
   // целиком, — сотни строк за прошлые годы. Прошлые годы — периодом, «Завершёнными» или в «Результатах». Наше.
   const season = !f.from && !f.to && !f.q && !f.status && !f.year ? { from: `${localToday().slice(0, 4)}-01-01` } : {};
   const items = await siteCalendar(db(), { ...f, ...season });
   const params = { status: f.status, category: f.category, age: f.age, from: f.from, to: f.to, q: f.q };
   // Завершённые — новые первыми: их смотрят как архив.
-  return <CompetitionsListView items={f.status === 'finished' ? [...items].reverse() : items} params={params} />;
+  return <CompetitionsListView items={f.status === 'finished' ? [...items].reverse() : items} params={params} month={month} />;
 }

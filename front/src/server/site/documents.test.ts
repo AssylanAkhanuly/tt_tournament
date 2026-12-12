@@ -131,6 +131,7 @@ describe('site documents page', () => {
     const all = await publicDocuments(db(), {});
     expect(all.documents.map((d) => d.title)).toEqual(['Запрещённый список 2026', 'Антидопинговые правила', 'Устав федерации']);
     expect(all.categories).toEqual(['charter', 'antidoping']);
+    expect(all.folders.map((f) => [f.category, f.count])).toEqual([['charter', 1], ['antidoping', 2]]);
     expect(all.years).toEqual([2026, 2025, 2020]);
     expect((await publicDocuments(db(), { category: 'antidoping' })).documents).toHaveLength(2);
     expect((await publicDocuments(db(), { category: 'antidoping', year: 2025 })).documents.map((d) => d.title)).toEqual(['Антидопинговые правила']);

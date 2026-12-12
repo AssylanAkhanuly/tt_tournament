@@ -10,7 +10,8 @@ import type { AlbumCard, AlbumPage, VideoCard } from '@/server/site/gallery';
 
 import { newsDate } from './format';
 import { PhotoGrid, VideoTile } from './GalleryClient';
-import { SiteBand, SiteFrame } from './SiteFrame';
+import { PageHero } from './PageHero';
+import { PILL, PILL_OFF, PILL_ON, SiteFrame } from './SiteFrame';
 
 const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.');
 
@@ -51,14 +52,14 @@ function Tabs({ view }: { view: 'photo' | 'video' }) {
     <Link
       href={href}
       aria-current={on ? 'page' : undefined}
-      className={`inline-flex h-10 items-center border-b-2 px-1 text-sm font-semibold tracking-wide uppercase ${on ? 'border-brand-400 text-white' : 'border-transparent text-white/60 hover:text-white'}`}
+      className={`${PILL} ${on ? PILL_ON : PILL_OFF}`}
       data-testid={testId}
     >
       {label}
     </Link>
   );
   return (
-    <nav aria-label="Вид галереи" className="mt-1 flex gap-6">
+    <nav aria-label="Вид галереи" className="flex gap-2">
       {tab('/gallery', view === 'photo', 'Фото', 'gallery-tab-photo')}
       {tab('/gallery?view=video', view === 'video', 'Видео', 'gallery-tab-video')}
     </nav>
@@ -68,10 +69,10 @@ function Tabs({ view }: { view: 'photo' | 'video' }) {
 export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: number; pages: number } | { view: 'video'; videos: VideoCard[] }) {
   return (
     <SiteFrame testId="site-gallery">
-      <SiteBand title="Галерея">
+      <PageHero title="Галерея">
         <Tabs view={props.view} />
-      </SiteBand>
-      <div className="mx-auto max-w-7xl px-4 py-10 md:px-8 md:py-14">
+      </PageHero>
+      <div className="mx-auto max-w-7xl px-4 pb-14 md:px-8 md:pb-20">
         {props.view === 'photo' ? (
           props.albums.length ? (
             <>
@@ -126,15 +127,15 @@ export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: n
 export function AlbumView({ album }: { album: AlbumPage }) {
   return (
     <SiteFrame testId="site-album">
-      <SiteBand
+      <PageHero
         kicker={
-          <Link href="/gallery" className="inline-flex items-center gap-1 hover:text-white">
+          <Link href="/gallery" className="inline-flex items-center gap-1 hover:text-neutral-900">
             <ArrowLeft className="size-3.5" aria-hidden /> Галерея
           </Link>
         }
         title={album.title}
       >
-        <p className="m-0 flex flex-wrap gap-x-2 text-sm text-white/70">
+        <p className="m-0 flex flex-wrap justify-center gap-x-2 text-sm text-neutral-500">
           <time dateTime={album.eventOn} data-testid="album-date">
             {newsDate(album.eventOn)}
           </time>
@@ -143,16 +144,16 @@ export function AlbumView({ album }: { album: AlbumPage }) {
           {album.tournament && (
             <>
               <span aria-hidden>·</span>
-              <Link href={`/competitions/${album.tournament.id}`} className="text-brand-300 underline-offset-2 hover:text-white hover:underline" data-testid="album-tournament">
+              <Link href={`/competitions/${album.tournament.id}`} className="text-brand-700 underline-offset-2 hover:underline" data-testid="album-tournament">
                 {album.tournament.name}
               </Link>
             </>
           )}
         </p>
-      </SiteBand>
+      </PageHero>
       {album.description && (
-        <div className="mx-auto max-w-7xl px-4 pt-8 md:px-8">
-          <p className="m-0 max-w-3xl text-[17px] leading-relaxed whitespace-pre-line text-neutral-700">{album.description}</p>
+        <div className="mx-auto max-w-7xl px-4 pb-8 md:px-8">
+          <p className="m-0 mx-auto max-w-3xl text-[17px] leading-relaxed whitespace-pre-line text-neutral-700">{album.description}</p>
         </div>
       )}
       <div className="px-2 py-6 md:px-4 md:py-8">

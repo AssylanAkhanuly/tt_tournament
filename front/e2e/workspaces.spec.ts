@@ -105,6 +105,8 @@ test('приём заявок судей: председатель открыв�
     data: { name: название, starts_at: new Date().toISOString(), format: 'single_elimination' },
   });
   const { id } = (await created.json()) as { id: string };
+  // Черновик судье не виден ✳ (08.12.2026, publication.ts) — публикуем сразу.
+  expect((await page.request.post(`/api/tournaments/${id}/publish/`, { data: {} })).status()).toBe(201);
   await page.context().clearCookies();
 
   // Администратор — во втором окне: открывает приём со сроком на подпункте «Заявки».

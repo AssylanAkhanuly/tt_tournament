@@ -9,6 +9,7 @@ import type { Exec } from '../db/client';
 import { siteDocument, siteDocumentVersion } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
+import { commentCounts, dropComments } from './comments';
 import {
   DOCUMENT_CATEGORY_LABEL,
   DOCUMENT_EXTENSIONS,
@@ -154,6 +155,7 @@ export async function setDocumentPublished(x: Exec, user: User, row: DocumentRow
 export async function deleteDocument(x: Exec, user: User, row: DocumentRow): Promise<string[]> {
   const versions = await x.select({ file: siteDocumentVersion.file }).from(siteDocumentVersion).where(eq(siteDocumentVersion.documentId, row.id));
   await x.delete(siteDocument).where(eq(siteDocument.id, row.id));
+  await dropComments(x, 'document', row.id);
   await log(x, user, 'document_deleted', row, row.isPublished ? [{ label: 'Состояние', before: 'опубликован', after: null }] : []);
   return [row.file, ...versions.map((v) => v.file)].filter(isStored);
 }
@@ -207,17 +209,18 @@ async function withVersions(x: Exec, rows: DocumentRow[]): Promise<DocumentItem[
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
 const order = [desc(siteDocument.publishedOn), desc(siteDocument.createdAt), asc(siteDocument.title)];
 
-export type AdminDocument = DocumentItem & { isPublished: boolean; source: string; updatedAt: string };
+export type AdminDocument = DocumentItem & { isPublished: boolean; source: string; updatedAt: string; comments: number };
 
 /** Все документы для кабинета (их десятки, а не тысячи — отбор и поиск считает таблица). */
 export async function adminDocuments(x: Exec): Promise<AdminDocument[]> {
   const rows = await x.select().from(siteDocument).orderBy(...order);
   const items = await withVersions(x, rows);
-  return items.map((d, i) => ({ ...d, isPublished: rows[i].isPublished, source: rows[i].source, updatedAt: new Date(rows[i].updatedAt).toISOString() }));
+  const comments = await commentCounts(x, 'document', rows.map((r) => r.id));
+  return items.map((d, i) => ({ ...d, comments: comments.get(d.id) ?? 0, isPublished: rows[i].isPublished, source: rows[i].source, updatedAt: new Date(rows[i].updatedAt).toISOString() }));
 }
 
 export const adminDocument = async (x: Exec, row: DocumentRow): Promise<AdminDocument> =>
-  ({ ...(await withVersions(x, [row]))[0], isPublished: row.isPublished, source: row.source, updatedAt: new Date(row.updatedAt).toISOString() });
+  ({ ...(await withVersions(x, [row]))[0], comments: (await commentCounts(x, 'document', [row.id])).get(row.id) ?? 0, isPublished: row.isPublished, source: row.source, updatedAt: new Date(row.updatedAt).toISOString() });
 
 export type DocumentQuery = { category?: string; year?: number; q?: string };
 
@@ -225,6 +228,8 @@ export type DocumentsPage = {
   documents: DocumentItem[];
   /** Категории, в которых есть опубликованные документы, — в порядке ТЗ. */
   categories: DocumentCategory[];
+  /** Те же категории с числом и общим размером опубликованных документов — «Папки» ✳ 12.12.2026. Отбор их не меняет. */
+  folders: { category: DocumentCategory; count: number; size: number }[];
   /** Годы опубликованных документов, новые первыми. */
   years: number[];
 };
@@ -237,12 +242,16 @@ export async function publicDocuments(x: Exec, query: DocumentQuery): Promise<Do
   const q = (query.q ?? '').trim();
   if (q) where.push(ilike(siteDocument.title, like(q)));
   const rows = await x.select().from(siteDocument).where(and(...where)).orderBy(...order);
-  const facets = await x.select({ category: siteDocument.category, year: siteDocument.year }).from(siteDocument).where(eq(siteDocument.isPublished, true))
+  const facets = await x.select({ category: siteDocument.category, year: siteDocument.year, count: sql<number>`count(*)::int`, size: sql<number>`coalesce(sum(${siteDocument.fileSize}), 0)::float8` }).from(siteDocument).where(eq(siteDocument.isPublished, true))
     .groupBy(siteDocument.category, siteDocument.year).orderBy(sql`1`);
-  const present = new Set(facets.map((f) => f.category));
+  const folders = (Object.keys(DOCUMENT_CATEGORY_LABEL) as DocumentCategory[]).flatMap((category) => {
+    const own = facets.filter((f) => f.category === category);
+    return own.length ? [{ category, count: own.reduce((n, f) => n + f.count, 0), size: own.reduce((n, f) => n + f.size, 0) }] : [];
+  });
   return {
     documents: await withVersions(x, rows),
-    categories: (Object.keys(DOCUMENT_CATEGORY_LABEL) as DocumentCategory[]).filter((c) => present.has(c)),
+    categories: folders.map((f) => f.category),
+    folders,
     years: [...new Set(facets.map((f) => f.year).filter((y): y is number => y !== null))].sort((a, b) => b - a),
   };
 }

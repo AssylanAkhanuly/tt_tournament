@@ -19,7 +19,7 @@
    решение владельца продукта): между разделами ведут меню роли и шапка сайта. */
 
 import { Button } from '@heroui/react';
-import { BarChart3, CalendarDays, FileCheck2, LogIn, ScrollText, SlidersHorizontal, UsersRound } from 'lucide-react';
+import { BarChart3, CalendarDays, LogIn, ScrollText, SlidersHorizontal, Trophy } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
@@ -46,13 +46,14 @@ const NAV: RatingNavItem[] = [
   ['Калибровка', '/gsk/calibration', <SlidersHorizontal size={16} key="k" />],
   // Тот же раздел, что главная у администратора федерации ✳ (28.10.2026).
   ['Календарь', '/gsk/calendar', <CalendarDays size={16} key="c" />],
-  // Реестр судей и документы на проверке ✳ (30.11.2026, flows/05 Э5.5, Э5.6; REFEREES.md).
-  ['Судьи', '/gsk/referees', <UsersRound size={16} key="s" />],
-  ['Документы', '/gsk/documents', <FileCheck2 size={16} key="d" />],
+  // Рейтинг судей по Положению ✳ (07.12.2026, TZ.md §7.2; REFEREES.md «Рейтинг судей»). «Судьи» (реестр) и
+  // «Документы» из меню сняты ✳ (08.12.2026, просьба владельца продукта): судьи — в рейтинге, строка ведёт в
+  // карточку; страницы `/gsk/referees` и `/gsk/documents` остались по адресу.
+  ['Рейтинг судей', '/gsk/referee-rating', <Trophy size={16} key="t" />],
 ];
 
 /** Второстепенные разделы: на телефоне — в «Меню», а не во вкладках ✳ (23.11.2026). */
-const SECONDARY = new Set(['Журнал', 'Калибровка', 'Документы']);
+const SECONDARY = new Set(['Журнал', 'Калибровка']);
 
 /** Подписи разделов в полосе вкладок телефона — одним словом. */
 const TAB: Record<string, string> = { 'Рейтинг игроков': 'Рейтинг' };
@@ -93,7 +94,7 @@ export function RatingShell({
   /** Страница внутри кабинета (сезон, лига, тур Лиги) ✳ (30.11.2026): разделы
    *  вкладками под заголовком, сайдбар остаётся разделами кабинета (как
    *  `sections` у `RoleShell`); `sub` тогда — виды выбранной вкладки. */
-  sections?: { label: string; href: string; dot?: boolean }[];
+  sections?: { label: string; href: string; dot?: boolean; disabled?: boolean }[];
   section?: string;
   children: ReactNode;
 }) {
@@ -134,7 +135,7 @@ export function RatingShell({
       <AppShell
         role={{ title: 'Председатель ГСК' }}
         roles={workspacesOf(user)}
-        person={{ name: user.name, email: user.email }}
+        person={{ name: user.name, email: user.email, avatar: user.avatar }}
         nav={nav.map(([label, , icon, children]) => ({
           label,
           short: TAB[label],
@@ -142,7 +143,7 @@ export function RatingShell({
           icon,
           children: label === active && sub && !sections ? sub : children,
         }))}
-        tabs={sections?.map((s) => ({ label: s.label, href: s.href, dot: s.dot, active: s.label === section, views: s.label === section ? sub : undefined }))}
+        tabs={sections?.map((s) => ({ label: s.label, href: s.href, dot: s.dot, disabled: s.disabled, active: s.label === section, views: s.label === section ? sub : undefined }))}
         active={active}
         title={title}
         actions={actions}

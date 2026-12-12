@@ -2,42 +2,51 @@
 
 /* Страница соревнования для гостя — `/competitions/<id>` ✳ (30.11.2026; «ТЗ новый сайт» — «Карточка
    соревнования»; SITE.md «Страница соревнования»; данные — `src/server/site/competition.ts`, только
-   опубликованное). Сверху — тёмная полоса: вид, название, даты и место; у отменённого — отметка и причина.
-   Ниже: «Положение» (описание турнира), «Условия» (формат и допуск строками «поле — значение»), «Участники»,
-   «Группы», «Матчи» — разделы без данных не показываются. Документа положения файлом и программы у
-   платформы нет — SITE.md «Чего ещё нет».
+   опубликованное). Разделы без данных не показываются. Документа положения файлом и программы у платформы нет —
+   SITE.md «Чего ещё нет».
 
-   ✳ 03.12.2026 (SITE.md «Соревнования, календарь, результаты, сборные»): у завершённого — «Результаты»
-   (итоговые места, призёры отмечены), у сетки на выбывание — «Сетка» (`SiteBracket`: этапы окном, карточки матчей; ✳ 04.12.2026, до того — плакат `BracketPoster`), «Фото» (альбомы
-   галереи, привязанные к турниру) и «Трансляции» (видео YouTube: сначала обложка, плеер `youtube-nocookie.com`
-   — по нажатию), в полосе — «В календарь .ics». Категория в полосе — категория сайта. */
+   ✳ 03.12.2026: у завершённого — «Результаты» (итоговые места, призёры отмечены), у сетки на выбывание — «Сетка»
+   (`SiteBracket`, тёмная карточка этапов), «Фото» (альбомы галереи) и «Трансляции» (обложка YouTube, плеер
+   `youtube-nocookie.com` — по нажатию), «Добавить в календарь» (.ics). Категория — категория сайта.
 
-import { Images, MapPin, Play } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+   ✳ 11.12.2026 (образец владельца продукта — «Football reservation»; до того тем же днём — «Sport Tournament Management
+   App» с фактами в шапке): текста меньше. Шапка — снимок зала во всю ширину, по центру три строки: категория и
+   состояние словом, название крупно прописными, даты; по углам стеклянные кружки «←» и «Добавить в календарь»;
+   вкладки — таблетками поверх низа снимка (выбранная белая; одна вкладка — без полосы). Место, система и прочее —
+   во вкладке «Инфо» (условия карточками). Содержимое — на белом листе со скруглённым верхом, наезжающем на снимок.
+   Участники — карточками в две колонки (у образца —
+   «Participants List»): кружок с инициалами, ФИО, регион и год, рейтинг. «Результаты» — своя вкладка: итоговые места
+   таблицей (`SitePlacings`); «Сетка» — только сетка этапов (`SiteBracket`, образец ЧМ-2026).
+   Сразу открыто расписание, если есть несыгранные матчи, иначе «Результаты», иначе первая вкладка. */
 
-import { FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
+import { ArrowLeft, CalendarPlus, Images, Play } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+
+import { FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, tournamentPhoto, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
 import { num2 } from '@/entities/rating/lib/format';
 import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
-import type { Competition, CompetitionAlbum, CompetitionMatch, CompetitionPlacing, CompetitionVideo } from '@/server/site/competition';
+import type { Competition, CompetitionAlbum, CompetitionVideo } from '@/server/site/competition';
 
-import { IcsLink } from './calendarParts';
-import { dateRange, matchTime, newsDate } from './format';
-import { SiteBracket } from './SiteBracket';
-import { DISPLAY, NUM, SiteBand, SiteFrame } from './SiteFrame';
+import { CompetitionSchedule } from './CompetitionSchedule';
+import { dateRange, newsDate } from './format';
+import { SiteBracket, SitePlacings } from './SiteBracket';
+import { SiteFrame, SUBHEADING, TITLE } from './SiteFrame';
 
-/** Состояние на тёмной полосе — плашкой своего цвета: мягкий значок HeroUI на тёмном не читается. */
+/** Состояние — словом в верхней строке шапки, рядом с категорией; «Идёт» — зелёным. */
 const STATUS: Record<string, { label: string; tone: string }> = {
-  open: { label: 'Предстоит', tone: 'bg-brand-500 text-brand-950' },
-  in_progress: { label: 'Идёт', tone: 'bg-green-500 text-white' },
-  finished: { label: 'Завершён', tone: 'bg-white/15 text-white' },
-  cancelled: { label: 'Отменён', tone: 'bg-red-500 text-white' },
+  open: { label: 'Предстоит', tone: '' },
+  in_progress: { label: 'Идёт', tone: 'text-green-300' },
+  finished: { label: 'Завершён', tone: '' },
+  cancelled: { label: 'Отменён', tone: 'text-red-300' },
 };
 
 const range = (lo: string | null, hi: string | null, unit = '') =>
   lo === null && hi === null ? null : lo !== null && hi !== null ? `${lo}–${hi}${unit}` : lo !== null ? `от ${lo}${unit}` : `до ${hi}${unit}`;
 
-function conditions(c: Competition): [string, string][] {
+function conditions(c: Competition, where: string): [string, string][] {
   const rows: [string, string | null][] = [
+    ['Место', where || null],
     ['Вид соревнования', c.kind],
     ['Система', FORMAT_LABEL[c.format as TournamentFormat] ?? c.format],
     ['Игроков в группе', c.format === 'groups' || c.format === 'group_playoff' ? String(c.groupSize) : null],
@@ -55,92 +64,49 @@ function conditions(c: Competition): [string, string][] {
   return rows.filter((r): r is [string, string] => !!r[1]);
 }
 
-function Section({ title, testId, children }: { title: string; testId: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-5" data-testid={testId}>
-      <h2 className={`${DISPLAY} m-0 text-2xl font-bold text-brand-600 md:text-3xl`}>{title}</h2>
-      {children}
-    </section>
-  );
-}
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
 
-function Score({ m }: { m: CompetitionMatch }) {
-  if (!m.finished) return <span className="text-neutral-400">—</span>;
+/** Карточка человека (у образца — «Participants List»): кружок слева, ФИО ссылкой на рейтинговую карточку, строка под
+    ней, справа число. Сама карточка — не ссылка: внутри одна ссылка, имя. */
+function PersonCard({ id, name, sub, badge, side, tone, testId, place }: {
+  id: string;
+  name: string;
+  sub: string;
+  badge: ReactNode;
+  side?: ReactNode;
+  tone: string;
+  testId: string;
+  place?: number;
+}) {
   return (
-    <span className={`${NUM} text-xl`} data-testid="competition-score">
-      <span className={m.winner === 1 ? 'text-brand-600' : 'text-neutral-500'}>{m.score1 ?? 0}</span>
-      <span className="px-1 text-neutral-300">:</span>
-      <span className={m.winner === 2 ? 'text-brand-600' : 'text-neutral-500'}>{m.score2 ?? 0}</span>
-    </span>
-  );
-}
-
-function MatchRow({ m }: { m: CompetitionMatch }) {
-  const side = (name: string | null, won: boolean, extra = '') => (
-    <span className={'min-w-0 truncate ' + extra + (won ? ' font-semibold text-neutral-900' : ' text-neutral-700')}>{name ?? '—'}</span>
-  );
-  const meta = [m.label, m.table ? `стол ${m.table}` : null].filter(Boolean).join(' · ');
-  return (
-    <li
-      className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 border-t border-neutral-200 px-1 py-3 md:grid-cols-[10rem_7rem_1fr_4.5rem_1fr] md:items-center"
-      data-testid="competition-match"
-      data-finished={String(m.finished)}
-    >
-      <span className="col-span-2 text-xs text-neutral-500 md:col-span-1 md:text-sm">
-        {meta}
-        {m.at && <span className="md:hidden"> · {matchTime(m.at)}</span>}
+    <li className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 ${tone}`} data-testid={testId} data-place={place}>
+      {badge}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <a href={`/rating/${id}`} className="leading-snug font-semibold text-neutral-900 hover:text-brand-600">
+          {name}
+        </a>
+        {sub && <span className="truncate text-sm text-neutral-500">{sub}</span>}
       </span>
-      <span className="hidden text-sm text-neutral-500 tabular-nums md:block">{m.at ? matchTime(m.at) : ''}</span>
-      {side(m.player1, m.winner === 1, 'md:text-right')}
-      <span className="row-span-2 self-center text-center md:row-span-1">
-        <Score m={m} />
-        {m.walkover && <span className="block text-[11px] text-neutral-400">неявка</span>}
-      </span>
-      {side(m.player2, m.winner === 2)}
+      {side}
     </li>
   );
 }
 
-const MEDAL: Record<number, string> = { 1: 'bg-amber-400 text-amber-950', 2: 'bg-neutral-300 text-neutral-800', 3: 'bg-orange-400 text-orange-950' };
-
-function Placings({ rows }: { rows: CompetitionPlacing[] }) {
-  return (
-    <table className="w-full border-collapse text-sm">
-      <thead className="sr-only md:not-sr-only">
-        <tr className="text-left text-xs text-neutral-500">
-          <th className="w-16 py-2 font-medium">Место</th>
-          <th className="py-2 font-medium">Фамилия Имя Отчество</th>
-          <th className="hidden py-2 font-medium md:table-cell">Регион</th>
-          <th className="w-24 py-2 text-right font-medium">Победы</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((p) => (
-          <tr key={p.id} className="border-t border-neutral-100" data-testid="competition-placing" data-place={p.place}>
-            <td className="py-3 pr-3">
-              <span className={`${NUM} inline-flex h-7 min-w-7 items-center justify-center px-1 text-lg ${MEDAL[p.place] ?? 'text-neutral-500'}`}>{p.place}</span>
-            </td>
-            <td className="py-3">
-              <a href={`/rating/${p.id}`} className={'text-neutral-900 hover:text-brand-600 ' + (p.place <= 3 ? 'font-semibold' : 'font-medium')}>{p.name}</a>
-              <span className="block text-xs text-neutral-500 md:hidden">{p.region}</span>
-            </td>
-            <td className="hidden py-3 text-neutral-600 md:table-cell">{p.region || '—'}</td>
-            <td className="py-3 text-right text-neutral-600 tabular-nums">
-              {p.wins}–{p.losses}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
+const CARDS = 'm-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2';
 
 function Albums({ albums }: { albums: CompetitionAlbum[] }) {
   return (
-    <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
       {albums.map((a) => (
         <li key={a.slug} className="flex">
-          <a href={`/gallery/${a.slug}`} className="group relative flex aspect-[4/3] w-full overflow-hidden bg-brand-950" data-testid="competition-album" data-slug={a.slug}>
+          <a href={`/gallery/${a.slug}`} className="group relative flex aspect-[4/3] w-full overflow-hidden rounded-2xl bg-brand-950" data-testid="competition-album" data-slug={a.slug}>
             {a.cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={a.cover} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -163,7 +129,7 @@ function Video({ v }: { v: CompetitionVideo }) {
   const [play, setPlay] = useState(false);
   return (
     <li className="flex flex-col gap-2" data-testid="competition-video" data-youtube={v.youtubeId}>
-      <div className="relative aspect-video w-full overflow-hidden bg-neutral-900">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-neutral-900">
         {play ? (
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1`}
@@ -189,162 +155,301 @@ function Video({ v }: { v: CompetitionVideo }) {
   );
 }
 
-export function CompetitionView({ c }: { c: Competition }) {
+type TabId = 'schedule' | 'table' | 'bracket' | 'results' | 'players' | 'about' | 'photos' | 'videos';
+
+const TAB_LABEL: Record<TabId, string> = {
+  about: 'Инфо',
+  schedule: 'Расписание',
+  table: 'Таблица',
+  bracket: 'Сетка',
+  results: 'Результаты',
+  players: 'Участники',
+  photos: 'Фото',
+  videos: 'Трансляции',
+};
+
+function tabsOf(c: Competition): TabId[] {
+  const has: Record<TabId, boolean> = {
+    schedule: c.matches.length > 0,
+    table: c.groups.length > 0,
+    bracket: c.bracket.length > 0 || c.sections.length > 0,
+    results: c.placings.length > 0,
+    players: c.participants.length > 0,
+    // «Инфо» есть всегда: в ней и условия, а они есть у любого турнира.
+    about: true,
+    photos: c.albums.length > 0,
+    videos: c.videos.length > 0,
+  };
+  return (Object.keys(TAB_LABEL) as TabId[]).filter((t) => has[t]);
+}
+
+function defaultTab(c: Competition, tabs: TabId[]): TabId | null {
+  if (c.matches.some((m) => !m.finished)) return 'schedule';
+  if (tabs.includes('results')) return 'results';
+  return tabs.find((t) => t !== 'about') ?? 'about';
+}
+
+function Groups({ c }: { c: Competition }) {
+  return (
+    <div className="grid gap-6 md:grid-cols-2" data-testid="competition-groups">
+      {c.groups.map((g) => (
+        <table key={g.name} className="w-full border-collapse overflow-hidden rounded-2xl text-sm ring-1 ring-neutral-200" data-testid="competition-group">
+          <thead>
+            <tr className="bg-neutral-50 text-left text-neutral-900">
+              <th className="px-3 py-2.5 font-semibold">Группа {g.name}</th>
+              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-500" title="Победы">В</th>
+              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-500" title="Поражения">П</th>
+              <th className="w-12 px-2 py-2.5 text-center font-medium text-neutral-500" title="Очки">О</th>
+            </tr>
+          </thead>
+          <tbody className="text-neutral-900">
+            {g.rows.map((r, i) => (
+              <tr key={r.id} className="border-t border-neutral-100">
+                <td className="truncate px-3 py-2.5">
+                  <span className="mr-3 inline-block w-4 text-neutral-400 tabular-nums">{i + 1}</span>
+                  {r.name}
+                </td>
+                <td className="px-1 py-2.5 text-center tabular-nums">{r.wins}</td>
+                <td className="px-1 py-2.5 text-center tabular-nums">{r.losses}</td>
+                <td className="px-2 py-2.5 text-center font-semibold tabular-nums">{r.points}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
+    </div>
+  );
+}
+
+function Participants({ c }: { c: Competition }) {
+  return (
+    <ul className={CARDS} data-testid="competition-participants">
+      {c.participants.map((p) => (
+        <PersonCard
+          key={p.id}
+          id={p.id}
+          name={p.name}
+          sub={[p.region, p.birthYear].filter(Boolean).join(' · ')}
+          testId="competition-participant"
+          tone="bg-brand-50/70"
+          badge={<span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-brand-700 ring-1 ring-brand-100">{initials(p.name)}</span>}
+          side={
+            p.rating !== null && (
+              <span className="shrink-0 text-right">
+                <span className="block text-[11px] text-neutral-500">рейтинг</span>
+                <span className="font-semibold text-brand-700 tabular-nums">{num2(p.rating)}</span>
+              </span>
+            )
+          }
+        />
+      ))}
+    </ul>
+  );
+}
+
+/** Белый лист заполняет снимок ✳ (11.12.2026, просьба владельца продукта: «не выдвижная панель — заливка снимка»):
+    шапка-снимок стоит (`sticky`), лист прокруткой наезжает на неё, без ручки и тени. `p` — доля наезда (0 — лист под
+    снимком, 1 — снимок закрыт), `covered` — закрыт. */
+function useFill() {
+  const hero = useRef<HTMLElement>(null);
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const h = hero.current?.offsetHeight ?? 1;
+      setP(Math.min(1, Math.max(0, window.scrollY / Math.max(1, h - 28))));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return { hero, p, covered: p >= 0.98 };
+}
+
+export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: string }) {
   const status = STATUS[c.status] ?? STATUS.open;
   const place = [c.city, c.venue].filter(Boolean).join(', ');
   const category = SITE_CATEGORY_LABEL[c.siteCategory];
-  const facts = conditions(c);
+  const tabs = tabsOf(c);
+  const [tab, setTab] = useState<TabId | null>(() => (tabs.includes(asked as TabId) ? (asked as TabId) : defaultTab(c, tabs)));
+  const open = (t: TabId) => {
+    setTab(t);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', t);
+    window.history.replaceState(null, '', url);
+  };
+  const liveVideo = c.videos.some((v) => v.isLive);
+
+  const facts = conditions(c, [place, c.region].filter(Boolean).join(' · '));
+  const { hero, p, covered } = useFill();
+  const tabButton = (t: TabId, light: boolean, testId: string) => {
+    const on = t === tab;
+    return (
+      <button
+        key={t}
+        type="button"
+        role="tab"
+        aria-selected={on}
+        onClick={() => open(t)}
+        className={
+          'shrink-0 cursor-pointer rounded-full border-0 px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 ' +
+          (light
+            ? on
+              ? 'bg-brand-950 text-white focus-visible:ring-brand-300'
+              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 focus-visible:ring-brand-300'
+            : on
+              ? 'bg-white text-brand-950 backdrop-blur-md focus-visible:ring-white'
+              : 'bg-white/20 text-white backdrop-blur-md hover:bg-white/30 focus-visible:ring-white')
+        }
+        data-testid={testId}
+        data-tab={t}
+      >
+        {TAB_LABEL[t]}
+      </button>
+    );
+  };
+  const glass = 'flex size-11 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/25';
+
   return (
     <SiteFrame testId="site-competition">
-      <SiteBand
-        kicker={
-          <span className="flex flex-wrap items-center gap-2">
-            <span className={'px-2 py-0.5 text-[11px] font-bold tracking-widest ' + status.tone} data-testid="competition-status" data-status={c.status}>
-              {status.label}
-            </span>
-            {category && <span>{category}</span>}
-          </span>
-        }
-        title={c.name}
-      >
-        <p className="m-0 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-white/75">
-          <span data-testid="competition-dates">{dateRange(c.startsOn, c.endsOn)}</span>
-          {(place || c.region) && (
-            <span className="inline-flex items-center gap-1" data-testid="competition-place">
-              <MapPin className="size-3.5" aria-hidden />
-              {[place, c.region].filter(Boolean).join(' · ')}
-            </span>
-          )}
-        </p>
-        {c.startsOn && (
-          <span className="flex">
-            <IcsLink href={`/competitions/${c.id}/calendar.ics`} testId="competition-ics" inverse>
-              Добавить в календарь
-            </IcsLink>
-          </span>
-        )}
-        {c.cancelReason !== null && (
-          <p className="m-0 max-w-3xl border-l-4 border-red-400 bg-white/5 py-3 pr-4 pl-4 text-sm text-white" data-testid="competition-cancelled">
-            Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}
-          </p>
-        )}
-      </SiteBand>
-      <div className="mx-auto flex max-w-7xl flex-col gap-14 px-4 py-12 md:px-8 md:py-16">
-        {c.placings.length > 0 && (
-          <Section title="Результаты" testId="competition-results">
-            <Placings rows={c.placings} />
-          </Section>
-        )}
+      {/* Шапка по образцу «Football reservation»: снимок во всю ширину, по центру три строки — категория и состояние,
+          название крупно, даты; по углам стеклянные кружки; вкладки — таблетками поверх низа снимка. */}
+      {/* Шапка стоит под шапкой сайта (`sticky`), белый лист прокруткой заполняет её; по мере заполнения снимок уезжает
+          вверх медленнее листа (на 38 %), приближается (до ×1,4) и темнеет, а надписи и вкладки уезжают быстрее и гаснут (`--p` —
+          доля, 0…1) ✳ 11.12.2026, просьба владельца продукта «больше движения снимка». */}
+      <header ref={hero} className="sticky top-16 isolate overflow-hidden text-white md:top-[4.8rem]" style={{ '--p': p } as CSSProperties}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- снимок зала, один на турнир */}
+        <img src={tournamentPhoto(c.id)} alt="" className="absolute inset-0 -z-20 size-full origin-top object-cover will-change-transform [transform:translateY(calc(var(--p)*-38%))_scale(calc(1+var(--p)*0.4))]" />
+        <span className="absolute inset-0 -z-10 bg-brand-950 [opacity:calc(var(--p)*0.6)]" aria-hidden />
+        <span
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_45%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_55%,transparent)_55%,color-mix(in_srgb,var(--color-brand-950)_80%,transparent)_100%)]"
+          aria-hidden
+        />
+        <div className="mx-auto flex min-h-[24rem] max-w-5xl flex-col px-4 pt-4 pb-12 will-change-transform [opacity:calc(1-var(--p)*1.1)] [transform:translateY(calc(var(--p)*-4.5rem))] md:min-h-[28rem] md:px-8 md:pt-6 md:pb-14">
+          <div className="flex items-center justify-between">
+            <Link href="/competitions" aria-label="Все соревнования" className={glass}>
+              <ArrowLeft className="size-5" aria-hidden />
+            </Link>
+            {c.startsOn && (
+              <a href={`/competitions/${c.id}/calendar.ics`} download aria-label="Добавить в календарь" title="Добавить в календарь" className={glass} data-testid="competition-ics">
+                <CalendarPlus className="size-5" aria-hidden />
+              </a>
+            )}
+          </div>
 
-        {(c.bracket.length > 0 || c.sections.length > 0) && (
-          <Section title="Сетка" testId="competition-bracket-section">
-            <SiteBracket matches={c.bracket} groups={c.groups} sections={c.sections} />
-          </Section>
-        )}
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
+            <p className="m-0 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-white/85 uppercase">
+              {category}
+              {category && <span className="size-1 rounded-full bg-white/60" aria-hidden />}
+              <span className={status.tone} data-testid="competition-status" data-status={c.status}>
+                {status.label}
+              </span>
+            </p>
+            <h1 className={`${TITLE} m-0 max-w-4xl uppercase`} data-testid="site-page-title">
+              {c.name}
+            </h1>
+            <p className="m-0 text-xs font-semibold tracking-[0.18em] text-white/85 uppercase" data-testid="competition-dates">
+              {dateRange(c.startsOn, c.endsOn)}
+            </p>
+            {c.cancelReason !== null && (
+              <p className="m-0 mt-2 rounded-full bg-red-500/80 px-3 py-1 text-xs font-semibold text-white" data-testid="competition-cancelled">
+                Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}
+              </p>
+            )}
+          </div>
 
-        <div className={'grid gap-12 ' + (c.description.trim() ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : '')}>
-          {c.description.trim() && (
-            <Section title="Положение" testId="competition-description">
-              <p className="m-0 text-[16px] leading-relaxed whitespace-pre-line text-neutral-800">{c.description}</p>
-            </Section>
-          )}
-          <Section title="Условия" testId="competition-conditions">
-            <dl className="m-0 grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2 text-[15px]">
-              {facts.map(([k, v]) => (
-                <div key={k} className="contents" data-testid="competition-fact" data-field={k}>
-                  <dt className="text-neutral-500">{k}</dt>
-                  <dd className="m-0 font-medium text-neutral-900">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-        </div>
-
-        {c.participants.length > 0 && (
-          <Section title="Участники" testId="competition-participants">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sr-only md:not-sr-only">
-                <tr className="text-left text-xs text-neutral-500">
-                  <th className="w-12 py-2 font-medium">{c.participants.some((p) => p.place !== null) ? 'Место' : '№'}</th>
-                  <th className="py-2 font-medium">Фамилия Имя Отчество</th>
-                  <th className="hidden w-24 py-2 font-medium md:table-cell">Год рождения</th>
-                  <th className="hidden py-2 font-medium md:table-cell">Регион</th>
-                  <th className="w-20 py-2 text-right font-medium">Рейтинг</th>
-                </tr>
-              </thead>
-              <tbody>
-                {c.participants.map((p, i) => (
-                  <tr key={p.id} className="border-t border-neutral-100" data-testid="competition-participant">
-                    <td className="py-3 pr-3 text-neutral-400 tabular-nums">{p.place ?? i + 1}</td>
-                    <td className="py-3">
-                      <a href={`/rating/${p.id}`} className="font-medium text-neutral-900 hover:text-brand-600">{p.name}</a>
-                      <span className="block text-xs text-neutral-500 md:hidden">{[p.birthYear, p.region].filter(Boolean).join(' · ')}</span>
-                    </td>
-                    <td className="hidden py-3 text-neutral-600 tabular-nums md:table-cell">{p.birthYear ?? '—'}</td>
-                    <td className="hidden py-3 text-neutral-600 md:table-cell">{p.region || '—'}</td>
-                    <td className="py-3 text-right font-semibold text-brand-600 tabular-nums">{p.rating === null ? '—' : num2(p.rating)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Section>
-        )}
-
-        {c.groups.length > 0 && (
-          <Section title="Группы" testId="competition-groups">
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {c.groups.map((g) => (
-                <table key={g.name} className="w-full border-collapse text-sm" data-testid="competition-group">
-                  <thead>
-                    <tr className="bg-brand-600 text-left text-white">
-                      <th className="px-3 py-2 font-semibold">Группа {g.name}</th>
-                      <th className="w-10 px-1 py-2 text-center font-medium" title="Победы">В</th>
-                      <th className="w-10 px-1 py-2 text-center font-medium" title="Поражения">П</th>
-                      <th className="w-12 px-2 py-2 text-center font-medium" title="Очки">О</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {g.rows.map((r) => (
-                      <tr key={r.id} className="border-b border-neutral-200">
-                        <td className="truncate px-3 py-2">{r.name}</td>
-                        <td className="px-1 py-2 text-center tabular-nums">{r.wins}</td>
-                        <td className="px-1 py-2 text-center tabular-nums">{r.losses}</td>
-                        <td className="px-2 py-2 text-center font-semibold tabular-nums">{r.points}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ))}
+          {/* Одна вкладка («Инфо») — без полосы: одна таблетка выглядит поломкой. */}
+          {tabs.length > 1 && (
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:justify-center md:px-0" role="tablist" aria-label="Разделы соревнования">
+              {tabs.map((t) => tabButton(t, false, 'competition-tab'))}
             </div>
-          </Section>
-        )}
+          )}
+        </div>
+      </header>
 
-        {c.matches.length > 0 && (
-          <Section title="Матчи" testId="competition-matches">
-            <ul className="m-0 list-none border-b border-neutral-200 p-0">
-              {c.matches.map((m) => (
-                <MatchRow key={m.key} m={m} />
-              ))}
-            </ul>
-          </Section>
+      <main className="relative z-10 -mt-7 rounded-t-[2rem] bg-white">
+        {/* Лист закрыл снимок — вкладки снимка под ним: их копия прилипает к верху листа (нулевой высоты — без сдвига). */}
+        {tabs.length > 1 && (
+          <div className="sticky top-16 z-20 h-0 md:top-[4.8rem]">
+            <div
+              className={`border-b border-neutral-100 bg-white/95 backdrop-blur-md transition-opacity duration-200 ${covered ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+              aria-hidden={!covered}
+            >
+              <div className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] md:justify-center md:px-8" role="tablist" aria-label="Разделы соревнования">
+                {tabs.map((t) => tabButton(t, true, 'competition-tab-sticky'))}
+              </div>
+            </div>
+          </div>
         )}
-
-        {c.videos.length > 0 && (
-          <Section title="Трансляции" testId="competition-videos">
-            <ul className="m-0 grid list-none gap-6 p-0 md:grid-cols-2">
+        {/* Сетка и итоги — во всю ширину листа, без обёртки и подложки ✳ 11.12.2026; остальное — колонкой. */}
+        <div className={`mx-auto px-4 pt-7 pb-14 md:px-8 md:pt-10 ${tab === 'bracket' || tab === 'results' ? 'max-w-none' : 'max-w-5xl'}`}>
+          {tab === 'about' && (
+            <div className="flex flex-col gap-8">
+              {c.description.trim() !== '' && (
+                <p className="m-0 text-[16px] leading-relaxed whitespace-pre-line text-neutral-800" data-testid="competition-description">
+                  {c.description}
+                </p>
+              )}
+              <section className="flex flex-col gap-4" data-testid="competition-conditions">
+                <h2 className={`${SUBHEADING} m-0 text-neutral-900`}>Условия</h2>
+                <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                  {facts.map(([k, v]) => (
+                    <div key={k} className="flex flex-col gap-1 rounded-2xl bg-neutral-50 px-4 py-3" data-testid="competition-fact" data-field={k}>
+                      <dt className="text-sm text-neutral-500">{k}</dt>
+                      <dd className="m-0 font-semibold text-neutral-900">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </div>
+          )}
+          {tab === 'schedule' && (
+            <section data-testid="competition-matches">
+              <CompetitionSchedule
+                matches={c.matches}
+                from={c.startsOn}
+                to={c.endsOn}
+                onWatch={liveVideo ? () => open('videos') : undefined}
+                onTable={tabs.includes('table') ? () => open('table') : undefined}
+              />
+            </section>
+          )}
+          {tab === 'table' && <Groups c={c} />}
+          {tab === 'bracket' && (
+            <section data-testid="competition-bracket-section">
+              {/* Только сетка: группы — во вкладке «Таблица» ✳ 11.12.2026. */}
+              <SiteBracket matches={c.bracket} groups={[]} sections={c.sections} />
+            </section>
+          )}
+          {tab === 'results' && (
+            <section data-testid="competition-results">
+              <SitePlacings rows={c.placings} />
+            </section>
+          )}
+          {tab === 'players' && <Participants c={c} />}
+          {tab === 'photos' && (
+            <section data-testid="competition-photos">
+              <Albums albums={c.albums} />
+            </section>
+          )}
+          {tab === 'videos' && (
+            <ul className="m-0 grid list-none gap-6 p-0 sm:grid-cols-2" data-testid="competition-videos">
               {c.videos.map((v) => (
                 <Video key={v.id} v={v} />
               ))}
             </ul>
-          </Section>
-        )}
-
-        {c.albums.length > 0 && (
-          <Section title="Фото" testId="competition-photos">
-            <Albums albums={c.albums} />
-          </Section>
-        )}
-      </div>
+          )}
+        </div>
+      </main>
     </SiteFrame>
   );
 }

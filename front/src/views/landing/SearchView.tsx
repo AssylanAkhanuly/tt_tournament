@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, Search } from 'lucide-react';
+import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 import type { SearchGroup, SearchHit } from '@/server/site/search';
@@ -6,7 +6,8 @@ import type { SearchGroup, SearchHit } from '@/server/site/search';
 /** Как `PER_GROUP` сервера: группа упёрлась в предел — «10+». Сам модуль поиска серверный, сюда не импортируется. */
 const PER_GROUP = 10;
 
-import { SiteBand, SiteFrame } from './SiteFrame';
+import { HeroSearch, PageHero } from './PageHero';
+import { HEADING, SiteFrame } from './SiteFrame';
 
 /* Поиск по сайту ✳ (03.12.2026, «ТЗ новый сайт» §7; SITE.md): строка поиска в полосе заголовка (форма `?q=`),
    ниже — найденное группами (новости, документы, соревнования, спортсмены, руководство, партнёры), строка ведёт
@@ -16,25 +17,10 @@ export function SearchView({ q, groups, tooShort }: { q: string; groups: SearchG
   const total = groups.reduce((n, g) => n + g.hits.length, 0);
   return (
     <SiteFrame testId="site-search">
-      <SiteBand title="Поиск">
-        <form action="/search" method="get" role="search" className="mt-2 flex max-w-2xl items-center gap-2 border border-white/20 bg-white/5 px-3 focus-within:border-brand-400">
-          <Search className="size-4 shrink-0 text-white/60" aria-hidden />
-          <input
-            name="q"
-            type="search"
-            defaultValue={q}
-            placeholder="Новости, документы, соревнования, спортсмены"
-            aria-label="Поиск по сайту"
-            maxLength={200}
-            className="h-12 min-w-0 flex-1 border-0 bg-transparent text-white outline-none placeholder:text-white/50"
-            data-testid="search-input"
-          />
-          <button type="submit" className="shrink-0 px-2 text-sm font-semibold text-brand-300 uppercase hover:text-white" data-testid="search-submit">
-            Найти
-          </button>
-        </form>
-      </SiteBand>
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
+      <PageHero title="Поиск">
+        <HeroSearch action="/search" q={q} placeholder="Новости, документы, соревнования, спортсмены" testId="search-input" submitTestId="search-submit" />
+      </PageHero>
+      <div className="mx-auto max-w-7xl px-4 pb-14 md:px-8 md:pb-20">
         {tooShort ? (
           <p className="m-0 text-neutral-500" data-testid="search-short">Запрос — от двух знаков</p>
         ) : q && !total ? (
@@ -45,7 +31,7 @@ export function SearchView({ q, groups, tooShort }: { q: string; groups: SearchG
           <div className="grid gap-12 lg:grid-cols-2">
             {groups.map((g) => (
               <section key={g.key} aria-labelledby={`search-${g.key}`} data-testid="search-group" data-group={g.key}>
-                <h2 id={`search-${g.key}`} className="m-0 flex items-baseline gap-3 border-b-2 border-brand-500 pb-2 text-sm font-semibold tracking-[0.2em] text-brand-600 uppercase">
+                <h2 id={`search-${g.key}`} className={`${HEADING} m-0 flex items-baseline gap-3 border-b border-neutral-200 pb-3`}>
                   {g.label} <span className="text-neutral-400">{g.hits.length === PER_GROUP ? `${PER_GROUP}+` : g.hits.length}</span>
                 </h2>
                 <ul className="m-0 list-none p-0">

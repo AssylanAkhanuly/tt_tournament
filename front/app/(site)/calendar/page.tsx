@@ -16,27 +16,46 @@ export const metadata: Metadata = { title: 'Календарь — Федера�
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-const NEAREST = 4;
+const NEAREST = 3;
+
+/** Последний день месяца `ГГГГ-ММ`. */
+function lastDay(ym: string): string {
+  const d = new Date(`${ym}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + 1, 0);
+  return d.toISOString().slice(0, 10);
+}
 
 export default async function CalendarPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const today = localToday();
   const raw = Array.isArray(sp.month) ? sp.month[0] : sp.month;
-  const month = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : today.slice(0, 7);
+  const month = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : undefined;
+  const gridMonth = month ?? today.slice(0, 7);
   const f = filterFromParams(sp);
   const all = await calendarItems(db(), today);
-  const pick = { category: f.category, region: f.region };
-  const last = new Date(`${month}-01T00:00:00Z`);
-  last.setUTCMonth(last.getUTCMonth() + 1, 0);
-  const items = all.filter((i) => matches(i, { ...pick, from: `${month}-01`, to: last.toISOString().slice(0, 10) }));
-  const nearest = all.filter((i) => i.status !== 'finished' && !i.cancelled && matches(i, pick)).slice(0, NEAREST);
+  const pick = { category: f.category, region: f.region, q: f.q };
+  const picked = all.filter((i) => matches(i, pick));
+  const inMonth = picked.filter((i) => matches(i, { from: `${gridMonth}-01`, to: lastDay(gridMonth) }));
+  const ahead = picked.filter((i) => i.status !== 'finished');
+  // Полоса — месяцы с событиями от начала года (перенесённый архив старого сайта — сотни строк за прошлые годы) и
+  // выбранный, даже пустой: иначе в полосе не видно, где находишься.
+  const season = today.slice(0, 4) + '-01';
+  const months = [...new Set([...picked.flatMap((i) => (i.startsOn && i.startsOn.slice(0, 7) >= season ? [i.startsOn.slice(0, 7)] : [])), ...(month ? [month] : [])])].sort();
+  // Сетка листается вслед за списком: ей нужны все события сезона и открытого месяца, но только даты и названия.
+  const gridItems = picked.flatMap((i) => {
+    const endsOn = i.endsOn ?? i.startsOn;
+    return i.startsOn && endsOn && (endsOn.slice(0, 7) >= season || inMonth.includes(i)) ? [{ key: i.key, title: i.title, startsOn: i.startsOn, endsOn }] : [];
+  });
   return (
     <CalendarPageView
       month={month}
-      items={items}
-      nearest={nearest}
+      gridMonth={gridMonth}
+      items={month ? inMonth : ahead}
+      gridItems={gridItems}
+      nearest={ahead.filter((i) => i.startsOn && i.startsOn >= today && !i.cancelled).slice(0, NEAREST)}
+      months={months}
       regions={regionsOf(all)}
-      params={{ category: f.category, region: f.region, month: raw ? month : undefined }}
+      params={{ category: f.category, region: f.region, q: f.q }}
       today={today}
     />
   );

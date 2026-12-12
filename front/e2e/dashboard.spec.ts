@@ -197,7 +197,7 @@ test('«Новый турнир» заводит турнир, и он вста�
   await expect(дата.locator('[data-type="day"]').nth(1)).toHaveText('22');
   await expect(форма.getByLabel('Игроков в группе')).toHaveCount(0);
   await форма.getByRole('button', { name: /До одного поражения/ }).click();
-  await page.getByRole('option', { name: 'Группы и плей-офф' }).click();
+  await page.getByRole('option', { name: 'Группы', exact: true }).click();
   await expect(форма.getByLabel('Игроков в группе')).toBeVisible();
   await page.screenshot({ path: 'test-results/dashboard/create.png' });
   await сохранить.click();
@@ -205,7 +205,7 @@ test('«Новый турнир» заводит турнир, и он вста�
   await expect(форма).toHaveCount(0);
   await expect(page.locator(`[data-day="${ключ(день)}"]`).getByText(name)).toBeVisible();
   await page.locator(`[data-day="${ключ(день)}"]`).getByText(name).click();
-  await expect(page.getByTestId('tournament-details')).toContainText('Группы и плей-офф');
+  await expect(page.getByTestId('tournament-details')).toContainText('Группы');
   const заведён = ((await (await page.request.get('/api/tournaments/')).json()) as { name: string; ends_at: string | null }[]).find(
     (t) => t.name === name,
   )!;

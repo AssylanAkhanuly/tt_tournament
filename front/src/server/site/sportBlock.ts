@@ -11,22 +11,21 @@ import * as engine from '../rating/engine';
 import { fio } from '../rating/routes';
 import { placings } from '../tournaments/placings';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
-import { calendarItems, tournamentCategories } from './calendar';
 import { albumsOfTournament } from './gallery';
-import { inferCategory, type CalendarItem, type SiteCategory } from './calendarModel';
+import { inferCategory, type SiteCategory } from './calendarModel';
 import { nationalTeams, type TeamAthlete } from './teams';
 
 /* Спортивные блоки главной ✳ (30.11.2026, «ТЗ новый сайт», §4 «Главная страница»; SITE.md): то, что платформа
    уже ведёт и что открыто гостю, — соревнования, рейтинг-лист, цифры. С 03.12.2026 — свой модуль: главную
    собирает `landing.ts` из блоков (спорт, новости, федерация, медиа).
 
-   ✳ 03.12.2026 (SITE.md «Соревнования, календарь, результаты, сборные»): «Спортивные мероприятия» — ближайшие
-   строки календаря сайта (турниры платформы и события сайта), «Международные соревнования» — предстоящие события
-   категории «Международные», плитки «Мужская / Женская сборная» — основной состав национальной сборной. */
+   ✳ 03.12.2026 (SITE.md «Соревнования, календарь, результаты, сборные»): плитки «Мужская / Женская сборная» — основной состав национальной сборной. */
 
 export type LandingTournament = {
   id: string;
   name: string;
+  /** Описание из сведений турнира — текст рядом с крупным турниром блока «Соревнования» ✳ 10.12.2026. */
+  description: string;
   /** Начало с временем — для обратного отсчёта на главной. */
   startsAt: string | null;
   startsOn: string | null;
@@ -52,20 +51,17 @@ export type LandingLeader = { id: string; name: string; value: number; birthYear
 export type SportBlock = {
   upcoming: LandingTournament[];
   recent: LandingTournament[];
-  /** Ближайшие строки календаря — «Спортивные мероприятия». */
-  events: CalendarItem[];
-  /** Предстоящие международные — «Международные соревнования». */
-  international: CalendarItem[];
   squads: { men: SquadTile; women: SquadTile; year: number };
   leaders: { men: LandingLeader[]; women: LandingLeader[] };
 };
 
-/** Лидеров у мужчин и у женщин на главной ✳ 04.12.2026: две таблицы одна под другой — по пять (было восемь). */
-const LEADERS = 5;
+/** Лидеров у мужчин и у женщин на главной: ✳ 04.12.2026 по пять, ✳ 10.12.2026 по девять — таблица «Рейтинг» по образцу
+ *  «Shot News» (вкладки «Мужчины · Женщины»). */
+const LEADERS = 9;
 const UPCOMING = 6;
 const RECENT = 3;
-const EVENTS = 5;
-const INTERNATIONAL = 4;
+/** У скольких ближайших искать обложку альбома — все четыре блока «Соревнования» на главной ✳ 10.12.2026. */
+const COVERED = 4;
 
 function squadTile(list: TeamAthlete[]): SquadTile {
   const main = list.filter((a) => a.squad === 'main');
@@ -77,16 +73,17 @@ function squadTile(list: TeamAthlete[]): SquadTile {
 /** Строка листа так же, как у `/api/rating/`: не удалённые, без «неактивных» и «аннулированных». */
 const listed = () => and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
 
-const tournamentWire = (t: typeof tournaments.$inferSelect, site: SiteCategory | undefined): LandingTournament => ({
+const tournamentWire = (t: typeof tournaments.$inferSelect): LandingTournament => ({
   id: t.id,
   name: t.name,
+  description: t.description ?? '',
   startsAt: t.startsAt ? new Date(t.startsAt).toISOString() : null,
   startsOn: localDateOf(t.startsAt),
   endsOn: t.endsAt,
   city: t.city,
   venue: t.venue,
   category: t.category,
-  siteCategory: site ?? inferCategory(t.name, t.ageMax),
+  siteCategory: inferCategory(t.name, t.ageMax),
   status: t.status,
   champion: null,
   cover: null,
@@ -102,14 +99,11 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
   const x = db();
   const all = await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
   // Гостю — только опубликованное и в опубликованном виде: черновиков нет, правка ждёт публикации ✳ 30.11.2026.
-  const [published, categories, calendar, teams] = await Promise.all([latestOf(x, all.map((t) => t.id)), tournamentCategories(x), calendarItems(x, today), nationalTeams(x, today)]);
+  const [published, teams] = await Promise.all([latestOf(x, all.map((t) => t.id)), nationalTeams(x, today)]);
   const wired = all.flatMap((t) => {
     const p = published.get(t.id);
-    return p ? [tournamentWire(overlay(t, p.data as Snapshot), categories.get(t.id))] : [];
+    return p ? [tournamentWire(overlay(t, p.data as Snapshot))] : [];
   });
-  const ahead = calendar.filter((i) => i.status !== 'finished');
-  const events = ahead.slice(0, EVENTS);
-  const international = ahead.filter((i) => i.category === 'international' && i.status === 'upcoming').slice(0, INTERNATIONAL);
   const adult = teams.find((t) => t.key === 'adult')!;
   const squads = { men: squadTile(adult.men), women: squadTile(adult.women), year: Number(today.slice(0, 4)) };
   // Ближайшие — ещё не закончившиеся: идёт сейчас или начнётся (у турнира без окончания — по дню начала).
@@ -117,7 +111,7 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
   const coverOf = async (id: string) => (await albumsOfTournament(x, id))[0]?.cover ?? null;
   const upcoming = await Promise.all(
     wired.filter((t) => t.status !== 'finished' && (t.endsOn ?? t.startsOn ?? today) >= today).slice(0, UPCOMING)
-      .map(async (t, i) => (i < 2 ? { ...t, cover: await coverOf(t.id) } : t)),
+      .map(async (t, i) => (i < COVERED ? { ...t, cover: await coverOf(t.id) } : t)),
   );
   const byId = new Map(all.map((t) => [t.id, t]));
   const recent = await Promise.all(
@@ -127,5 +121,5 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
     }),
   );
   const [men, women] = await Promise.all([leadersOf('m'), leadersOf('f')]);
-  return { upcoming, recent, events, international, squads, leaders: { men, women } };
+  return { upcoming, recent, squads, leaders: { men, women } };
 }

@@ -6,13 +6,13 @@
    на сервере (`server/site/feedback.ts`): предел с одного адреса и длины полей. */
 
 import { Button, Input, Label, TextArea, TextField } from '@heroui/react';
-import { CheckCircle2, Send } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { sendFeedback, SiteRequestError } from '@/entities/site-federation';
 
-/** Поле сайта: прямые углы и видимая рамка — на белом фоне страницы поле без рамки теряется. */
-const FIELD = 'rounded-none border border-neutral-300 shadow-none focus:border-brand-500';
+/** Поле сайта ✳ (12.12.2026, образец «Contact Us» Luna UI): серая заливка без рамки на светлой панели, рамка — в фокусе и при ошибке. */
+const FIELD = 'min-h-12 rounded-xl border border-transparent bg-neutral-200/60 px-4 text-[15px] shadow-none placeholder:text-neutral-400 focus:border-brand-500 data-[invalid]:border-red-400 max-md:text-base';
 
 const EMPTY = { name: '', email: '', phone: '', message: '', website: '' };
 /** Как на сервере (`MESSAGE_MAX`). */
@@ -46,7 +46,7 @@ export function FeedbackForm() {
 
   if (sent) {
     return (
-      <div className="flex flex-col items-start gap-4 border border-brand-200 bg-brand-50 p-6" role="status" data-testid="feedback-sent">
+      <div className="flex flex-col items-start gap-4 rounded-2xl bg-white p-6" role="status" data-testid="feedback-sent">
         <p className="m-0 flex items-center gap-2 font-semibold text-brand-700">
           <CheckCircle2 className="size-5" aria-hidden /> Сообщение отправлено
         </p>
@@ -57,24 +57,24 @@ export function FeedbackForm() {
     );
   }
 
-  const field = (k: 'name' | 'email' | 'phone', label: string, type = 'text', autoComplete?: string) => (
-    <TextField value={form[k]} onChange={set(k)} isInvalid={!!errors[k]} type={type} autoComplete={autoComplete}>
+  const field = (k: 'name' | 'email' | 'phone', label: string, placeholder: string, type = 'text', autoComplete?: string) => (
+    <TextField className="flex flex-col gap-2" value={form[k]} onChange={set(k)} isInvalid={!!errors[k]} type={type} autoComplete={autoComplete}>
       <Label>{label}</Label>
-      <Input className={FIELD} maxLength={k === 'name' ? 150 : k === 'email' ? 254 : 32} data-testid={'feedback-' + k} />
+      <Input className={FIELD} placeholder={placeholder} maxLength={k === 'name' ? 150 : k === 'email' ? 254 : 32} data-testid={'feedback-' + k} />
       {errors[k] && <span className="text-[12px] text-red-600" data-testid={'feedback-error-' + k}>{errors[k]}</span>}
     </TextField>
   );
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate data-testid="feedback-form" aria-label="Обратная связь">
-      {field('name', 'Имя', 'text', 'name')}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {field('email', 'E-mail', 'email', 'email')}
-        {field('phone', 'Телефон', 'tel', 'tel')}
+    <form onSubmit={(e) => void submit(e)} className="flex flex-1 flex-col gap-5" noValidate data-testid="feedback-form" aria-label="Обратная связь">
+      {field('name', 'Имя', 'Имя и фамилия', 'text', 'name')}
+      <div className="grid gap-5 sm:grid-cols-2">
+        {field('email', 'E-mail', 'you@example.com', 'email', 'email')}
+        {field('phone', 'Телефон', '+7 700 000 00 00', 'tel', 'tel')}
       </div>
-      <TextField value={form.message} onChange={set('message')} isInvalid={!!errors.message}>
+      <TextField className="flex flex-1 flex-col gap-2" value={form.message} onChange={set('message')} isInvalid={!!errors.message}>
         <Label>Сообщение</Label>
-        <TextArea className={FIELD} rows={5} maxLength={MESSAGE_MAX} data-testid="feedback-message" />
+        <TextArea className={`${FIELD} flex-1 py-3`} rows={6} maxLength={MESSAGE_MAX} data-testid="feedback-message" />
         {errors.message && <span className="text-[12px] text-red-600" data-testid="feedback-error-message">{errors.message}</span>}
       </TextField>
       {/* Ловушка: за пределами экрана, без Tab и подсказок браузера. */}
@@ -89,9 +89,14 @@ export function FeedbackForm() {
           {error}
         </p>
       )}
-      <Button type="submit" variant="primary" className="self-start" isDisabled={busy} data-testid="feedback-submit">
-        <Send className="size-4" aria-hidden /> Отправить
-      </Button>
+      <button
+        type="submit"
+        disabled={busy}
+        className="h-12 cursor-pointer self-start rounded-full border-0 bg-neutral-900 px-8 font-[inherit] text-[15px] font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-default disabled:opacity-60"
+        data-testid="feedback-submit"
+      >
+        Отправить
+      </button>
     </form>
   );
 }

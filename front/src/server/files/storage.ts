@@ -105,6 +105,13 @@ export async function remove(name: string | null) {
   if (full) await unlink(full).catch(() => undefined);
 }
 
-/** Адрес файла для ответа: абсолютный от адреса запроса, как `build_absolute_uri` у Django. */
-export const fileUrl = (name: string | null, request?: Request) =>
-  !name ? null : request ? new URL(`/media/${name}`, request.url).toString() : `/media/${name}`;
+/** Адрес файла для ответа: абсолютный от адреса запроса, как `build_absolute_uri` у Django. Сервер, открытый для сети
+ *  (`next dev -H 0.0.0.0`), видит себя как `0.0.0.0` — браузеру такой адрес не открыть, берём `Host` запроса. */
+export const fileUrl = (name: string | null, request?: Request) => {
+  if (!name) return null;
+  if (!request) return `/media/${name}`;
+  const url = new URL(`/media/${name}`, request.url);
+  const host = request.headers.get('host');
+  if (url.hostname === '0.0.0.0' && host) url.host = host;
+  return url.toString();
+};

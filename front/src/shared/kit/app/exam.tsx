@@ -19,7 +19,6 @@
 
 import type { ReactNode } from 'react';
 import { Laptop, Phone } from './frame';
-import { Brand } from '../brand';
 
 /** Номер вопроса в навигаторе: отвечен, текущий, ещё не открыт. */
 export type ExamMark = { n: number; answered?: boolean; current?: boolean };
@@ -45,12 +44,14 @@ export function ExamNav({
   row?: boolean;
 }) {
   return (
-    <div className={row ? 'flex gap-1.5 overflow-x-auto pb-1' : 'grid grid-cols-5 gap-1.5'}>
+    <div className={row ? 'flex gap-1.5 overflow-x-auto pb-1' : 'grid grid-cols-5 gap-1.5'} data-testid="exam-nav">
       {marks.map((m, i) => (
         <button
           key={m.n}
           type="button"
+          aria-label={'Вопрос ' + m.n}
           aria-current={m.current || undefined}
+          data-answered={m.answered ? 'yes' : 'no'}
           onClick={onGo ? () => onGo(i) : undefined}
           className={cell(m) + (row ? ' shrink-0' : '')}
         >
@@ -65,20 +66,16 @@ export function ExamNav({
     самого вопроса. `hot` — времени мало, счётчик краснеет. */
 export const ExamClock = ({ left, hot }: { left: string; hot?: boolean }) => (
   <div className={'rounded-xl border p-3 text-center ' + (hot ? 'border-red-200 bg-red-50' : 'border-neutral-200 bg-white')}>
-    <div className={'text-2xl font-bold tabular-nums ' + (hot ? 'text-red-700' : 'text-neutral-900')}>{left}</div>
+    <div className={'text-2xl font-bold tabular-nums ' + (hot ? 'text-red-700' : 'text-neutral-900')} data-testid="exam-timer">
+      {left}
+    </div>
     <div className="mt-0.5 text-[11px] uppercase tracking-wider text-neutral-400">осталось</div>
   </div>
 );
 
-/** Экзамен на десктопе: три колонки без оболочки роли. */
-export function ExamShell({
-  title,
-  sub,
-  left,
-  right,
-  children,
-}: {
-  title: string;
+type ExamLayoutProps = {
+  /** Название и подпись больше не рисуются (шапка снята ✳ 08.12.2026) — поля оставлены, чтобы макеты не ломались. */
+  title?: string;
   sub?: string;
   /** Левая колонка: навигатор по вопросам и легенда. */
   left: ReactNode;
@@ -86,21 +83,16 @@ export function ExamShell({
   right: ReactNode;
   /** Центр: вопрос и варианты. */
   children: ReactNode;
-}) {
-  return (
-    <Laptop>
-      {/* Шапка теста, а не продукта: ни уведомлений, ни меню профиля — уйти
-          отсюда можно только кнопкой справа. Ярлыка «идёт аттестация» здесь
-          тоже нет ✳: он повторял сам экран — человек стоит внутри теста, перед
-          ним вопросы и часы. */}
-      <div className="flex h-14 shrink-0 items-center gap-3.5 border-b border-neutral-200 bg-white px-5">
-        <Brand size="sm" />
-        <div className="leading-tight">
-          <div className="text-[13.5px] font-semibold">{title}</div>
-          {sub && <div className="text-[11px] text-neutral-500">{sub}</div>}
-        </div>
-      </div>
+};
 
+/** Экзамен на десктопе без рамки устройства ✳ (08.12.2026): макет кладёт его в
+    `Laptop` (`ExamShell`), приложение — во всё окно. Вид один, отличается рамка
+    — как у `AppChrome` и `WebApp`. */
+export function ExamLayout({ left, right, children }: ExamLayoutProps) {
+  return (
+    <>
+      {/* Шапки у теста нет ✳ (08.12.2026, просьба владельца продукта: «убрать шапку совсем»): знак, название и
+          «попытка N из M» повторяли то, что человек и так знает, войдя в тест; время и решения — в колонках. */}
       <div className="flex min-h-0 flex-1 bg-neutral-50">
         <aside className="w-[212px] shrink-0 overflow-auto border-r border-neutral-200 bg-white p-4">
           {left}
@@ -110,29 +102,32 @@ export function ExamShell({
           {right}
         </aside>
       </div>
-    </Laptop>
+    </>
   );
 }
 
-/** Экзамен на телефоне: колонок нет, но режим тот же — экран занят вопросом. */
-export function ExamPhone({
-  title,
-  clock,
-  nav,
-  foot,
-  children,
-}: {
+/** Экзамен на десктопе: три колонки без оболочки роли, в рамке ноутбука. */
+export const ExamShell = (props: ExamLayoutProps) => (
+  <Laptop>
+    <ExamLayout {...props} />
+  </Laptop>
+);
+
+type ExamPhoneProps = {
   title: string;
   /** Время — строкой в шапке: колонки под него нет. */
-  clock: string;
+  clock: ReactNode;
   /** Полоса номеров вопросов над вопросом. */
   nav: ReactNode;
   /** Нижняя полоса решений: «Назад», «Дальше», «Завершить». */
   foot: ReactNode;
   children: ReactNode;
-}) {
+};
+
+/** Экзамен на телефоне без рамки — для приложения ✳ (08.12.2026). */
+export function ExamPhoneLayout({ title, clock, nav, foot, children }: ExamPhoneProps) {
   return (
-    <Phone>
+    <>
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2.5">
         {/* Ярлык «идёт аттестация» убран ✳ (03.09.2026): человек внутри теста —
             перед ним вопросы и часы, и сообщать ему, что тест идёт, значит
@@ -144,9 +139,16 @@ export function ExamPhone({
       </div>
       <div className="shrink-0 border-b border-neutral-200 px-4 py-2">{nav}</div>
       <div className="min-h-0 flex-1 overflow-auto bg-neutral-50 p-4">{children}</div>
-      <div className="flex shrink-0 flex-col gap-2 border-t border-neutral-200 bg-white px-4 py-3">
+      <div className="flex shrink-0 flex-col gap-2 border-t border-neutral-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {foot}
       </div>
-    </Phone>
+    </>
   );
 }
+
+/** Экзамен на телефоне: колонок нет, но режим тот же — экран занят вопросом. */
+export const ExamPhone = (props: ExamPhoneProps) => (
+  <Phone>
+    <ExamPhoneLayout {...props} />
+  </Phone>
+);

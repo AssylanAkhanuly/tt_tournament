@@ -1,19 +1,26 @@
 /* Раздел «Документы» сайта ✳ (03.12.2026, «ТЗ новый сайт» — «Документы»: отбор по категории и году, дата,
    поиск, скачивание, история замены; SITE.md «Документы и галерея»). Отбор — ссылками (`?category=&year=&q=`),
-   страница работает и без скриптов. Данные — с сервера готовыми (`app/(site)/documents`). */
+   данные — с сервера готовыми (`app/(site)/documents`).
 
-import { ChevronDown, Download, Search } from "lucide-react";
-import Link from "next/link";
+   ✳ 12.12.2026 (образец владельца продукта — «Documents» из DrewHub, pinterest.com/pin/1108800370779769885, тот же,
+   что у кабинета администратора): в шапке (`PageHero`) поиск и «Год», под ними по центру
+   полосой — «Все» и папки-категории карточками (отбор, как месяцы календаря), ниже список документов белой
+   карточкой с колонками «Название», «Файл», «Дата» и круглой кнопкой скачивания. Значок файла и папка — общие с кабинетом (`shared/ui/DocumentParts`). */
 
-import type { DocumentItem, DocumentsPage } from "@/server/site/documents";
-import {
-  DOCUMENT_CATEGORY_LABEL,
-  fileSizeLabel,
-  type DocumentCategory,
-} from "@/shared/lib/siteMedia";
+import { ChevronDown, Download } from 'lucide-react';
+import Link from 'next/link';
 
-import { newsDate } from "./format";
-import { SiteBand, SiteFrame } from "./SiteFrame";
+import type { DocumentItem, DocumentsPage } from '@/server/site/documents';
+import { DOCUMENT_CATEGORY_LABEL, type DocumentCategory } from '@/shared/lib/siteMedia';
+import { FileBadge, fileLabel, FolderBody, folderClass, type DocumentFolder, type FolderCard } from '@/shared/ui/DocumentParts';
+
+import { FilterChips, hrefWith } from './calendarParts';
+import { CenterStrip } from './CenterStrip';
+import { newsDate } from './format';
+import { HeroSearch, PageHero } from './PageHero';
+import { CONTAINER } from './shot';
+import { FilterPopover } from './SiteFilters';
+import { SiteFrame, SUBHEADING } from './SiteFrame';
 
 export type DocumentsFilter = {
   category: DocumentCategory | null;
@@ -21,236 +28,146 @@ export type DocumentsFilter = {
   q: string;
 };
 
-const hrefOf = (f: DocumentsFilter) => {
-  const p = new URLSearchParams();
-  if (f.category) p.set("category", f.category);
-  if (f.year) p.set("year", String(f.year));
-  if (f.q) p.set("q", f.q);
-  const s = p.toString();
-  return "/documents" + (s ? "?" + s : "");
-};
+const BASE = '/documents';
+/** Колонки списка на широком экране — одни у шапки и строк. */
+const COLUMNS = 'md:grid md:grid-cols-[minmax(0,1fr)_9rem_11rem_2.75rem] md:items-center md:gap-6';
 
-/** Плашка формата: цвет различает вид файла (шкала `qtt-*` — для видов и состояний). */
-const FORMAT_TONE: Record<string, string> = {
-  PDF: "bg-qtt-coral text-white",
-  DOC: "bg-brand-600 text-white",
-  DOCX: "bg-brand-600 text-white",
-  XLS: "bg-qtt-teal text-white",
-  XLSX: "bg-qtt-teal text-white",
-};
+/** «Все» — сумма папок. */
+const allOf = (folders: DocumentFolder[]): FolderCard => ({
+  category: 'all',
+  count: folders.reduce((n, f) => n + f.count, 0),
+  size: folders.reduce((n, f) => n + f.size, 0),
+});
 
-function Chip({
-  href,
-  active,
-  children,
-  testId,
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-  testId: string;
-}) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "true" : undefined}
-      className={`inline-flex h-9 shrink-0 items-center border px-3.5 text-sm font-medium transition-colors ${
-        active
-          ? "border-brand-600 bg-brand-600 text-white"
-          : "border-neutral-200 bg-white text-neutral-700 hover:border-brand-400 hover:text-brand-600"
-      }`}
-      data-testid={testId}
-      data-active={String(active)}
-    >
-      {children}
-    </Link>
-  );
-}
+const paramsOf = (f: DocumentsFilter) => ({ category: f.category ?? undefined, year: f.year ? String(f.year) : undefined, q: f.q || undefined });
 
 function DocumentRow({ d }: { d: DocumentItem }) {
-  const meta = [
-    DOCUMENT_CATEGORY_LABEL[d.category],
-    newsDate(d.publishedOn),
-    fileSizeLabel(d.size),
-  ].filter(Boolean);
+  const file = fileLabel(d.format, d.size);
   return (
-    <li
-      className="flex items-start gap-4 border-b border-neutral-200 py-5 last:border-b-0 sm:gap-5"
-      data-testid="doc-item"
-      data-category={d.category}
-      data-year={d.year ?? ""}
-    >
-      <span
-        className={`flex h-12 w-11 shrink-0 items-center justify-center text-[11px] font-bold tracking-wide ${FORMAT_TONE[d.format] ?? "bg-neutral-500 text-white"}`}
-        aria-hidden
-      >
-        {d.format || "FILE"}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
+    <li className={`flex items-start gap-3 border-t border-neutral-200 px-4 py-4 md:px-6 ${COLUMNS}`} data-testid="doc-item" data-category={d.category} data-year={d.year ?? ''}>
+      <div className="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
+        <FileBadge format={d.format} />
         <div className="min-w-0 flex-1">
-          <p
-            className="m-0 font-semibold leading-snug text-neutral-900 break-words"
-            data-testid="doc-item-title"
-          >
-            {d.title}
+          <p className="m-0 leading-snug font-semibold break-words text-neutral-900" data-testid="doc-item-title">
+            {d.url ? (
+              <a href={d.url} className="hover:text-brand-700">
+                {d.title}
+              </a>
+            ) : (
+              d.title
+            )}
           </p>
-          <p
-            className="m-0 mt-1 text-sm text-neutral-500"
-            data-testid="doc-item-meta"
-          >
-            {meta.join(" · ")}
+          <p className="m-0 mt-1 text-[13px] text-neutral-500" data-testid="doc-item-meta">
+            {DOCUMENT_CATEGORY_LABEL[d.category]}
+            <span className="md:hidden">
+              {' · '}
+              {newsDate(d.publishedOn)}
+              {file && ' · ' + file}
+            </span>
           </p>
           {d.versions.length > 0 && (
-            <details
-              className="group mt-2 text-sm"
-              data-testid="doc-item-history"
-            >
-              <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-brand-600 [&::-webkit-details-marker]:hidden">
+            <details className="group mt-2 text-[13px]" data-testid="doc-item-history">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-neutral-900 [&::-webkit-details-marker]:hidden">
                 Прежние версии · {d.versions.length}
-                <ChevronDown
-                  className="size-4 transition-transform group-open:rotate-180"
-                  aria-hidden
-                />
+                <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
               </summary>
               <ul className="m-0 mt-2 list-none border-l-2 border-neutral-200 p-0 pl-3">
                 {d.versions.map((v) => (
-                  <li
-                    key={v.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1 text-neutral-600"
-                    data-testid="doc-item-version"
-                  >
+                  <li key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1 text-neutral-600" data-testid="doc-item-version">
                     {v.url ? (
-                      <a
-                        href={v.url}
-                        className="min-w-0 break-all text-neutral-700 underline-offset-2 hover:text-brand-600 hover:underline"
-                        data-testid="doc-item-version-link"
-                      >
+                      <a href={v.url} className="min-w-0 break-all text-neutral-700 underline-offset-2 hover:underline" data-testid="doc-item-version-link">
                         {v.fileName || v.format}
                       </a>
                     ) : (
                       <span>{v.fileName}</span>
                     )}
-                    <span className="text-neutral-400 tabular-nums">
-                      до {newsDate(v.replacedAt.slice(0, 10))}
-                    </span>
+                    <span className="text-neutral-400 tabular-nums">до {newsDate(v.replacedAt.slice(0, 10))}</span>
                   </li>
                 ))}
               </ul>
             </details>
           )}
         </div>
-        {d.url && (
-          <a
-            href={d.url}
-            className="inline-flex h-10 shrink-0 items-center gap-2 self-start border border-brand-600 px-4 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-600 hover:text-white"
-            data-testid="doc-item-download"
-          >
-            <Download className="size-4" aria-hidden /> Скачать
-          </a>
-        )}
       </div>
+      <span className="hidden text-sm text-neutral-600 tabular-nums md:block">{file}</span>
+      <time dateTime={d.publishedOn} className="hidden text-sm text-neutral-600 md:block">
+        {newsDate(d.publishedOn)}
+      </time>
+      {d.url && (
+        <a
+          href={d.url}
+          aria-label={'Скачать: ' + d.title}
+          title="Скачать"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white"
+          data-testid="doc-item-download"
+        >
+          <Download className="size-[1.125rem]" aria-hidden />
+        </a>
+      )}
     </li>
   );
 }
 
-export function DocumentsView({
-  page,
-  filter,
-}: {
-  page: DocumentsPage;
-  filter: DocumentsFilter;
-}) {
+export function DocumentsView({ page, filter }: { page: DocumentsPage; filter: DocumentsFilter }) {
+  const params = paramsOf(filter);
   const filtered = !!(filter.category || filter.year || filter.q);
   return (
     <SiteFrame testId="site-documents">
-      <SiteBand title="Документы">
-        <form
-          action="/documents"
-          method="get"
-          role="search"
-          className="mt-2 flex max-w-xl items-center gap-2 border border-white/20 bg-white/5 px-3 focus-within:border-brand-400"
-        >
-          {filter.category && (
-            <input type="hidden" name="category" value={filter.category} />
+      <PageHero title="Документы">
+        <div className="flex w-full max-w-3xl items-center justify-center gap-2 md:gap-3">
+          <HeroSearch action={BASE} q={filter.q} placeholder="Поиск по названию" testId="docs-search-input" keep={{ category: params.category, year: params.year }} />
+          {page.years.length > 1 && (
+            <FilterPopover label={filter.year ? String(filter.year) : 'Год'} on={!!filter.year} testId="docs-year">
+              <FilterChips label="Год" name="year" options={page.years.map((y) => [String(y), String(y)])} base={BASE} params={params} testId="docs-year-option" />
+            </FilterPopover>
           )}
-          {filter.year && (
-            <input type="hidden" name="year" value={filter.year} />
+        </div>
+        {page.folders.length > 0 && (
+          <CenterStrip label="Папки" current={filter.category ?? ''} testId="docs-folders">
+            {[allOf(page.folders), ...page.folders].map((f) => {
+              const category = f.category === 'all' ? null : f.category;
+              const on = filter.category === category;
+              return (
+                <Link
+                  key={f.category}
+                  href={hrefWith(BASE, params, { category: category ?? undefined })}
+                  scroll={false}
+                  aria-current={on ? 'true' : undefined}
+                  data-near={on && category ? '' : undefined}
+                  className={`${folderClass(on)} w-40 shrink-0 md:w-52`}
+                  data-testid={'docs-category-' + f.category}
+                  data-active={String(on)}
+                >
+                  <FolderBody folder={f} />
+                </Link>
+              );
+            })}
+          </CenterStrip>
+        )}
+      </PageHero>
+      <div className={`${CONTAINER} flex flex-col gap-9 pb-16 md:gap-11 md:pb-24`}>
+        <section>
+          <h2 className={`${SUBHEADING} m-0 mb-4`}>{filter.category ? DOCUMENT_CATEGORY_LABEL[filter.category] : 'Все документы'}</h2>
+          {page.documents.length ? (
+            <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
+              <div className={`hidden bg-neutral-50/60 px-6 py-3.5 text-[13px] font-semibold text-neutral-500 ${COLUMNS}`} aria-hidden>
+                <span>Название</span>
+                <span>Файл</span>
+                <span>Дата</span>
+                <span />
+              </div>
+              <ul className="m-0 list-none p-0 max-md:[&>li:first-child]:border-t-0" data-testid="docs-list">
+                {page.documents.map((d) => (
+                  <DocumentRow key={d.id} d={d} />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="m-0 rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center text-neutral-500" data-testid="docs-empty">
+              {filtered ? 'По отбору документов нет' : 'Документов пока нет'}
+            </p>
           )}
-          <Search className="size-4 shrink-0 text-white/60" aria-hidden />
-          <input
-            name="q"
-            defaultValue={filter.q}
-            placeholder="Поиск по названию"
-            aria-label="Поиск по названию"
-            className="h-11 min-w-0 flex-1 border-0 bg-transparent text-white outline-none placeholder:text-white/50"
-            data-testid="docs-search-input"
-          />
-        </form>
-      </SiteBand>
-      <div className="mx-auto max-w-7xl px-4 py-10 md:px-8 md:py-14">
-        {(page.categories.length > 1 || page.years.length > 1 || filtered) && (
-          <div className="flex flex-col gap-3" data-testid="docs-filters">
-            <nav
-              aria-label="Категория"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-            >
-              <Chip
-                href={hrefOf({ ...filter, category: null })}
-                active={!filter.category}
-                testId="docs-category-all"
-              >
-                Все
-              </Chip>
-              {page.categories.map((c) => (
-                <Chip
-                  key={c}
-                  href={hrefOf({ ...filter, category: c })}
-                  active={filter.category === c}
-                  testId={"docs-category-" + c}
-                >
-                  {DOCUMENT_CATEGORY_LABEL[c]}
-                </Chip>
-              ))}
-            </nav>
-            <nav
-              aria-label="Год"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-            >
-              <Chip
-                href={hrefOf({ ...filter, year: null })}
-                active={!filter.year}
-                testId="docs-year-all"
-              >
-                Все годы
-              </Chip>
-              {page.years.map((y) => (
-                <Chip
-                  key={y}
-                  href={hrefOf({ ...filter, year: y })}
-                  active={filter.year === y}
-                  testId={"docs-year-" + y}
-                >
-                  {y}
-                </Chip>
-              ))}
-            </nav>
-          </div>
-        )}
-        {page.documents.length ? (
-          <ul className="m-0 mt-6 list-none p-0" data-testid="docs-list">
-            {page.documents.map((d) => (
-              <DocumentRow key={d.id} d={d} />
-            ))}
-          </ul>
-        ) : (
-          <p
-            className="mt-6 border border-dashed border-neutral-300 px-6 py-10 text-center text-neutral-500"
-            data-testid="docs-empty"
-          >
-            {filtered ? "По отбору документов нет" : "Документов пока нет"}
-          </p>
-        )}
+        </section>
       </div>
     </SiteFrame>
   );

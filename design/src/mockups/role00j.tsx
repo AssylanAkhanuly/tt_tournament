@@ -1556,19 +1556,7 @@ function Attest0_14Body({ phone, start = 'before' }: { phone?: boolean; start?: 
               Вопросы
             </div>
             <ExamNav marks={marks} onGo={goto} />
-            {/* Легенда обязательна: закрашенный и пустой квадрат сами по себе
-                не говорят, что значат, а от этого зависит, куда прыгать. */}
-            <div className="mt-3 flex flex-col gap-1.5 text-[11.5px] text-neutral-500">
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded bg-brand-600" /> текущий
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded bg-brand-50 ring-1 ring-brand-200" /> отвечен
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded bg-neutral-100 ring-1 ring-neutral-200" /> без ответа
-              </span>
-            </div>
+            {/* Легенды нет ✳ (08.12.2026, просьба владельца продукта): цвета номеров читаются и без подписи. */}
             <div className="mt-4 border-t border-neutral-100 pt-3 text-[12px] text-neutral-500">
               Отвечено <b className="text-neutral-800">{answered.size}</b> из {ATT_TOTAL}
             </div>

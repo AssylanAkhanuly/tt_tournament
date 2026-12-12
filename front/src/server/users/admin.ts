@@ -10,6 +10,7 @@ import { json, noContent, notFound, readData, isUuid } from '../http/drf';
 import { REGIONS } from '../rating/regions';
 import { AGE_GROUPS, GRANTABLE, GrantError, grantRole, revokeRole, roleTitle, scopeLabels } from './grants';
 import { roleLabel } from './service';
+import { fileUrl } from '../files/storage';
 
 /* Ручки экрана «Пользователи и роли» ✳ (30.11.2026, flows/01 Э1.5, Э1.11; ACCESS.md). Только
    администратору федерации (и служебной учётке `is_staff`): единственная роль, которая ведёт учётные
@@ -63,6 +64,7 @@ const userWire = (u: User, roles: ReturnType<typeof roleWire>[]) => ({
   is_staff: u.isStaff,
   created_at: new Date(u.createdAt).toISOString(),
   last_login: u.lastLogin ? new Date(u.lastLogin).toISOString() : null,
+  avatar: fileUrl(u.avatar),
   roles,
 });
 

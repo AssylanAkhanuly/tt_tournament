@@ -1,138 +1,158 @@
-import { Newspaper } from 'lucide-react';
+import { ArrowUpRight, Clock } from 'lucide-react';
 import Link from 'next/link';
 
 import type { NewsCard } from '@/server/site/news';
 
 import { newsDate } from './format';
-import { SectionHead } from './SectionHead';
-import { BRAND_GRADIENT, DISPLAY } from './SiteFrame';
+import { Pic } from './shot';
+import { HEADING } from './SiteFrame';
 
-/* Карточки новостей ✳ (30.11.2026, SITE.md «Новости»): обложка (нет — знак-заглушка на подложке бренда),
-   дата, заголовок, анонс. Одна разметка на главную и ленту `/news`. */
+/* Карточки новостей ✳ (11.12.2026, образец — «Inkbyte — News Portal Website», dribbble.com/shots/25970635;
+   SITE.md «Новости»). Обложка со скруглёнными углами, правый нижний угол вырезан, в вырезе — квадратная кнопка
+   со стрелкой. Вырез — квадрат цвета подложки (`--notch`) со скруглённым левым верхним углом и два «обратных»
+   уголка из радиального градиента, чтобы край обложки огибал кнопку. Одна разметка на ленту `/news`, «Ещё новости»
+   под новостью, первый экран главной и «В центре внимания» ✳ (11.12.2026, просьба владельца продукта: «главная —
+   как новости»). */
 
-/** `bare` — без рамки: на главной карточки стоят в общей рамке блока. */
-export function NewsCardItem({ n, bare }: { n: NewsCard; bare?: boolean }) {
+type Tone = 'light' | 'dark';
+
+/** Вырез с кнопкой. Родитель задаёт `--notch` (цвет подложки), `--s` (сторона выреза) и `--r` (радиус). `inset` —
+    кнопка с полем и снизу-справа: вырез стоит в скруглённом углу внешней карточки (`/competitions`), и без поля
+    угол карточки срезал бы кнопку ✳ 11.12.2026. */
+export function Notch({ button, inset }: { button: string; inset?: boolean }) {
+  // Каждая часть выреза на 1 px заходит за край и на соседнюю: при дробных пикселях (масштаб 125 %) иначе между
+  // ними и по краю просвечивает снимок тонкой чертой ✳ 11.12.2026. Верхний левый угол частей не сдвигается — форма та же.
+  const inverse = 'pointer-events-none absolute size-[calc(var(--r)+1px)] bg-[radial-gradient(circle_at_0_0,transparent_var(--r),var(--notch)_calc(var(--r)+0.5px))]';
+  return (
+    <>
+      <span className={`${inverse} right-[calc(var(--s)-1px)] -bottom-px`} aria-hidden />
+      <span className={`${inverse} -right-px bottom-[calc(var(--s)-1px)]`} aria-hidden />
+      <span className={`absolute -right-px -bottom-px flex size-[calc(var(--s)+1px)] items-end justify-end rounded-tl-[var(--r)] bg-[var(--notch)] ${inset ? 'pr-[calc(0.5rem+1px)] pb-[calc(0.5rem+1px)]' : 'pr-px pb-px'}`} aria-hidden>
+        <span
+          className={`flex items-center justify-center rounded-[calc(var(--r)-0.25rem)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 ${inset ? 'size-[calc(var(--s)-1rem)]' : 'size-[calc(var(--s)-0.5rem)]'} ${button}`}
+        >
+          <ArrowUpRight className="size-1/2" strokeWidth={1.75} />
+        </span>
+      </span>
+    </>
+  );
+}
+
+/** Тот же вырез в правом ВЕРХНЕМ углу карточки с обводкой (`/calendar`) ✳ 12.12.2026, просьба владельца продукта: обводка
+    огибает кнопку, а не проходит под ней. Родитель — `relative border border-neutral-200 bg-white rounded-tr-none` и
+    те же `--notch`, `--s`, `--r`. Части перекрываются на 1 px — обводка нигде не двоится и не рвётся. */
+export function TopNotch({ button }: { button: string }) {
+  // Внешний угол карточки: внутри дуги прозрачно (виден белый фон или снимок), по дуге — обводка, снаружи — подложка.
+  const corner =
+    'pointer-events-none absolute size-[var(--r)] bg-[radial-gradient(circle_at_0_100%,transparent_calc(var(--r)-1.5px),var(--color-neutral-200)_calc(var(--r)-1px),var(--color-neutral-200)_calc(var(--r)-0.5px),var(--notch)_var(--r))]';
+  return (
+    <>
+      <span className="absolute -top-px -right-px size-[var(--s)] rounded-bl-[var(--r)] border-b border-l border-neutral-200 bg-[var(--notch)]" aria-hidden>
+        <span
+          className={`absolute top-0 right-0 flex size-[calc(var(--s)-0.5rem)] items-center justify-center rounded-[calc(var(--r)-0.25rem)] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${button}`}
+        >
+          <ArrowUpRight className="size-1/2" strokeWidth={1.75} />
+        </span>
+      </span>
+      <span className={`${corner} -top-px right-[calc(var(--s)-2px)]`} aria-hidden />
+      <span className={`${corner} top-[calc(var(--s)-2px)] -right-px`} aria-hidden />
+    </>
+  );
+}
+
+const NOTCH_TONE: Record<Tone, string> = {
+  light: '[--notch:var(--color-white)]',
+  dark: '[--notch:var(--color-brand-950)]',
+};
+
+export function NewsCardItem({ n, tone = 'light' }: { n: NewsCard; tone?: Tone }) {
+  const dark = tone === 'dark';
   return (
     <li className="flex" data-testid="news-card">
-      <Link href={`/news/${n.slug}`} className={`group flex w-full flex-col bg-white transition-colors ${bare ? 'hover:bg-brand-50' : 'border border-neutral-200 hover:border-brand-400'}`}>
-        <div className="relative aspect-[16/9] overflow-hidden bg-brand-50">
-          {n.cover ? (
-            // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
-            <img src={n.cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
-          ) : (
-            <span className="flex size-full items-center justify-center text-brand-300" aria-hidden>
-              <Newspaper className="size-10" />
-            </span>
-          )}
+      <Link href={`/news/${n.slug}`} className="group flex w-full flex-col gap-4">
+        <div className={`relative aspect-[4/3] ${NOTCH_TONE[tone]} [--r:1rem] [--s:3.75rem]`}>
+          <div className="absolute inset-0 overflow-hidden rounded-2xl">
+            <Pic src={n.cover} className="size-full transition-transform duration-500 group-hover:scale-[1.04]" />
+          </div>
+          <Notch button={dark ? 'bg-white text-brand-950' : 'bg-neutral-900 text-white'} />
         </div>
-        <div className="flex flex-1 flex-col gap-2 p-5">
-          <time dateTime={n.publishedOn} className="text-xs font-semibold tracking-widest text-neutral-500 uppercase">
-            {newsDate(n.publishedOn)}
-          </time>
-          <p className="m-0 font-semibold leading-snug text-neutral-900 group-hover:text-brand-600" data-testid="news-card-title">
+        <div className="flex flex-1 flex-col gap-2">
+          <p
+            className={`m-0 line-clamp-3 text-lg leading-snug font-semibold tracking-tight ${dark ? 'text-white group-hover:text-brand-300' : 'text-neutral-900 group-hover:text-brand-600'}`}
+            data-testid="news-card-title"
+          >
             {n.title}
           </p>
-          {n.lead && <p className="m-0 line-clamp-3 text-sm text-neutral-600">{n.lead}</p>}
+          {n.lead && <p className={`m-0 line-clamp-3 text-sm leading-relaxed ${dark ? 'text-white/55' : 'text-neutral-500'}`}>{n.lead}</p>}
+          <time dateTime={n.publishedOn} className={`mt-auto inline-flex items-center gap-1.5 pt-1 text-xs ${dark ? 'text-white/60' : 'text-neutral-500'}`}>
+            <Clock className="size-3.5" aria-hidden />
+            {newsDate(n.publishedOn)}
+          </time>
         </div>
       </Link>
     </li>
   );
 }
 
-/** Полоса из четырёх последних новостей над первым экраном ✳ (04.12.2026, по образцу владельца продукта —
- *  строка заголовков USA TODAY): миниатюра, заголовок, дата. */
-export function NewsStrip({ news }: { news: NewsCard[] }) {
-  if (!news.length) return null;
+/** Фон шапки ленты и первого экрана главной: тонкая сетка линий, тающая книзу (как у образца). */
+export function GridBackdrop() {
   return (
-    <ul className="m-0 grid list-none gap-x-6 gap-y-4 p-0 px-5 py-5 sm:grid-cols-2 md:px-8 lg:grid-cols-4" data-testid="news-strip">
-      {news.map((n) => (
-        <li key={n.slug} data-testid="news-strip-item">
-          <Link href={`/news/${n.slug}`} className="group flex items-center gap-3">
-            <span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-brand-50">
-              {n.cover ? (
-                // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
-                <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-              ) : (
-                <span className="absolute inset-0 flex items-center justify-center text-brand-300" aria-hidden><Newspaper className="size-5" /></span>
-              )}
-            </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="line-clamp-2 text-sm leading-snug font-medium text-neutral-900 group-hover:text-brand-600">{n.title}</span>
-              <time dateTime={n.publishedOn} className="text-xs text-neutral-400">{newsDate(n.publishedOn)}</time>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <span
+      className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(var(--color-neutral-100)_1px,transparent_1px),linear-gradient(90deg,var(--color-neutral-100)_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] bg-center [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+      aria-hidden
+    />
   );
 }
 
-/** «Не пропустите» и «Главное» ✳ (04.12.2026, по образцу владельца продукта — «Could skip» и «Top stories» USA
- *  TODAY): слева мозаика из шести плиток (высокая слева, широкая и квадратная сверху, три квадратные снизу), справа —
- *  строки с миниатюрой, без номеров. Новости из первого экрана и полосы сюда не повторяются (`LandingView`). */
-export function LandingNews({ tiles, more }: { tiles: NewsCard[]; more: NewsCard[] }) {
-  if (!tiles.length) return null;
+/** Крупная новость: обложка во весь блок, дата, заголовок и анонс на шторке, в вырезе — коралловая кнопка. */
+export function LeadCard({ n, testId = 'news-card', titleTestId = 'news-card-title' }: { n: NewsCard; testId?: string; titleTestId?: string }) {
   return (
-    <section id="news" className="scroll-mt-16" data-testid="site-news">
-      <div className={`grid grid-cols-1 gap-8 px-5 py-10 md:px-8 ${more.length ? 'lg:grid-cols-[minmax(0,1fr)_17rem]' : ''}`}>
-        <div className="flex min-w-0 flex-col gap-5">
-          <SectionHead title="Не пропустите" href="/news" link="Все новости" testId="news-all" />
-          <ul className="m-0 grid list-none auto-rows-[11.5rem] grid-cols-2 gap-3 p-0 md:grid-cols-4 md:gap-4">
-            {tiles.map((n, i) => (
-              <NewsTile key={n.slug} n={n} shape={SHAPES[i] ?? ''} />
-            ))}
-          </ul>
+    <li className="flex" data-testid={testId}>
+      <Link
+        href={`/news/${n.slug}`}
+        className="group relative block aspect-[4/5] w-full [--notch:var(--color-white)] [--r:1.5rem] [--s:5rem] sm:aspect-[16/11] md:[--s:6.5rem] lg:aspect-auto lg:min-h-[34rem]"
+      >
+        <div className="absolute inset-0 isolate overflow-hidden rounded-3xl bg-brand-950 text-white">
+          <Pic src={n.cover} className="absolute inset-0 -z-20 size-full transition-transform duration-500 group-hover:scale-[1.03]" icon="size-24" />
+          <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_92%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_45%,transparent)_45%,transparent_75%)]" />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-6 pr-[calc(var(--s)+0.5rem)] md:p-10 md:pr-[calc(var(--s)+1rem)]">
+            <time dateTime={n.publishedOn} className="inline-flex items-center gap-1.5 text-sm text-white/80">
+              <Clock className="size-4" aria-hidden />
+              {newsDate(n.publishedOn)}
+            </time>
+            <p className={`${HEADING} m-0 line-clamp-4`} data-testid={titleTestId}>
+              {n.title}
+            </p>
+            {n.lead && <p className="m-0 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/75 md:text-base">{n.lead}</p>}
+          </div>
         </div>
-        {more.length > 0 && (
-          <aside className="flex flex-col gap-5" data-testid="news-more">
-            <h3 className={`${DISPLAY} m-0 text-xl text-brand-600`}>Главное</h3>
-            <ul className="m-0 flex list-none flex-col divide-y divide-neutral-100 p-0">
-              {more.map((n) => (
-                <li key={n.slug} data-testid="news-more-item">
-                  <Link href={`/news/${n.slug}`} className="group flex items-center gap-3 py-3 first:pt-0">
-                    <span className="relative size-12 shrink-0 overflow-hidden rounded-md bg-brand-50">
-                      {n.cover ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
-                        <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-                      ) : (
-                        <span className="absolute inset-0 flex items-center justify-center text-brand-300" aria-hidden><Newspaper className="size-4" /></span>
-                      )}
-                    </span>
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="line-clamp-2 text-sm leading-snug font-medium text-neutral-900 group-hover:text-brand-600">{n.title}</span>
-                      <time dateTime={n.publishedOn} className="text-xs text-neutral-400">{newsDate(n.publishedOn)}</time>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
-      </div>
-    </section>
+        <Notch button="bg-qtt-coral text-white shadow-[0_0_0_5px_color-mix(in_srgb,var(--color-qtt-coral)_22%,transparent)]" />
+      </Link>
+    </li>
   );
 }
 
-/** Место плитки в мозаике (четыре колонки): высокая слева, широкая и квадратная сверху, три снизу. */
-const SHAPES = ['col-span-2 row-span-2 md:col-span-1', 'col-span-2', '', '', '', ''];
-
-/** Плитка новости: обложка во всю плитку, метка «Новости», заголовок на шторке снизу. */
-function NewsTile({ n, shape }: { n: NewsCard; shape: string }) {
+/** Новость сбоку от крупной: миниатюра с вырезом слева, справа заголовок, анонс и дата. */
+export function SideCard({ n, testId = 'news-card', titleTestId = 'news-card-title' }: { n: NewsCard; testId?: string; titleTestId?: string }) {
   return (
-    <li className={`flex ${shape}`} data-testid="news-card">
-      <Link href={`/news/${n.slug}`} className="group relative isolate flex w-full flex-col justify-end overflow-hidden rounded-lg bg-brand-950 p-4 text-white">
-        {n.cover ? (
-          // eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта
-          <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-        ) : (
-          <span className={`absolute inset-0 -z-20 flex items-center justify-center text-white/15 ${BRAND_GRADIENT}`} aria-hidden>
-            <Newspaper className="size-16" />
-          </span>
-        )}
-        <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_90%,transparent),color-mix(in_srgb,var(--color-brand-950)_25%,transparent)_60%,transparent)]" />
-        <span className="absolute top-3 left-3 rounded bg-brand-500 px-1.5 py-0.5 text-[11px] font-medium text-brand-950">Новости</span>
-        <span className="line-clamp-3 leading-snug font-semibold md:text-[17px]" data-testid="news-card-title">{n.title}</span>
-        <time dateTime={n.publishedOn} className="mt-1.5 text-xs text-white/60">{newsDate(n.publishedOn)}</time>
+    <li className="flex" data-testid={testId}>
+      <Link href={`/news/${n.slug}`} className="group grid w-full grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[13rem_minmax(0,1fr)] md:gap-6">
+        <div className="relative aspect-square [--notch:var(--color-white)] [--r:0.875rem] [--s:2.75rem] sm:aspect-[4/3] sm:[--s:3.5rem]">
+          <div className="absolute inset-0 overflow-hidden rounded-2xl">
+            <Pic src={n.cover} className="size-full transition-transform duration-500 group-hover:scale-[1.05]" />
+          </div>
+          <Notch button="bg-neutral-900 text-white" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="m-0 line-clamp-3 text-base leading-snug font-semibold tracking-tight text-neutral-900 group-hover:text-brand-600 md:text-lg" data-testid={titleTestId}>
+            {n.title}
+          </p>
+          {n.lead && <p className="m-0 line-clamp-3 hidden text-sm leading-relaxed text-neutral-500 sm:block">{n.lead}</p>}
+          <time dateTime={n.publishedOn} className="inline-flex items-center gap-1.5 text-xs text-neutral-500">
+            <Clock className="size-3.5" aria-hidden />
+            {newsDate(n.publishedOn)}
+          </time>
+        </div>
       </Link>
     </li>
   );

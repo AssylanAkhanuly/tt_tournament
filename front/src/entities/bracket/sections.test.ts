@@ -50,3 +50,32 @@ describe('layoutSections', () => {
     expect(out[1].trees[0].links).toEqual([[8, 10], [9, 11], [10, 12], [11, 12]]);
   });
 });
+
+/* Пустые встречи не рисуются ✳ (07.12.2026, просьба владельца продукта): проход без соперника на листе 32-1 и
+   встречи за места, куда никто не пришёл. Колонка остаётся кругом сетки, пустой первый круг уходит целиком. */
+describe('layoutSections with hidden matches', () => {
+  const cellsOf = (out: ReturnType<typeof layoutSections<null>>) => out.flatMap((s) => s.trees.flatMap((t) => t.cells));
+
+  it('a hidden pair leaves its winner in its own round; the leaves follow the bracket from the top', () => {
+    const out = layoutSections(NET, (x) => x.number === 1 || x.number === 2);
+    const at = (n: number) => cellsOf(out).find((c) => c.match.number === n)!;
+    expect(at(1)).toBeUndefined();
+    expect([5, 3, 4, 6, 7].map((n) => at(n).col)).toEqual([1, 0, 0, 1, 2]);
+    expect([5, 3, 4, 6].map((n) => at(n).y)).toEqual([0.5, 1.5, 2.5, 2]);
+    expect(out[0].trees[0].links).toEqual([[3, 6], [4, 6], [5, 7], [6, 7]]);
+    expect(out[0].trees[0].rows).toBe(3);
+  });
+
+  it('a whole empty first round goes away and the columns shift left', () => {
+    const out = layoutSections(NET, (x) => x.number <= 4);
+    const at = (n: number) => cellsOf(out).find((c) => c.match.number === n)!;
+    expect([5, 6, 7].map((n) => at(n).col)).toEqual([0, 0, 1]);
+    expect([at(5).y, at(6).y, at(7).y]).toEqual([0.5, 1.5, 1]);
+    expect([out[0].trees[0].rows, out[0].trees[0].cols]).toEqual([2, 2]);
+  });
+
+  it('a tree with nothing to show is dropped', () => {
+    const out = layoutSections(NET, (x) => x.number === 14);
+    expect(out[2].trees.map((t) => [t.placeLo, t.placeHi])).toEqual([[5, 6]]);
+  });
+});

@@ -55,6 +55,7 @@ export const ROLE_COMMANDS: Record<string, RoleSpec> = {
   create_club_coach: { kind: 'club_coach', options: ['club'], prepare: clubByName, after: coachTeamsByName },
   create_club_head_coach: { kind: 'club_head_coach', options: ['club'], prepare: clubByName },
   create_lawyer: { kind: 'lawyer' },
+  create_economist: { kind: 'economist' },
 };
 
 /** Клуб по названию из `--club`; нет такого — заводится. */

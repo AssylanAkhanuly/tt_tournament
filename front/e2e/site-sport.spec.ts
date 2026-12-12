@@ -5,30 +5,20 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 import { E2E_ADMIN, E2E_NATIONAL_COACH, E2E_TEAM_COACH } from './global-setup';
 
-/* Разделы сайта «Соревнования», «Календарь», «Результаты», «Сборные», рейтинг в рамке сайта и «Календарь сайта»
-   администратора ✳ (03.12.2026, SITE.md «Соревнования, календарь, результаты, сборные»).
+/* Разделы сайта «Соревнования», «Календарь», «Результаты», «Сборные» и рейтинг в рамке сайта ✳ (03.12.2026, SITE.md «Соревнования, календарь, результаты, сборные»).
 
    Опора — `seed_site_demo`: завершённый турнир «[e2e] Сайт: Кубок с сеткой» (полуфиналы и финал из четырёх лидеров
-   листа, категория «Кубок РК», начался три дня назад), его альбом и видео, международное событие «[e2e] Сайт: WTT
-   Feeder Doha» через 10–13 дней. Всё «[e2e] » сносится засевом. */
+   листа, категория «Кубок РК», начался три дня назад), его альбом и видео, «[e2e] Сайт: Международный
+   турнир» через 10–13 дней. Всё «[e2e] » сносится засевом. */
 
 const CUP = '[e2e] Сайт: Кубок с сеткой';
-const EVENT = '[e2e] Сайт: WTT Feeder Doha';
+const EVENT = '[e2e] Сайт: Международный турнир';
 
 const dayFromNow = (days: number) => {
   const d = new Date();
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-
-/** Набрать дату в `DateInput` по сегментам (день, месяц, год). Страница должна успеть ожить — иначе первые
- *  нажатия уходят в разметку до гидратации, поэтому ждём сеть и печатаем с паузой. */
-async function typeDate(page: Page, testId: string, iso: string) {
-  const [y, m, d] = iso.split('-');
-  await page.waitForLoadState('networkidle');
-  await page.getByTestId(testId).locator('[data-type="day"]').click();
-  await page.keyboard.type(d + m + y, { delay: 80 });
-}
 
 async function signIn(page: Page, who: { email: string; password: string }) {
   await page.goto('/login');
@@ -53,30 +43,27 @@ test.beforeAll(() => {
 });
 
 test('«Соревнования»: состояние, категория, возраст, поиск и даты считает сервер по адресу', async ({ page }) => {
+  // Отборов на странице нет ✳ (11.12.2026, просьба владельца продукта) — сервер понимает их в адресе.
   await page.goto('/competitions');
+  await expect(page.getByTestId('competitions-filters')).toHaveCount(0);
   await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(1);
   await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(1);
 
-  await page.locator('[data-testid="filter-status"][data-value="finished"]').click();
-  await page.waitForURL((u) => u.searchParams.get('status') === 'finished');
+  await page.goto('/competitions?status=finished');
   await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(1);
   await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(0);
   await expect(page.locator('[data-testid="competition-row"] [data-testid="calendar-status"]').first()).toHaveAttribute('data-status', 'finished');
 
-  await page.locator('[data-testid="filter-status"][data-value=""]').click();
-  await page.waitForURL((u) => !u.searchParams.has('status'));
-  await page.locator('[data-testid="filter-category"][data-value="international"]').click();
-  await page.waitForURL((u) => u.searchParams.get('category') === 'international' && !u.searchParams.has('status'));
+  await page.goto('/competitions?category=international');
   await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(1);
   await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(0);
   for (const c of await page.locator('[data-testid="competition-row"] [data-testid="calendar-category"]').all()) await expect(c).toHaveAttribute('data-category', 'international');
 
-  // Возраст: у кубка предела нет — «взрослые»; у события возраста нет — под возрастной отбор оно не идёт.
+  // Возраст: предела нет — «взрослые».
   await page.goto('/competitions?age=u15');
   await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(0);
   await page.goto('/competitions?age=adult');
   await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(1);
-  await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(0);
 
   await page.goto('/competitions');
   await page.getByTestId('competitions-search').fill('кубок с сеткой');
@@ -85,12 +72,9 @@ test('«Соревнования»: состояние, категория, во
   await expect(titles(page, 'competition-row')).toHaveText([CUP]);
 
   // Период: с завтрашнего дня — кубок (три дня назад) уходит, событие остаётся.
-  await page.goto('/competitions?category=international');
-  await typeDate(page, 'filter-from', dayFromNow(1));
-  await page.waitForURL((u) => u.searchParams.get('from') === dayFromNow(1));
-  await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(1);
   await page.goto(`/competitions?from=${dayFromNow(1)}`);
   await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(0);
+  await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(1);
   await page.screenshot({ path: 'test-results/site-competitions.png', fullPage: true });
 });
 
@@ -99,11 +83,13 @@ test('«Календарь»: месяц листается в адресе, о�
   const month = eventDay.slice(0, 7);
   await page.goto(`/calendar?month=${month}`);
   await expect(page.getByTestId('calendar-month')).toHaveAttribute('data-month', month);
-  const cell = page.locator(`[data-testid="calendar-day"][data-day="${eventDay}"]`);
-  await expect(cell.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);
-  // Событие идёт четыре дня — оно в клетке последнего дня и нет его днём позже.
-  await expect(page.locator(`[data-testid="calendar-day"][data-day="${dayFromNow(13)}"]`).getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);
-  await expect(page.locator(`[data-testid="calendar-day"][data-day="${dayFromNow(14)}"]`).getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
+  await expect(page.locator('[data-testid="calendar-month-tab"][aria-current="true"]')).toHaveAttribute('data-month', month);
+  await expect(page.getByTestId('calendar-row').filter({ hasText: EVENT })).toHaveCount(1);
+  // Событие идёт четыре дня — оно в подсказке последнего дня сетки и нет его днём позже (дни другого месяца пусты).
+  const cell = (day: string) => page.locator(`[data-testid="calendar-day"][data-day="${day}"]`);
+  await expect(cell(eventDay)).toHaveAttribute('title', new RegExp(EVENT.replace(/[[\]()]/g, '\\$&')));
+  if (dayFromNow(13).startsWith(month)) await expect(cell(dayFromNow(13))).toHaveAttribute('title', new RegExp(EVENT.replace(/[[\]()]/g, '\\$&')));
+  if (dayFromNow(14).startsWith(month)) expect((await cell(dayFromNow(14)).getAttribute('title')) ?? '').not.toContain(EVENT);
 
   await page.getByTestId('calendar-next').click();
   const next = new Date(`${month}-01T00:00:00Z`);
@@ -114,6 +100,7 @@ test('«Календарь»: месяц листается в адресе, о�
   await page.waitForURL((u) => u.searchParams.get('month') === month);
   await expect(page.getByTestId('calendar-month')).toHaveAttribute('data-month', month);
 
+  await page.getByTestId('calendar-filter').click();
   await page.locator('[data-testid="filter-category"][data-value="cup"]').click();
   await page.waitForURL((u) => u.searchParams.get('category') === 'cup' && u.searchParams.get('month') === month);
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
@@ -121,10 +108,10 @@ test('«Календарь»: месяц листается в адресе, о�
   await expect(page.locator('[data-testid="filter-category"][aria-current="true"]')).toHaveAttribute('data-value', 'cup');
   await page.locator('[data-testid="filter-category"][data-value="international"]').click();
   await page.waitForURL((u) => u.searchParams.get('category') === 'international');
+  await expect(page.getByTestId('calendar-filter')).toHaveAttribute('data-active', 'true');
   await expect(page.getByTestId('calendar-nearest').getByTestId('nearest-item').filter({ hasText: EVENT })).toHaveCount(1);
 
-  // Ссылка .ics несёт тот же отбор; файл — iCalendar с событием на весь день и исключительным концом.
-  await expect(page.getByTestId('calendar-ics')).toHaveAttribute('href', '/calendar.ics?category=international');
+  // Файл .ics отбирает так же (ссылки на странице нет); файл — iCalendar с событием на весь день и исключительным концом.
   const res = await request.get('/calendar.ics?category=international');
   expect(res.headers()['content-type']).toBe('text/calendar; charset=utf-8');
   const text = await res.text();
@@ -136,13 +123,10 @@ test('«Календарь»: месяц листается в адресе, о�
   await page.screenshot({ path: 'test-results/site-calendar.png', fullPage: true });
 });
 
-test('«Результаты» → страница соревнования: места, сетка, трансляция, фото, .ics', async ({ page, request }) => {
-  await page.goto('/results');
-  await page.getByTestId('results-search').fill('Кубок с сеткой');
-  await page.getByTestId('results-search').press('Enter');
-  await page.waitForURL((u) => u.searchParams.get('q') === 'Кубок с сеткой');
-  await expect(titles(page, 'result-row')).toHaveText([CUP]);
-  await rows(page, 'result-row').click();
+test('завершённое соревнование: места, сетка, трансляция, фото, .ics', async ({ page, request }) => {
+  await page.goto('/competitions?status=finished&q=' + encodeURIComponent('Кубок с сеткой'));
+  await expect(titles(page, 'competition-row')).toHaveText([CUP]);
+  await rows(page, 'competition-row').click();
   await page.waitForURL(/\/competitions\/[0-9a-f-]{36}$/);
   const id = page.url().split('/').pop()!;
   await expect(page.getByTestId('site-page-title')).toHaveText(CUP);
@@ -151,15 +135,21 @@ test('«Результаты» → страница соревнования: м
   const places = page.getByTestId('competition-placing');
   await expect(places).toHaveCount(4);
   expect(await places.evaluateAll((els) => els.map((e) => e.getAttribute('data-place')))).toEqual(['1', '2', '3', '3']);
+  const champion = (await places.first().getByRole('link').textContent())!.split(' ')[0];
   // Сетка: два полуфинала и финал; победитель финала — тот же, что на первом месте.
   // Сетка сайта ✳ 04.12.2026 (`SiteBracket`): этапы полосой, оба круга помещаются на широком экране.
+  // Разделы страницы — вкладками ✳ 10.12.2026 (образец — расписание NBA в X); завершённый открывается на «Результатах».
+  const tab = (id: string) => page.locator(`[data-testid="competition-tab"][data-tab="${id}"]`);
+  await expect(tab('results')).toHaveAttribute('aria-selected', 'true');
+  await tab('bracket').click();
   const bracket = page.getByTestId('competition-bracket');
-  await expect(bracket.getByTestId('bracket-stage')).toHaveText(['1/2', 'Финал']);
+  await expect(bracket.getByTestId('bracket-stage')).toHaveText(['SF', 'F']);
   await expect(bracket.getByTestId('bracket-match')).toHaveCount(3);
-  const champion = (await places.first().getByRole('link').textContent())!.split(' ')[0];
   await expect(bracket.locator('[data-match="1-0"] [data-testid="bracket-row"][data-won="true"]')).toContainText(champion);
 
+  await tab('photos').click();
   await expect(page.getByTestId('competition-album')).toHaveAttribute('href', '/gallery/e2e-site-album');
+  await tab('videos').click();
   const video = page.getByTestId('competition-video');
   await expect(video).toHaveAttribute('data-youtube', 'dQw4w9WgXcQ');
   await expect(page.getByTestId('competition-video-player')).toHaveCount(0);
@@ -191,8 +181,6 @@ test('«Сборные»: карточки по возрастным групп�
   await page.waitForURL((u) => u.searchParams.get('team') === 'cadet');
   const card = page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) });
   await expect(card).toHaveCount(1);
-  await expect(card.getByTestId('team-fact-Регион')).toHaveText('Павлодарская область');
-  await expect(card.getByTestId('team-fact-Возраст')).toHaveText(`${new Date().getFullYear() - 2012} лет`);
   await expect(card.getByRole('link')).toHaveAttribute('href', `/rating/${user.id}`);
 
   // Тренер юниоров — в юниорской сборной, не в кадетской; главный тренер — везде.
@@ -205,46 +193,24 @@ test('«Сборные»: карточки по возрастным групп�
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
 });
 
-test('администратор заводит событие календаря и ставит категорию турнира — оба видны на сайте', async ({ page }) => {
-  const title = `[e2e] Сайт: сбор ${Date.now()}`;
+test('календарь сайта — опубликованный «Календарь»: отдельного раздела у администратора нет', async ({ page }) => {
   await signIn(page, E2E_ADMIN);
   await page.waitForURL((u) => u.pathname === '/dashboard');
-  await page.goto('/dashboard/site/calendar');
-  await page.getByTestId('site-event-create').click();
-  const dialog = page.getByTestId('site-event-dialog');
-  await dialog.getByTestId('site-event-field-title').fill(title);
-  await typeDate(page, 'site-event-field-start', dayFromNow(20));
-  await typeDate(page, 'site-event-field-end', dayFromNow(25));
-  await dialog.getByTestId('site-event-field-place').fill('Шэньчжэнь');
-  await dialog.getByTestId('site-event-field-region').fill('Китай');
-  await page.getByTestId('site-event-field-category').click();
-  await page.getByRole('option', { name: 'УТС', exact: true }).click();
-  await dialog.getByTestId('site-event-publish').click();
-  await expect(dialog).toHaveCount(0);
-  const row = page.locator('[data-testid="site-event-row"]').filter({ hasText: title });
-  await expect(row).toHaveAttribute('data-published', 'true');
+  await expect(page.locator('a[href="/dashboard/site/documents"]').first()).toBeVisible();
+  await expect(page.locator('a[href="/dashboard/site/calendar"]')).toHaveCount(0);
 
-  await page.goto('/competitions?category=camp');
-  await expect(titles(page, 'competition-row').filter({ hasText: title })).toHaveCount(1);
-  await page.goto(`/calendar?month=${dayFromNow(20).slice(0, 7)}&region=${encodeURIComponent('Китай')}`);
-  await expect(page.locator(`[data-testid="calendar-day"][data-day="${dayFromNow(20)}"]`).getByTestId('calendar-event').filter({ hasText: title })).toHaveCount(1);
-
-  // Категория турнира платформы: «Кубок РК» → «TOP-12».
-  await page.goto('/dashboard/site/calendar?view=tournaments');
-  const cupRow = page.locator('[data-testid="tournament-category-row"]').filter({ hasText: CUP });
-  await expect(cupRow).toHaveAttribute('data-category', 'cup');
-  await cupRow.getByTestId('tournament-category-picker').click();
-  await page.getByRole('option', { name: 'TOP-12', exact: true }).click();
-  await expect(cupRow).toHaveAttribute('data-category', 'top12');
-  await page.goto('/competitions?category=top12');
-  await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(1);
-  await page.goto('/competitions?category=cup');
-  await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(0);
-
-  // Журнал — обе правки.
-  await page.goto('/dashboard/log');
-  await expect(page.locator('[data-testid="log-row"][data-action="site_event_published"]').first()).toContainText(title);
-  await expect(page.locator('[data-testid="log-row"][data-action="site_tournament_category_set"]').first()).toContainText(CUP);
+  // Черновика на сайте нет; опубликованный из «Календаря» — есть.
+  const name = `[e2e] Сайт: публикация ${Date.now()}`;
+  const day = dayFromNow(20);
+  const made = await page.request.post('/api/tournaments/', { data: { name, starts_at: `${day}T10:00:00+05:00` } });
+  expect(made.status(), await made.text()).toBe(201);
+  const { id } = (await made.json()) as { id: string };
+  await page.goto(`/calendar?month=${day.slice(0, 7)}`);
+  await expect(page.getByTestId('site-calendar')).toBeVisible();
+  await expect(page.getByTestId('calendar-row').filter({ hasText: name })).toHaveCount(0);
+  expect((await page.request.post('/api/tournaments/publish/', { data: { ids: [id] } })).ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByTestId('calendar-row').filter({ hasText: name })).toHaveCount(1);
 });
 
 test('гость видит рейтинг в рамке сайта: шапка и подвал сайта, без шапки кита', async ({ page }) => {
@@ -263,14 +229,14 @@ test.describe('телефон', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('разделы сайта не шире экрана; календарь на телефоне — списком', async ({ page }) => {
-    for (const url of ['/competitions', '/calendar', '/results', '/teams', '/rating']) {
+    for (const url of ['/competitions', '/calendar', '/teams', '/rating']) {
       await page.goto(url);
       await expect(page.getByTestId('site-header')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(390);
     }
     await page.goto(`/calendar?month=${dayFromNow(10).slice(0, 7)}`);
     await expect(page.getByTestId('calendar-grid')).toBeHidden();
-    await expect(page.locator('[data-testid="agenda-row"]').filter({ hasText: EVENT })).toBeVisible();
+    await expect(page.getByTestId('calendar-row').filter({ hasText: EVENT })).toBeVisible();
     await page.screenshot({ path: 'test-results/site-calendar-phone.png', fullPage: true });
   });
 });

@@ -56,6 +56,8 @@ test('черновик — 404; перенос виден гостю сразу;
   await guest.goto(`/competitions/${id}`);
   await expect(guest.getByTestId('site-page-title')).toHaveText(name);
   await expect(guest.getByTestId('competition-status')).toHaveAttribute('data-status', 'open');
+  // Страница по образцу расписания NBA в X ✳ 10.12.2026: «Положение» — вкладкой.
+  await guest.locator('[data-testid="competition-tab"][data-tab="about"]').click();
   await expect(guest.getByTestId('competition-description')).toContainText('Личное первенство среди юниоров.');
   await expect(guest.locator('[data-testid="competition-fact"][data-field="Система"]')).toContainText('До одного поражения');
   const before = await guest.getByTestId('competition-dates').textContent();

@@ -19,13 +19,14 @@ function split(name: string): { surname: string; rest: string } {
 }
 
 /** Карточка спортсмена как в рейтинг-листе — общая для листа и обзора турнира ✳ (23.11.2026). */
-export type RatingCardData = { userId: string; name: string; value: number | null; region: string; birthYear: number | null; sex: string };
+/** `photo` ✳ (09.12.2026) — снимок спортсмена; нет — заглушка фигуры своего пола. */
+export type RatingCardData = { userId: string; name: string; value: number | null; region: string; birthYear: number | null; sex: string; photo?: string | null };
 
 export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card' }: { r: RatingCardData; place: number; onOpen: () => void; testId?: string }) {
   const { surname, rest } = split(r.name);
   return (
     <PlayerCard
-      figure={<PlayerFigure src={placeholderFigure(r.userId, r.sex)} />}
+      figure={r.photo ? <PlayerFigure src={r.photo} photo /> : <PlayerFigure src={placeholderFigure(r.userId, r.sex)} />}
       place={place}
       surname={surname}
       rest={rest}

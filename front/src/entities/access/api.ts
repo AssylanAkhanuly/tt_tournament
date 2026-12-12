@@ -23,6 +23,8 @@ export type AdminUser = {
   isStaff: boolean;
   createdAt: string;
   lastLogin: string | null;
+  /** Фото ✳ (09.12.2026). */
+  avatar: string | null;
   roles: UserRole[];
 };
 
@@ -150,6 +152,7 @@ const user = (u: Raw): AdminUser => ({
   isStaff: Boolean(u.is_staff),
   createdAt: String(u.created_at),
   lastLogin: (u.last_login as string | null) ?? null,
+  avatar: (u.avatar as string | null) ?? null,
   roles: ((u.roles as Raw[]) ?? []).map(role),
 });
 

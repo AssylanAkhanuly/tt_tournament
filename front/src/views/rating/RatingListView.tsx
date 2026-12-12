@@ -45,7 +45,9 @@ const PAGE_SIZE = 100;
 
 /** `shell` ✳ (30.11.2026) — оболочка другого кабинета (менеджеры-наблюдатели, `/manager/rating`): тот же лист
  *  на чтение, без правки председателя; по умолчанию — `RatingShell`. */
-export function RatingListView({ shell }: { shell?: (children: ReactNode) => ReactNode } = {}) {
+/** `regions` ✳ (09.12.2026, кабинет старшего тренера региона): лист открывается на первом из них, в отборе «Регион» —
+ *  только они. */
+export function RatingListView({ shell, regions: own }: { shell?: (children: ReactNode) => ReactNode; regions?: string[] } = {}) {
   const router = useRouter();
   const { isGskChairman, loading: sessionLoading } = useSession();
   const path = usePathname();
@@ -74,7 +76,7 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
   const regions = useRegions();
   const countries = useCountries();
 
-  const [facets, setFacets] = useState<RatingFacets>({ sex: 'Все', age: 'Все возрасты', status: 'Активные', region: ALL_REGIONS, country: ALL_COUNTRIES });
+  const [facets, setFacets] = useState<RatingFacets>({ sex: 'Все', age: 'Все возрасты', status: 'Активные', region: own?.[0] ?? ALL_REGIONS, country: ALL_COUNTRIES });
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
@@ -135,7 +137,7 @@ export function RatingListView({ shell }: { shell?: (children: ReactNode) => Rea
         onCreateAthlete={editor ? create : undefined}
         onImport={editor ? () => setImporting(true) : undefined}
         onImported={editor ? reload : undefined}
-        regions={regions.data ?? []}
+        regions={own?.length ? own : (regions.data ?? [])}
         // Отбор по стране — у председателя ГСК ✳ (04.12.2026, просьба владельца продукта «в рейтинге у ГСК»).
         countries={editor ? (countries.data ?? []) : []}
         onFacets={(patch) => {

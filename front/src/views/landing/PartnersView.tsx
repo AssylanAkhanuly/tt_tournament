@@ -2,7 +2,8 @@ import { ArrowUpRight } from 'lucide-react';
 
 import type { PartnerCard, PartnerGroup } from '@/server/site/partners';
 
-import { DISPLAY, SiteBand, SiteFrame } from './SiteFrame';
+import { PageHero } from './PageHero';
+import { DISPLAY, HEADING, SiteFrame } from './SiteFrame';
 
 /* «Партнёры» ✳ (03.12.2026, «ТЗ новый сайт» — «Раздел Партнёры»: по категориям, карточка — логотип, название,
    описание, ссылка на официальный сайт; SITE.md). Логотипы цветные, на белом поле с рамкой: так их рисуют сами
@@ -11,12 +12,12 @@ import { DISPLAY, SiteBand, SiteFrame } from './SiteFrame';
 export function PartnersView({ groups }: { groups: PartnerGroup[] }) {
   return (
     <SiteFrame testId="site-partners-page">
-      <SiteBand title="Партнёры" />
-      <div className="mx-auto flex max-w-7xl flex-col gap-14 px-4 py-12 md:px-8 md:py-16">
+      <PageHero title="Партнёры" />
+      <div className="mx-auto flex max-w-7xl flex-col gap-14 px-4 pb-14 md:px-8 md:pb-20">
         {groups.length ? (
           groups.map((g) => (
             <section key={g.category} aria-labelledby={`partners-${g.category}`} data-testid="partner-group" data-category={g.category}>
-              <h2 id={`partners-${g.category}`} className={`${DISPLAY} m-0 border-b border-neutral-200 pb-3 text-2xl font-bold text-brand-600 md:text-3xl`}>
+              <h2 id={`partners-${g.category}`} className={`${HEADING} m-0 border-b border-neutral-200 pb-3`}>
                 {g.label}
               </h2>
               <ul className={`m-0 mt-6 grid list-none gap-3 p-0 sm:gap-4 ${g.category === 'general' ? 'sm:grid-cols-2' : 'grid-cols-2 lg:grid-cols-4'}`}>

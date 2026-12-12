@@ -12,7 +12,8 @@
    - **Медкарта** — допуск полосой цвета состояния: зелёная — допущен (и до
      какого числа), персиковая — истекает в ближайшие 30 дней (**порог наш**),
      коралловая — истёк, серая — не внесён; ограничения и «Открыть медкарту».
-   - **Спортивная карточка** — «Открыть» (психологу). */
+   - **Спортивная карточка** — «Открыть» (психологу).
+   Аттестация судьи в профиле — плиткой-показателем (`IndicatorTile`) ✳ (08.12.2026). */
 
 import { Button, Tooltip } from '@heroui/react';
 import { CalendarCheck, Zap } from 'lucide-react';
@@ -140,8 +141,9 @@ const CLEARANCE_SCALE_DAYS = 365;
 const TICKS = 90;
 
 /** Кольцо допуска ✳ (06.12.2026, образец владельца продукта — виджет «Activity»): внешнее кольцо делений — доля
- *  оставшегося срока (цветом состояния), внутренняя дуга — та же доля градиентом бренда, в середине — дней осталось. */
-function ClearanceGauge({ share, tone }: { share: number; tone: 'ok' | 'soon' | 'expired' | 'none' }) {
+ *  оставшегося срока (цветом состояния), внутренняя дуга — та же доля градиентом бренда, в середине — дней осталось.
+ *  У аттестации внутренней дуги нет ✳ (08.12.2026, просьба владельца продукта) — `arc={false}`. */
+function ClearanceGauge({ share, tone, arc = true }: { share: number; tone: 'ok' | 'soon' | 'expired' | 'none'; arc?: boolean }) {
   const tick = { ok: 'stroke-emerald-400', soon: 'stroke-amber-400', expired: 'stroke-qtt-coral', none: 'stroke-neutral-300' }[tone];
   const r = 70;
   const c = 2 * Math.PI * r;
@@ -170,8 +172,8 @@ function ClearanceGauge({ share, tone }: { share: number; tone: 'ok' | 'soon' | 
           />
         );
       })}
-      <circle cx="100" cy="100" r={r} fill="none" strokeWidth="9" className="stroke-brand-50" />
-      {share > 0 && (
+      {arc && <circle cx="100" cy="100" r={r} fill="none" strokeWidth="9" className="stroke-brand-50" />}
+      {arc && share > 0 && (
         <circle cx="100" cy="100" r={r} fill="none" strokeWidth="9" strokeLinecap="round" stroke="url(#clearance-arc)" strokeDasharray={`${c * share} ${c}`} transform="rotate(-90 100 100)" />
       )}
       <line x1="100" y1="2" x2="100" y2="22" strokeWidth="3" strokeLinecap="round" className="stroke-neutral-300" />
@@ -179,16 +181,60 @@ function ClearanceGauge({ share, tone }: { share: number; tone: 'ok' | 'soon' | 
   );
 }
 
+type ClearanceTone = 'ok' | 'soon' | 'expired' | 'none';
+const INK: Record<ClearanceTone, string> = { ok: 'text-emerald-700', soon: 'text-amber-700', expired: 'text-qtt-coral', none: 'text-neutral-500' };
+
+/** Карточка срока допуска ✳ (08.12.2026): медкарта и аттестация судьи рисуются одной разметкой — слева значок
+ *  (ограничения нагрузки, попытки), по центру название, справа дата окончания; кольцо — дней осталось; внизу кнопка. */
+function ClearanceCard({ title, testId, chip, until, left, scaleDays, tone, stateLabel, dialTestId, dialStatus, action, arc = true }: {
+  title: string;
+  /** Внутренняя дуга кольца; у аттестации её нет. */
+  arc?: boolean;
+  testId: string;
+  chip: ReactNode;
+  until: string | null;
+  /** Дней до конца срока; null — срока нет. */
+  left: number | null;
+  scaleDays: number;
+  tone: ClearanceTone;
+  stateLabel: string;
+  dialTestId: string;
+  dialStatus: string;
+  action: ReactNode;
+}) {
+  const share = left !== null ? Math.max(0, Math.min(1, left / scaleDays)) : 0;
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5" data-testid={testId}>
+      <div className="flex items-center justify-between gap-2">
+        {chip}
+        <h3 className="m-0 text-[16px] font-semibold">{title}</h3>
+        <span className="flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-[13px] font-semibold text-brand-700 tabular-nums">
+          <CalendarCheck size={15} />
+          {until ? dmy(until).slice(0, 5) : '—'}
+        </span>
+      </div>
+      <div className="relative mx-auto aspect-square w-full max-w-60">
+        <ClearanceGauge share={share} tone={tone} arc={arc} />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1" data-testid={dialTestId} data-status={dialStatus}>
+          <span className={'text-[44px] leading-none font-semibold tabular-nums ' + INK[tone]}>{left !== null ? Math.max(0, left) : tone === 'expired' ? 0 : '—'}</span>
+          <span className="text-[12px] text-neutral-500">{left !== null ? daysWord(Math.max(0, left)).replace(/^\d+\s/, '') + ' допуска' : ''}</span>
+          <span className="mt-1 rounded-full border border-neutral-200 px-2.5 py-0.5 text-[12px] font-medium">{stateLabel}</span>
+        </div>
+      </div>
+      {action}
+    </section>
+  );
+}
+
 export function MedStatus({ member, onOpenMedical }: { member: NationalMember; onOpenMedical: () => void }) {
   const { status, until } = member.clearance;
   const left = status === 'ok' && until ? daysUntil(until) : null;
-  const tone: 'ok' | 'soon' | 'expired' | 'none' = status === 'expired' ? 'expired' : status === 'none' ? 'none' : left !== null && left <= EXPIRING_DAYS ? 'soon' : 'ok';
-  const title = { ok: 'Допущен', soon: 'Допуск истекает', expired: 'Допуск истёк', none: 'Допуск не внесён' }[tone];
-  const share = left !== null ? Math.max(0, Math.min(1, left / CLEARANCE_SCALE_DAYS)) : 0;
-  const ink = { ok: 'text-emerald-700', soon: 'text-amber-700', expired: 'text-qtt-coral', none: 'text-neutral-500' }[tone];
+  const tone: ClearanceTone = status === 'expired' ? 'expired' : status === 'none' ? 'none' : left !== null && left <= EXPIRING_DAYS ? 'soon' : 'ok';
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5" data-testid="profile-medical">
-      <div className="flex items-center justify-between gap-2">
+    <ClearanceCard
+      title="Медкарта"
+      testId="profile-medical"
+      chip={
         <Tooltip>
           <Tooltip.Trigger aria-label="Ограничения нагрузки" className="flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[14px] font-semibold text-amber-600">
             <Zap size={15} className="fill-current" />
@@ -198,24 +244,20 @@ export function MedStatus({ member, onOpenMedical }: { member: NationalMember; o
           </Tooltip.Trigger>
           <Tooltip.Content>Ограничения нагрузки</Tooltip.Content>
         </Tooltip>
-        <h3 className="m-0 text-[16px] font-semibold">Медкарта</h3>
-        <span className="flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-[13px] font-semibold text-brand-700 tabular-nums">
-          <CalendarCheck size={15} />
-          {until ? dmy(until).slice(0, 5) : '—'}
-        </span>
-      </div>
-      <div className="relative mx-auto aspect-square w-full max-w-60">
-        <ClearanceGauge share={share} tone={tone} />
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1" data-testid="clearance" data-status={status}>
-          <span className={'text-[44px] leading-none font-semibold tabular-nums ' + ink}>{left !== null ? left : status === 'expired' ? 0 : '—'}</span>
-          <span className="text-[12px] text-neutral-500">{left !== null ? daysWord(left).replace(/^\d+\s/, '') + ' допуска' : ''}</span>
-          <span className="mt-1 rounded-full border border-neutral-200 px-2.5 py-0.5 text-[12px] font-medium">{title}</span>
-        </div>
-      </div>
-      <Button className="w-full rounded-xl" onPress={onOpenMedical} data-testid="profile-medical-open">
-        Открыть медкарту
-      </Button>
-    </section>
+      }
+      until={until}
+      left={left}
+      scaleDays={CLEARANCE_SCALE_DAYS}
+      tone={tone}
+      stateLabel={{ ok: 'Допущен', soon: 'Допуск истекает', expired: 'Допуск истёк', none: 'Допуск не внесён' }[tone]}
+      dialTestId="clearance"
+      dialStatus={status}
+      action={
+        <Button className="w-full rounded-xl" onPress={onOpenMedical} data-testid="profile-medical-open">
+          Открыть медкарту
+        </Button>
+      }
+    />
   );
 }
 

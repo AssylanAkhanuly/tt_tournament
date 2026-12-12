@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
-  ratingRatingprofile as profiles, siteAlbum, siteTournamentCategory, siteVideo, tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsMatch as matches,
+  ratingRatingprofile as profiles, siteAlbum, siteVideo, tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsMatch as matches,
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, tournamentsTournamenttemplate as templates, usersUser as users,
 } from '../db/schema';
 import { isoDateTime, isUuid, localDateOf } from '../http/drf';
@@ -16,7 +16,7 @@ import { hasLowerBracket, isSheetFormat } from '../tournaments/doubleElimPlan';
 import { placings } from '../tournaments/placings';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { tournamentRow } from '../tournaments/wire';
-import { inferCategory, isSiteCategory, type SiteCategory } from './calendarModel';
+import { inferCategory, type SiteCategory } from './calendarModel';
 
 /* Страница соревнования для гостя — `/competitions/<id>` ✳ (30.11.2026; SITE.md «Страница соревнования»;
    «ТЗ новый сайт» — «Карточка соревнования»: название, даты, место, описание, положение, программа,
@@ -58,6 +58,8 @@ export type CompetitionMatch = {
   score2: number | null;
   winner: 1 | 2 | null;
   finished: boolean;
+  /** Идёт сейчас ✳ (10.12.2026 — полоса матчей на главной). */
+  live: boolean;
   walkover: boolean;
 };
 
@@ -180,18 +182,21 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
   // Сетка «до двух поражений» ✳ (04.12.2026) — не плакат олимпийской: разделы с номерами федерации (`sections`).
   const double = isSheetFormat(t.format) && bMatches.length > 0;
   const lower = hasLowerBracket(t.format);
-  const bracket = !double && bMatches.filter((m) => !m.isConsolation && m.roundNumber === rounds).length === 1;
+  // Сетка — только у турнира на выбывание: матчи протокола, внесённые вручную (`manual`), — список, а не сетка ✳
+  // (11.12.2026: один такой матч без игроков рисовался «Финалом» с двумя «—»). И хоть у одного матча есть игрок.
+  const bracket = t.format !== 'manual' && !double && bMatches.some((m) => m.player1Id || m.player2Id)
+    && bMatches.filter((m) => !m.isConsolation && m.roundNumber === rounds).length === 1;
   const list: CompetitionMatch[] = [
     ...gMatches.filter((m) => shown(m.status === 'finished')).map((m): CompetitionMatch => ({
       key: 'g' + m.id, stage: 'group', label: `Группа ${groupName.get(m.groupId) ?? ''}`.trim(), at: isoDateTime(m.scheduledAt), table: m.tableNumber,
       player1: who(m.player1Id), player2: who(m.player2Id), player1Id: m.player1Id, player2Id: m.player2Id, score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
-      finished: m.status === 'finished', walkover: m.isWalkover,
+      finished: m.status === 'finished', live: m.status === 'in_progress', walkover: m.isWalkover,
     })),
     ...bMatches.filter((m) => (m.player1Id || m.player2Id) && shown(m.status === 'finished')).map((m): CompetitionMatch => ({
       key: 'b' + m.id, stage: 'playoff', label: double ? `${sectionLabel(m, lower)} · № ${m.matchNumber}` : roundLabel(m.roundNumber, rounds, m.isConsolation, bracket),
       at: isoDateTime(m.scheduledAt), table: m.tableNumber,
       player1: who(m.player1Id), player2: who(m.player2Id), player1Id: m.player1Id, player2Id: m.player2Id, score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
-      finished: m.status === 'finished', walkover: m.isWalkover,
+      finished: m.status === 'finished', live: m.status === 'in_progress', walkover: m.isWalkover,
     })),
   ];
   // Группы раньше плей-офф; внутри — по времени (без времени — в конце), плей-офф — по кругам.
@@ -233,7 +238,6 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
     }
   }
   results.sort((a, b) => a.place - b.place || a.name.localeCompare(b.name, 'ru'));
-  const [chosen] = await x.select().from(siteTournamentCategory).where(eq(siteTournamentCategory.tournamentId, t.id));
   const [albums, videos] = await Promise.all([
     x.select().from(siteAlbum).where(and(eq(siteAlbum.tournamentId, t.id), eq(siteAlbum.isPublished, true))).orderBy(desc(siteAlbum.eventOn), asc(siteAlbum.title)),
     x.select().from(siteVideo).where(and(eq(siteVideo.tournamentId, t.id), eq(siteVideo.isPublished, true))).orderBy(desc(siteVideo.isLive), desc(siteVideo.publishedOn), asc(siteVideo.title)),
@@ -243,7 +247,7 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
   return {
     id: t.id, name: t.name, description: t.description, startsOn: localDateOf(t.startsAt), endsOn: t.endsAt, region: t.region, city: t.city,
     venue: t.venue, status: live.status, category: t.category || null,
-    siteCategory: chosen && isSiteCategory(chosen.category) ? chosen.category : inferCategory(t.name, t.ageMax), kind: kind?.name ?? null, format: t.format, groupSize: t.groupSize,
+    siteCategory: inferCategory(t.name, t.ageMax), kind: kind?.name ?? null, format: t.format, groupSize: t.groupSize,
     gamesToWin: t.gamesToWin, level: t.level, isRating: t.isRating, sex: t.sex, ageMin: t.ageMin, ageMax: t.ageMax,
     ratingMin: t.ratingMin === null ? null : num(t.ratingMin), ratingMax: t.ratingMax === null ? null : num(t.ratingMax),
     participantLimit: t.participantLimit, regionQuota: t.regionQuota,

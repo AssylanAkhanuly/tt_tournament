@@ -1,152 +1,224 @@
 /* «Календарь» — `/calendar` ✳ (03.12.2026, «ТЗ новый сайт» — «Раздел Календарь»: по датам, месяцем, фильтры по
-   категории и региону, ближайшие, адаптив под телефон, экспорт iCal/ICS; SITE.md). Месяц — в адресе
-   (`?month=2026-12`), листается ссылками. На широком экране — сетка месяца с понедельника, на телефоне — тот же
-   месяц списком. Сверху — ближайшие события (от сегодня, с тем же отбором). Данные — `server/site/calendar.ts`. */
+   категории и региону, ближайшие, адаптив под телефон; SITE.md). Месяц — в адресе
+   (`?month=2026-12`), отбор считает сервер. Данные — `server/site/calendar.ts`.
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import Link from 'next/link';
+   ✳ 12.12.2026 (образец владельца продукта — «Hospitality B2B Events Calendar Hub», dribbble.com/shots/27430435):
+   шапка общая (`PageHero`) с поиском по названию, «Фильтром» и под ними по центру полосой месяцев таблетками
+   («Предстоящие» первой — она и открывается), ниже две колонки. Слева — строки по месяцам: плашка даты (у событий через
+   границу месяца — две половины), линия времени через все месяцы (за их заголовками; от первой точки до последней) и
+   карточка — состояние бейджем, название, место, вид и возраст бейджами, справа снимок зала, стрелка в вырезе
+   верхнего угла (`TopNotch`). Справа на
+   широком экране — сетка месяца, связанная со списком (`CalendarGrid`; у образца там рекламная карточка, месяц сеткой
+   требует ТЗ сайта), и «Ближайшие» карточками со снимком зала, датой и местом. На телефоне правой колонки нет. */
 
-import { SITE_CATEGORIES, SITE_CATEGORY_LABEL, type CalendarItem } from '@/server/site/calendarModel';
+import { Clock, MapPin } from 'lucide-react';
 
-import { CalendarRow, FilterChips, hrefWith, IcsLink, ItemLink, monthLabel, whereOf, type Params } from './calendarParts';
-import { dateRange } from './format';
-import { NUM, SiteBand, SiteFrame } from './SiteFrame';
+import { AGE_BAND_LABEL, SITE_CATEGORIES, SITE_CATEGORY_LABEL, type CalendarItem } from '@/server/site/calendarModel';
+
+import { CalendarGrid, type GridItem } from './CalendarGrid';
+import { CalendarFilter, MonthStrip } from './CalendarMonths';
+import { byMonth, hrefWith, ItemLink, ItemPhoto, monthLabel, whereOf, type Params } from './calendarParts';
+import { dateRange, dateTile } from './format';
+import { TopNotch } from './NewsCards';
+import { HeroSearch, PageHero } from './PageHero';
+import { CONTAINER } from './shot';
+import { HEADING, SiteFrame, SUBHEADING } from './SiteFrame';
 
 const BASE = '/calendar';
-const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-
-/** Соседний месяц `ГГГГ-ММ`. */
-export function shiftMonth(ym: string, by: number): string {
-  const d = new Date(`${ym}-01T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + by);
-  return d.toISOString().slice(0, 7);
-}
-
-/** Дни сетки месяца: с понедельника недели первого числа до воскресенья недели последнего. */
-function gridDays(ym: string): string[] {
-  const first = new Date(`${ym}-01T00:00:00Z`);
-  const start = new Date(first);
-  start.setUTCDate(1 - ((first.getUTCDay() + 6) % 7));
-  const last = new Date(first);
-  last.setUTCMonth(last.getUTCMonth() + 1, 0);
-  const end = new Date(last);
-  end.setUTCDate(last.getUTCDate() + (6 - ((last.getUTCDay() + 6) % 7)));
-  const out: string[] = [];
-  for (const d = start; d <= end; d.setUTCDate(d.getUTCDate() + 1)) out.push(iso(d));
-  return out;
-}
-
-const covers = (i: CalendarItem, day: string) => !!i.startsOn && i.startsOn <= day && (i.endsOn ?? i.startsOn) >= day;
-
-export function CalendarPageView({ month, items, nearest, regions, params, today }: {
-  month: string;
-  /** Строки, задевающие месяц. */
+export function CalendarPageView({ month, gridMonth, items, gridItems, nearest, months, regions, params, today }: {
+  /** Выбранный месяц; без него — предстоящие. */
+  month?: string;
+  /** Месяц сетки справа: выбранный или текущий. */
+  gridMonth: string;
   items: CalendarItem[];
+  /** События сетки — шире списка: она листается вслед за ним и показывает прошедшие дни. */
+  gridItems: GridItem[];
   nearest: CalendarItem[];
+  /** Месяцы полосы, `ГГГГ-ММ` по возрастанию. */
+  months: string[];
   regions: string[];
   params: Params;
   today: string;
 }) {
-  const days = gridDays(month);
-  const keep = { category: params.category, region: params.region };
+  const keep = { category: params.category, region: params.region, q: params.q };
+  // В выбранном месяце группа одна (событие могло начаться раньше), её подпись — заголовок списка.
+  const groups: [string, CalendarItem[]][] = month ? (items.length ? [['', items]] : []) : byMonth(items);
   return (
     <SiteFrame testId="site-calendar">
-      <SiteBand title="Календарь">
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(month, -1) })} scroll={false} aria-label="Предыдущий месяц" className="flex size-10 items-center justify-center border border-white/25 hover:border-brand-300" data-testid="calendar-prev">
-            <ChevronLeft className="size-5" aria-hidden />
-          </Link>
-          <span className="min-w-44 text-center text-xl font-semibold" data-testid="calendar-month" data-month={month}>
-            {monthLabel(month)}
-          </span>
-          <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(month, 1) })} scroll={false} aria-label="Следующий месяц" className="flex size-10 items-center justify-center border border-white/25 hover:border-brand-300" data-testid="calendar-next">
-            <ChevronRight className="size-5" aria-hidden />
-          </Link>
-          {month !== today.slice(0, 7) && (
-            <Link href={hrefWith(BASE, keep)} scroll={false} className="text-sm font-semibold text-brand-300 hover:text-white" data-testid="calendar-today">
-              Сегодня
-            </Link>
-          )}
-          <span className="ml-auto">
-            <IcsLink href={hrefWith('/calendar.ics', keep)} testId="calendar-ics" inverse />
-          </span>
+      <PageHero title="Календарь">
+        <div className="flex w-full max-w-3xl items-center justify-center gap-2 md:gap-3">
+          <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Поиск по названию" testId="calendar-search" keep={{ category: keep.category, region: keep.region, month }} />
+          <CalendarFilter base={BASE} params={{ ...keep, month }} categories={SITE_CATEGORIES.map((c) => [c, SITE_CATEGORY_LABEL[c]])} regions={regions} />
         </div>
-      </SiteBand>
+        <MonthStrip
+          first={{ ym: '', label: 'Предстоящие', href: hrefWith(BASE, keep) }}
+          months={months.map((ym) => ({ ym, label: monthLabel(ym), href: hrefWith(BASE, { ...keep, month: ym }) }))}
+          current={month ?? ''}
+          today={today.slice(0, 7)}
+        />
+      </PageHero>
+      <div className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem]`}>
+        <div className="min-w-0 pb-16 md:pb-24 lg:border-r lg:border-neutral-200 lg:pr-12">
+          <h2 className={`${HEADING} m-0`} data-testid="calendar-heading">
+            {month ? monthLabel(month) : 'Предстоящие'}
+          </h2>
 
-      <div className="border-b border-neutral-200 bg-neutral-50">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 md:px-8" data-testid="calendar-filters">
-          <FilterChips label="Категория" name="category" options={SITE_CATEGORIES.map((c) => [c, SITE_CATEGORY_LABEL[c]])} base={BASE} params={{ ...keep, month: params.month }} testId="filter-category" />
-          {regions.length > 0 && (
-            <FilterChips label="Регион" name="region" options={regions.map((r) => [r, r])} base={BASE} params={{ ...keep, month: params.month }} testId="filter-region" />
+          {groups.length ? (
+            groups.map(([ym, rows], g) => (
+              <section key={ym || 'list'} className="relative mt-8 md:mt-10" data-testid="calendar-group" data-month={ym || month}>
+                {/* Линия времени из прошлого месяца — до первой точки этого: отступ, заголовок (2rem), его отступ и
+                    точка. Заголовок стоит поверх неё на своей подложке. */}
+                {g > 0 && <span className="absolute -top-10 left-[5.5625rem] hidden h-[7.5625rem] w-px -translate-x-1/2 bg-neutral-200 md:block" aria-hidden />}
+                {!month && <h3 className={`${SUBHEADING} relative m-0 mb-5 w-fit bg-white pr-4 md:h-8 md:leading-8`}>{ym ? monthLabel(ym) : 'Дата уточняется'}</h3>}
+                <ul className="m-0 flex list-none flex-col gap-4 p-0 md:gap-6">
+                  {rows.map((i, k) => (
+                    <EventRow key={i.key} item={i} line={k < rows.length - 1 ? 'row' : g < groups.length - 1 ? 'month' : null} />
+                  ))}
+                </ul>
+              </section>
+            ))
+          ) : (
+            <p className="m-0 mt-8 rounded-2xl border border-dashed border-neutral-300 px-6 py-10 text-center text-neutral-500" data-testid="calendar-empty">
+              Событий нет
+            </p>
           )}
         </div>
-      </div>
 
-      <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-10 md:px-8 md:py-14">
-        {nearest.length > 0 && (
-          <section className="flex flex-col gap-4" data-testid="calendar-nearest">
-            <h2 className="m-0 text-sm font-bold tracking-widest text-brand-600 uppercase">Ближайшие</h2>
-            <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
-              {nearest.map((i) => (
-                <li key={i.key} className="flex">
-                  <ItemLink item={i} testId="nearest-item" className="flex w-full flex-col gap-1 border-l-4 border-brand-500 bg-brand-950 p-4 text-white hover:bg-brand-900">
-                    <span className="text-xs font-bold tracking-wide text-brand-300 uppercase">{dateRange(i.startsOn, i.endsOn)}</span>
-                    <span className={'leading-snug font-semibold ' + (i.cancelled ? 'line-through decoration-white/50' : '')}>{i.title}</span>
-                    <span className="text-xs text-white/60">{whereOf(i)}</span>
-                  </ItemLink>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section data-testid="calendar-grid-section">
-          {/* Сетка месяца — на широком экране. */}
-          <div className="hidden md:block" data-testid="calendar-grid">
-            <div className="grid grid-cols-7 border-t border-l border-neutral-200 text-xs font-semibold tracking-wider text-neutral-500 uppercase">
-              {WEEKDAYS.map((d) => (
-                <div key={d} className="border-r border-b border-neutral-200 bg-neutral-50 px-2 py-2">{d}</div>
-              ))}
-              {days.map((day) => {
-                const inMonth = day.startsWith(month);
-                const here = items.filter((i) => covers(i, day));
-                return (
-                  <div key={day} className={'flex min-h-28 flex-col gap-1 border-r border-b border-neutral-200 p-1.5 normal-case tracking-normal ' + (inMonth ? 'bg-white' : 'bg-neutral-50/70')} data-testid="calendar-day" data-day={day}>
-                    <span className={`${NUM} self-end px-1 text-lg ` + (day === today ? 'bg-brand-500 text-white' : inMonth ? 'text-neutral-700' : 'text-neutral-300')}>{Number(day.slice(8))}</span>
-                    {here.map((i) => (
-                      <ItemLink
-                        key={i.key}
-                        item={i}
-                        testId="calendar-event"
-                        className={
-                          'block truncate px-1.5 py-1 text-[12px] leading-tight font-medium ' +
-                          (i.cancelled ? 'bg-neutral-200 text-neutral-500 line-through' : i.source === 'event' ? 'bg-brand-100 text-brand-800 hover:bg-brand-200' : 'bg-brand-600 text-white hover:bg-brand-700')
-                        }
-                      >
-                        {i.title}
-                      </ItemLink>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          {/* Тот же месяц списком — на телефоне. */}
-          <div className="md:hidden" data-testid="calendar-agenda">
-            {items.length ? (
-              <ul className="m-0 list-none p-0">
-                {items.map((i) => (
-                  <CalendarRow key={i.key} item={i} testId="agenda-row" />
-                ))}
-              </ul>
-            ) : (
-              <p className="border border-dashed border-neutral-300 px-6 py-10 text-center text-neutral-500">В этом месяце событий нет</p>
+        <aside className="hidden lg:block lg:pl-8">
+          <div className="sticky top-24 -mx-1 flex max-h-[calc(100dvh-6rem)] flex-col gap-8 overflow-y-auto px-1 pb-10 [scrollbar-width:none]">
+            <CalendarGrid month={gridMonth} follow={!month} items={gridItems} keep={keep} today={today} />
+            {nearest.length > 0 && (
+              <section className="border-t border-neutral-200 pt-8" data-testid="calendar-nearest">
+                <h2 className={`${SUBHEADING} m-0 mb-5 flex items-center gap-3`}>
+                  <span className="flex size-9 items-center justify-center rounded-xl rounded-bl-sm bg-neutral-50 ring-1 ring-neutral-200" aria-hidden>
+                    <Clock className="size-4" />
+                  </span>
+                  Ближайшие
+                </h2>
+                <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                  {nearest.map((i) => (
+                    <NearestCard key={i.key} item={i} />
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
-        </section>
+        </aside>
       </div>
     </SiteFrame>
+  );
+}
+
+const BADGE = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-semibold';
+
+/** Состояние бейджем над названием. */
+function StatusBadge({ item }: { item: CalendarItem }) {
+  if (item.cancelled)
+    return (
+      <span className={`${BADGE} bg-red-600 text-white`} data-testid="calendar-cancelled">
+        Отменён
+      </span>
+    );
+  const [label, tone] =
+    item.status === 'live' ? ['Идёт', 'bg-red-50 text-red-600'] : item.status === 'finished' ? ['Завершён', 'bg-neutral-100 text-neutral-500'] : ['Предстоит', 'bg-brand-50 text-brand-700'];
+  return (
+    <span className={`${BADGE} ${tone}`} data-testid="calendar-status" data-status={item.status}>
+      {item.status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-red-500" aria-hidden />}
+      {label}
+    </span>
+  );
+}
+
+/** Плашка даты: «ДЕК 17», «ДЕК 22–26»; событие через границу месяца — две половины, начало и конец. */
+function DateTile({ item }: { item: CalendarItem }) {
+  const from = dateTile(item.startsOn);
+  const to = item.endsOn && item.endsOn !== item.startsOn ? dateTile(item.endsOn) : null;
+  const split = to && item.startsOn!.slice(0, 7) !== item.endsOn!.slice(0, 7);
+  const half = (month: string, days: string) => (
+    <span className="flex flex-col items-center gap-1 py-2.5">
+      <span className="text-[11px] leading-none font-semibold text-qtt-coral uppercase">{month}</span>
+      <span className="text-base leading-none font-semibold whitespace-nowrap text-neutral-900 tabular-nums">{days}</span>
+    </span>
+  );
+  return (
+    <span className="flex w-14 shrink-0 flex-col divide-y divide-neutral-200 self-start overflow-hidden rounded-xl bg-neutral-50 ring-1 ring-neutral-200 md:w-[3.75rem]" aria-hidden>
+      {from ? half(from.month, to && !split ? `${from.day}–${to.day}` : from.day) : half('дата', '—')}
+      {split && half(to.month, to.day)}
+    </span>
+  );
+}
+
+/** `line` — куда от точки идёт линия времени: к следующей строке, к следующему месяцу или никуда (последняя дата). */
+function EventRow({ item, line }: { item: CalendarItem; line: 'row' | 'month' | null }) {
+  const where = whereOf(item);
+  return (
+    // `id` — цель ссылки дня в сетке месяца; отступ прокрутки — под липкую шапку сайта.
+    <li id={item.key} className="flex scroll-mt-24 gap-3 md:gap-6" data-testid="calendar-row" data-key={item.key}>
+      <DateTile item={item} />
+      {/* Линия времени — от точки к точке (до следующей строки — через промежуток списка, 1.5rem): у первой и последней
+          даты всего списка концов наружу нет ✳ 12.12.2026, просьба владельца продукта. */}
+      <span className="relative hidden w-2.5 shrink-0 md:block" aria-hidden>
+        {line && <span className={`absolute top-[1.8125rem] left-1/2 w-px -translate-x-1/2 bg-neutral-200 ${line === 'row' ? '-bottom-[3.3125rem]' : 'bottom-0'}`} />}
+        <span className={`absolute top-6 left-0 size-2.5 rounded-full ${item.status === 'finished' || item.cancelled ? 'bg-neutral-300' : 'bg-qtt-coral'}`} />
+      </span>
+      <ItemLink
+        item={item}
+        testId="calendar-event"
+        className="group relative flex min-w-0 flex-1 rounded-2xl border border-neutral-200 bg-white [--notch:var(--color-white)] [--r:1rem] [--s:3rem] md:min-h-44 rounded-tr-none md:[--s:3.5rem]"
+      >
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-2.5 p-4 md:p-6">
+          <StatusBadge item={item} />
+          <span className={`text-lg leading-snug font-semibold tracking-tight break-words text-neutral-900 group-hover:text-brand-700 ${item.cancelled ? 'line-through decoration-neutral-400' : ''}`} data-testid="calendar-title">
+            {item.title}
+          </span>
+          <span className="sr-only" data-testid="calendar-dates">
+            {dateRange(item.startsOn, item.endsOn)}
+          </span>
+          {where && (
+            <span className="inline-flex min-w-0 items-start gap-1.5 text-sm text-neutral-500">
+              <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span className="min-w-0">{where}</span>
+            </span>
+          )}
+          <span className="mt-auto flex flex-wrap gap-1.5 pt-1">
+            <span className={`${BADGE} bg-neutral-100 text-neutral-700`} data-testid="calendar-category" data-category={item.category}>
+              {SITE_CATEGORY_LABEL[item.category]}
+            </span>
+            <span className={`${BADGE} bg-neutral-100 text-neutral-700`}>{AGE_BAND_LABEL[item.ageBand]}</span>
+          </span>
+        </span>
+        <span className="relative w-24 shrink-0 overflow-hidden rounded-br-[calc(var(--r)-1px)] bg-neutral-100 md:w-[32%] md:max-w-64">
+          <span className="absolute inset-0">
+            <ItemPhoto item={item} />
+          </span>
+        </span>
+        <TopNotch button="bg-neutral-900 text-white" />
+      </ItemLink>
+    </li>
+  );
+}
+
+/** Ближайшее событие — карточкой со снимком зала: дата сверху, название и место на затемнённом низе. */
+function NearestCard({ item }: { item: CalendarItem }) {
+  const where = whereOf(item);
+  return (
+    <li className="flex">
+      <ItemLink item={item} testId="nearest-item" className="group relative isolate flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-2xl bg-brand-950 p-4 text-white">
+        <span className="absolute inset-0 -z-20">
+          <ItemPhoto item={item} />
+        </span>
+        <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_92%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_45%,transparent)_50%,transparent_80%)]" aria-hidden />
+        <span className={`${BADGE} self-start bg-white text-neutral-900`}>{dateRange(item.startsOn, item.endsOn)}</span>
+        <span className="flex min-w-0 flex-col gap-1.5">
+          <span className="line-clamp-2 text-base leading-snug font-semibold tracking-tight">{item.title}</span>
+          {where && (
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-white/85">
+              <MapPin className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{where}</span>
+            </span>
+          )}
+        </span>
+      </ItemLink>
+    </li>
   );
 }

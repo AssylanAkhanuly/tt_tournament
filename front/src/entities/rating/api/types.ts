@@ -34,6 +34,10 @@ export type RatingProfile = {
   birthDate: string | null;
   ageCategory: AgeCategory | null;
   region: string;
+  /** Фото спортсмена ✳ (09.12.2026) — только в листе; нет — заглушка фигуры. */
+  photo?: string | null;
+  /** Снимок «в рост» ✳ (09.12.2026) — только в карточке; нет — контур-заглушка в шапке профиля. */
+  figure?: string | null;
   updatedAt: string;
   /** Удалён из рейтинга председателем ГСК ✳ (27.11.2026); такую карточку видит только он. */
   removedAt: string | null;

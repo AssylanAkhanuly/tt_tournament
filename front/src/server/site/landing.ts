@@ -4,33 +4,32 @@ import { revalidatePath } from 'next/cache';
 
 import { db } from '../db/client';
 import { localToday } from '../http/drf';
-import { federationBlock, type FederationBlock } from './federationBlock';
 import { mediaBlock, type MediaBlock } from './mediaBlock';
 import { newsFeed, type NewsCard } from './news';
+import { matchesAhead, nextOf, type LandingMatch } from './nextMatch';
 import { sportBlock, type SportBlock } from './sportBlock';
 
 /* Данные главной страницы сайта ✳ (30.11.2026, «ТЗ новый сайт» §4 «Главная страница»; SITE.md). С 03.12.2026
    главная собирается из блоков, у каждого — свой модуль: спорт (соревнования, сборная, рейтинг —
-   `sportBlock.ts`), новости (`news.ts`), федерация (баннер, партнёры, контакты — `federationBlock.ts`), медиа
-   (галерея, видео — `mediaBlock.ts`). Новый блок — поле здесь и свой модуль. */
+   `sportBlock.ts`), новости (`news.ts`), медиа (галерея, видео — `mediaBlock.ts`), ✳ 10.12.2026 матчи — полоса под шапкой и «Ближайший
+   матч» (`nextMatch.ts`). Новый блок — поле здесь и свой модуль. Баннеры, партнёры и контакты (`federationBlock.ts`) с
+   главной сняты 10.12.2026 вместе с раскладкой «Shot News» — модуль остался, его читают свои страницы. */
 
 export type { LandingLeader, LandingTournament, SportBlock } from './sportBlock';
 
-export type LandingData = { sport: SportBlock; news: NewsCard[]; federation: FederationBlock; media: MediaBlock };
+export type { LandingMatch } from './nextMatch';
 
-/** Новостей на главной ✳ 04.12.2026 (раскладка USA TODAY): до трёх в первом экране (когда своих баннеров нет),
- *  четыре в полосе над ним, шесть плитками «Не пропустите», шесть строками «Главное». Раскладка — `LandingView`. */
-const NEWS = 19;
+export type LandingData = { sport: SportBlock; news: NewsCard[]; media: MediaBlock; matches: LandingMatch[]; nextMatch: LandingMatch | null };
+
+/** Новостей на главной ✳ 10.12.2026 (раскладка «Shot News»): четыре в первом экране, четыре «В центре внимания» и до
+ *  четырёх в строке «Новое:». Место «Latest news» образца заняли соревнования. Раскладка — `LandingView`. */
+const NEWS = 12;
 
 export async function landingData(today = localToday()): Promise<LandingData> {
   const x = db();
-  const [sport, feed, federation, media] = await Promise.all([
-    sportBlock(today),
-    newsFeed(x, { page: 1, pageSize: NEWS }),
-    federationBlock(x),
-    mediaBlock(x),
-  ]);
-  return { sport, news: feed.results, federation, media };
+  const [sport, feed, media] = await Promise.all([sportBlock(today), newsFeed(x, { page: 1, pageSize: NEWS }), mediaBlock(x)]);
+  const matches = await matchesAhead(x, sport.upcoming);
+  return { sport, news: feed.results, media, matches, nextMatch: nextOf(matches) };
 }
 
 /** Главная пересобирается раз в 5 минут; новость, отмена, перенос и правка контента сайта видны на ней сразу

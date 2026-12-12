@@ -48,7 +48,7 @@ export function PlayoffMap({ playoff, still = false }: { playoff: PlayoffData; s
   // Сетка «до двух поражений» ✳ (04.12.2026) — по разделам с номерами федерации; на обзоре — только верхняя.
   if (playoff.kind === 'double' && playoff.sections?.length)
     return (
-      <div className="min-h-0 flex-1 overflow-auto bg-neutral-100 p-6" data-testid="playoff-map" data-kind="double">
+      <div className="min-h-0 flex-1 overflow-auto p-6" data-testid="playoff-map" data-kind="double">
         <SectionBracket matches={playoff.sections} tone="light" only={still ? ['upper'] : undefined} />
       </div>
     );

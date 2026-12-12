@@ -5,14 +5,14 @@
    - Приветствие с фото и именем.
    - Тёмная карточка «Сезон судьи»: кольцо — доля отсуженных турниров из назначенных, рядом — турниры, матчи
      за столом, турниры главным судьёй (`useRefereeProfile`).
-   - Плитки: «Документы», «Профиль» (экрана «Мой стол» нет — его матч здесь).
+   - Плитки: «Рейтинг судей», «Профиль» ✳ (08.12.2026: «Документы» сняты; экрана «Мой стол» нет — его матч здесь).
    - «Мой стол» — текущий матч стола (`fetchMyTable`): фото турнира баннером, время, стол, пара с фото, кнопка
      «Старт матча» (начинает матч и открывает табло) / «Продолжить счёт».
    - Ближайшее назначение — большой фотокарточкой с должностью; ниже лентами — «Приём заявок судей» (турниры,
      где приём открыт, flows/00 Э0.9) и остальные назначения. HeroUI + Tailwind. */
 
 import { Spinner, toast } from '@heroui/react';
-import { Award, FileText, Gavel, MapPin, Play, Table2, UserRound } from 'lucide-react';
+import { Award, Gavel, MapPin, Play, Table2, Trophy, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -130,7 +130,7 @@ export function RefereeHome({ userId, name, avatar, tournamentHref }: { userId: 
       </SeasonCard>
 
       <nav className="grid grid-cols-2 gap-2" aria-label="Быстрые переходы">
-        <Tile href="/referee/documents" icon={<FileText size={20} />} label="Документы" />
+        <Tile href="/referee/rating" icon={<Trophy size={20} />} label="Рейтинг судей" />
         <Tile href="/referee/profile" icon={<UserRound size={20} />} label="Профиль" />
       </nav>
 

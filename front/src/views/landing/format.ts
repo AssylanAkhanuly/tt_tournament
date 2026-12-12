@@ -30,3 +30,20 @@ export const newsDate = (iso: string) => strip(full.format(parse(iso)));
 /** Время матча по Алматы: «15 дек, 10:30». */
 export const matchTime = (iso: string) =>
   new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' }).format(new Date(iso)).replace('.', '');
+
+const almatyDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Almaty' });
+
+/** День матча по Алматы — `ГГГГ-ММ-ДД`: по нему матчи раскладываются на вкладки дней. */
+export const dayOf = (iso: string) => almatyDay.format(new Date(iso));
+
+/** Вкладка дня: «Пн» и «15 дек». */
+export function dayTab(day: string): { weekday: string; date: string } {
+  const d = parse(day);
+  const weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'short', timeZone: 'UTC' }).format(d);
+  const date = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d).replace('.', '');
+  return { weekday: weekday.charAt(0).toUpperCase() + weekday.slice(1), date };
+}
+
+/** Время матча по Алматы без даты: «10:30». */
+export const clock = (iso: string) =>
+  new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' }).format(new Date(iso));

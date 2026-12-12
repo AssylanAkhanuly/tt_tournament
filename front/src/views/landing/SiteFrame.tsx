@@ -7,6 +7,14 @@ import type { ReactNode } from 'react';
    скругления — из брендбука». До того заголовки шли плакатной узкой гарнитурой прописными, числа — «табличной»;
    владелец продукта счёл это видом шаблона. Заголовки — полужирный Inter строчными, числа — тот же Inter. */
 export const DISPLAY = 'font-semibold tracking-tight';
+
+/* Размеры заголовков — одни на весь сайт ✳ (12.12.2026, просьба владельца продукта: «сделать одинаковыми»). Заголовок
+   страницы — 30/48 px, заголовок раздела — 24/30 px, подзаголовок — 18/20 px (телефон/десктоп). Своих `text-*xl` у
+   `h1`–`h3` страниц не пишем: нужен другой размер — меняется здесь. */
+export const TITLE = `${DISPLAY} text-3xl leading-[1.1] break-words md:text-5xl md:leading-[1.05]`;
+export const HEADING = `${DISPLAY} text-2xl leading-tight md:text-3xl`;
+export const SUBHEADING = `${DISPLAY} text-lg leading-snug md:text-xl`;
+
 export const NUM = 'font-semibold tabular-nums leading-none tracking-tight';
 
 export function SiteFrame({ testId, children }: { testId: string; children: ReactNode }) {
@@ -17,21 +25,10 @@ export function SiteFrame({ testId, children }: { testId: string; children: Reac
   );
 }
 
-/** Тёмная полоса заголовка страницы — продолжение шапки, как баннер главной. */
-export function SiteBand({ kicker, title, children }: { kicker?: ReactNode; title: ReactNode; children?: ReactNode }) {
-  return (
-    <section className="relative isolate overflow-hidden bg-brand-950 text-white">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_20%,color-mix(in_srgb,var(--color-brand-500)_30%,transparent),transparent_60%),linear-gradient(160deg,var(--color-brand-950),var(--color-brand-600))]" />
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-10 pb-10 md:px-8 md:pt-16 md:pb-14">
-        {kicker && <div className="text-sm text-brand-300">{kicker}</div>}
-        <h1 className={`${DISPLAY} max-w-5xl text-3xl leading-[1.05] font-bold break-words md:text-5xl`} data-testid="site-page-title">
-          {title}
-        </h1>
-        {children}
-      </div>
-    </section>
-  );
-}
+/** «Таблетка» отбора: месяцы календаря, кнопка «Фильтр», вкладки галереи и сборных ✳ 12.12.2026. */
+export const PILL = 'inline-flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors md:h-11 md:px-5';
+export const PILL_ON = 'bg-neutral-900 text-white';
+export const PILL_OFF = 'bg-white text-neutral-900 ring-1 ring-neutral-200 ring-inset hover:bg-neutral-50';
 
 /** Подложка бренда: градиент тёмно-синий → голубой (брендбук, стр. 6). */
 export const BRAND_GRADIENT = 'bg-[linear-gradient(125deg,var(--color-brand-950)_0%,var(--color-brand-600)_55%,color-mix(in_srgb,var(--color-brand-500)_75%,var(--color-brand-600))_100%)]';

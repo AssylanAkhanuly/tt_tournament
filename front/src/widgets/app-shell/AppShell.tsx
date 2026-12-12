@@ -45,12 +45,14 @@ export type ShellSubItem = { label: string; href: string; active?: boolean; badg
 /** `secondary` — на телефоне раздел не во вкладках, а в «Меню» (журнал, калибровка). */
 export type ShellNavItem = { label: string; short?: string; icon?: ReactNode; children?: ShellSubItem[]; group?: string; badge?: number; secondary?: boolean;
   /** Жёлтая точка в углу — в разделе ждут действия смотрящего ✳ (01.12.2026). */
-  dot?: boolean };
+  dot?: boolean;
+  /** Вкладка страницы неактивна ✳ (09.12.2026): «Столы» турнира без расписания. */
+  disabled?: boolean };
 export type ShellRole = { title: string; to: string };
 /** Вкладка страницы ✳ (21.11.2026): разделы страницы (турнира, сезона, лиги,
  *  тура) — вкладками под заголовком, а не в сайдбаре; у выбранной — её виды
  *  («Матчи · День») справа в той же полосе. */
-export type ShellTab = { label: string; href: string; icon?: ReactNode; active?: boolean; views?: ShellSubItem[]; dot?: boolean };
+export type ShellTab = { label: string; href: string; icon?: ReactNode; active?: boolean; views?: ShellSubItem[]; dot?: boolean; disabled?: boolean };
 
 /** Вкладки страницы на телефоне — внутри экрана ✳ (24.11.2026, решение владельца
  *  продукта: на «Сведениях» турнира вкладки встают в шапку экрана вместо
@@ -109,7 +111,7 @@ export function AppShell({
   role: { title: string };
   /** Роли человека с кабинетом в приложении — для вложенного меню смены роли. */
   roles: ShellRole[];
-  person: { name: string; email?: string | null };
+  person: { name: string; email?: string | null; avatar?: string | null };
   nav: ShellNavItem[];
   /** Активный раздел. */
   active?: string;
@@ -205,10 +207,15 @@ export function AppShell({
             key={t.href}
             type="button"
             aria-current={t.active || undefined}
+            disabled={t.disabled && !t.active}
             onClick={() => onOpen?.(t.href)}
             className={
               'relative flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-medium [&_svg]:size-4 ' +
-              (t.active ? 'bg-shell-pick text-shell-pick-ink shadow-sm' : 'text-shell-muted hover:bg-shell-active hover:text-shell-ink')
+              (t.active
+                ? 'bg-shell-pick text-shell-pick-ink shadow-sm'
+                : t.disabled
+                  ? 'cursor-not-allowed text-shell-faint opacity-50'
+                  : 'text-shell-muted hover:bg-shell-active hover:text-shell-ink')
             }
             data-dot={t.dot || undefined}
           >
@@ -389,6 +396,7 @@ export function AppShell({
                 aria-label={person.name}
               >
                 <Avatar size="sm">
+                  {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
                   <Avatar.Fallback>{person.name.slice(0, 1)}</Avatar.Fallback>
                 </Avatar>
                 <span className="min-w-0 flex-1 leading-tight max-md:hidden">
@@ -705,6 +713,7 @@ export function AppShell({
             <Modal.CloseTrigger />
             <Modal.Header className="flex flex-col items-center gap-3 pt-2 text-center">
               <Avatar size="lg">
+                {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
                 <Avatar.Fallback>{person.name.slice(0, 1)}</Avatar.Fallback>
               </Avatar>
               <Modal.Heading className="text-lg font-semibold">{person.name}</Modal.Heading>
@@ -732,7 +741,7 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
   more: ShellNavItem[];
   active?: string;
   onNavigate: (label: string) => void;
-  person: { name: string; email?: string | null };
+  person: { name: string; email?: string | null; avatar?: string | null };
   role: { title: string };
   roles: ShellRole[];
   onSwitchRole: (to: string) => void;
@@ -744,6 +753,7 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
     <div className="flex flex-col gap-6 px-4 pt-8" data-testid="account-page">
       <div className="flex flex-col items-center gap-2 text-center">
         <Avatar className="size-20 rounded-full">
+          {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
           <Avatar.Fallback className="rounded-full text-[28px]">{person.name.slice(0, 1)}</Avatar.Fallback>
         </Avatar>
         <div className="text-[20px] font-semibold">{person.name}</div>

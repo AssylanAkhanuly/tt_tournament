@@ -47,19 +47,23 @@ test('врач соревнований: допуск участников по 
   await page.goto('/medic?view=table');
   await expect(page.getByText(name, { exact: true })).toBeVisible();
   await page.goto(`/medic/tournaments/${id}`);
-  await expect(page.getByTestId('page-title')).toContainText('Допуск участников');
+  await expect(page.getByTestId('page-title')).toHaveCount(0);
   const rows = page.getByTestId('medical-row');
   await expect(rows).toHaveCount(2);
   const first = rows.nth(0);
   const second = rows.nth(1);
   await expect(first.getByTestId('medical-status')).toHaveAttribute('data-status', '');
 
-  await first.getByTestId('medical-admit').click();
+  // Решение — окном по щелчку на строку ✳ (09.12.2026).
+  const decision = page.getByTestId('medical-decision');
+  await first.click();
+  await decision.getByTestId('medical-admit').click();
+  await expect(decision).toHaveCount(0);
   await expect(first.getByTestId('medical-status')).toHaveAttribute('data-status', 'admitted');
   await expect(first).toContainText('Судья (проверки)');
 
-  await second.getByTestId('medical-deny').click();
-  const dialog = page.getByTestId('medical-deny-dialog');
+  await second.click();
+  const dialog = decision;
   await expect(dialog.getByTestId('medical-deny-submit')).toBeDisabled();
   await dialog.getByTestId('medical-note').fill('Нет справки о допуске');
   await dialog.getByTestId('medical-deny-submit').click();

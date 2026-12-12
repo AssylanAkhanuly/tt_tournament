@@ -28,6 +28,16 @@ test('главный судья: «Столы» — идущий матч на �
       const [u] = await candidates('referee', email);
       expect((await page.request.post(`/api/tournaments/${id}/referees/`, { data: { user_id: u.id, position } })).status()).toBe(201);
     }
+    // Без расписания «Столы» неактивны ✳ (09.12.2026); по прямому адресу — подпись посередине.
+    await page.goto(`/chief/tournaments/${id}/info`);
+    const tablesTab = page.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button', { name: 'Столы' });
+    await expect(tablesTab).toBeDisabled({ timeout: 30_000 });
+    await page.goto(`/chief/tournaments/${id}/tables`);
+    await expect(page.getByTestId('tables-empty')).toBeVisible({ timeout: 30_000 });
+    const box = (await page.getByTestId('tables-empty').boundingBox())!;
+    expect(box.y).toBeGreaterThan(200);
+    await page.screenshot({ path: 'test-results/tables/empty.png' });
+
     expect(
       (await page.request.post(`/api/tournaments/${id}/schedule/build/`, {
         data: { tables: 2, match_minutes: 30, days: [{ date: '2026-11-24', start: '10:00', end: '18:00' }] },

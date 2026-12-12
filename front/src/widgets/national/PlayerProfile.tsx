@@ -78,8 +78,9 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
             birthYear: r.birthYear,
             birthDate: r.birthDate,
             sex: r.sex === 'm' || r.sex === 'f' ? r.sex : '',
-            avatar,
-            figure: null,
+            // Фото с карточки ✳ (09.12.2026), если вызывающий не дал своего.
+            avatar: avatar ?? r.photo ?? null,
+            figure: r.figure ?? null,
           }}
           contacts={actions}
           // Удалённый из рейтинга ✳ (27.11.2026) места в листе не занимает —
@@ -109,7 +110,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
         />
         <Kpis rating={r.value} card={card} />
         <RatingBlock userId={userId} card={card} historyLink={!ownPage} />
-        <HeadToHead me={{ name: r.name, avatar: null }} history={history} />
+        <HeadToHead me={{ name: r.name, avatar: avatar ?? r.photo ?? null }} history={history} />
         {children}
       </div>
     </div>

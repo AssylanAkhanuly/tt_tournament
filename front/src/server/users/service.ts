@@ -34,6 +34,7 @@ export const ROLE_LABELS: Record<string, string> = {
   club_coach: 'Тренер клуба',
   club_head_coach: 'Главный тренер клуба',
   lawyer: 'Юрист',
+  economist: 'Экономист',
 };
 
 export const roleLabel = (kind: string) => ROLE_LABELS[kind] ?? kind;
@@ -66,7 +67,8 @@ export async function serializeUsers(users: User[], request?: Request) {
     email: u.email,
     rating: rating.get(u.id) ?? null,
     is_staff: u.isStaff,
-    roles: (roles.get(u.id) ?? []).map((r) => ({ kind: r.kind, label: roleLabel(r.kind), scope: r.scope, scope_id: r.scopeId })),
+    // `region` ✳ (09.12.2026) — у ролей с областью «регион» (старший тренер, председатель коллегии): кабинет открывает свой регион.
+    roles: (roles.get(u.id) ?? []).map((r) => ({ kind: r.kind, label: roleLabel(r.kind), scope: r.scope, scope_id: r.scopeId, region: r.region })),
     club_ids_admin: clubs.filter((c) => c.userId === u.id).map((c) => String(c.clubId)),
     avatar: fileUrl(u.avatar, request),
   }));

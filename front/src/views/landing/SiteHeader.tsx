@@ -1,68 +1,82 @@
 'use client';
 
-import { buttonVariants } from '@heroui/react';
-import { ChevronDown, Menu, Search, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 import { Brand } from '@/shared/kit/brand';
 
-import { isActive, SITE_NAV } from './siteNav';
+import { CONTAINER } from './shot';
+import { isActive, SITE_NAV, type SiteNavItem } from './siteNav';
 
 /* Шапка сайта ✳ (03.12.2026, «ТЗ новый сайт» §4; меню — как у нынешнего ttfrk.kz, вид — QTT): знак, разделы
-   (у групп — выпадающий список по наведению и фокусу), поиск, «Войти». На телефоне — кнопка меню и разделы
+   (у групп — выпадающий список по наведению и фокусу), поиск, «Войти». На телефоне ✳ (10.12.2026) поиска и «Войти» в шапке
+   нет: «Войти» и «Регистрация» — внизу меню; кнопка меню и разделы
    списком во весь экран. Переключателя языков нет: переводов сайта нет, пустой переключатель обещал бы то,
-   чего нет (SITE.md «Чего ещё нет»). */
+   чего нет (SITE.md «Чего ещё нет»).
+
+   ✳ 10.12.2026 — по образцу «Sport88» (решение владельца продукта; до того в тот же день — тёмная полоса «Shot
+   News»): белая полоса, знак слева, разделы по центру — «Главная» первой, серым, без стрелок у групп (подменю — по
+   наведению), выбранный — тёмным с коралловой чертой прямо под словом; справа
+   поиск, «Регистрация» рамкой (у образца — «Subscribe») и «Войти»; колонка — та же, что у главной (`CONTAINER`). */
+
+/** «Главная» первым пунктом — как «Home» у образца «Sport88» ✳ 10.12.2026; только в шапке (подвал и меню телефона —
+ *  из `SITE_NAV`). */
+const HOME = { href: '/', label: 'Главная' } as SiteNavItem;
 
 export function SiteHeader() {
   const path = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-brand-950/95 text-white backdrop-blur" data-testid="site-header">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 md:px-8">
+    <header className="sticky top-0 z-40 border-b border-neutral-100 bg-white text-neutral-900" data-testid="site-header">
+      <div className={`${CONTAINER} flex h-16 items-center gap-6 lg:h-[76px]`}>
         <Link href="/" aria-label="На главную" className="shrink-0" onClick={() => setOpen(false)}>
-          <Brand inverse size="sm" />
+          <Brand size="md" />
         </Link>
-        <nav aria-label="Разделы" className="hidden flex-1 items-stretch gap-1 self-stretch lg:flex">
-          {SITE_NAV.map((item) => {
-            const active = isActive(item, path);
-            const tone = active ? 'text-white' : 'text-white/70 hover:text-white';
-            if (!item.items) {
-              return (
-                <Link key={item.href} href={item.href} className={`flex items-center px-3 text-[15px] font-medium ${tone}`} aria-current={active ? 'page' : undefined} data-testid="site-nav-item">
-                  {item.label}
-                </Link>
-              );
-            }
+        <nav aria-label="Разделы" className="hidden flex-1 items-stretch justify-center gap-2 self-stretch lg:flex">
+          {[HOME, ...SITE_NAV].map((item) => {
+            const active = item.href === '/' ? path === '/' : isActive(item, path);
+            const label = (
+              <span
+                className={`relative py-1 text-[15px] ${active ? 'text-neutral-900 after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-qtt-coral' : 'text-neutral-400 group-hover:text-neutral-900'}`}
+              >
+                {item.label}
+              </span>
+            );
             return (
               <div key={item.href} className="group relative flex">
-                <Link href={item.href} className={`flex items-center gap-1 px-3 text-[15px] font-medium ${tone}`} aria-haspopup="true" data-testid="site-nav-item">
-                  {item.label} <ChevronDown className="size-3.5 opacity-70" aria-hidden />
+                <Link href={item.href} className="flex items-center px-3" aria-current={active ? 'page' : undefined} aria-haspopup={item.items ? 'true' : undefined} data-testid="site-nav-item">
+                  {label}
                 </Link>
-                <ul className="invisible absolute top-full left-0 m-0 min-w-56 list-none rounded-xl border border-neutral-200 bg-white p-1.5 text-neutral-900 opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100" data-testid="site-nav-menu">
-                  {item.items.map((i) => (
-                    <li key={i.href}>
-                      <Link href={i.href} className="block rounded-lg px-3.5 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-600" data-testid="site-nav-subitem">
-                        {i.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                {item.items && (
+                  <ul className="invisible absolute top-full left-0 m-0 min-w-56 list-none rounded-xl border border-neutral-200 bg-white p-1.5 text-neutral-900 opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100" data-testid="site-nav-menu">
+                    {item.items.map((i) => (
+                      <li key={i.href}>
+                        <Link href={i.href} className="block rounded-lg px-3.5 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-600" data-testid="site-nav-subitem">
+                          {i.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <Link href="/search" aria-label="Поиск по сайту" className="flex size-9 items-center justify-center text-white/80 hover:text-white" data-testid="site-search-link">
+        <div className="ml-auto flex items-center gap-4 lg:ml-0">
+          <Link href="/search" aria-label="Поиск по сайту" className="hidden size-9 items-center lg:flex justify-center text-neutral-900 hover:text-brand-600" data-testid="site-search-link">
             <Search className="size-5" aria-hidden />
           </Link>
-          <Link href="/login" className={buttonVariants({ variant: 'secondary', size: 'sm' })} data-testid="site-login">
+          <Link href="/register" className="hidden h-10 items-center rounded-lg border border-neutral-200 px-4 text-xs font-bold tracking-wider text-qtt-coral uppercase shadow-sm hover:border-qtt-coral sm:inline-flex" data-testid="site-register">
+            Регистрация
+          </Link>
+          <Link href="/login" className="hidden text-sm font-medium text-neutral-900 hover:text-brand-600 lg:inline" data-testid="site-login">
             Войти
           </Link>
           <button
             type="button"
-            className="flex size-9 items-center justify-center text-white lg:hidden"
+            className="flex size-9 items-center justify-center text-neutral-900 lg:hidden"
             aria-label={open ? 'Закрыть меню' : 'Меню'}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -73,17 +87,17 @@ export function SiteHeader() {
         </div>
       </div>
       {open && (
-        <nav aria-label="Разделы сайта" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-brand-950 lg:hidden" data-testid="site-menu">
+        <nav aria-label="Разделы сайта" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-neutral-100 bg-white lg:hidden" data-testid="site-menu">
           <ul className="m-0 list-none px-4 py-2">
             {SITE_NAV.map((item) => (
-              <li key={item.href} className="border-b border-white/10 py-2 last:border-0">
+              <li key={item.href} className="border-b border-neutral-100 py-2 last:border-0">
                 {item.items ? (
                   <>
-                    <div className="py-2 text-xs font-semibold tracking-widest text-brand-300 uppercase">{item.label}</div>
+                    <div className="py-2 text-xs font-semibold tracking-widest text-neutral-400 uppercase">{item.label}</div>
                     <ul className="m-0 list-none p-0">
                       {item.items.map((i) => (
                         <li key={i.href}>
-                          <Link href={i.href} className="block py-2 text-base text-white/85" onClick={() => setOpen(false)}>
+                          <Link href={i.href} className="block py-2 text-base text-neutral-700" onClick={() => setOpen(false)}>
                             {i.label}
                           </Link>
                         </li>
@@ -91,13 +105,23 @@ export function SiteHeader() {
                     </ul>
                   </>
                 ) : (
-                  <Link href={item.href} className="block py-2 text-base font-semibold text-white" onClick={() => setOpen(false)}>
+                  <Link href={item.href} className="block py-2 text-base font-semibold text-neutral-900" onClick={() => setOpen(false)}>
                     {item.label}
                   </Link>
                 )}
               </li>
             ))}
           </ul>
+          {/* Вход и регистрация — внутри меню ✳ (10.12.2026, просьба владельца продукта): на узком экране в шапке
+              только знак и кнопка меню, поиска нет. */}
+          <div className="flex flex-col gap-2 border-t border-neutral-100 px-4 py-4">
+            <Link href="/login" className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-base font-semibold text-white" onClick={() => setOpen(false)} data-testid="site-menu-login">
+              Войти
+            </Link>
+            <Link href="/register" className="flex h-11 items-center justify-center rounded-xl border border-neutral-200 text-sm font-bold tracking-wider text-qtt-coral uppercase" onClick={() => setOpen(false)}>
+              Регистрация
+            </Link>
+          </div>
         </nav>
       )}
     </header>
