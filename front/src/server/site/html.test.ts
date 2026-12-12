@@ -59,3 +59,12 @@ describe('plain text', () => {
     expect(out).not.toMatch(/сло…$/);
   });
 });
+
+describe('text color', () => {
+  it('keeps only a palette name; any other span goes, its text stays, tags stay balanced', () => {
+    expect(sanitizeHtml('<p><span data-color="coral" style="position:fixed" onclick="x()">Раз</span> два</p>')).toBe('<p><span data-color="coral">Раз</span> два</p>');
+    expect(sanitizeHtml('<p><span style="color:red">Раз</span> <span data-color="url(x)">два</span></p>')).toBe('<p>Раз два</p>');
+    expect(sanitizeHtml('<p><span data-color="blue"><span lang="kk">Раз</span> два</span></p>')).toBe('<p><span data-color="blue">Раз два</span></p>');
+    expect(sanitizeHtml('<span data-color="teal">Раз')).toBe('<span data-color="teal">Раз</span>');
+  });
+});

@@ -20,9 +20,11 @@ import StarterKit from '@tiptap/starter-kit';
 import { Bold, Check, ChevronDown, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, MessageSquareText, Pilcrow, Quote, Strikethrough, Underline, Unlink, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { TEXT_COLOR_CLASSES, TEXT_COLORS } from '@/shared/lib/textColors';
 import { parseYoutubeId } from '@/shared/lib/siteMedia';
 
 import { BlockGutter, insertMedia, type GutterItem } from './BlockGutter';
+import { TextColorMark } from './TextColorMark';
 import { Youtube } from './Youtube';
 
 type Block = { id: string; label: string; icon: LucideIcon; on: (e: Editor) => boolean; set: (e: Editor) => void };
@@ -59,6 +61,7 @@ const INSERTS: GutterItem[] = BLOCKS.filter((b) => b.id !== 'p').map(({ id, labe
 }));
 
 const TEXT = [
+  TEXT_COLOR_CLASSES,
   'min-h-64 text-[15.5px] leading-[1.75] break-words text-neutral-700 outline-none max-md:text-[16px]',
   '[&_p]:my-3 [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-[22px] [&_h2]:leading-snug [&_h2]:font-semibold [&_h2]:text-neutral-900 [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-[18px] [&_h3]:font-semibold [&_h3]:text-neutral-900 [&_h4]:mt-5 [&_h4]:mb-1 [&_h4]:font-semibold [&_h4]:text-neutral-900',
   '[&_a]:text-brand-700 [&_a]:underline [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_li_p]:my-0',
@@ -92,6 +95,7 @@ export function RichText({ initial, onChange, placeholder, label, testId, onComm
       StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false, code: false, link: { openOnClick: false, autolink: true, defaultProtocol: 'https' } }),
       Image,
       Youtube,
+      TextColorMark,
       TableKit,
       Subscript,
       Superscript,
@@ -178,6 +182,7 @@ const Split = () => <span className="mx-1 h-5 w-px shrink-0 bg-neutral-200" aria
 
 function Toolbar({ editor, onComment }: { editor: Editor; onComment?: (quote: string) => void }) {
   const [link, setLink] = useState<string | null>(null);
+  const [palette, setPalette] = useState(false);
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -187,6 +192,7 @@ function Toolbar({ editor, onComment }: { editor: Editor; onComment?: (quote: st
       underline: e.isActive('underline'),
       strike: e.isActive('strike'),
       link: e.isActive('link'),
+      color: (e.getAttributes('textColor').color as string | undefined) ?? null,
     }),
   });
   const block = BLOCKS.find((b) => b.id === state.block)!;
@@ -203,7 +209,10 @@ function Toolbar({ editor, onComment }: { editor: Editor; onComment?: (quote: st
     setLink(null);
   };
   return (
-    <BubbleMenu editor={editor} options={{ placement: 'top', offset: 10, onHide: () => setLink(null) }} className="z-30">
+    <BubbleMenu editor={editor} options={{ placement: 'top', offset: 10, onHide: () => {
+          setLink(null);
+          setPalette(false);
+        } }} className="z-30">
       {link !== null
         ? shell(
             <>
@@ -236,7 +245,34 @@ function Toolbar({ editor, onComment }: { editor: Editor; onComment?: (quote: st
               )}
             </>,
           )
-        : shell(
+        : palette
+          ? shell(
+              // Набор из брендбука; первый — обычный цвет текста.
+              <>
+                {[{ id: null, label: 'Обычный', swatch: 'bg-neutral-700' }, ...TEXT_COLORS].map((c) => (
+                  <button
+                    key={c.id ?? 'none'}
+                    type="button"
+                    aria-label={c.label}
+                    title={c.label}
+                    aria-pressed={state.color === c.id}
+                    // Нажатие не забирает фокус: выделение в тексте остаётся видимым.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const chain = editor.chain().focus();
+                      if (c.id) chain.setMark('textColor', { color: c.id }).run();
+                      else chain.unsetMark('textColor').run();
+                      setPalette(false);
+                    }}
+                    className="flex size-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-0 hover:bg-neutral-100"
+                    data-testid={'text-color-' + (c.id ?? 'none')}
+                  >
+                    <span className={`size-5 rounded-full ${c.swatch} ${state.color === c.id ? 'ring-2 ring-neutral-900 ring-offset-2' : ''}`} />
+                  </button>
+                ))}
+              </>,
+            )
+          : shell(
             <>
               <Dropdown>
                 <Dropdown.Trigger aria-label="Вид абзаца" className="flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-neutral-700 hover:bg-neutral-100" data-testid="text-block">
@@ -259,6 +295,18 @@ function Toolbar({ editor, onComment }: { editor: Editor; onComment?: (quote: st
               <Tool icon={Italic} label="Курсив" on={state.italic} onPress={() => editor.chain().focus().toggleItalic().run()} />
               <Tool icon={Underline} label="Подчёркнутый" on={state.underline} onPress={() => editor.chain().focus().toggleUnderline().run()} />
               <Tool icon={Strikethrough} label="Зачёркнутый" on={state.strike} onPress={() => editor.chain().focus().toggleStrike().run()} />
+              <button
+                type="button"
+                aria-label="Цвет текста"
+                title="Цвет текста"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setPalette(true)}
+                className="flex size-8 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-0 bg-transparent p-0 font-[inherit] text-[14px] leading-none font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                data-testid="text-color"
+              >
+                A
+                <span className={`h-[3px] w-4 rounded-full ${TEXT_COLORS.find((c) => c.id === state.color)?.swatch ?? 'bg-neutral-700'}`} />
+              </button>
               <Split />
               <Tool icon={Link2} label="Ссылка" on={state.link} onPress={() => setLink((editor.getAttributes('link').href as string | undefined) ?? '')} testId="text-link" />
               {onComment && (

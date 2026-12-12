@@ -13,6 +13,7 @@
    превращает его в абзацы. */
 
 import { parseYoutubeId, youtubeEmbedUrl } from '../../shared/lib/siteMedia';
+import { isTextColor } from '../../shared/lib/textColors';
 
 /** Теги, которые остаются; остальные снимаются, их текст остаётся. */
 const ALLOWED = new Set([
@@ -121,6 +122,8 @@ export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
   const out: string[] = [];
   const re = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
   let last = 0;
+  // Цвет текста ✳ (12.12.2026): `span` остаётся только с именем цвета из набора; закрывающий — лишь у оставшегося.
+  const spans: boolean[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
     out.push(escapeText(s.slice(last, m.index)));
@@ -128,6 +131,16 @@ export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
     const closing = m[1] === '/';
     const raw = m[2].toLowerCase();
     const name = RENAME[raw] ?? raw;
+    if (name === 'span') {
+      const color = closing ? null : attributes(m[3]).get('data-color');
+      if (closing) {
+        if (spans.pop()) out.push('</span>');
+      } else {
+        spans.push(isTextColor(color));
+        if (isTextColor(color)) out.push(`<span data-color="${color}">`);
+      }
+      continue;
+    }
     if (!ALLOWED.has(name)) continue;
     if (closing) {
       if (!VOID.has(name)) out.push(`</${name}>`);
@@ -137,6 +150,8 @@ export function sanitizeHtml(html: string, opts: SanitizeOptions = {}): string {
     if (tag) out.push(tag);
   }
   out.push(escapeText(s.slice(last)));
+  // Незакрытый цвет не должен перекрасить остаток страницы.
+  for (const kept of spans) if (kept) out.push('</span>');
   return showVideos(out.join('').replace(/(<p>\s*(&nbsp;|\s)*<\/p>\s*)+/g, '')).trim();
 }
 

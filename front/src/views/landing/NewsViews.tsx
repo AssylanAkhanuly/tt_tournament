@@ -19,6 +19,7 @@ import type { NewsArticle, NewsCard } from '@/server/site/news';
 import { newsDate } from './format';
 import { LeadCard, NewsCardItem, SideCard } from './NewsCards';
 import { NewsReader } from './NewsReader';
+import { TEXT_COLOR_CLASSES } from '@/shared/lib/textColors';
 import { CONTAINER } from './shot';
 import { HeroSearch, PageHero } from './PageHero';
 import { HEADING, SiteFrame } from './SiteFrame';
@@ -140,6 +141,7 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
 
 /** Типографика текста новости: HTML приходит готовым, поэтому оформление — на родителе. */
 const PROSE = [
+  TEXT_COLOR_CLASSES,
   'text-[17px] leading-[1.7] text-neutral-800 break-words',
   '[&_p]:my-4 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h4]:mt-6 [&_h4]:font-semibold',
   '[&_a]:text-brand-600 [&_a]:underline [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_li_p]:my-0',

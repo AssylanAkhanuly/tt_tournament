@@ -3,37 +3,32 @@
 /* «О новости» сбоку от редактора ✳ (12.12.2026, образец владельца продукта — карточка справа на «CMS edit page» Untitled
    UI, pinterest.com/pin/569494315405451101). Карточка во всю высоту колонки, прокручивается внутри себя. Сверху во всю
    ширину, без полей и скруглений, обложка новости и на ней «Изменить обложку», на её нижнем крае — снимок
-   автора с галочкой у опубликованной; имя, три числа, дата публикации полем, «Копировать ссылку» и «На сайте»; ниже «О новости»
-   — адрес, когда правили, сколько читателей и сколько читать — и другие новости автора. Через точечные линии. */
+   автора с галочкой у опубликованной; имя, три числа новости — читатели, минуты чтения, комментарии, — значками дата
+   публикации, «Копировать ссылку» и «На сайте»; ниже «О новости» — дата и когда правили — и другие новости автора. Через точечные линии. */
 
-import { Button, Tooltip } from '@heroui/react';
-import { BadgeCheck, BookOpenText, Check, ChevronRight, Clock3, ExternalLink, Eye, FilePen, ImagePlus, Link2, MessageSquareText, Newspaper } from 'lucide-react';
+import { Button, Calendar, I18nProvider, Popover, Tooltip } from '@heroui/react';
+import { parseDate } from '@internationalized/date';
+import { BadgeCheck, BookOpenText, CalendarDays, Check, ChevronRight, Clock3, ExternalLink, Eye, ImagePlus, Link2, MessageSquareText, Newspaper } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
 import { type AuthorCard, type NewsItem } from '@/entities/news';
 import { ago } from '@/shared/lib/ago';
-import { DateInput } from '@/shared/ui/DateInput';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
 const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.');
-const readersText = (n: number) => {
-  const d = n % 10;
-  const dd = n % 100;
-  return `${n.toLocaleString('ru-RU')} ${d === 1 && dd !== 11 ? 'читатель' : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'читателя' : 'читателей'}`;
-};
 /** Слов в минуту — как у «N мин чтения» на сайте (`server/site/news.ts`). */
 const WPM = 180;
 
 const Dots = () => <span className="block h-0.5 bg-[radial-gradient(circle,var(--color-neutral-300)_1px,transparent_1.2px)] bg-[size:7px_2px]" aria-hidden />;
 
-function Stat({ label, icon, value, testId }: { label: string; icon: ReactNode; value: number; testId: string }) {
+function Stat({ label, icon, value, testId }: { label: string; icon: ReactNode; value: string; testId: string }) {
   return (
     <div className="min-w-0 border-l border-neutral-200 pl-3.5 first:border-0 first:pl-0">
       <dt className="truncate text-[12px] font-medium text-neutral-500">{label}</dt>
       <dd className="m-0 mt-1 flex items-center gap-1.5 text-[15px] font-semibold text-neutral-900 tabular-nums [&_svg]:size-4 [&_svg]:text-neutral-400" data-testid={testId}>
         {icon}
-        {value.toLocaleString('ru-RU')}
+        {value}
       </dd>
     </div>
   );
@@ -45,6 +40,44 @@ const Fact = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
     <span className="min-w-0 truncate">{children}</span>
   </li>
 );
+
+const ICON_BUTTON = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-xl border border-neutral-200 bg-transparent p-0 text-neutral-900 hover:bg-neutral-50';
+
+/** Дата публикации: значок открывает календарь; сама дата — строкой в «О новости». */
+function PublishDate({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <I18nProvider locale="ru-RU">
+      <Popover isOpen={open} onOpenChange={setOpen}>
+        <Popover.Trigger className={ICON_BUTTON} aria-label="Дата публикации" data-testid="news-field-date">
+          <CalendarDays size={16} />
+        </Popover.Trigger>
+        <Popover.Content placement="bottom start" className="rounded-2xl">
+          <Popover.Dialog className="p-3" aria-label="Дата публикации">
+            <Calendar
+              aria-label="Дата публикации"
+              value={value ? parseDate(value) : null}
+              onChange={(d) => {
+                onChange(d.toString());
+                setOpen(false);
+              }}
+            >
+              <Calendar.Header>
+                <Calendar.Heading />
+                <Calendar.NavButton slot="previous" />
+                <Calendar.NavButton slot="next" />
+              </Calendar.Header>
+              <Calendar.Grid>
+                <Calendar.GridHeader>{(d) => <Calendar.HeaderCell>{d}</Calendar.HeaderCell>}</Calendar.GridHeader>
+                <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
+              </Calendar.Grid>
+            </Calendar>
+          </Popover.Dialog>
+        </Popover.Content>
+      </Popover>
+    </I18nProvider>
+  );
+}
 
 export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dateError, body, cover, comments, onPickCover }: {
   item: NewsItem | null;
@@ -69,7 +102,7 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // Буфер закрыт браузером (страница не по https) — адрес виден строкой ниже.
+      // Буфер закрыт браузером (страница не по https) — адрес берут со ссылки «На сайте».
     }
   };
   return (
@@ -106,48 +139,41 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
           {author}
         </h2>
         <p className="m-0 mt-1.5 text-[13.5px] text-neutral-500">Автор</p>
-        {card && (
-          <dl className="m-0 mt-4 flex gap-3.5">
-            <Stat label="Новости" icon={<Newspaper />} value={card.published} testId="news-author-published" />
-            <Stat label="Черновики" icon={<FilePen />} value={card.drafts} testId="news-author-drafts" />
-            <Stat label="Комментарии" icon={<MessageSquareText />} value={comments} testId="news-comments-total" />
-          </dl>
-        )}
-        <div className="mt-4">
-          <DateInput label="Дата публикации" value={publishedOn || null} onChange={(v) => onDate(v ?? '')} testId="news-field-date" />
-          {dateError && <span className="text-[12px] text-red-600">{dateError}</span>}
+        {/* Числа самой новости, а не автора ✳ 12.12.2026, просьба владельца продукта. */}
+        <dl className="m-0 mt-4 flex gap-3.5">
+          <Stat label="Читатели" icon={<Eye />} value={(item?.readers ?? 0).toLocaleString('ru-RU')} testId="news-readers" />
+          <Stat label="Чтение" icon={<BookOpenText />} value={`${Math.max(1, Math.round(words / WPM))} мин`} testId="news-read-time" />
+          <Stat label="Комментарии" icon={<MessageSquareText />} value={comments.toLocaleString('ru-RU')} testId="news-comments-total" />
+        </dl>
+        {/* Значками, подпись — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <PublishDate value={publishedOn} onChange={onDate} />
+          {item && (
+            <Tooltip delay={150} closeDelay={0}>
+              <Button isIconOnly size="sm" variant="outline" aria-label="Копировать ссылку" className="rounded-xl" isDisabled={!live} onPress={() => void copy()} data-testid="news-copy-link">
+                {copied ? <Check size={16} className="text-qtt-teal" /> : <Link2 size={16} />}
+              </Button>
+              <Tooltip.Content placement="bottom" offset={8}>{copied ? 'Скопировано' : 'Копировать ссылку'}</Tooltip.Content>
+            </Tooltip>
+          )}
+          {item && live && (
+            // Ссылкой, а не кнопкой: её открывают в новой вкладке и копируют.
+            <a href={'/news/' + item.slug} target="_blank" rel="noreferrer" aria-label="На сайте" title="На сайте" className={ICON_BUTTON} data-testid="news-open-site">
+              <ExternalLink size={15} />
+            </a>
+          )}
         </div>
-        {item && (
-          <>
-            <div className="mt-4 mb-5 flex flex-wrap gap-2">
-              {/* Значками, подпись — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
-              <Tooltip delay={150} closeDelay={0}>
-                <Button isIconOnly size="sm" variant="outline" aria-label="Копировать ссылку" className="rounded-xl" isDisabled={!live} onPress={() => void copy()} data-testid="news-copy-link">
-                  {copied ? <Check size={16} className="text-qtt-teal" /> : <Link2 size={16} />}
-                </Button>
-                <Tooltip.Content placement="bottom" offset={8}>{copied ? 'Скопировано' : 'Копировать ссылку'}</Tooltip.Content>
-              </Tooltip>
-              {live && (
-                // Ссылкой, а не кнопкой: её открывают в новой вкладке и копируют.
-                <a href={'/news/' + item.slug} target="_blank" rel="noreferrer" aria-label="На сайте" title="На сайте" className="inline-flex size-8 items-center justify-center rounded-xl border border-neutral-200 text-neutral-900 hover:bg-neutral-50" data-testid="news-open-site">
-                  <ExternalLink size={15} />
-                </a>
-              )}
-            </div>
-            <Dots />
-            <h3 className="m-0 mt-5 text-[14px] font-semibold text-neutral-900">О новости</h3>
-            <ul className="m-0 mt-2.5 flex list-none flex-col gap-2 p-0">
-              <Fact icon={<Link2 />}>/news/{item.slug}</Fact>
-              <Fact icon={<Clock3 />}>Изменено {ago(item.updatedAt)}</Fact>
-              <Fact icon={<Eye />}>
-                <span data-testid="news-readers">{readersText(item.readers)}</span>
-              </Fact>
-              <Fact icon={<BookOpenText />}>
-                {words.toLocaleString('ru-RU')} сл. · {Math.max(1, Math.round(words / WPM))} мин чтения
-              </Fact>
-            </ul>
-          </>
-        )}
+        {dateError && <p className="m-0 mt-1.5 text-[12px] text-red-600">{dateError}</p>}
+        <div className="mt-5">
+          <Dots />
+        </div>
+        <h3 className="m-0 mt-5 text-[14px] font-semibold text-neutral-900">О новости</h3>
+        <ul className="m-0 mt-2.5 flex list-none flex-col gap-2 p-0">
+          <Fact icon={<CalendarDays />}>
+            <span data-testid="news-date">{publishedOn ? ddmmyyyy(publishedOn) : 'Дата не выбрана'}</span>
+          </Fact>
+          {item && <Fact icon={<Clock3 />}>Изменено {ago(item.updatedAt)}</Fact>}
+        </ul>
         {!!card?.others.length && (
           <>
             <h3 className="m-0 mt-6 mb-3 text-[14px] font-semibold text-neutral-900">Другие новости</h3>
