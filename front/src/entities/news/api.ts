@@ -160,6 +160,19 @@ export type FeedNews = { slug: string; title: string; lead: string; cover: strin
 export const fetchNewsFeed = (page: number) => request<{ count: number; results: FeedNews[] }>(`/api/site/news/feed/?page=${page}`);
 
 /** Трансляция стола ✳ (14.12.2026): видео сайта с отметкой «трансляция»; стол — в названии. */
-export type LiveStream = { id: string; youtubeId: string; title: string; publishedOn: string; tournament: { id: string; name: string } | null };
+export type StreamPlayer = { id: string | null; name: string; avatar: string | null; figure: string | null };
+/** Матч стола трансляции ✳ (14.12.2026): идущий или ближайший по расписанию. */
+export type StreamMatch = { label: string; live: boolean; at: string | null; score1: number | null; score2: number | null; player1: StreamPlayer; player2: StreamPlayer };
+export type LiveStream = {
+  id: string;
+  youtubeId: string;
+  title: string;
+  publishedOn: string;
+  tournament: { id: string; name: string } | null;
+  /** Стол — число из названия видео. */
+  table: number | null;
+  venue: string;
+  match: StreamMatch | null;
+};
 
 export const fetchStreams = () => request<LiveStream[]>('/api/site/streams/');

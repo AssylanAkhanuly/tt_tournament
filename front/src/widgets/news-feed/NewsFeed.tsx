@@ -8,8 +8,9 @@
    - главная карточка лентой вбок с краями соседних (у образца — матч на снимке стадиона): пять свежих новостей по кругу,
      посередине одна, сама листается раз в 5 с — снимок,
      тёмная шторка, дата таблеткой и заголовок белым;
-   - под ней полоса «Трансляции» карточками вбок (у образца — «Upcoming Matches»: первая синяя, остальные белые):
-     видео сайта с отметкой «трансляция» (`fetchStreams`), стол — в названии; карточка открывает трансляцию на YouTube;
+   - под ней «Трансляции» на тёмно-синем поле — карточки «жидкого стекла» каруселью (образец #8 «Live Match»): видео сайта
+     с отметкой «трансляция» (`fetchStreams`) с матчем своего стола (игроки «по пояс», счёт), стол — в названии видео;
+     карточка открывает трансляцию на YouTube;
    - светло-серое поле, заголовок раздела жирным (у образца — «Trending News»): «Свежие новости»; «View all» нет —
      здесь и так вся лента (просьба владельца продукта);
    - карточки новостей столбиком: снимок сверху, белая полоса с заголовком в две строки и круглой кнопкой справа.
@@ -22,11 +23,14 @@ import { ChevronRight, Newspaper, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { fetchNewsFeed, fetchStreams, type FeedNews, type LiveStream } from '@/entities/news';
+import { fetchNewsFeed, fetchStreams, type FeedNews, type LiveStream, type StreamPlayer } from '@/entities/news';
+import { placeholderFigure } from '@/shared/lib/figure';
+import { shortName } from '@/shared/lib/name';
 import { BrandBand } from '@/shared/ui/BrandBand';
-import { Autoplay } from 'swiper/modules';
+import { Autoplay, Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
+import 'swiper/css/pagination';
 
 // Главных новостей в карусели: петле Swiper нужно с запасом больше, чем видно разом (1,12 слайда).
 const FEATURED = 5;
@@ -95,31 +99,66 @@ function useStreams() {
   return streams;
 }
 
-/** Карточка трансляции — как «Upcoming Matches» у образца: турнир мелко и «в эфире», стол крупно, значок воспроизведения. */
-function StreamCard({ s, accent }: { s: LiveStream; accent: boolean }) {
+/** Снимок игрока «по пояс» на карточке трансляции; без снимка — белый контур-заглушка. */
+function Figure({ p, side }: { p: StreamPlayer; side: 'left' | 'right' }) {
   return (
-    <a
-      href={`https://www.youtube.com/watch?v=${s.youtubeId}`}
-      target="_blank"
-      rel="noreferrer"
+    // eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public`
+    <img
+      src={p.figure ?? placeholderFigure(p.id ?? p.name)}
+      alt=""
       className={
-        'flex h-28 w-44 shrink-0 snap-start flex-col justify-between rounded-2xl p-3 shadow-sm ' +
-        (accent ? 'bg-qtt-blue text-white' : 'bg-white text-neutral-900 ring-1 ring-neutral-200/70')
+        'pointer-events-none absolute bottom-0 h-[92%] w-auto max-w-[42%] object-contain object-bottom drop-shadow-[0_8px_16px_color-mix(in_srgb,black_45%,transparent)] ' +
+        (side === 'left' ? 'left-1' : 'right-1') +
+        (p.figure ? '' : ' opacity-60 brightness-0 invert')
       }
-      data-testid="news-stream"
-    >
-      <span className="flex items-center justify-between gap-2 text-[10.5px]">
-        <span className={'truncate ' + (accent ? 'text-white/80' : 'text-neutral-500')}>{s.tournament?.name ?? 'Трансляция'}</span>
-        <span className="flex shrink-0 items-center gap-1 font-semibold">
-          <span aria-hidden className="size-1.5 rounded-full bg-red-500" />
-          LIVE
-        </span>
+    />
+  );
+}
+
+const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '');
+
+/** Карточка трансляции — «жидкое стекло» ✳ (14.12.2026, просьба владельца продукта; образец #8 «Live Match»): полупрозрачная
+ *  матовая панель со светлой кромкой поверх тёмно-синего поля, сверху — язычок «LIVE · Стол N»; посередине матч стола —
+ *  время или «идёт», место, счёт; по краям — игроки «по пояс», выходят над панелью. Без матча — стол и турнир. */
+function StreamCard({ s }: { s: LiveStream }) {
+  const m = s.match;
+  return (
+    <a href={`https://www.youtube.com/watch?v=${s.youtubeId}`} target="_blank" rel="noreferrer" className="relative block h-60 text-white" data-testid="news-stream">
+      {/* Стекло: размытие того, что под ним, полупрозрачная заливка, светлая кромка сверху и блик слева. */}
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-8 bottom-0 overflow-hidden rounded-[28px] border border-white/25 bg-white/10 shadow-[inset_0_1px_0_color-mix(in_srgb,white_45%,transparent),0_18px_40px_color-mix(in_srgb,black_40%,transparent)] backdrop-blur-xl backdrop-saturate-150"
+      >
+        <span className="absolute -top-1/2 -left-1/4 h-full w-3/4 rotate-12 bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,white_14%,transparent),transparent)]" />
       </span>
-      <span className="flex items-center justify-between gap-2">
-        <span className="line-clamp-2 text-[15px] leading-tight font-bold">{s.title}</span>
-        <span className={'grid size-8 shrink-0 place-items-center rounded-full ' + (accent ? 'bg-white text-qtt-blue' : 'bg-qtt-blue text-white')}>
-          <Play size={14} className="translate-x-px" fill="currentColor" />
-        </span>
+      <span className="absolute top-8 left-1/2 z-10 -translate-x-1/2 rounded-b-2xl border border-t-0 border-white/20 bg-white/15 px-4 py-1 text-[11px] font-semibold whitespace-nowrap backdrop-blur-md">
+        LIVE · {s.table ? `Стол ${s.table}` : s.title}
+      </span>
+      {m && <Figure p={m.player1} side="left" />}
+      {m && <Figure p={m.player2} side="right" />}
+      <span className="absolute inset-x-0 top-16 bottom-3 z-10 flex flex-col items-center gap-1 px-4 text-center">
+        {m ? (
+          <>
+            <span className={'rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ' + (m.live ? 'bg-red-500' : 'bg-white/20')}>{m.live ? 'LIVE' : hhmm(m.at)}</span>
+            {s.venue && <span className="max-w-[46%] truncate text-[11px] text-white/75">{s.venue}</span>}
+            <span className="mt-1 text-[40px] leading-none font-bold tabular-nums drop-shadow" data-testid="news-stream-score">
+              {m.score1 !== null && m.score2 !== null ? `${m.score1}:${m.score2}` : 'VS'}
+            </span>
+            <span className="max-w-[46%] truncate text-[11px] text-white/75">{m.label}</span>
+            <span className="mt-auto flex w-full justify-between gap-2 text-[12px] font-semibold drop-shadow-[0_1px_4px_color-mix(in_srgb,black_70%,transparent)]">
+              <span className="truncate">{shortName(m.player1.name)}</span>
+              <span className="truncate">{shortName(m.player2.name)}</span>
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="mt-4 text-[28px] leading-tight font-bold">{s.table ? `Стол ${s.table}` : s.title}</span>
+            <span className="max-w-full truncate text-[12px] text-white/75">{s.tournament?.name ?? 'Трансляция'}</span>
+            <span className="mt-3 grid size-11 place-items-center rounded-full border border-white/30 bg-white/15 backdrop-blur">
+              <Play size={18} className="translate-x-px" fill="currentColor" />
+            </span>
+          </>
+        )}
       </span>
     </a>
   );
@@ -200,13 +239,25 @@ export function NewsFeed() {
       </div>
 
       {streams.length > 0 && (
-        <section className="relative pt-5" data-testid="news-streams">
-          <h2 className="m-0 px-4 text-[16px] font-bold text-neutral-900">Трансляции</h2>
-          <div className="flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-3 pb-2 [scrollbar-width:none]">
-            {streams.map((s, i) => (
-              <StreamCard key={s.id} s={s} accent={i === 0} />
+        // Трансляции на тёмно-синем поле со свечением — на нём стекло карточек и читается ✳ (14.12.2026).
+        <section className="relative mt-5 overflow-hidden bg-[linear-gradient(165deg,var(--color-brand-600),var(--color-brand-950))] pt-5 pb-4" data-testid="news-streams">
+          <span aria-hidden className="absolute -top-16 -left-16 size-56 rounded-full bg-qtt-blue/60 blur-3xl" />
+          <span aria-hidden className="absolute -right-20 bottom-0 size-64 rounded-full bg-brand-500/30 blur-3xl" />
+          <h2 className="relative m-0 px-4 text-[16px] font-bold text-white">Трансляции</h2>
+          <Swiper
+            modules={[Pagination]}
+            centeredSlides
+            slidesPerView={1.08}
+            spaceBetween={12}
+            pagination={{ clickable: true }}
+            className="relative mt-1 !pb-7 [--swiper-pagination-bottom:0px] [--swiper-pagination-bullet-inactive-color:white] [--swiper-pagination-bullet-inactive-opacity:0.35] [--swiper-pagination-color:white]"
+          >
+            {streams.map((st) => (
+              <SwiperSlide key={st.id}>
+                <StreamCard s={st} />
+              </SwiperSlide>
             ))}
-          </div>
+          </Swiper>
         </section>
       )}
 
