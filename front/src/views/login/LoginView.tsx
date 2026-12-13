@@ -158,14 +158,12 @@ export function LoginView() {
               <LogIn size={15} /> {busy ? 'Входим…' : 'Войти'}
             </Button>
           </form>
-          {/* Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7): человек приходит сам. */}
+          {/* Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7): человек приходит сам. Одна ссылка, кто он —
+              выбирает на самой регистрации ✳ (13.12.2026, просьба владельца продукта). */}
           {!loading && !current && (
-            <div className="flex justify-center gap-5 text-[12.5px] font-semibold" data-testid="register-links">
+            <div className="flex justify-center text-[12.5px] font-semibold" data-testid="register-links">
               <Link href="/register" className="text-brand-700 hover:underline">
-                Зарегистрироваться
-              </Link>
-              <Link href="/register/referee" className="text-brand-700 hover:underline">
-                Стать судьёй
+                Регистрация
               </Link>
             </div>
           )}

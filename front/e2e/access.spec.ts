@@ -194,9 +194,11 @@ test('регистрация: судья с регионом попадает в
   const ctx = await fresh(browser);
   const page = await ctx.newPage();
   await page.goto('/login');
-  await page.getByTestId('register-links').getByRole('link', { name: 'Стать судьёй' }).click();
-  await page.waitForURL('**/register/referee');
-  await expect(page.getByTestId('register-title')).toHaveText('Регистрация судьи');
+  // Одна ссылка на входе, судья выбирается на самой регистрации ✳ 13.12.2026.
+  await page.getByTestId('register-links').getByRole('link', { name: 'Регистрация' }).click();
+  await page.waitForURL('**/register');
+  await page.getByTestId('register-as-referee').click();
+  await expect(page.getByTestId('register-form')).toHaveAttribute('data-as', 'referee');
   await page.getByLabel('Фамилия, имя, отчество').fill(`[e2e] Судья ${stamp}`);
   await page.getByLabel('Эл. почта').fill(`e2e-ref-${stamp}@fnt.kz`);
   await page.getByLabel('Пароль', { exact: true }).fill('Referee-2026!');
@@ -214,7 +216,7 @@ test('регистрация: судья с регионом попадает в
   const ctx2 = await fresh(browser);
   const athlete = await ctx2.newPage();
   await athlete.goto('/register');
-  await expect(athlete.getByTestId('register-title')).toHaveText('Регистрация спортсмена');
+  await expect(athlete.getByTestId('register-form')).toHaveAttribute('data-as', 'player');
   await athlete.getByLabel('Фамилия, имя, отчество').fill(`[e2e] Спортсмен ${stamp}`);
   await athlete.getByLabel('Эл. почта').fill(`e2e-ath-${stamp}@fnt.kz`);
   await athlete.getByLabel('Пароль', { exact: true }).fill('short');

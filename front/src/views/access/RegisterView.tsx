@@ -2,14 +2,16 @@
 
 /* Регистрация спортсмена (`/register`, flows/00 Э0.5) и судьи (`/register/referee`, Э0.7) ✳ (30.11.2026;
    ACCESS.md «Регистрация»). Та же титульная страница, что вход (`AuthScreen`); у судьи своя окраска
-   формы (`judge`) — формы похожи, и цвет говорит, какую открыли, раньше заголовка.
+   формы (`judge`) — формы похожи, и цвет говорит, какую открыли, раньше заголовка. Кто регистрируется — выбор
+   «Спортсмен | Судья» над формой ✳ (13.12.2026, просьба владельца продукта: на входе одна ссылка «Регистрация»);
+   `/register/referee` открывает её с выбранным судьёй — туда ведут «Стать судьёй» публичных страниц.
 
    По флоу три шага — ИИН, код из SMS, анкета, и пароля нет. Smart Bridge не подключён (QUESTIONS 19),
    поэтому до него — ФИО руками, почта и пароль, как у остальных учёток (временно, ТЗ §2). Согласие на
    обработку персональных данных — отдельной строкой; второго согласия (на запрос в Smart Bridge) нет,
    как нет и запроса. Судье — регион постоянного учёта (Э0.7). После регистрации — сразу в кабинет. */
 
-import { Button, Checkbox, Label } from '@heroui/react';
+import { Button, Checkbox, Label, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
@@ -21,8 +23,9 @@ import { Picker } from '@/shared/ui/Picker';
 
 import { AccountFields, EMPTY_ACCOUNT, FieldError } from './AccountFields';
 
-export function RegisterView({ as }: { as: SignupAs }) {
+export function RegisterView({ as: initial }: { as: SignupAs }) {
   const router = useRouter();
+  const [as, setAs] = useState<SignupAs>(initial);
   const { reload } = useSession();
   const referee = as === 'referee';
   const regions = useLoad(() => (referee ? fetchSignupRegions() : Promise.resolve([])), as);
@@ -51,9 +54,28 @@ export function RegisterView({ as }: { as: SignupAs }) {
   return (
     <FullScreen>
       <AuthScreen judge={referee}>
-        <div className="mb-6 text-center text-2xl font-semibold tracking-tight" data-testid="register-title">
-          {referee ? 'Регистрация судьи' : 'Регистрация спортсмена'}
+        <div className="mb-5 text-center text-2xl font-semibold tracking-tight" data-testid="register-title">
+          Регистрация
         </div>
+        <ToggleButtonGroup
+          aria-label="Кто регистрируется"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[as]}
+          onSelectionChange={(keys) => {
+            setAs([...keys][0] === 'referee' ? 'referee' : 'player');
+            setErrors({});
+          }}
+          className="mb-5 w-full [&>*]:flex-1 [&>*:not([data-selected])]:bg-white [&>[data-selected]]:bg-neutral-900 [&>[data-selected]]:text-white"
+          data-testid="register-as"
+        >
+          <ToggleButton id="player" data-testid="register-as-player">
+            Спортсмен
+          </ToggleButton>
+          <ToggleButton id="referee" data-testid="register-as-referee">
+            Судья
+          </ToggleButton>
+        </ToggleButtonGroup>
         <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="register-form" data-as={as}>
           <TextInput label="Фамилия, имя, отчество" autoComplete="name" value={name} onChange={setName} bad={!!errors.name} />
           <FieldError text={errors.name} testId="error-name" />

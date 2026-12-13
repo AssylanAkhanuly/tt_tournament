@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 
 import { RegisterView } from '@/views/access';
 
-export const metadata: Metadata = { title: 'Регистрация спортсмена — ФНТ РК' };
+export const metadata: Metadata = { title: 'Регистрация — ФНТ РК' };
 
 export default function RegisterPage() {
   return <RegisterView as="player" />;

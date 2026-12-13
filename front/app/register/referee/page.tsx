@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 
 import { RegisterView } from '@/views/access';
 
-export const metadata: Metadata = { title: 'Регистрация судьи — ФНТ РК' };
+export const metadata: Metadata = { title: 'Регистрация — ФНТ РК' };
 
 export default function RegisterRefereePage() {
   return <RegisterView as="referee" />;
