@@ -181,7 +181,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
 
           {/* Ближайшие турниры карточками на снимке, лентой вбок с полями ✳ (14.12.2026, просьба владельца продукта). */}
           {upcoming.length > 0 && (
-            <div className="flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 pt-5 pb-6 [scrollbar-width:thin]" data-testid="home-panel-tournaments">
+            <div className="flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 pt-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="home-panel-tournaments">
               {upcoming.map((x) => (
                 <Link
                   key={x.id}
