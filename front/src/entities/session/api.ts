@@ -93,9 +93,14 @@ const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_PLAYER, title: 'Спортсмен', to: '/player/home' },
 ];
 
+/** Должности одного турнира: у судьи — внутри его кабинета («Главная» → назначение), отдельной ролью в меню их нет ✳
+ *  (13.12.2026, просьба владельца продукта). Без роли судьи (врач соревнований бывает не судьёй) — свой кабинет. */
+const REFEREE_POSITIONS = new Set([ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE, ROLE_COMPETITION_DOCTOR]);
+
 /** Роли человека, между которыми можно переключаться в меню профиля. */
 export function workspacesOf(user: SessionUser | null): { kind: string; title: string; to: string }[] {
-  return WORKSPACES.filter((w) => user?.roles.some((r) => r.kind === w.kind)).map(({ kind, title, to }) => ({
+  const referee = !!user?.roles.some((r) => r.kind === ROLE_REFEREE);
+  return WORKSPACES.filter((w) => user?.roles.some((r) => r.kind === w.kind) && !(referee && REFEREE_POSITIONS.has(w.kind))).map(({ kind, title, to }) => ({
     kind,
     title,
     to,
@@ -115,7 +120,7 @@ export function homeFor(user: SessionUser | null): string {
 export function afterSignIn(user: SessionUser | null, asked: string | null): string {
   if (!asked) return homeFor(user);
   const cabinets = new Set(WORKSPACES.map((w) => w.to));
-  const own = new Set(workspacesOf(user).map((w) => w.to));
+  const own = new Set(WORKSPACES.filter((w) => user?.roles.some((r) => r.kind === w.kind)).map((w) => w.to));
   const cabinet = [...cabinets].find((to) => asked === to || asked.startsWith(to + '/') || asked.startsWith(to + '?'));
   return !cabinet || own.has(cabinet) ? asked : homeFor(user);
 }

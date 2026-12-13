@@ -69,13 +69,12 @@ test('главный судья: черновик расписания, прав
     await expect(админ.getByTestId('results-way-manual')).toBeEnabled();
     await expect(админ.getByTestId('schedule-build')).toHaveCount(0);
 
-    // ── Главный судья: кабинет «Главный судья», его турнир, «Расписание» ──
+    // ── Главный судья: «Должности» → «Главный судья» в кабинете судьи, его турнир, «Расписание» ──
     await page.context().clearCookies(); // окно было под администратором (заведение турнира)
     await войти(page, E2E_REFEREE);
     await page.waitForURL((url) => url.pathname === '/referee');
-    await page.getByTestId('side-person').click();
-    await page.getByTestId('person-role').click();
-    await page.getByTestId('role-menu').getByRole('menuitemradio', { name: 'Главный судья' }).click();
+    // Должность — пункт группы «Должности» в сайдбаре судьи, а не отдельная роль ✳ 13.12.2026.
+    await page.getByRole('button', { name: 'Главный судья', exact: true }).click();
     await page.waitForURL((url) => url.pathname === '/chief');
     await page.goto(`/chief/tournaments/${id}`);
     await page.waitForURL((url) => url.pathname === `/chief/tournaments/${id}/info`);

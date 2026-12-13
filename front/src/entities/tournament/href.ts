@@ -38,3 +38,14 @@ export function cabinetFor(
   if (has('regional_head_coach')) return 'coach';
   return null;
 }
+
+/** Страница турнира в кабинете судьи ✳ (13.12.2026): где у него должность — её рабочая страница (главный судья, главный
+ *  секретарь, заместитель, врач соревнований), иначе — страница турнира судьи. */
+export function refereeTournamentHref(roles: { kind: string; scope_id?: string | null }[], tournamentId: string): string {
+  const at = (k: string) => roles.some((r) => r.kind === k && r.scope_id === tournamentId);
+  if (at('chief_referee')) return tournamentHref('chief', tournamentId);
+  if (at('chief_secretary')) return tournamentHref('secretary', tournamentId);
+  if (at('deputy_chief_referee')) return tournamentHref('deputy', tournamentId);
+  if (at('competition_doctor')) return '/medic/tournaments/' + tournamentId;
+  return tournamentHref('referee', tournamentId);
+}

@@ -44,7 +44,7 @@ function BrigadeShell({ who, sub, sections, section, home, children }: {
   const c = CABINETS[who];
   const nav: RoleNavItem[] = [{ label: 'Турниры', href: c.base, icon: <CalendarDays size={16} /> }];
   return (
-    <RoleShell kind={c.kind} title={c.title} nav={nav} sub={sub} home={home} active="Турниры" bleed sections={sections} section={section}>
+    <RoleShell kind={c.kind} title={c.title} nav={nav} sub={sub} home={home} active="Турниры" bleed sections={sections} section={section} underReferee>
       {children}
     </RoleShell>
   );

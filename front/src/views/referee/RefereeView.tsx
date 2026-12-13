@@ -4,7 +4,7 @@
    разделом ✳ (08.12.2026, просьба владельца продукта: «календарь, чтобы подавать заявки») — `RefereeCalendarView`. */
 
 import { useMyProfile, useSession } from '@/entities/session';
-import { tournamentHref } from '@/entities/tournament';
+import { refereeTournamentHref, tournamentHref } from '@/entities/tournament';
 import { RefereeHome } from '@/widgets/referee-home';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
@@ -16,7 +16,7 @@ export function RefereeView() {
   return (
     <RefereeShell active="Главная" bleed>
       <div className="h-full overflow-y-auto bg-neutral-100">
-        {user && <RefereeHome userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} tournamentHref={(id) => tournamentHref('referee', id)} />}
+        {user && <RefereeHome userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} tournamentHref={(id) => refereeTournamentHref(user.roles, id)} />}
       </div>
     </RefereeShell>
   );

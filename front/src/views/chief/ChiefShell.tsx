@@ -40,7 +40,7 @@ export function ChiefShell({
 }) {
   return (
     <RoleShell sub={sub} kind={ROLE_CHIEF_REFEREE} title="Главный судья" nav={nav} context={context}
-      home={home} active={active} bleed pageTitle={title} sections={sections} section={section}>
+      home={home} active={active} bleed pageTitle={title} sections={sections} section={section} underReferee>
       {children}
     </RoleShell>
   );

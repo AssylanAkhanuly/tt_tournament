@@ -6,13 +6,19 @@
    спортсмен.
 
    Только тем, у кого роль есть: остальных уводим на вход. Права проверяет
-   сервер. */
+   сервер.
+
+   Должности турнира (главный судья, главный секретарь, заместитель, врач соревнований) — `underReferee`: у судьи их
+   страницы открываются в кабинете «Судья» — его меню, его название, знак ведёт на его главную ✳ (13.12.2026, просьба
+   владельца продукта: «в разделе судьи, а не отдельной ролью»). Без роли судьи — по-прежнему свой кабинет. */
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 
-import { useSession, workspacesOf } from '@/entities/session';
+import { ROLE_REFEREE, useSession, workspacesOf } from '@/entities/session';
 import { AppShell, type ShellNavItem, type ShellSubItem } from '@/widgets/app-shell';
+
+import { positionLabel, REFEREE_NAV, REFEREE_PROFILE, refereeNav } from './refereeCabinet';
 
 export type RoleNavItem = ShellNavItem & { href: string };
 
@@ -33,6 +39,7 @@ export function RoleShell({
   actions,
   sections,
   section,
+  underReferee,
   children,
 }: {
   /** Вид роли (`Role.kind` на сервере), без которой в кабинет не пускаем;
@@ -67,6 +74,8 @@ export function RoleShell({
   sections?: RoleNavItem[];
   /** Выбранная вкладка. */
   section?: string;
+  /** Должность турнира: у судьи — внутри кабинета судьи. */
+  underReferee?: boolean;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -79,13 +88,24 @@ export function RoleShell({
   }, [loading, allowed, router, path]);
 
   if (loading || !user || !allowed) return null;
+  // Меню кабинета судьи — с группой «Должности», если они есть ✳ 13.12.2026.
+  const menu = nav === REFEREE_NAV ? refereeNav(user) : nav;
+
+  if (underReferee && hasRole(ROLE_REFEREE))
+    return (
+      <RoleShell kind={kind} title="Судья" nav={REFEREE_NAV} active={positionLabel(String(kind)) ?? 'Главная'} home="/referee" profileHref={REFEREE_PROFILE}
+        pageTitle={pageTitle} back={back} bleed={bleed} canvas={canvas} phoneBare={phoneBare} context={context} actions={actions} sections={sections}
+        section={section} sub={sub}>
+        {children}
+      </RoleShell>
+    );
 
   return (
     <AppShell
       role={{ title }}
       roles={workspacesOf(user)}
       person={{ name: user.name, email: user.email, avatar: user.avatar }}
-      nav={sub && !sections ? nav.map((n) => (n.label === active ? { ...n, children: sub } : n)) : nav}
+      nav={sub && !sections ? menu.map((n) => (n.label === active ? { ...n, children: sub } : n)) : menu}
       tabs={sections?.map((s) => ({
         label: s.label,
         href: s.href,
@@ -106,7 +126,7 @@ export function RoleShell({
       context={context}
       home={home ?? workspacesOf(user).find((w) => w.kind === kind)?.to}
       onNavigate={(label) => {
-        const href = nav.find((n) => n.label === label)?.href;
+        const href = menu.find((n) => n.label === label)?.href;
         if (href) router.push(href);
       }}
       onOpen={(href) => router.push(href)}

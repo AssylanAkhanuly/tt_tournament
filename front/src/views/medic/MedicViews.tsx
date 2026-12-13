@@ -33,7 +33,7 @@ function MedicShell({ active, sub, back, title, children }: {
   children: ReactNode;
 }) {
   return (
-    <RoleShell kind={ROLE_COMPETITION_DOCTOR} title="Врач соревнований" nav={NAV} active={active} sub={sub} back={back} pageTitle={title} sections={title ? [] : undefined} bleed>
+    <RoleShell kind={ROLE_COMPETITION_DOCTOR} title="Врач соревнований" nav={NAV} active={active} sub={sub} back={back} pageTitle={title} sections={title ? [] : undefined} bleed underReferee>
       {children}
     </RoleShell>
   );
