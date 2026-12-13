@@ -20,7 +20,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { fetchNewsFeed, type FeedNews } from '@/entities/news';
-import { Brand } from '@/shared/kit/brand';
+import { BrandBand } from '@/shared/ui/BrandBand';
 
 const FEATURED = 3;
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -120,10 +120,7 @@ export function NewsFeed() {
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 pb-28 md:pb-6" data-testid="news-feed">
       {/* Синяя шапка уходит под половину главной карточки. */}
       <div className="relative">
-        <div aria-hidden className="absolute inset-x-0 top-0 h-[150px] rounded-b-[28px] bg-qtt-blue" />
-        <div className="relative flex justify-center pt-4 pb-4">
-          <Brand inverse size="sm" />
-        </div>
+        <BrandBand />
         {featured.length > 0 && (
           <div className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] pb-2 [scrollbar-width:none]" data-testid="news-featured-strip">
             {featured.map((n) => (

@@ -481,7 +481,7 @@ export function AppShell({
           </div>
         </aside>
 
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : floating || railViews ? 'relative bg-shell-page ' : 'bg-shell-page ') + (tabBar ? 'pb-[calc(84px+env(safe-area-inset-bottom))]' : '')}>
+        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : floating || railViews ? 'relative bg-shell-page ' : 'bg-shell-page ') }>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳
@@ -611,7 +611,10 @@ export function AppShell({
           <div
             className={
               'flex min-h-0 flex-1 flex-col ' +
-              (bleed ? 'overflow-hidden' : 'overflow-auto px-6 pb-6 [&>*]:shrink-0 ' + (floating ? '' : 'pt-5')) +
+              (bleed ? 'overflow-hidden' : 'overflow-auto px-6 [&>*]:shrink-0 ' + (tabBar ? '' : 'pb-6 ') + (floating ? '' : 'pt-5')) +
+              // Панель вкладок плавает поверх содержимого ✳ (14.12.2026, просьба владельца продукта: «без подложки»):
+              // запас под неё — внутри прокрутки, а не полосой под областью; у `bleed` прокручивает первый ребёнок — ему.
+              (tabBar ? (bleed ? ' [&>*:first-child]:pb-[calc(96px+env(safe-area-inset-bottom))]' : ' pb-[calc(96px+env(safe-area-inset-bottom))]') : '') +
               // Колонке видов — место слева, чтобы она не закрывала начало строк.
               (railViews ? ' pl-16' : '') +
               // У плавающих вкладок отступ под шапку — внутри прокрутки: у `bleed` прокручивает первый ребёнок, отступ — ему.

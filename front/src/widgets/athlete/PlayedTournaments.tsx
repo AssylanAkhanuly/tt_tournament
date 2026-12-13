@@ -25,6 +25,7 @@ import { useAnalytics, type AnalyticsMatch, type AnalyticsTournament, type Tourn
 import { tournamentPhoto } from '@/entities/tournament';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { shortName } from '@/shared/lib/name';
+import { BrandBand } from '@/shared/ui/BrandBand';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '');
@@ -158,15 +159,17 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
   const arrow = 'grid size-9 place-items-center rounded-full text-neutral-500 enabled:hover:bg-neutral-100 disabled:opacity-30';
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-6" data-testid="played">
-      <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">Последние турниры</h2>
-      <div className="flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
+    <div className="relative h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-6" data-testid="played">
+      {/* Синяя шапка со знаком ✳ (14.12.2026): уходит под ленту последних турниров. */}
+      <BrandBand className="h-[170px]" />
+      <h2 className="relative m-0 px-5 text-[18px] font-bold max-md:text-white md:pt-5">Последние турниры</h2>
+      <div className="relative flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
         {all.slice(0, 6).map((t) => (
           <RecentCard key={t.id} t={t} href={tournamentHref(t.id)} />
         ))}
       </div>
 
-      <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">Последние матчи</h2>
+      <h2 className="relative m-0 px-5 pt-5 text-[18px] font-bold">Последние матчи</h2>
       <div className="flex items-center gap-2 px-3 pt-2 pb-1" data-testid="played-season">
         <button type="button" aria-label="Предыдущий сезон" className={arrow} disabled={at >= seasons.length - 1} onClick={() => setPicked(seasons[at + 1])} data-testid="played-season-prev">
           <ChevronLeft size={18} />
