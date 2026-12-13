@@ -23,6 +23,8 @@ import { i18n } from '@/shared/i18n/config';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { tournamentPhoto, useMyMatches, useTournaments, type TournamentSummary } from '@/entities/tournament';
 import { BrandBand } from '@/shared/ui/BrandBand';
+
+import { HomeDesktop } from './HomeDesktop';
 import { dateText, Fig, Person, PhotoStrip, SeasonCard, SectionHead } from '@/shared/ui/HomeKit';
 
 function Featured({ t, href, entered }: { t: TournamentSummary; href: string; entered: boolean }) {
@@ -75,8 +77,16 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
   const them = next && (next.player1.id === userId ? next.player2 : next.player1);
 
   return (
-    // Синяя шапка со знаком ✳ (14.12.2026) — во всю ширину, под карточкой сезона.
-    <div className="relative">
+    <>
+    {/* Широкий экран — свой вид по образцу «Season Calendar» ✳ (14.12.2026, `HomeDesktop`); ниже — телефон. */}
+    <HomeDesktop
+      me={{ id: userId, name, avatar }}
+      stats={stats.data ?? null}
+      card={card.data ?? null}
+      tournamentHref={tournamentHref}
+    />
+    {/* Синяя шапка со знаком ✳ (14.12.2026) — во всю ширину, под карточкой сезона. */}
+    <div className="relative md:hidden">
       <BrandBand className="h-[150px]" />
       <div className="relative mx-auto flex max-w-[760px] flex-col gap-5 px-5 py-5 max-md:px-4 max-md:pt-0" data-testid="player-home">
       {/* Приветствия с фото и именем нет ✳ (13.12.2026, просьба владельца продукта): фото — во вкладке «Профиль». */}
@@ -134,5 +144,6 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
       )}
       </div>
     </div>
+    </>
   );
 }

@@ -19,29 +19,19 @@
 import { Avatar, Spinner } from '@heroui/react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { num2, signed2, useAnalytics, type AnalyticsMatch, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
 import { tournamentPhoto, useMyMatches } from '@/entities/tournament';
-import { placeholderFigure } from '@/shared/lib/figure';
 import { shortName } from '@/shared/lib/name';
 import { BrandBand } from '@/shared/ui/BrandBand';
+import { BigFace, Countdown, Face, StatTile, type MatchPerson } from '@/shared/ui/MatchKit';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '');
 
-type Person = { id: string; name: string; avatar: string | null; sex?: string | null };
-
-/** Аватар HeroUI: снимок, а без него — лицо фигуры-заглушки своего пола на сером, как у `PersonAvatar`. */
-function Face({ p, className }: { p: Person; className: string }) {
-  return (
-    <Avatar size="sm" className={className + (p.avatar ? '' : ' bg-neutral-300')}>
-      <Avatar.Image src={p.avatar ?? placeholderFigure(p.id, p.sex)} alt={p.name} className={p.avatar ? 'object-cover' : 'origin-top scale-[1.2] object-cover object-top'} />
-      <Avatar.Fallback>{p.name.slice(0, 1)}</Avatar.Fallback>
-    </Avatar>
-  );
-}
+type Person = MatchPerson;
 
 /** Соперники турнира группой: до трёх кругов внахлёст, последним — «+N», сколько игроков не показано; при двух и
  *  больше соперниках «+N» есть всегда ✳ (13.12.2026, просьба владельца продукта). */
@@ -210,45 +200,6 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
    турниров, посередине — выбранный матч крупно (по умолчанию последний), под ним — итоги его турнира плитками
    (у образца — «Match Leaders»). Видеообзоров у образца нет у нас — их и нет. ───────────────────────────────────────── */
 
-/** Обратный отсчёт до времени: дни : часы : минуты : секунды, раз в секунду. */
-function Countdown({ to }: { to: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const left = Math.max(0, Math.floor((new Date(to).getTime() - now) / 1000));
-  const parts = [Math.floor(left / 86400), Math.floor((left % 86400) / 3600), Math.floor((left % 3600) / 60), left % 60];
-  return (
-    <span className="flex items-baseline gap-2 font-[family-name:var(--font-jersey)] text-[44px] leading-none tabular-nums" data-testid="played-countdown">
-      {parts.map((v, i) => (
-        <span key={i} className="flex items-baseline gap-2">
-          {i > 0 && <span className="text-[28px] text-neutral-400">:</span>}
-          {String(v).padStart(2, '0')}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function BigFace({ p }: { p: Person }) {
-  return (
-    <span className="flex min-w-0 flex-col items-center gap-2">
-      <Face p={p} className="size-28 ring-4 ring-shell-page" />
-      <span className="max-w-[12rem] truncate text-[15px] font-semibold">{shortName(p.name)}</span>
-    </span>
-  );
-}
-
-function StatTile({ label, value, tone = '' }: { label: string; value: string | number; tone?: string }) {
-  return (
-    <span className="flex flex-col gap-1 rounded-2xl bg-shell-canvas px-4 py-3">
-      <span className="text-[12px] text-neutral-500">{label}</span>
-      <span className={'text-[22px] leading-none font-bold tabular-nums ' + tone}>{value}</span>
-    </span>
-  );
-}
-
 function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
   me: Person;
   all: AnalyticsTournament[];
@@ -308,7 +259,7 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
               <span className="text-[12px] text-neutral-500">{t('next_match')}</span>
               <span className="truncate text-[15px] font-semibold">{next.tournament.name}</span>
             </span>
-            <Countdown to={next.scheduledAt} />
+            <Countdown to={next.scheduledAt} testId="played-countdown" />
           </div>
         )}
 

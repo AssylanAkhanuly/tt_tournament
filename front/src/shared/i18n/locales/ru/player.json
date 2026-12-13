@@ -45,5 +45,10 @@
   "rating_place": "Рейтинг · {{place}} место из {{of}}",
   "sign_out": "Выйти",
   "back_menu": "Меню",
-  "dark_mode": "Тёмная тема"
+  "dark_mode": "Тёмная тема",
+  "final": "Итог",
+  "all_matches": "Все матчи",
+  "my_season": "Мой сезон",
+  "view_all": "Все",
+  "news_item": "Новость"
 }
