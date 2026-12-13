@@ -26,6 +26,8 @@ import { fromCents, toCents } from './decimal';
      доли побед: E = 1 / (1 + 10^(разница / D)) (п. 9.3), откуда разница = D·log10(1/E − 1). Границы полос
      (3 и 10 баллов) — **наши**, в Положении их нет; подлежат утверждению.
    - **Форма** — последние десять матчей по порядку и текущая серия.
+   - **Матчи** ✳ (13.12.2026) — `matches`: матчи сезона, новые первыми, с соперником (имя, фото, пол) и счётом со
+     стороны спортсмена — «Последние матчи» во вкладке «Турниры».
    - **Соперники турнира** ✳ (13.12.2026) — у каждого турнира `field`: сколько ещё участников и первые четыре по
      рейтингу до турнира (фото, имя, пол для заглушки) — группа аватаров в строке «Турниров» спортсмена. */
 
@@ -67,6 +69,10 @@ export type AnalyticsRow = {
   after: string;
   /** Рейтинг соперника перед матчем (из его строки того же матча); нет — null. */
   opponentBefore: string | null;
+  /** Строка истории, соперник и счёт — для «Последних матчей» ✳ (13.12.2026); в расчёте сводок не участвуют. */
+  entryId?: number;
+  opponentId?: string | null;
+  score?: string;
   expected: string | null;
   d: string | null;
 };
@@ -149,10 +155,29 @@ export async function historyOf(x: Exec, profileId: number, userId: string): Pro
   return rows.map(({ e, tournament, opponentBefore }) => ({
     kind: e.kind, occurredAt: e.occurredAt, tournamentId: e.tournamentId, tournamentName: tournament, won: e.won,
     before: e.before, delta: e.delta, after: e.after, opponentBefore, expected: e.expected, d: e.d,
+    entryId: e.id, opponentId: e.opponentId, score: e.score,
   }));
 }
 
 type FieldPerson = { id: string; name: string; avatar: string | null; sex: string | null };
+
+/** Матчи сезона, новые первыми: соперник с фото и счёт со стороны спортсмена. */
+async function matchesOf(x: Exec, history: AnalyticsRow[], season: number | null, request: Request) {
+  const played = history
+    .filter((r) => r.kind === 'match' && r.won !== null && (season === null || seasonOf(r.occurredAt) === season))
+    .reverse();
+  const ids = [...new Set(played.map((r) => r.opponentId).filter((v): v is string => !!v))];
+  const people = new Map<string, FieldPerson>();
+  if (ids.length) {
+    const rows = await x.select({ id: users.id, name: users.name, avatar: users.avatar, sex: profiles.sex }).from(users)
+      .leftJoin(profiles, eq(profiles.userId, users.id)).where(inArray(users.id, ids));
+    for (const r of rows) people.set(r.id, { id: r.id, name: r.name, avatar: fileUrl(r.avatar ?? null, request), sex: r.sex ?? null });
+  }
+  return played.map((r) => ({
+    id: r.entryId ?? 0, date: r.occurredAt, tournamentId: r.tournamentId, tournamentName: r.tournamentName ?? '',
+    opponent: r.opponentId ? (people.get(r.opponentId) ?? null) : null, score: r.score ?? '', won: r.won, delta: r.delta,
+  }));
+}
 const FIELD_SHOWN = 4;
 
 /** Остальные участники турниров: сколько их и первые четыре по рейтингу до турнира. */
@@ -186,7 +211,13 @@ export const analyticsRoute = withUser<{ params: Promise<{ userId: string }> }>(
   if (!row || (row.p.removedAt && !(await hasRole(user, 'gsk_chairman')))) return json({ detail: 'Рейтинговой карточки нет' }, { status: 404 });
   const raw = new URL(request.url).searchParams.get('season');
   const season = raw && /^\d{4}$/.test(raw) ? Number(raw) : null;
-  const out = analyze(await historyOf(x, row.p.id, userId), season);
+  const history = await historyOf(x, row.p.id, userId);
+  const out = analyze(history, season);
   const fields = await fieldsOf(x, out.tournaments.map((t) => t.id), userId, request);
-  return json({ rating: row.p.value, ...out, tournaments: out.tournaments.map((t) => ({ ...t, field: fields.get(t.id) ?? { count: 0, people: [] } })) });
+  return json({
+    rating: row.p.value,
+    ...out,
+    tournaments: out.tournaments.map((t) => ({ ...t, field: fields.get(t.id) ?? { count: 0, people: [] } })),
+    matches: await matchesOf(x, history, season, request),
+  });
 });

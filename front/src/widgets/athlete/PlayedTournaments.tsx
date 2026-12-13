@@ -1,106 +1,140 @@
 'use client';
 
-/* Турниры спортсмена ✳ (13.12.2026, просьба владельца продукта: «точно как в образце»; образец — экран «Matches» с
-   Pinterest, pin 1018869115670095846). Вкладка нижней панели кабинета спортсмена. Перенос образца на наши данные:
+/* «Турниры» спортсмена ✳ (13.12.2026, просьбы владельца продукта; образец — экран «Matches» с Pinterest, pin
+   1018869115670095846). Вкладка нижней панели кабинета спортсмена. Перенос образца на наши данные:
 
-   - «Live Matches» → «Последние турниры»: квадратные карточки лентой вбок, цвета по кругу — синий, светло-серый,
-     коралловый; в углу — таблетка (у нас дата) и точка (у нас знак изменения рейтинга: зелёная — вырос, красная —
-     упал); два круга-эмблемы (у нас — свой аватар и кубок турнира); две строки «команда — счёт» (у нас — «Победы N» и
-     «Поражения N»);
-   - «‹ 📅 Today ›» с линиями по сторонам → «‹ 📅 2026 ›» — сезон, календарный год, как в «Аналитике»;
-   - строки матчей без разделителей: два наложенных круга, «A VS B» жирным, «2 Mar, Real Madrid won» серым, счёт
-     справа → у нас: соперники турнира группой аватаров (четыре круга и «+N», приём AvatarGroup из документации HeroUI —
-     в v3 отдельного компонента нет) ✳ (13.12.2026, просьба владельца продукта), название турнира, «20 дек, +2,49», счёт
-     «победы - поражения».
+   - «Live Matches» → «Последние турниры»: карточки лентой вбок; фон карточки — снимок турнира (`tournamentPhoto`, тот
+     же, что баннер страницы турнира) с тёмной шторкой снизу; в углу — таблетка с датой и точка (знак изменения
+     рейтинга: зелёная — вырос, красная — упал); соперники турнира группой аватаров (до трёх кругов внахлёст и «+N»,
+     приём AvatarGroup из документации HeroUI — в v3 отдельного компонента нет); «Победы N» и «Поражения N»;
+   - «‹ 📅 Today ›» с линиями по сторонам → «Последние матчи» и сезон «‹ 📅 2026 ›» — календарный год;
+   - строки матчей без разделителей: два наложенных круга, «A VS B» жирным, дата и турнир серым, счёт справа —
+     у нас: свой аватар и аватар соперника, «Я VS Соперник» (фамилия и инициалы), «20 дек, Кубок Алматы», счёт со
+     своей стороны «3 - 1».
 
-   Строка и карточка открывают турнир. Данные — те же, что у «Аналитики» (`useAnalytics`, вся история одним запросом):
-   экран их только раскладывает, сезон турнира — год его даты. Места в турнире в данных нет — не показываем. */
+   Карточка и строка открывают турнир. Данные — те же, что у «Аналитики» (`useAnalytics`, вся история одним запросом:
+   турниры с `field`, матчи с соперником); экран их только раскладывает, сезон — год даты. Места в турнире в данных
+   нет — не показываем. */
 
 import { Avatar, Spinner } from '@heroui/react';
-import { CalendarDays, ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { signed2, useAnalytics, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
+import { useAnalytics, type AnalyticsMatch, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
+import { tournamentPhoto } from '@/entities/tournament';
 import { placeholderFigure } from '@/shared/lib/figure';
-import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { shortName } from '@/shared/lib/name';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '');
 
-/** Цвета карточек ленты по кругу — как у образца: насыщенный синий, светло-серый, коралловый. */
-const CARD_TONES = [
-  { card: 'bg-qtt-blue text-white', pill: 'bg-white text-qtt-blue', sub: 'text-white' },
-  { card: 'bg-neutral-100 text-neutral-800', pill: 'bg-neutral-800 text-white', sub: 'text-neutral-500' },
-  { card: 'bg-qtt-coral text-white', pill: 'bg-white text-qtt-coral', sub: 'text-white' },
-];
+type Person = { id: string; name: string; avatar: string | null; sex?: string | null };
 
-type Me = { id: string; name: string; avatar: string | null; sex?: string | null };
-
-/** Два наложенных круга, как эмблемы двух команд у образца: свой аватар и кубок турнира. */
-function Crests({ me, big = false }: { me: Me; big?: boolean }) {
-  const size = big ? 'size-11' : 'size-9';
+/** Аватар HeroUI: снимок, а без него — лицо фигуры-заглушки своего пола на сером, как у `PersonAvatar`. */
+function Face({ p, className }: { p: Person; className: string }) {
   return (
-    <span className="flex shrink-0 items-center">
-      <span className={'grid place-items-center overflow-hidden rounded-full bg-white ring-2 ring-white ' + size}>
-        <PersonAvatar name={me.name} src={me.avatar} id={me.id} sex={me.sex} size={big ? 'md' : 'sm'} />
-      </span>
-      <span className={'-ml-2.5 grid place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-qtt-peach)_45%,white)] text-qtt-coral ring-2 ring-white ' + size}>
-        <Trophy size={big ? 20 : 16} />
-      </span>
-    </span>
+    <Avatar size="sm" className={className + (p.avatar ? '' : ' bg-neutral-300')}>
+      <Avatar.Image src={p.avatar ?? placeholderFigure(p.id, p.sex)} alt={p.name} className={p.avatar ? 'object-cover' : 'origin-top scale-[1.2] object-cover object-top'} />
+      <Avatar.Fallback>{p.name.slice(0, 1)}</Avatar.Fallback>
+    </Avatar>
   );
 }
 
-/** Соперники турнира группой ✳ (13.12.2026, просьба владельца продукта: «плотнее и +N игроков»): до трёх кругов внахлёст,
- *  последним — «+N», сколько игроков не показано; при двух и больше соперниках «+N» есть всегда. */
+/** Соперники турнира группой: до трёх кругов внахлёст, последним — «+N», сколько игроков не показано; при двух и
+ *  больше соперниках «+N» есть всегда ✳ (13.12.2026, просьба владельца продукта). */
 const FACES = 3;
 function FieldAvatars({ field }: { field: TournamentField }) {
   const shown = field.people.slice(0, field.count > 1 ? Math.min(FACES, field.count - 1) : field.count);
   const rest = field.count - shown.length;
-  const ring = 'size-7 shrink-0 ring-2 ring-shell-page';
+  const ring = 'size-9 shrink-0 ring-2 ring-white';
   return (
     <span className="flex shrink-0 -space-x-3" data-testid="played-field" data-count={field.count}>
       {shown.map((p) => (
-        <Avatar key={p.id} size="sm" className={ring + (p.avatar ? '' : ' bg-neutral-300')}>
-          {/* Нет снимка — лицо фигуры-заглушки своего пола, как у `PersonAvatar`. */}
-          <Avatar.Image src={p.avatar ?? placeholderFigure(p.id, p.sex)} alt={p.name} className={p.avatar ? 'object-cover' : 'origin-top scale-[1.2] object-cover object-top'} />
-          <Avatar.Fallback>{p.name.slice(0, 1)}</Avatar.Fallback>
-        </Avatar>
+        <Face key={p.id} p={p} className={ring} />
       ))}
       {rest > 0 && (
         <Avatar size="sm" className={ring} data-testid="played-field-more">
-          <Avatar.Fallback className="bg-brand-100 text-[10px] font-bold text-brand-700">+{rest}</Avatar.Fallback>
+          <Avatar.Fallback className="bg-brand-100 text-[11px] font-bold text-brand-700">+{rest}</Avatar.Fallback>
         </Avatar>
       )}
     </span>
   );
 }
 
-function RecentCard({ t, tone, me, href }: { t: AnalyticsTournament; tone: (typeof CARD_TONES)[number]; me: Me; href: string }) {
+function RecentCard({ t, href }: { t: AnalyticsTournament; href: string }) {
   return (
-    <Link href={href} className={'flex w-40 shrink-0 snap-start flex-col gap-3 rounded-3xl p-4 shadow-sm ' + tone.card} data-testid="played-recent" data-tournament={t.id}>
+    <Link
+      href={href}
+      className="relative isolate flex h-48 w-44 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-3xl p-4 text-white shadow-sm"
+      data-testid="played-recent"
+      data-tournament={t.id}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
+      <img src={tournamentPhoto(t.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_25%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_85%,transparent)_100%)]" />
       <span className="flex items-center justify-between">
-        <span className={'rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ' + tone.pill}>{dayMonth(t.date)}</span>
-        <span className={'size-2 rounded-full ' + (t.delta > 0 ? 'bg-green-500' : t.delta < 0 ? 'bg-red-500' : 'bg-neutral-400')} aria-hidden />
+        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-neutral-800 tabular-nums">{dayMonth(t.date)}</span>
+        <span className={'size-2 rounded-full ring-2 ring-white/70 ' + (t.delta > 0 ? 'bg-green-500' : t.delta < 0 ? 'bg-red-500' : 'bg-neutral-400')} aria-hidden />
       </span>
-      <Crests me={me} big />
-      <span className="flex flex-col gap-0.5 text-[13px] font-semibold">
-        <span className="line-clamp-1">{t.name}</span>
-        <span className={'flex justify-between ' + tone.sub}>
-          <span>Победы</span>
-          <span className="tabular-nums">{t.wins}</span>
-        </span>
-        <span className={'flex justify-between ' + tone.sub}>
-          <span>Поражения</span>
-          <span className="tabular-nums">{t.losses}</span>
+      <span className="flex flex-col gap-2">
+        <FieldAvatars field={t.field} />
+        <span className="flex flex-col gap-0.5 text-[13px] font-semibold">
+          <span className="line-clamp-1">{t.name}</span>
+          <span className="flex justify-between text-white/85">
+            <span>Победы</span>
+            <span className="tabular-nums">{t.wins}</span>
+          </span>
+          <span className="flex justify-between text-white/85">
+            <span>Поражения</span>
+            <span className="tabular-nums">{t.losses}</span>
+          </span>
         </span>
       </span>
     </Link>
   );
 }
 
-export function PlayedTournaments({ me, tournamentHref }: { me: Me; tournamentHref: (id: string) => string }) {
+function MatchRow({ m, me, href }: { m: AnalyticsMatch; me: Person; href: string | null }) {
+  const [mine, theirs] = m.score.split(':');
+  const body = (
+    <>
+      <span className="flex shrink-0 -space-x-2.5">
+        <Face p={me} className="size-9 ring-2 ring-shell-page" />
+        {m.opponent ? (
+          <Face p={m.opponent} className="size-9 ring-2 ring-shell-page" />
+        ) : (
+          <Avatar size="sm" className="size-9 ring-2 ring-shell-page">
+            <Avatar.Fallback>?</Avatar.Fallback>
+          </Avatar>
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[14px] font-bold">
+          {shortName(me.name)} VS {m.opponent ? shortName(m.opponent.name) : '—'}
+        </span>
+        <span className="truncate text-[12px] text-neutral-500">
+          {dayMonth(m.date)}, {m.tournamentName}
+        </span>
+      </span>
+      <span className={'shrink-0 text-[15px] font-bold tabular-nums ' + (m.won ? '' : 'text-neutral-500')} data-testid="played-match-score">
+        {mine ?? ''} - {theirs ?? ''}
+      </span>
+    </>
+  );
+  const cls = 'flex items-center gap-3 px-5 py-3';
+  return href ? (
+    <Link href={href} className={cls + ' hover:bg-neutral-50'} data-testid="played-match" data-won={m.won ? 'yes' : 'no'}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls} data-testid="played-match" data-won={m.won ? 'yes' : 'no'}>
+      {body}
+    </div>
+  );
+}
+
+export function PlayedTournaments({ me, tournamentHref }: { me: Person; tournamentHref: (id: string) => string }) {
   const loaded = useAnalytics(me.id, null);
   const a = loaded.data;
   const [picked, setPicked] = useState<number | null>(null);
@@ -120,19 +154,20 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Me; tournamentHr
   const seasons = a.seasons.length ? a.seasons : [...new Set(all.map((t) => Number(t.date.slice(0, 4))))];
   const season = picked !== null && seasons.includes(picked) ? picked : seasons[0];
   const at = seasons.indexOf(season);
-  const rows = all.filter((t) => t.date.startsWith(String(season)));
+  const matches = a.matches.filter((m) => m.date.startsWith(String(season)));
   const arrow = 'grid size-9 place-items-center rounded-full text-neutral-500 enabled:hover:bg-neutral-100 disabled:opacity-30';
 
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-6" data-testid="played">
       <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">Последние турниры</h2>
       <div className="flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
-        {all.slice(0, 6).map((t, i) => (
-          <RecentCard key={t.id} t={t} tone={CARD_TONES[i % CARD_TONES.length]} me={me} href={tournamentHref(t.id)} />
+        {all.slice(0, 6).map((t) => (
+          <RecentCard key={t.id} t={t} href={tournamentHref(t.id)} />
         ))}
       </div>
 
-      <div className="flex items-center gap-2 px-3 pt-4 pb-1" data-testid="played-season">
+      <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">Последние матчи</h2>
+      <div className="flex items-center gap-2 px-3 pt-2 pb-1" data-testid="played-season">
         <button type="button" aria-label="Предыдущий сезон" className={arrow} disabled={at >= seasons.length - 1} onClick={() => setPicked(seasons[at + 1])} data-testid="played-season-prev">
           <ChevronLeft size={18} />
         </button>
@@ -147,24 +182,11 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Me; tournamentHr
         </button>
       </div>
 
-      <ul className="m-0 flex list-none flex-col p-0">
-        {rows.map((t) => (
-          <li key={t.id}>
-            <Link href={tournamentHref(t.id)} className="flex items-center gap-3 px-5 py-3 hover:bg-neutral-50" data-testid="played-row" data-tournament={t.id}>
-              <FieldAvatars field={t.field} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[14px] font-bold">{t.name}</span>
-                <span className="truncate text-[12px] text-neutral-500">
-                  {dayMonth(t.date)}, {signed2(t.delta)}
-                </span>
-              </span>
-              <span className="shrink-0 text-[15px] font-bold tabular-nums">
-                {t.wins} - {t.losses}
-              </span>
-            </Link>
-          </li>
+      <div className="flex flex-col">
+        {matches.map((m) => (
+          <MatchRow key={m.id} m={m} me={me} href={m.tournamentId ? tournamentHref(m.tournamentId) : null} />
         ))}
-      </ul>
+      </div>
     </div>
   );
 }

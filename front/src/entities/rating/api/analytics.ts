@@ -13,6 +13,17 @@ export type AnalyticsBand = WinLoss & { key: string; label: string };
 /** Остальные участники турнира ✳ (13.12.2026): сколько их и первые четыре — для группы аватаров. */
 export type TournamentField = { count: number; people: { id: string; name: string; avatar: string | null; sex: string | null }[] };
 export type AnalyticsTournament = WinLoss & { id: string; name: string; date: string; delta: number; after: number; field: TournamentField };
+/** Матч сезона ✳ (13.12.2026): соперник и счёт со стороны спортсмена («3:1»), новые первыми. */
+export type AnalyticsMatch = {
+  id: number;
+  date: string;
+  tournamentId: string | null;
+  tournamentName: string;
+  opponent: TournamentField['people'][number] | null;
+  score: string;
+  won: boolean;
+  delta: number;
+};
 
 export type PlayerAnalytics = {
   rating: number;
@@ -24,9 +35,11 @@ export type PlayerAnalytics = {
   bands: AnalyticsBand[];
   form: { last: ('W' | 'L')[]; streak: { kind: 'W' | 'L'; length: number } | null };
   tournaments: AnalyticsTournament[];
+  matches: AnalyticsMatch[];
 };
 
-type Raw = Omit<PlayerAnalytics, 'rating' | 'totals' | 'tournaments'> & {
+type Raw = Omit<PlayerAnalytics, 'rating' | 'totals' | 'tournaments' | 'matches'> & {
+  matches?: (Omit<AnalyticsMatch, 'delta'> & { delta: string })[];
   rating: string;
   totals: WinLoss & { matches: number; tournaments: number; delta: string };
   tournaments: (Omit<AnalyticsTournament, 'delta' | 'after'> & { delta: string; after: string })[];
@@ -39,6 +52,7 @@ export async function fetchAnalytics(userId: string, season: number | null): Pro
     rating: n(r.rating),
     totals: { ...r.totals, delta: n(r.totals.delta) },
     tournaments: r.tournaments.map((t) => ({ ...t, delta: n(t.delta), after: n(t.after), field: t.field ?? { count: 0, people: [] } })),
+    matches: (r.matches ?? []).map((m) => ({ ...m, delta: n(m.delta) })),
   };
 }
 
