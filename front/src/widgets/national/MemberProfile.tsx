@@ -17,7 +17,14 @@
 
    Вкладок разделов нет: разделы открываются из блоков. Блок показывается
    тому, кому сервер открыл раздел (`member.access`). На узком экране колонки
-   встают одна под другой. */
+   встают одна под другой.
+
+   Блоки по страницам ✳ (13.12.2026, просьба владельца продукта): в своём кабинете спортсмена на телефоне профиль — только
+   шапка (`phoneHeroOnly`), остальные блоки — отдельные страницы, строками на «Меню» (`part`: рейтинг — показатели с
+   динамикой, пункты подготовки, личные встречи, сведения). На широком экране профиль прежний. */
+
+/** Блок профиля своей страницей. */
+export type ProfilePart = 'rating' | 'points' | 'h2h' | 'facts';
 
 import type { ReactNode } from 'react';
 
@@ -39,8 +46,14 @@ export function MemberProfile({
   onOpenSport,
   onChanged,
   heroActions,
+  part,
+  phoneHeroOnly = false,
 }: {
   member: NationalMember;
+  /** Только этот блок — страница блока. */
+  part?: ProfilePart;
+  /** На телефоне — только шапка: блоки открываются с «Меню». */
+  phoneHeroOnly?: boolean;
   /** Кнопки на шапке — своему профилю в кабинете спортсмена «Изменить данные» ✳ (30.11.2026). */
   heroActions?: ReactNode;
   onOpenPlan: () => void;
@@ -54,35 +67,62 @@ export function MemberProfile({
   const plans = useLoad(() => (showPlans ? fetchPlans(member.id) : Promise.resolve([])), member.id + (showPlans ? ':plans' : ''));
   const plan = plans.data ? (plans.data.find((x) => x.id === member.plan?.planId) ?? plans.data[0] ?? null) : null;
   const canEdit = member.access.roster;
+  const planSteps = showPlans && <PlanSteps plans={plans.data} error={plans.error} plan={plan} onOpenPlan={onOpenPlan} onOpenHistory={onOpenHistory} />;
+  const h2h = (
+    <HeadToHead
+      me={{
+        name: member.person.name,
+        avatar: member.profile?.avatar ?? null,
+      }}
+      history={
+        card.data
+          ? card.data.history
+              .filter((h) => !h.isReverted)
+              .slice()
+              .reverse()
+          : card.error
+            ? []
+            : null
+      }
+    />
+  );
+  const kpis = <Kpis rating={member.person.rating ? Number(member.person.rating) : null} card={card} />;
+  const ratingBlock = <RatingBlock userId={member.person.id} card={card} />;
+  const facts = <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} />;
+  if (part)
+    return (
+      <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas" data-testid="member-profile-part" data-part={part}>
+        <div className="flex flex-col gap-4 p-4">
+          {part === 'rating' && (
+            <>
+              {kpis}
+              {ratingBlock}
+            </>
+          )}
+          {part === 'points' && planSteps}
+          {part === 'h2h' && h2h}
+          {part === 'facts' && facts}
+        </div>
+      </div>
+    );
+  // Блоки, которые на телефоне своего кабинета уходят на отдельные страницы.
+  const rest = phoneHeroOnly ? 'max-md:hidden' : '';
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas" data-testid="member-profile">
       <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <Hero member={member} card={card} onChanged={onChanged} actions={heroActions} />
-          <Kpis rating={member.person.rating ? Number(member.person.rating) : null} card={card} />
-          <RatingBlock userId={member.person.id} card={card} />
-          <div className="grid gap-4 lg:grid-cols-2">
-            {showPlans && <PlanSteps plans={plans.data} error={plans.error} plan={plan} onOpenPlan={onOpenPlan} onOpenHistory={onOpenHistory} />}
-            <HeadToHead
-              me={{
-                name: member.person.name,
-                avatar: member.profile?.avatar ?? null,
-              }}
-              history={
-                card.data
-                  ? card.data.history
-                      .filter((h) => !h.isReverted)
-                      .slice()
-                      .reverse()
-                  : card.error
-                    ? []
-                    : null
-              }
-            />
+          <div className={'flex flex-col gap-4 ' + rest}>
+            {kpis}
+            {ratingBlock}
+          </div>
+          <div className={'grid gap-4 lg:grid-cols-2 ' + rest}>
+            {planSteps}
+            {h2h}
           </div>
         </div>
-        <div className="flex flex-col gap-4 xl:sticky xl:top-4">
-          <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} />
+        <div className={'flex flex-col gap-4 xl:sticky xl:top-4 ' + rest}>
+          {facts}
           {member.access.medical !== null && <MedStatus member={member} onOpenMedical={onOpenMedical} />}
           {member.access.sport && <SportLink onOpen={onOpenSport} />}
         </div>

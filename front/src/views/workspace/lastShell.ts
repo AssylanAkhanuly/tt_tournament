@@ -17,6 +17,7 @@ export type ShellMemory = {
   account?: ReactNode;
   accountBanner?: ReactNode;
   accountAvatar?: ReactNode;
+  accountLinks?: ReactNode;
   home?: string;
 };
 

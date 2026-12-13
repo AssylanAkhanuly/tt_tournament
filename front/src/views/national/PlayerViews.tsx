@@ -29,14 +29,15 @@ import { useTournament } from '@/entities/tournament';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
-import { PlayerProfile } from '@/widgets/national';
+import { PlayerProfile, type ProfilePart } from '@/widgets/national';
+import { MENU_PATH } from '@/views/workspace/lastShell';
 import { SelfApplicationBar } from '@/features/self-application';
 import { PlayerHome } from '@/widgets/player-home';
 import { PlayerTournament } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
 import { NationalMemberView } from './NationalViews';
-import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit } from './playerAccount';
+import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import { MyFeesBoard } from '@/widgets/fees';
 
@@ -66,6 +67,7 @@ function PlayerShell({ active, sub, actions, title, back, phoneBare, children }:
       account={<PlayerAccountStats />}
       accountBanner={<PlayerAccountBanner />}
       accountAvatar={<PlayerAvatarEdit />}
+      accountLinks={<PlayerProfileLinks />}
       bleed
     >
       {children}
@@ -85,11 +87,28 @@ export function PlayerView() {
       {!me.data && !me.error ? (
         <Spinner className="m-auto" />
       ) : user ? (
-        <PlayerProfile userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} actions={<EditDataLink />} />
+        <PlayerProfile userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} actions={<EditDataLink />} phoneHeroOnly />
       ) : null}
     </PlayerShell>
   );
 }
+
+/** Блок профиля своей страницей ✳ (13.12.2026): строка на «Меню». Член сборной — раздел своей карточки сборной; остальные —
+ *  блок профиля по рейтинговой карточке (у них есть только рейтинг и личные встречи). */
+export function PlayerProfilePartView({ part }: { part: ProfilePart }) {
+  const router = useRouter();
+  const me = useLoad(fetchNationalMe, 'me');
+  const { user } = useSession();
+  if (me.data?.member) return <NationalMemberView cabinet="player" id={me.data.member} section={part} />;
+  const label = PART_LABEL[part];
+  return (
+    <PlayerShell active="" title={label} back={{ label: 'Меню', onPress: () => router.push(MENU_PATH) }}>
+      {!me.data && !me.error ? <Spinner className="m-auto" /> : user ? <PlayerProfile userId={user.id} part={part} /> : null}
+    </PlayerShell>
+  );
+}
+
+const PART_LABEL: Record<ProfilePart, string> = { rating: 'Рейтинг', points: 'Пункты подготовки', h2h: 'Личные встречи', facts: 'Сведения' };
 
 /** Главная спортсмена ✳ (30.11.2026, `widgets/player-home`): вход спортсмена ведёт сюда. */
 export function PlayerHomeView() {

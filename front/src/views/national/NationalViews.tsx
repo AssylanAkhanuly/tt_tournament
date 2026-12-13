@@ -19,7 +19,7 @@
    в разделе — «← Профиль» (меню туда не ведёт). Знак в шапке ведёт к составу. */
 
 import { Spinner } from '@heroui/react';
-import { Brain, ClipboardList, FileText, Gauge, GanttChart, HeartPulse, History, ListChecks, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { Brain, ClipboardList, FileText, Gauge, GanttChart, HeartPulse, History, Info, ListChecks, ShieldCheck, Swords, TrendingUp, UserRound, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 
@@ -36,8 +36,9 @@ import {
   workspacesOf,
 } from '@/entities/session';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
+import { MENU_PATH } from '@/views/workspace/lastShell';
 
-import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit } from './playerAccount';
+import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import {
   HistoryTable,
@@ -50,11 +51,13 @@ import {
   SIDE_TABS,
   UmoExamPanel,
   UmoExamsPanel,
+  type ProfilePart,
   type SideTab,
 } from '@/widgets/national';
 
 export type CabinetKey = 'national' | 'personal' | 'doctor' | 'psychologist' | 'player';
-export type MemberSection = 'profile' | 'plan' | 'medical' | 'history' | 'sport';
+/** Разделы карточки; `rating` · `points` · `h2h` · `facts` — блоки профиля своими страницами ✳ (13.12.2026, `ProfilePart`). */
+export type MemberSection = 'profile' | 'plan' | 'medical' | 'history' | 'sport' | ProfilePart;
 
 type Cabinet = {
   base: string;
@@ -64,7 +67,7 @@ type Cabinet = {
   canAdd: boolean;
   profileHref?: string;
   /** Голова «Меню» на телефоне: цифры, баннер, смена фото — у кабинета спортсмена та же, что в `PlayerShell`. */
-  account?: { stats: ReactNode; banner: ReactNode; avatar: ReactNode };
+  account?: { stats: ReactNode; banner: ReactNode; avatar: ReactNode; links: ReactNode };
 };
 
 const CABINETS: Record<CabinetKey, Cabinet> = {
@@ -104,7 +107,7 @@ const CABINETS: Record<CabinetKey, Cabinet> = {
     canAdd: false,
     nav: PLAYER_NAV,
     profileHref: PLAYER_PROFILE,
-    account: { stats: <PlayerAccountStats />, banner: <PlayerAccountBanner />, avatar: <PlayerAvatarEdit /> },
+    account: { stats: <PlayerAccountStats />, banner: <PlayerAccountBanner />, avatar: <PlayerAvatarEdit />, links: <PlayerProfileLinks /> },
   },
   psychologist: {
     base: '/psychologist',
@@ -121,7 +124,14 @@ const SECTIONS: { id: MemberSection; label: string; icon: ReactNode; open: (m: N
   { id: 'medical', label: 'Медкарта', icon: <HeartPulse size={16} />, open: (m) => m.access.medical !== null },
   { id: 'history', label: 'История', icon: <History size={16} />, open: (m) => m.access.plans },
   { id: 'sport', label: 'Спортивная карточка', icon: <Brain size={16} />, open: (m) => m.access.sport },
+  { id: 'rating', label: 'Рейтинг', icon: <TrendingUp size={16} />, open: () => true },
+  { id: 'points', label: 'Пункты подготовки', icon: <ListChecks size={16} />, open: (m) => m.access.plans },
+  { id: 'h2h', label: 'Личные встречи', icon: <Swords size={16} />, open: () => true },
+  { id: 'facts', label: 'Сведения', icon: <Info size={16} />, open: () => true },
 ];
+
+const PROFILE_PARTS: MemberSection[] = ['rating', 'points', 'h2h', 'facts'];
+const isPart = (s: MemberSection): s is ProfilePart => PROFILE_PARTS.includes(s);
 
 function Shell({ cabinet, active, home, sections, section, pageTitle, back, canvas, children }: {
   cabinet: Cabinet;
@@ -152,6 +162,7 @@ function Shell({ cabinet, active, home, sections, section, pageTitle, back, canv
       account={cabinet.account?.stats}
       accountBanner={cabinet.account?.banner}
       accountAvatar={cabinet.account?.avatar}
+      accountLinks={cabinet.account?.links}
       bleed
       canvas={canvas}
     >
@@ -196,6 +207,8 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
   // Медкарта врача и штаба ✳ (04.12.2026, просьба владельца продукта): осмотры таблицей, строка — страница осмотра
   // (`NationalExamView`); вкладок у медкарты нет. Кому УМО не открыто (и самому спортсмену) — прежний вид записей.
   const umoCard = !!m && current?.id === 'medical' && m.access.umo && key !== 'player';
+  // Блок профиля своей страницей у самого спортсмена ✳ (13.12.2026): открыт с «Меню», туда и «назад», в заголовке — имя блока.
+  const ownPart = key === 'player' && !!current && isPart(current.id);
 
   return (
     <Shell
@@ -205,14 +218,30 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
       // Профиль — имя в своей шапке; в разделе — заголовок «имя · раздел» без вкладок.
       sections={current && current.id !== 'profile' ? [] : undefined}
       // «Назад» к профилю — перед именем в заголовке раздела ✳ (22.11.2026).
-      back={current && current.id !== 'profile' ? { label: 'Профиль', onPress: () => router.push(href('profile')) } : undefined}
+      back={
+        ownPart
+          ? { label: 'Меню', onPress: () => router.push(MENU_PATH) }
+          : current && current.id !== 'profile'
+            ? { label: 'Профиль', onPress: () => router.push(href('profile')) }
+            : undefined
+      }
       // У медкарты — только имя ✳ (06.12.2026, просьба владельца продукта).
-      pageTitle={m && current && current.id !== 'profile' ? m.person.name + (current.id === 'medical' ? '' : ' · ' + current.label) : undefined}
+      pageTitle={ownPart ? current.label : m && current && current.id !== 'profile' ? m.person.name + (current.id === 'medical' ? '' : ' · ' + current.label) : undefined}
     >
       {member.error ? (
         <p className="p-6 text-[13px] text-red-600">{member.error}</p>
       ) : !m || !current ? (
         <Spinner className="m-auto" />
+      ) : isPart(current.id) ? (
+        <MemberProfile
+          member={m}
+          part={current.id}
+          onOpenPlan={() => router.push(href('plan'))}
+          onOpenHistory={() => router.push(href('history'))}
+          onOpenMedical={() => router.push(href('medical'))}
+          onOpenSport={() => router.push(href('sport'))}
+          onChanged={member.reload}
+        />
       ) : current.id === 'profile' ? (
         <MemberProfile
           member={m}
@@ -223,6 +252,7 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
           onChanged={member.reload}
           // Свой профиль в кабинете спортсмена — «Изменить данные» (Э14.9) ✳ 30.11.2026.
           heroActions={key === 'player' ? <EditDataLink /> : undefined}
+          phoneHeroOnly={key === 'player'}
         />
       ) : (
         <div className="flex h-full min-h-0 flex-col overflow-y-auto">

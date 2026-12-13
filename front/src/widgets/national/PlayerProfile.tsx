@@ -7,12 +7,15 @@
    плана подготовки нет — они только у членов сборной (им кабинет спортсмена
    открывает профиль сборной). Тот же вид — у страницы человека `/people/<id>`
    ✳ (24.11.2026, решение владельца продукта): ниже блоков — её роли
-   (`children`); нет карточки — `fallback`. */
+   (`children`); нет карточки — `fallback`. Свой профиль на телефоне — только шапка, блоки — страницами с «Меню»
+   (`part`, `phoneHeroOnly`) ✳ (13.12.2026), как у члена сборной (`MemberProfile`). */
 
 import { Spinner } from '@heroui/react';
 import type { ReactNode } from 'react';
 
 import { useRatingCard } from '@/entities/rating';
+
+import type { ProfilePart } from './MemberProfile';
 import { STATUS_DOT } from '@/widgets/rating';
 
 import { ProfileHero } from './profile/Hero';
@@ -20,7 +23,7 @@ import { Kpis } from './profile/Kpis';
 import { RatingBlock } from './profile/RatingBlock';
 import { HeadToHead } from './profile/SideBlocks';
 
-export function PlayerProfile({ userId, name, avatar, actions, children, fallback }: {
+export function PlayerProfile({ userId, name, avatar, actions, children, fallback, part, phoneHeroOnly }: {
   userId: string;
   /** Имя — своему профилю без рейтинговой карточки: шапка с ним вместо одной строки «карточки нет». */
   name?: string;
@@ -30,14 +33,20 @@ export function PlayerProfile({ userId, name, avatar, actions, children, fallbac
   actions?: ReactNode;
   children?: ReactNode;
   fallback?: ReactNode;
+  part?: ProfilePart;
+  phoneHeroOnly?: boolean;
 }) {
-  return <PlayerProfileView userId={userId} card={useRatingCard(userId)} fallback={fallback} name={name} avatar={avatar} actions={actions}>{children}</PlayerProfileView>;
+  return (
+    <PlayerProfileView userId={userId} card={useRatingCard(userId)} fallback={fallback} name={name} avatar={avatar} actions={actions} part={part} phoneHeroOnly={phoneHeroOnly}>
+      {children}
+    </PlayerProfileView>
+  );
 }
 
 /** Тот же профиль по уже загруженной карточке — экрану, который сам её
     перечитывает (карточка спортсмена после «Редактировать»). `ownPage` —
     это и есть страница карточки: ссылки «Вся история» на саму себя нет. */
-export function PlayerProfileView({ userId, card, children, fallback, ownPage = false, name, avatar = null, actions }: {
+export function PlayerProfileView({ userId, card, children, fallback, ownPage = false, name, avatar = null, actions, part, phoneHeroOnly = false }: {
   userId: string;
   card: ReturnType<typeof useRatingCard>;
   name?: string;
@@ -46,6 +55,10 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
   children?: ReactNode;
   fallback?: ReactNode;
   ownPage?: boolean;
+  /** Только этот блок — страница блока (у спортсмена не из сборной есть рейтинг и личные встречи). */
+  part?: ProfilePart;
+  /** На телефоне — только шапка. */
+  phoneHeroOnly?: boolean;
 }) {
   if (card.loading && !card.data) return <Spinner className="m-auto" />;
   const noCard = (
@@ -67,6 +80,22 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
   if (!card.data) return fallback ?? noCard;
   const r = card.data.profile;
   const history = card.data.history.filter((h) => !h.isReverted).slice().reverse();
+  const h2h = <HeadToHead me={{ name: r.name, avatar: avatar ?? r.photo ?? null }} history={history} />;
+  if (part)
+    return (
+      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="player-profile-part" data-part={part}>
+        <div className="flex flex-col gap-4 p-4">
+          {part === 'rating' && (
+            <>
+              <Kpis rating={r.value} card={card} />
+              <RatingBlock userId={userId} card={card} historyLink={!ownPage} />
+            </>
+          )}
+          {part === 'h2h' && h2h}
+        </div>
+      </div>
+    );
+  const rest = phoneHeroOnly ? 'max-md:hidden' : '';
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="player-profile">
       <div className="flex flex-col gap-4 p-4">
@@ -108,9 +137,11 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
             />
           }
         />
-        <Kpis rating={r.value} card={card} />
-        <RatingBlock userId={userId} card={card} historyLink={!ownPage} />
-        <HeadToHead me={{ name: r.name, avatar: avatar ?? r.photo ?? null }} history={history} />
+        <div className={'flex flex-col gap-4 ' + rest}>
+          <Kpis rating={r.value} card={card} />
+          <RatingBlock userId={userId} card={card} historyLink={!ownPage} />
+          {h2h}
+        </div>
         {children}
       </div>
     </div>

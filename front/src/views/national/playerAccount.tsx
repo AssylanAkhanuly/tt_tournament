@@ -4,12 +4,16 @@
    её надевают две оболочки кабинета спортсмена — своя (`PlayerShell`) и карточка сборной, когда спортсмен в составе
    (`NationalMemberView` с кабинетом `player`). Без второй «Меню», открытое после «Профиля», теряло баннер и цифры. */
 
-import { Camera } from 'lucide-react';
+import { Camera, HeartPulse, Info, ListChecks, Swords, TrendingUp } from 'lucide-react';
 
+import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { setMyAvatar, setMyFigure, useSession } from '@/entities/session';
 import { placeholderFigure } from '@/shared/lib/figure';
+import { AccountLinks } from '@/widgets/app-shell';
 import { ImageDialog } from '@/widgets/national';
+
+import { PLAYER_PROFILE } from './playerNav';
 
 /** Цифры спортсмена на «Меню» телефона ✳ (13.12.2026): рейтинг, матчи, победы — те же, что на главной. Грузятся, только когда
  *  «Меню» открыто: узел монтируется вместе со страницей. */
@@ -41,8 +45,26 @@ export function PlayerAccountBanner() {
   const card = useRatingCard(user?.id ?? '');
   const r = card.data?.profile;
   const figure = r?.figure ?? null;
+  const place = r && !r.removedAt ? card.data?.place : null;
   return (
     <div className="absolute inset-0 bg-[linear-gradient(110deg,var(--color-brand-700)_0%,var(--color-brand-600)_45%,color-mix(in_srgb,var(--color-brand-500)_70%,var(--color-brand-600))_100%)]">
+      {/* Место в рейтинге огромной цифрой за фигурой ✳ (13.12.2026, просьба владельца продукта). Удалённый из рейтинга места
+          не занимает — цифры нет. */}
+      {place != null && (
+        // Растянута на весь баннер по ширине и высоте ✳ (13.12.2026, просьба владельца продукта): SVG без сохранения пропорций,
+        // цифры ровно в рамку — высота рамки равна высоте цифр Inter (≈0,73 кегля), ширина — `textLength`.
+        <svg
+          aria-hidden
+          viewBox="0 0 100 73"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 size-full text-white/15 select-none"
+          data-testid="account-place"
+        >
+          <text x="0" y="73" fontSize="100" fontWeight="900" textLength="100" lengthAdjust="spacingAndGlyphs" fill="currentColor">
+            {place}
+          </text>
+        </svg>
+      )}
       {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
       <img
         src={figure ?? placeholderFigure(user?.id ?? '', r?.sex)}
@@ -73,4 +95,24 @@ export function PlayerAvatarEdit() {
       </span>
     </ImageDialog>
   );
+}
+
+/** Блоки профиля строками на «Меню» ✳ (13.12.2026, просьба владельца продукта: «разбить на отдельные страницы»). Каждый —
+ *  своя страница `/player/profile/<блок>`; на телефоне профиль показывает только шапку. Пункты подготовки, сведения и
+ *  медкарта — только члену сборной, и то, что открыл сервер (`member.access`). */
+export function PlayerProfileLinks() {
+  const me = useLoad(fetchNationalMe, 'me');
+  const id = me.data?.member ?? null;
+  const member = useLoad(() => (id ? fetchMember(id) : Promise.resolve(null)), 'member:' + (id ?? ''));
+  const m = member.data;
+  const page = (part: string) => `${PLAYER_PROFILE}/profile/${part}`;
+  const items = [
+    { label: 'Рейтинг', href: page('rating'), icon: <TrendingUp />, show: true },
+    { label: 'Пункты подготовки', href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
+    { label: 'Личные встречи', href: page('h2h'), icon: <Swords />, show: true },
+    { label: 'Сведения', href: page('facts'), icon: <Info />, show: !!m },
+    { label: 'Медкарта', href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
+  ];
+  if (!me.data && !me.error) return null;
+  return <AccountLinks title="Мой профиль" items={items.filter((i) => i.show)} />;
 }

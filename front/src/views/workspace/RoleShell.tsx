@@ -34,6 +34,7 @@ export function RoleShell({
   account,
   accountBanner,
   accountAvatar,
+  accountLinks,
   bleed,
   canvas,
   phoneBare,
@@ -65,6 +66,8 @@ export function RoleShell({
   account?: ReactNode;
   accountBanner?: ReactNode;
   accountAvatar?: ReactNode;
+  /** Страницы профиля строками на «Меню». */
+  accountLinks?: ReactNode;
   bleed?: boolean;
   canvas?: boolean;
   /** Телефон без шапки кабинета — экран сам рисует возврат. */
@@ -94,7 +97,7 @@ export function RoleShell({
   const { user, loading, hasRole, signOut } = useSession();
   const allowed = (Array.isArray(kind) ? kind : [kind]).some((k) => hasRole(k));
   // Кабинет запоминает себя для страницы «Меню» ✳ (13.12.2026): `/menu` рисует ту же оболочку — разделы, роль, цифры.
-  if (!menuPage && allowed && !(underReferee && hasRole(ROLE_REFEREE))) rememberShell({ kind, title, nav, profileHref, account, accountBanner, accountAvatar, home });
+  if (!menuPage && allowed && !(underReferee && hasRole(ROLE_REFEREE))) rememberShell({ kind, title, nav, profileHref, account, accountBanner, accountAvatar, accountLinks, home });
 
   useEffect(() => {
     if (!loading && !allowed) router.replace('/login?next=' + encodeURIComponent(path));
@@ -135,6 +138,7 @@ export function RoleShell({
       account={account}
       accountBanner={accountBanner}
       accountAvatar={accountAvatar}
+      accountLinks={accountLinks}
       bleed={bleed}
       canvas={canvas}
       phoneBare={phoneBare}

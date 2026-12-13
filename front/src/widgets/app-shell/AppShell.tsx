@@ -17,6 +17,7 @@ import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, Tooltip, useOv
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 
 import { PageFooterSlot } from '@/shared/ui/PageFooter';
 
@@ -96,6 +97,7 @@ export function AppShell({
   account,
   accountBanner,
   accountAvatar,
+  accountLinks,
   menuPage,
   onOpenMenu,
   actions,
@@ -134,6 +136,8 @@ export function AppShell({
   accountBanner?: ReactNode;
   /** Кнопка у аватара на «Меню» ✳ (13.12.2026) — сменить фото. */
   accountAvatar?: ReactNode;
+  /** Страницы профиля строками на «Меню» ✳ (13.12.2026) — у спортсмена блоки профиля, каждый своей страницей (`AccountLinks`). */
+  accountLinks?: ReactNode;
   /** «Меню» — своя страница `/menu` ✳ (13.12.2026, просьба владельца продукта): оболочка рисует её вместо содержимого. */
   menuPage?: boolean;
   /** Вкладка «Меню» ведёт на страницу; нет — открывает её на месте, как раньше. */
@@ -634,6 +638,7 @@ export function AppShell({
                 extra={account}
                 banner={accountBanner}
                 avatarEdit={accountAvatar}
+                links={accountLinks}
               />
             ) : (
               <>
@@ -758,7 +763,28 @@ export function AppShell({
     (роли), «Профиль» и «Выйти» — строками меню. Голова ✳ (13.12.2026, образец владельца продукта; заголовка «Меню» нет — просьба владельца продукта): аватар по центру на нижнем крае баннера, под ним имя и почта, ниже цифры роли
     (`extra`, отдельным рядом: у спортсмена — рейтинг, матчи, победы); метки роли нет, обёрток-карточек нет, разделители
     строк — во всю ширину (13.12.2026). */
-function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRole, onProfile, onSignOut, extra, banner, avatarEdit }: {
+const ROW = 'flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px]';
+
+/** Строки-ссылки на «Меню» тем же видом, что «Разделы»: значок, подпись, стрелка, разделители во всю ширину ✳ (13.12.2026). */
+export function AccountLinks({ title, items }: { title: string; items: { label: string; href: string; icon: ReactNode }[] }) {
+  if (!items.length) return null;
+  return (
+    <section>
+      <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">{title}</p>
+      <div className="divide-y divide-shell-line border-y border-shell-line">
+        {items.map((item) => (
+          <Link key={item.href} href={item.href} className={ROW} data-testid="account-link">
+            <span className="text-shell-muted [&_svg]:size-[18px]">{item.icon}</span>
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            <ChevronRight size={18} className="text-shell-faint" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRole, onProfile, onSignOut, extra, banner, avatarEdit, links }: {
   more: ShellNavItem[];
   active?: string;
   onNavigate: (label: string) => void;
@@ -771,8 +797,9 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
   extra?: ReactNode;
   banner?: ReactNode;
   avatarEdit?: ReactNode;
+  links?: ReactNode;
 }) {
-  const row = 'flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px]';
+  const row = ROW;
   return (
     // Без карточек-обёрток ✳ (13.12.2026, просьба владельца продукта): баннер во всю ширину, разделители строк — от края до края.
     <div className="flex flex-col gap-6 pb-6" data-testid="account-page">
@@ -796,6 +823,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
         {/* Цифры — отдельно под именем ✳ (13.12.2026, просьба владельца продукта). */}
         {extra && <div className="mt-4 px-4">{extra}</div>}
       </div>
+      {links}
       {more.length > 0 && (
         <section>
           <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Разделы</p>
