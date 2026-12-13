@@ -27,6 +27,7 @@ import { fetchNationalMe, useLoad } from '@/entities/national';
 import { ROLE_PLAYER, useMyProfile, useSession } from '@/entities/session';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { useTournament } from '@/entities/tournament';
+import { placeholderFigure } from '@/shared/lib/figure';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
@@ -54,11 +55,31 @@ function PlayerAccountStats() {
   return (
     <div className="grid grid-cols-3 gap-2" data-testid="account-stats">
       {tiles.map(([label, value]) => (
-        <div key={label} className="flex flex-col items-center gap-0.5 rounded-2xl bg-shell-canvas px-2 py-3 text-center">
+        <div key={label} className="flex flex-col items-center gap-0.5 rounded-2xl bg-shell-side px-2 py-3 text-center shadow-sm ring-1 ring-shell-line">
           <span className="text-[22px] leading-none font-semibold tabular-nums">{value}</span>
           <span className="text-[12px] text-shell-muted">{label}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Баннер карточки на «Меню» ✳ (13.12.2026): градиент бренда, справа фигура по пояс из рейтинговой карточки; нет снимка —
+ *  белый контур своего пола (`placeholderFigure`), как в шапке профиля. */
+function PlayerAccountBanner() {
+  const { user } = useSession();
+  const r = useRatingCard(user?.id ?? '').data?.profile;
+  const figure = r?.figure ?? null;
+  return (
+    <div className="absolute inset-0 bg-[linear-gradient(110deg,var(--color-brand-700)_0%,var(--color-brand-600)_45%,color-mix(in_srgb,var(--color-brand-500)_70%,var(--color-brand-600))_100%)]">
+      {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
+      <img
+        src={figure ?? placeholderFigure(user?.id ?? '', r?.sex)}
+        alt=""
+        className={'absolute right-3 bottom-0 h-[96%] w-auto max-w-none object-contain object-bottom ' + (figure ? '' : 'opacity-70 brightness-0 invert')}
+        data-testid="account-figure"
+        data-photo={figure ? 'yes' : 'no'}
+      />
     </div>
   );
 }
@@ -87,6 +108,7 @@ function PlayerShell({ active, sub, actions, title, back, phoneBare, children }:
       back={back}
       phoneBare={phoneBare}
       account={<PlayerAccountStats />}
+      accountBanner={<PlayerAccountBanner />}
       bleed
     >
       {children}

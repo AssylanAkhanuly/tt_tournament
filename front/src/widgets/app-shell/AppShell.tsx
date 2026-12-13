@@ -94,6 +94,7 @@ export function AppShell({
   back,
   profileHref,
   account,
+  accountBanner,
   actions,
   bleed = false,
   canvas = false,
@@ -126,6 +127,8 @@ export function AppShell({
   profileHref?: string;
   /** Цифры человека на «Меню» телефона ✳ (13.12.2026) — например, рейтинг, матчи и победы спортсмена. */
   account?: ReactNode;
+  /** Баннер карточки человека на «Меню» ✳ (13.12.2026) — у спортсмена фигура (или контур-заглушка) на градиенте бренда. */
+  accountBanner?: ReactNode;
   /** Шапка сайдбара над разделами: где человек сейчас (страница турнира —
    *  «← Все турниры», название и дата). Нет — разделы сразу. */
   context?: ReactNode;
@@ -619,6 +622,7 @@ export function AppShell({
                 onProfile={openProfile}
                 onSignOut={onSignOut}
                 extra={account}
+                banner={accountBanner}
               />
             ) : (
               <>
@@ -740,10 +744,9 @@ export function AppShell({
 
 /** Страница «Меню» на телефоне ✳ (23.11.2026, решения владельца продукта):
     кто вошёл, разделы, не поместившиеся в панель вкладок, «Работать как»
-    (роли), «Профиль» и «Выйти» — строками меню. Голова ✳ (13.12.2026, образец владельца продукта): название страницы
-    крупно слева, аватар по центру наезжает на белую карточку — имя и почта слева, роль меткой справа, ниже цифры роли
-    (`extra`: у спортсмена — рейтинг, матчи, победы). */
-function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRole, onProfile, onSignOut, extra }: {
+    (роли), «Профиль» и «Выйти» — строками меню. Голова ✳ (13.12.2026, образец владельца продукта; заголовка «Меню» нет — просьба владельца продукта): аватар по центру наезжает на белую карточку — имя и почта слева, роль меткой справа, ниже цифры роли
+    (`extra`, отдельным рядом под карточкой: у спортсмена — рейтинг, матчи, победы). */
+function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRole, onProfile, onSignOut, extra, banner }: {
   more: ShellNavItem[];
   active?: string;
   onNavigate: (label: string) => void;
@@ -754,18 +757,24 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
   onProfile: () => void;
   onSignOut: () => void;
   extra?: ReactNode;
+  banner?: ReactNode;
 }) {
   const row = 'flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px]';
   return (
     <div className="flex flex-col gap-6 px-4 pt-6 pb-6" data-testid="account-page">
       <div>
-        <h1 className="m-0 text-[32px] leading-none font-bold tracking-tight text-shell-ink">Меню</h1>
-        <div className="relative mt-6 pt-14">
-          <Avatar className="absolute top-0 left-1/2 z-10 size-28 -translate-x-1/2 rounded-full ring-4 ring-shell-canvas">
-            {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
-            <Avatar.Fallback className="rounded-full text-[36px]">{person.name.slice(0, 1)}</Avatar.Fallback>
-          </Avatar>
-          <div className="flex flex-col gap-4 rounded-3xl bg-shell-side px-4 pt-16 pb-4 shadow-sm ring-1 ring-shell-line" data-testid="account-card">
+        {/* С баннером аватар наезжает на его нижний край, без баннера — на верх карточки. */}
+        <div className={banner ? 'overflow-hidden rounded-3xl bg-shell-side shadow-sm ring-1 ring-shell-line' : 'relative pt-14'} data-testid="account-card">
+          {banner && (
+            <div className="relative h-40 overflow-hidden" data-testid="account-banner">
+              {banner}
+            </div>
+          )}
+          <div className={'relative flex flex-col gap-4 px-4 pt-16 pb-4 ' + (banner ? '' : 'rounded-3xl bg-shell-side shadow-sm ring-1 ring-shell-line')}>
+            <Avatar className={'absolute left-1/2 z-10 size-28 -translate-x-1/2 rounded-full ring-4 ' + (banner ? '-top-14 ring-shell-side' : '-top-14 ring-shell-canvas')}>
+              {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
+              <Avatar.Fallback className="rounded-full text-[36px]">{person.name.slice(0, 1)}</Avatar.Fallback>
+            </Avatar>
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[18px] leading-tight font-semibold">{person.name}</div>
@@ -776,9 +785,10 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
                 {role.title}
               </span>
             </div>
-            {extra}
           </div>
         </div>
+        {/* Цифры — отдельно под карточкой ✳ (13.12.2026, просьба владельца продукта). */}
+        {extra && <div className="mt-3">{extra}</div>}
       </div>
       {more.length > 0 && (
         <section>

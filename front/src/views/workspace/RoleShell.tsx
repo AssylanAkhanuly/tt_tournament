@@ -31,6 +31,7 @@ export function RoleShell({
   back,
   profileHref,
   account,
+  accountBanner,
   bleed,
   canvas,
   phoneBare,
@@ -59,6 +60,7 @@ export function RoleShell({
   profileHref?: string;
   /** Цифры человека на «Меню» телефона. */
   account?: ReactNode;
+  accountBanner?: ReactNode;
   bleed?: boolean;
   canvas?: boolean;
   /** Телефон без шапки кабинета — экран сам рисует возврат. */
@@ -123,6 +125,7 @@ export function RoleShell({
       back={back}
       profileHref={profileHref}
       account={account}
+      accountBanner={accountBanner}
       bleed={bleed}
       canvas={canvas}
       phoneBare={phoneBare}
