@@ -18,7 +18,7 @@ import { useMyMatches, type MyMatch, type ScoringPlayer } from '@/entities/tourn
 import { shortName } from '@/shared/lib/name';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
-const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-white';
+const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-shell-page';
 const num2 = (v: number) => v.toFixed(2).replace('.', ',');
 
 function when(iso: string | null) {

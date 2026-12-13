@@ -4,12 +4,18 @@
    её надевают две оболочки кабинета спортсмена — своя (`PlayerShell`) и карточка сборной, когда спортсмен в составе
    (`NationalMemberView` с кабинетом `player`). Без второй «Меню», открытое после «Профиля», теряло баннер и цифры. */
 
-import { Banknote, Camera, HeartPulse, Info, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
+import { Label, Switch } from '@heroui/react';
+import { Banknote, Camera, Check, ChevronRight, HeartPulse, Info, Languages, ListChecks, Moon, PenLine, Swords, TrendingUp } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { ROLE_PLAYER, setMyAvatar, setMyFigure, useSession } from '@/entities/session';
 import { placeholderFigure } from '@/shared/lib/figure';
+import { setTheme, useTheme } from '@/shared/lib/theme';
+import { i18n, LANGS, setLang, type Lang } from '@/shared/i18n/config';
+import { BottomSheet } from '@/shared/ui/BottomSheet';
 import { AccountLinks } from '@/widgets/app-shell';
 import { ImageDialog } from '@/widgets/national';
 
@@ -23,10 +29,11 @@ export function PlayerAccountStats() {
   const { user } = useSession();
   const card = useRatingCard(user?.id ?? '');
   const totals = useAnalytics(user?.id ?? '', null).data?.totals;
+  const { t } = useTranslation();
   const tiles: [string, string | number][] = [
-    ['Рейтинг', card.data ? num2(card.data.profile.value) : '—'],
-    ['Матчей', totals?.matches ?? '—'],
-    ['Побед', totals ? totals.wins : '—'],
+    [t('rating'), card.data ? num2(card.data.profile.value) : '—'],
+    [t('matches'), totals?.matches ?? '—'],
+    [t('wins'), totals ? totals.wins : '—'],
   ];
   return (
     <div className="grid grid-cols-3 gap-2" data-testid="account-stats">
@@ -62,7 +69,8 @@ export function PlayerAccountBanner() {
           className="pointer-events-none absolute inset-0 size-full text-white/15 select-none"
           data-testid="account-place"
         >
-          <text x="0" y="73" fontSize="100" fontWeight="900" textLength="100" lengthAdjust="spacingAndGlyphs" fill="currentColor">
+          {/* Гарнитура номера на майке — Bebas Neue (`--font-jersey`, как место в составе сборной) ✳ (14.12.2026). */}
+          <text x="0" y="73" fontSize="104" textLength="100" lengthAdjust="spacingAndGlyphs" fill="currentColor" className="font-[family-name:var(--font-jersey)]">
             {place}
           </text>
         </svg>
@@ -104,6 +112,7 @@ export function PlayerAvatarEdit() {
  *  только члену сборной и только открытое сервером (`member.access`); «Аккаунт» — свои данные и взносы. Каждый блок
  *  профиля — своя страница `/player/profile/<блок>`; на телефоне профиль показывает только шапку. */
 export function PlayerProfileLinks() {
+  const { t } = useTranslation();
   const me = useLoad(fetchNationalMe, 'me');
   const id = me.data?.member ?? null;
   const member = useLoad(() => (id ? fetchMember(id) : Promise.resolve(null)), 'member:' + (id ?? ''));
@@ -111,37 +120,100 @@ export function PlayerProfileLinks() {
   const page = (part: string) => `${PLAYER_PROFILE}/profile/${part}`;
   if (!me.data && !me.error) return null;
   const national = [
-    { label: 'Сведения', href: page('facts'), icon: <Info />, show: !!m },
-    { label: 'Пункты подготовки', href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
-    { label: 'Медкарта', href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
+    { label: t('facts'), href: page('facts'), icon: <Info />, show: !!m },
+    { label: t('points'), href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
+    { label: t('medical'), href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
   ].filter((i) => i.show);
   return (
     <>
       <AccountLinks
-        title="Выступления"
+        title={t('group_performance')}
         items={[
-          { label: 'Рейтинг', href: page('rating'), icon: <TrendingUp /> },
-          { label: 'Личные встречи', href: page('h2h'), icon: <Swords /> },
+          { label: t('rating'), href: page('rating'), icon: <TrendingUp /> },
+          { label: t('h2h'), href: page('h2h'), icon: <Swords /> },
         ]}
       />
-      <AccountLinks title="Сборная" items={national} />
+      <AccountLinks title={t('group_national')} items={national} />
       <AccountLinks
-        title="Аккаунт"
+        title={t('group_account')}
         items={[
-          { label: 'Мои данные', href: PLAYER_DATA, icon: <PenLine /> },
-          { label: 'Взносы', href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
+          { label: t('my_data'), href: PLAYER_DATA, icon: <PenLine /> },
+          { label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
         ]}
       />
+      <PlayerSettings />
     </>
   );
 }
+
+/** «Настройки» ✳ (14.12.2026, решение владельца продукта: настоящая тёмная тема и язык): тёмная тема — переключателем
+ *  (`shared/lib/theme.ts`), язык — строкой со значением, выбор — панелью снизу (`shared/i18n/config.ts`). Выбор — на
+ *  устройстве. */
+export function PlayerSettings() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const lang = (i18n.language as Lang) || 'ru';
+  const [langOpen, setLangOpen] = useState(false);
+  return (
+    <section data-testid="account-settings">
+      <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">{t('group_settings')}</p>
+      <div className="divide-y divide-shell-line border-y border-shell-line">
+        {/* Вся строка — переключатель: у HeroUI v3 он работает только с `Switch.Content` внутри. */}
+        <Switch isSelected={theme === 'dark'} onChange={(on) => setTheme(on ? 'dark' : 'light')} className="w-full" data-testid="settings-theme">
+          <Switch.Content className="flex w-full items-center gap-3 px-4 py-3 text-[15px]">
+            <span className="text-shell-muted [&_svg]:size-[18px]">
+              <Moon />
+            </span>
+            <Label className="min-w-0 flex-1 cursor-pointer truncate text-[15px] font-normal">{t('dark_mode')}</Label>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Content>
+        </Switch>
+        <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px]" onClick={() => setLangOpen(true)} data-testid="settings-lang">
+          <span className="text-shell-muted [&_svg]:size-[18px]">
+            <Languages />
+          </span>
+          <span className="min-w-0 flex-1 truncate">{t('language')}</span>
+          <span className="text-[14px] text-shell-muted" data-testid="settings-lang-value">
+            {LANGS.find((l) => l.id === lang)?.name}
+          </span>
+          <ChevronRight size={18} className="text-shell-faint" />
+        </button>
+      </div>
+      <BottomSheet isOpen={langOpen} onOpenChange={setLangOpen} title={t('language')} testId="settings-lang-sheet" bodyClassName="pb-6">
+        <div className="divide-y divide-shell-line">
+          {LANGS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              className="flex w-full items-center gap-3 px-6 py-3.5 text-left text-[15px] text-shell-ink"
+              onClick={() => {
+                setLang(l.id);
+                setLangOpen(false);
+              }}
+              aria-pressed={l.id === lang}
+              data-testid={'settings-lang-' + l.id}
+            >
+              <span className="flex-1">{l.name}</span>
+              {l.id === lang && <Check size={18} className="text-brand-600 dark:text-brand-400" />}
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
+    </section>
+  );
+}
+
+/** Подпись вкладки на выбранном языке; адрес — ключ, подпись `label` остаётся русской (по ней оболочка ищет выбранную). */
+const TAB_KEY: Record<string, string> = { '/player/home': 'tab_home', '/player/played': 'tab_tournaments', '/player/news': 'tab_news', '/player/fees': 'tab_fees' };
 
 /** Оболочка кабинета спортсмена для `/menu` ✳ (13.12.2026): её же надевает `PlayerShell`, и `/menu` после перезагрузки
  *  собирает ту же голову и строки (`views/menu/shells.tsx`). */
 export const playerMenuShell = (): ShellMemory => ({
   kind: ROLE_PLAYER,
   title: 'Спортсмен',
-  nav: PLAYER_NAV,
+  nav: PLAYER_NAV.map((n) => (TAB_KEY[n.href] ? { ...n, short: i18n.t(TAB_KEY[n.href]) } : n)),
   profileHref: PLAYER_PROFILE,
   account: <PlayerAccountStats />,
   accountBanner: <PlayerAccountBanner />,

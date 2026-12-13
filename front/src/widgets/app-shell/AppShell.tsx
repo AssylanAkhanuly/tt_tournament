@@ -17,6 +17,7 @@ import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, Tooltip, useOv
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
 
 import { PageFooterSlot } from '@/shared/ui/PageFooter';
@@ -168,6 +169,7 @@ export function AppShell({
   onSignOut: () => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const profile = useOverlayState();
   const openProfile = profileHref ? () => onOpen?.(profileHref) : profile.open;
   const narrow = useNarrow();
@@ -687,7 +689,7 @@ export function AppShell({
       {tabBar && (
         <nav
           aria-label="Разделы"
-          className="absolute inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 flex gap-0.5 rounded-[28px] bg-[color-mix(in_srgb,white_88%,transparent)] p-1.5 shadow-[0_10px_30px_color-mix(in_srgb,var(--color-brand-900)_18%,transparent)] ring-1 ring-shell-line backdrop-blur-xl"
+          className="absolute inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 flex gap-0.5 rounded-[28px] bg-[color-mix(in_srgb,var(--card)_88%,transparent)] p-1.5 shadow-[0_10px_30px_color-mix(in_srgb,var(--color-brand-900)_18%,transparent)] ring-1 ring-shell-line backdrop-blur-xl"
           data-testid="tab-bar"
         >
           {tabs3.map((item) => {
@@ -704,7 +706,7 @@ export function AppShell({
                 className={
                   // Выбранная — цветом акцента и чертой над значком, без подложки ✳ (14.12.2026, просьба владельца продукта).
                   'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] [&_svg]:size-[22px] ' +
-                  (on ? 'font-semibold text-brand-600' : 'font-medium text-shell-muted')
+                  (on ? 'font-semibold text-brand-600 dark:text-brand-400' : 'font-medium text-shell-muted')
                 }
                 data-testid="tab-bar-item"
               >
@@ -725,7 +727,7 @@ export function AppShell({
             onClick={() => (onOpenMenu ? onOpenMenu() : setAccountPage(true))}
             aria-label="Профиль"
             aria-current={menuLit || undefined}
-            className={'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] ' + (menuLit ? 'font-semibold text-brand-600' : 'font-medium text-shell-muted')}
+            className={'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] ' + (menuLit ? 'font-semibold text-brand-600 dark:text-brand-400' : 'font-medium text-shell-muted')}
             data-testid="side-person"
           >
             {menuLit && <span aria-hidden className="absolute -top-1 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-500" />}
@@ -735,7 +737,7 @@ export function AppShell({
               {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
               <Avatar.Fallback className="text-[10px]">{person.name.slice(0, 1)}</Avatar.Fallback>
             </Avatar>
-            <span className="max-w-full truncate">Профиль</span>
+            <span className="max-w-full truncate">{t('tab_profile')}</span>
           </button>
         </nav>
       )}
@@ -810,6 +812,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
   avatarEdit?: ReactNode;
   links?: ReactNode;
 }) {
+  const { t } = useTranslation();
   const row = ROW;
   return (
     // Без карточек-обёрток ✳ (13.12.2026, просьба владельца продукта): баннер во всю ширину, разделители строк — от края до края.
@@ -891,7 +894,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
         )}
         <button type="button" className={row + ' text-red-600'} onClick={onSignOut} data-testid="person-signout">
           <LogOut size={18} />
-          <span className="flex-1">Выйти</span>
+          <span className="flex-1">{t('sign_out')}</span>
         </button>
       </div>
     </div>

@@ -59,7 +59,7 @@ export function Fig({ icon, value, label }: { icon: ReactNode; value: ReactNode;
 /** Тёмная карточка сезона: кольцо с подписью слева, цифры справа. */
 export function SeasonCard({ title, share, shareLabel, children, testId }: { title: string; share: number | null; shareLabel: string; children: ReactNode; testId?: string }) {
   return (
-    <section className="flex items-center gap-5 rounded-[24px] bg-neutral-900 p-5 max-sm:gap-4 max-sm:p-4" data-testid={testId}>
+    <section className="flex items-center gap-5 rounded-[24px] bg-brand-600 p-5 max-sm:gap-4 max-sm:p-4" data-testid={testId}>
       <div className="flex flex-col items-center gap-2">
         <span className="self-start text-[13px] font-medium text-white/80">{title}</span>
         <Ring share={share} />
@@ -73,7 +73,7 @@ export function SeasonCard({ title, share, shareLabel, children, testId }: { tit
 
 export function Tile({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
   return (
-    <Link href={href} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-white px-2 py-3 text-[12.5px] font-medium text-neutral-700 shadow-[0_1px_2px_rgb(16_24_40_/_.06)] hover:text-neutral-900">
+    <Link href={href} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-shell-page px-2 py-3 text-[12.5px] font-medium text-neutral-700 shadow-[0_1px_2px_rgb(16_24_40_/_.06)] hover:text-neutral-900">
       <span className="text-neutral-800">{icon}</span>
       {label}
     </Link>
@@ -121,8 +121,8 @@ export function PhotoStrip({ items, testId }: { items: { id: string; href: strin
         <Link key={t.id} href={t.href} className="relative block w-40 shrink-0 overflow-hidden rounded-[18px] bg-neutral-200">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t.photo} alt="" className="aspect-[3/4] w-full object-cover" />
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/80 to-transparent" />
-          {t.badge && <span className="absolute top-2 left-2 rounded-full bg-white/85 px-2 py-0.5 text-[10.5px] font-medium text-neutral-800 backdrop-blur">{t.badge}</span>}
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-brand-950/80 to-transparent" />
+          {t.badge && <span className="absolute top-2 left-2 rounded-full bg-white/85 px-2 py-0.5 text-[10.5px] font-medium text-brand-900 backdrop-blur">{t.badge}</span>}
           <span className="absolute inset-x-0 bottom-0 p-3 text-white">
             <span className="line-clamp-2 block text-[13.5px] leading-tight font-semibold">{t.title}</span>
             <span className="block text-[11.5px] text-white/80">{t.sub}</span>

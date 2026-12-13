@@ -82,7 +82,7 @@ const NARROW: DataColumn<SummaryEvent>[] = [
 function SummarySheet({ group: g }: { group: SummaryEvent }) {
   const groups = GROUP_ORDER.filter((age) => g.athletes.some((a) => a.ageGroup === age));
   return (
-    <article className="flex flex-col gap-3 border border-neutral-200 bg-white px-6 py-5 text-neutral-900" data-testid="summary-sheet">
+    <article className="flex flex-col gap-3 border border-neutral-200 bg-shell-page px-6 py-5 text-neutral-900" data-testid="summary-sheet">
       <header className="text-right text-[13px] leading-snug">Федерации настольного тенниса Республики Казахстан</header>
       <h3 className="m-0 text-center text-[15px] font-semibold">Сводный рапорт</h3>
       <p className="m-0 text-[14px]">

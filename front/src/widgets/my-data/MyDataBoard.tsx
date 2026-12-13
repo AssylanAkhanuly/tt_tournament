@@ -14,7 +14,7 @@ import { ContactsForm } from '@/features/my-contacts';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { ImageDialog } from '@/widgets/national';
 
-const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-white p-5';
+const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-shell-page p-5';
 
 function Section({ title, testId, children }: { title: string; testId: string; children: ReactNode }) {
   return (

@@ -43,7 +43,7 @@ export const reportWhen = (iso: string) => {
 
 export function ReportSheet({ report: r }: { report: TravelReport }) {
   return (
-    <article className="flex flex-col gap-3 border border-neutral-200 bg-white px-6 py-5 text-neutral-900" data-testid="report-sheet">
+    <article className="flex flex-col gap-3 border border-neutral-200 bg-shell-page px-6 py-5 text-neutral-900" data-testid="report-sheet">
       <header className="text-right text-[13px] leading-snug">
         <div>Главному тренеру национальной команды</div>
         <div>от {r.author.name}</div>

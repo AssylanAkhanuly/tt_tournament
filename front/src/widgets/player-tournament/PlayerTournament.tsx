@@ -60,7 +60,7 @@ function MatchRow({ m, me, last }: { m: CompetitionMatch; me: string; last: bool
         {m.table && <span className="mt-1 text-[11px] text-neutral-500">стол {m.table}</span>}
         {!last && <span className="mt-2 w-px flex-1 bg-neutral-200" />}
       </div>
-      <div className={'mb-2 flex flex-col gap-2 rounded-[20px] bg-white px-4 py-3 shadow-[0_1px_2px_rgb(16_24_40_/_.06),0_6px_16px_-10px_rgb(16_24_40_/_.15)] ' + (mine ? 'ring-1 ring-brand-300' : '')}>
+      <div className={'mb-2 flex flex-col gap-2 rounded-[20px] bg-shell-page px-4 py-3 shadow-[0_1px_2px_rgb(16_24_40_/_.06),0_6px_16px_-10px_rgb(16_24_40_/_.15)] ' + (mine ? 'ring-1 ring-brand-300' : '')}>
         <div className="min-w-0">
           <p className={'m-0 truncate text-[15px] font-semibold ' + (mine ? 'text-brand-700' : 'text-neutral-900')}>
             {surname(m.player1)} — {surname(m.player2)}
@@ -161,7 +161,7 @@ function Schedule({ matches, me }: { matches: CompetitionMatch[]; me: string }) 
             type="button"
             onClick={() => setOnly(id)}
             aria-pressed={only === id}
-            className={'flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13.5px] font-medium ' + (only === id ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300')}
+            className={'flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13.5px] font-medium ' + (only === id ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 bg-shell-page text-neutral-700 hover:border-neutral-300')}
             data-testid={'player-schedule-only-' + id}
           >
             {label}
@@ -276,7 +276,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
   const tabs: [Tab, string, number | null][] = [['overview', 'О турнире', null], ['schedule', 'Расписание', matches.length], ['players', 'Участники', people.length]];
 
   return (
-    <div ref={root} className="min-h-full bg-white" data-testid="player-tournament">
+    <div ref={root} className="min-h-full bg-shell-page" data-testid="player-tournament">
       {/* Фото зала во всю ширину. */}
       <div className="sticky top-0 z-0 h-[clamp(220px,40vh,400px)] overflow-hidden bg-neutral-200" data-testid="player-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -287,7 +287,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full bg-white/90 text-neutral-800 shadow-md backdrop-blur hover:bg-white max-md:top-3 max-md:left-3"
+            className="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full bg-white/90 text-neutral-800 shadow-md backdrop-blur hover:bg-shell-page max-md:top-3 max-md:left-3"
             data-testid="player-back"
           >
             <ChevronLeft size={20} />
@@ -321,7 +321,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
       </div>
 
       {/* Лист, наезжающий на фото. */}
-      <div className="relative z-10 -mt-8 bg-white shadow-[0_-10px_30px_-20px_rgb(16_24_40_/_.35)]" style={{ borderRadius: 'calc((1 - var(--open, 0)) * 28px) calc((1 - var(--open, 0)) * 28px) 0 0' }} data-testid="player-sheet">
+      <div className="relative z-10 -mt-8 bg-shell-page shadow-[0_-10px_30px_-20px_rgb(16_24_40_/_.35)]" style={{ borderRadius: 'calc((1 - var(--open, 0)) * 28px) calc((1 - var(--open, 0)) * 28px) 0 0' }} data-testid="player-sheet">
         <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-6 pt-5 pb-8 max-md:px-4">
           {c.error && <p className="text-[13px] text-red-600">{c.error}</p>}
 
@@ -360,7 +360,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
                     {next.player1 ?? 'Определится'} <span className="font-normal text-white/70">vs</span> {next.player2 ?? 'Определится'}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-brand-700">{next.at ? day(next.at) + ', ' + time(next.at) : 'Скоро'}</span>
+                <span className="shrink-0 rounded-full bg-shell-page px-3 py-1.5 text-[13px] font-semibold text-brand-700">{next.at ? day(next.at) + ', ' + time(next.at) : 'Скоро'}</span>
               </section>
             )}
               <div className={CARD + ' px-4 py-1'}>

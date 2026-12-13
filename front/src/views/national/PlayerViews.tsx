@@ -21,6 +21,7 @@
 
 import { Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
@@ -53,6 +54,8 @@ function PlayerShell({ active, sub, actions, title, back, phoneBare, children }:
   back?: { label: string; onPress: () => void };
   children: ReactNode;
 }) {
+  // Подписка на язык: подписи вкладок берутся при отрисовке (`playerMenuShell`).
+  useTranslation();
   return (
     <RoleShell
       // Кабинет, голова «Меню» и строки профиля — одной оболочкой с `/menu` (`playerMenuShell`).

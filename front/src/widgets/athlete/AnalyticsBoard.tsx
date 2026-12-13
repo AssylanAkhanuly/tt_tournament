@@ -17,7 +17,7 @@ import { num2, ruDate, signed2, useAnalytics, type AnalyticsTournament } from '@
 import { SplitBars, useNarrow } from '@/shared/kit/app';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 
-const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-white';
+const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-shell-page';
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const monthLabel = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(2, 4);
 const tone = (v: number) => (v > 0 ? 'text-green-700' : v < 0 ? 'text-red-600' : 'text-neutral-500');

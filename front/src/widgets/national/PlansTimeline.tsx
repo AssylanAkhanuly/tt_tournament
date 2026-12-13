@@ -350,7 +350,7 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
         </div>
       </div>
 
-      <section className="flex min-w-0 flex-col border-t border-neutral-200 bg-white">
+      <section className="flex min-w-0 flex-col border-t border-neutral-200 bg-shell-page">
         <div className="flex flex-wrap items-center justify-end gap-2 border-b border-neutral-200 px-4 py-2.5">
           {moveError && (
             <span className="mr-auto text-[12px] text-red-600" data-testid="plan-board-move-error">
@@ -502,7 +502,7 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
                                     (resizing ? '' : ' opacity-0 group-hover:opacity-100')
                                   }
                                 >
-                                  <i className="h-4 w-1 rounded-full bg-white shadow-[0_0_0_1px_var(--color-neutral-400)]" />
+                                  <i className="h-4 w-1 rounded-full bg-shell-page shadow-[0_0_0_1px_var(--color-neutral-400)]" />
                                 </span>
                               ))}
                             </div>

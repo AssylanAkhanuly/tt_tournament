@@ -286,6 +286,57 @@
   --font: var(--font-inter), Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
+/* ТЁМНАЯ ТЕМА ✳ (14.12.2026, решение владельца продукта: «настоящая тёмная тема»). Класс `dark` на `<html>` ставит
+   `shared/lib/theme.ts` — пока только в кабинете спортсмена. Перекрашиваются переменные, а не разметка: серая шкала
+   `neutral` перевёрнута (светлый текст на тёмном), светлые подложки бренда `brand-50…200` — тёмные, поверхности
+   `--bg / --surface / --card` — тёмно-синие, тема HeroUI — на те же значения. Тёмно-синие `brand-600…950` не
+   трогаются: ими залиты тёмные блоки (карточка сезона, синие шапки), а надписи этим цветом поправлены `dark:`
+   на месте. Специфичность `[data-app].dark` выше, чем у `[data-app]` и `:root` выше — значения перебиваются. */
+[data-app].dark {
+  color-scheme: dark;
+  --color-neutral-50: #0a1020;
+  --color-neutral-100: #121a2e;
+  --color-neutral-200: #1f2a43;
+  --color-neutral-300: #2d3a56;
+  --color-neutral-400: #4b5873;
+  --color-neutral-500: #8a95a9;
+  --color-neutral-600: #a2acbd;
+  --color-neutral-700: #bcc4d2;
+  --color-neutral-800: #d5dbe5;
+  --color-neutral-900: #eaeef5;
+  --color-neutral-950: #f5f7fb;
+  --color-brand-50: #0e2132;
+  --color-brand-100: #12304a;
+  --color-brand-200: #194263;
+
+  --bg: #0a1020;
+  --surface: #0e1527;
+  --card: #141d33;
+  --elevated: #1b2640;
+  --success: #22c55e;
+  --danger: #f87171;
+
+  --shell-side-hover: var(--elevated);
+  --shell-active: var(--card);
+  --shell-active-ink: var(--color-brand-400);
+
+  --accent: var(--color-brand-500);
+  --accent-foreground: var(--color-brand-950);
+  --foreground: var(--color-neutral-900);
+  --field-foreground: var(--color-neutral-900);
+  --default-foreground: var(--color-neutral-900);
+  --segment-foreground: var(--color-neutral-900);
+  --muted: var(--color-neutral-500);
+  --border: var(--color-neutral-200);
+  --separator: var(--color-neutral-200);
+  --background: var(--color-neutral-50);
+  --default: var(--color-neutral-100);
+  --surface-secondary: var(--color-neutral-100);
+  --surface-tertiary: var(--color-neutral-200);
+  --overlay: var(--card);
+  --field-background: var(--color-neutral-100);
+}
+
 /* Запасное значение `--font-inter`: в приложении его ставит next/font классом
    на `<html>` (имя с хэшем), `:where()` — нулевая специфичность, поэтому класс
    next/font всегда сильнее. В Storybook класса нет — остаётся просто Inter. */

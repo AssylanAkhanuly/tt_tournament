@@ -21,7 +21,7 @@ export function SectionHead({ title, action }: { title: string; action?: ReactNo
 
 /** Карточка блока профиля: белая на серой странице ✳ (22.11.2026, образцы
     владельца продукта — Orbix «Player Profile» и Athlitiq). */
-export const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-white';
+export const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-shell-page';
 
 export function Panel({ title, action, testId, className = '', children }: { title?: string; action?: ReactNode; testId?: string; className?: string; children: ReactNode }) {
   return (

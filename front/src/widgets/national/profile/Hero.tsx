@@ -164,7 +164,7 @@ export function ProfileHero({ who, place, tag, tags, badge, danger = false, join
             <Tooltip>
               <Tooltip.Trigger
                 aria-label="В национальной сборной"
-                className="absolute -top-1 right-0 grid size-10 place-items-center rounded-full bg-white text-qtt-peach shadow-md"
+                className="absolute -top-1 right-0 grid size-10 place-items-center rounded-full bg-shell-page text-qtt-peach shadow-md"
                 data-testid="member-crown"
               >
                 <Crown size={20} className="fill-current" />
@@ -246,7 +246,7 @@ export function Hero({ member, card, onChanged, actions }: {
       figureSlot={
         canImages && (
           <ImageDialog save={(f) => setMemberImage(member.id, 'figure', f)} kind="figure" has={!!member.figure} onChanged={onChanged}>
-            <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-neutral-700 shadow-sm hover:bg-white">
+            <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-neutral-700 shadow-sm hover:bg-shell-page">
               <Camera size={14} /> Фигура
             </span>
           </ImageDialog>

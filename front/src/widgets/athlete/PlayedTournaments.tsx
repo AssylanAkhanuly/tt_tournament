@@ -20,6 +20,7 @@ import { Avatar, Spinner } from '@heroui/react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useAnalytics, type AnalyticsMatch, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
 import { tournamentPhoto } from '@/entities/tournament';
@@ -63,32 +64,34 @@ function FieldAvatars({ field }: { field: TournamentField }) {
   );
 }
 
-function RecentCard({ t, href }: { t: AnalyticsTournament; href: string }) {
+function RecentCard({ t: tr, href }: { t: AnalyticsTournament; href: string }) {
+  const { t } = useTranslation();
+  const tt = tr;
   return (
     <Link
       href={href}
       className="relative isolate flex h-48 w-44 shrink-0 snap-start flex-col justify-between overflow-hidden rounded-3xl p-4 text-white shadow-sm"
       data-testid="played-recent"
-      data-tournament={t.id}
+      data-tournament={tt.id}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
-      <img src={tournamentPhoto(t.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+      <img src={tournamentPhoto(tt.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_25%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_85%,transparent)_100%)]" />
       <span className="flex items-center justify-between">
-        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-neutral-800 tabular-nums">{dayMonth(t.date)}</span>
-        <span className={'size-2 rounded-full ring-2 ring-white/70 ' + (t.delta > 0 ? 'bg-green-500' : t.delta < 0 ? 'bg-red-500' : 'bg-neutral-400')} aria-hidden />
+        <span className="rounded-full bg-shell-page px-2.5 py-0.5 text-[11px] font-semibold text-brand-900 tabular-nums">{dayMonth(tt.date)}</span>
+        <span className={'size-2 rounded-full ring-2 ring-white/70 ' + (tt.delta > 0 ? 'bg-green-500' : tt.delta < 0 ? 'bg-red-500' : 'bg-neutral-400')} aria-hidden />
       </span>
       <span className="flex flex-col gap-2">
-        <FieldAvatars field={t.field} />
+        <FieldAvatars field={tt.field} />
         <span className="flex flex-col gap-0.5 text-[13px] font-semibold">
-          <span className="line-clamp-1">{t.name}</span>
+          <span className="line-clamp-1">{tt.name}</span>
           <span className="flex justify-between text-white/85">
-            <span>Победы</span>
-            <span className="tabular-nums">{t.wins}</span>
+            <span>{t('wins_label')}</span>
+            <span className="tabular-nums">{tt.wins}</span>
           </span>
           <span className="flex justify-between text-white/85">
-            <span>Поражения</span>
-            <span className="tabular-nums">{t.losses}</span>
+            <span>{t('losses_label')}</span>
+            <span className="tabular-nums">{tt.losses}</span>
           </span>
         </span>
       </span>
@@ -136,6 +139,7 @@ function MatchRow({ m, me, href }: { m: AnalyticsMatch; me: Person; href: string
 }
 
 export function PlayedTournaments({ me, tournamentHref }: { me: Person; tournamentHref: (id: string) => string }) {
+  const { t } = useTranslation();
   const loaded = useAnalytics(me.id, null);
   const a = loaded.data;
   const [picked, setPicked] = useState<number | null>(null);
@@ -147,7 +151,7 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
   if (all.length === 0)
     return (
       <p className="m-0 py-16 text-center text-[14px] text-neutral-500" data-testid="played-empty">
-        Турниров нет
+        {t('no_tournaments')}
       </p>
     );
 
@@ -162,14 +166,14 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
     <div className="relative h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-6" data-testid="played">
       {/* Синяя шапка со знаком ✳ (14.12.2026): уходит под ленту последних турниров. */}
       <BrandBand className="h-[170px]" />
-      <h2 className="relative m-0 px-5 text-[18px] font-bold max-md:text-white md:pt-5">Последние турниры</h2>
+      <h2 className="relative m-0 px-5 text-[18px] font-bold max-md:text-white md:pt-5">{t('latest_tournaments')}</h2>
       <div className="relative flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
         {all.slice(0, 6).map((t) => (
           <RecentCard key={t.id} t={t} href={tournamentHref(t.id)} />
         ))}
       </div>
 
-      <h2 className="relative m-0 px-5 pt-5 text-[18px] font-bold">Последние матчи</h2>
+      <h2 className="relative m-0 px-5 pt-5 text-[18px] font-bold">{t('latest_matches')}</h2>
       <div className="flex items-center gap-2 px-3 pt-2 pb-1" data-testid="played-season">
         <button type="button" aria-label="Предыдущий сезон" className={arrow} disabled={at >= seasons.length - 1} onClick={() => setPicked(seasons[at + 1])} data-testid="played-season-prev">
           <ChevronLeft size={18} />

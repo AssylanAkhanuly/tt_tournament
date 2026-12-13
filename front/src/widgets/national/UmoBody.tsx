@@ -246,7 +246,7 @@ function StatusPicker({ value, heart, onChange, label }: { value: string; heart:
             role="radio"
             aria-checked={on}
             onClick={() => onChange(on ? '' : o.id)}
-            className={'flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[12px] font-medium transition-colors ' + (on ? fill[o.tone] + ' shadow-sm' : 'text-neutral-600 hover:bg-white')}
+            className={'flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[12px] font-medium transition-colors ' + (on ? fill[o.tone] + ' shadow-sm' : 'text-neutral-600 hover:bg-shell-page')}
             data-testid={'umo-card-status-' + o.id}
           >
             <span className="leading-tight hyphens-auto" lang="ru">{o.label}</span>

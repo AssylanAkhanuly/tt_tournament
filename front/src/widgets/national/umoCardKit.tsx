@@ -57,7 +57,7 @@ export const SOFT: Record<Tone, string> = {
   ok: 'border-emerald-200 bg-emerald-50',
   watch: 'border-amber-200 bg-amber-50',
   act: 'border-red-200 bg-red-50',
-  none: 'border-neutral-200 bg-white',
+  none: 'border-neutral-200 bg-shell-page',
 };
 export const FILL: Record<Tone, string> = { ok: 'fill-emerald-600', watch: 'fill-amber-500', act: 'fill-red-600', none: 'fill-neutral-400' };
 export const BAR: Record<Tone, string> = { ok: 'bg-emerald-600', watch: 'bg-amber-500', act: 'bg-red-600', none: 'bg-neutral-300' };
@@ -68,7 +68,7 @@ export const toneOf = (status: string): Tone => STATUS[status]?.tone ?? 'none';
 
 export function Panel({ title, children, className = '', testId }: { title?: string; children: ReactNode; className?: string; testId?: string }) {
   return (
-    <section className={'rounded-2xl border border-neutral-200 bg-white p-5 ' + className} data-testid={testId}>
+    <section className={'rounded-2xl border border-neutral-200 bg-shell-page p-5 ' + className} data-testid={testId}>
       {title && <h3 className="m-0 mb-3 text-[15px] font-semibold">{title}</h3>}
       {children}
     </section>
@@ -77,7 +77,7 @@ export function Panel({ title, children, className = '', testId }: { title?: str
 
 export function Pill({ tone, children, testId }: { tone: Tone; children: ReactNode; testId?: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap" data-testid={testId} data-tone={tone}>
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-shell-page px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap" data-testid={testId} data-tone={tone}>
       <span className={'size-2 rounded-full ' + DOT[tone]} />
       {children}
     </span>

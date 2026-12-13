@@ -22,6 +22,7 @@ import { Spinner } from '@heroui/react';
 import { ChevronRight, Newspaper, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { fetchNewsFeed, fetchStreams, type FeedNews, type LiveStream, type StreamPlayer } from '@/entities/news';
 import { placeholderFigure } from '@/shared/lib/figure';
@@ -60,7 +61,7 @@ function FeaturedCard({ n }: { n: FeedNews }) {
       <Cover n={n} className="absolute inset-0 -z-10 size-full" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_35%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_85%,transparent)_100%)]" />
       <span className="flex items-center justify-between">
-        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-800 tabular-nums">{dayMonth(n.publishedOn)}</span>
+        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-900 tabular-nums">{dayMonth(n.publishedOn)}</span>
         <span aria-hidden className="size-2 rounded-full bg-green-400" />
       </span>
       <span className="line-clamp-2 text-[16px] leading-snug font-semibold">{n.title}</span>
@@ -71,7 +72,7 @@ function FeaturedCard({ n }: { n: FeedNews }) {
 /** Карточка новости столбиком — как «Trending News» у образца. */
 function NewsCard({ n }: { n: FeedNews }) {
   return (
-    <Link href={`/news/${n.slug}`} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm" data-testid="news-feed-card" data-slug={n.slug}>
+    <Link href={`/news/${n.slug}`} className="flex flex-col overflow-hidden rounded-2xl bg-shell-page shadow-sm" data-testid="news-feed-card" data-slug={n.slug}>
       <Cover n={n} className="h-44 w-full" />
       <span className="flex items-center gap-3 px-4 py-3">
         <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug font-semibold text-neutral-900">{n.title}</span>
@@ -127,20 +128,37 @@ function StreamCard({ s }: { s: LiveStream }) {
       {/* Стекло: размытие того, что под ним, полупрозрачная заливка, светлая кромка сверху и блик слева. */}
       <span
         aria-hidden
-        className="absolute inset-x-0 top-8 bottom-0 overflow-hidden rounded-[28px] border border-white/25 bg-white/10 shadow-[inset_0_1px_0_color-mix(in_srgb,white_45%,transparent),0_18px_40px_color-mix(in_srgb,black_40%,transparent)] backdrop-blur-xl backdrop-saturate-150"
+        className="absolute inset-x-0 top-8 bottom-0 overflow-hidden rounded-[28px] border border-white/25 bg-[linear-gradient(165deg,var(--color-brand-600),var(--color-brand-950))] shadow-[inset_0_1px_0_color-mix(in_srgb,white_45%,transparent),0_14px_30px_color-mix(in_srgb,var(--color-brand-950)_30%,transparent)]"
       >
+        {/* Свечение и блик внутри карточки — «стекло» на тёмно-синем. */}
+        <span className="absolute -top-12 -left-12 size-40 rounded-full bg-qtt-blue/60 blur-3xl" />
+        <span className="absolute -right-14 -bottom-10 size-44 rounded-full bg-brand-500/30 blur-3xl" />
+        <span className="absolute inset-0 bg-white/5 backdrop-blur-[2px]" />
         <span className="absolute -top-1/2 -left-1/4 h-full w-3/4 rotate-12 bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,white_14%,transparent),transparent)]" />
       </span>
       <span className="absolute top-8 left-1/2 z-10 -translate-x-1/2 rounded-b-2xl border border-t-0 border-white/20 bg-white/15 px-4 py-1 text-[11px] font-semibold whitespace-nowrap backdrop-blur-md">
-        LIVE · {s.table ? `Стол ${s.table}` : s.title}
+        {/* «LIVE» красным и пульсирует ✳ (14.12.2026, просьба владельца продукта); отдельной красной таблетки ниже нет. */}
+        <span className="inline-flex items-center gap-1.5 text-red-400">
+          <span className="relative flex size-2">
+            <span aria-hidden className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-75" />
+            <span aria-hidden className="relative inline-flex size-2 rounded-full bg-red-500" />
+          </span>
+          <span className="animate-pulse">LIVE</span>
+        </span>{' '}
+        · {s.table ? `Стол ${s.table}` : s.title}
       </span>
-      {m && <Figure p={m.player1} side="left" />}
-      {m && <Figure p={m.player2} side="right" />}
+      {m && (
+        // Низ и бока игроков срезаны по скруглению карточки, верх открыт — головы выходят над стеклом ✳ (14.12.2026).
+        <span aria-hidden className="absolute inset-0 [clip-path:inset(-200px_0_0_0_round_0_0_28px_28px)]">
+          <Figure p={m.player1} side="left" />
+          <Figure p={m.player2} side="right" />
+        </span>
+      )}
       <span className="absolute inset-x-0 top-16 bottom-3 z-10 flex flex-col items-center gap-1 px-4 text-center">
         {m ? (
           <>
-            <span className={'rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ' + (m.live ? 'bg-red-500' : 'bg-white/20')}>{m.live ? 'LIVE' : hhmm(m.at)}</span>
-            {s.venue && <span className="max-w-[46%] truncate text-[11px] text-white/75">{s.venue}</span>}
+            {!m.live && m.at && <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold tabular-nums">{hhmm(m.at)}</span>}
+            {s.venue && <span className="line-clamp-2 max-w-[46%] text-[11px] leading-tight text-white/75">{s.venue}</span>}
             <span className="mt-1 text-[40px] leading-none font-bold tabular-nums drop-shadow" data-testid="news-stream-score">
               {m.score1 !== null && m.score2 !== null ? `${m.score1}:${m.score2}` : 'VS'}
             </span>
@@ -165,6 +183,7 @@ function StreamCard({ s }: { s: LiveStream }) {
 }
 
 export function NewsFeed() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<FeedNews[]>([]);
   const [count, setCount] = useState<number | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -239,18 +258,17 @@ export function NewsFeed() {
       </div>
 
       {streams.length > 0 && (
-        // Трансляции на тёмно-синем поле со свечением — на нём стекло карточек и читается ✳ (14.12.2026).
-        <section className="relative mt-5 overflow-hidden bg-[linear-gradient(165deg,var(--color-brand-600),var(--color-brand-950))] pt-5 pb-4" data-testid="news-streams">
-          <span aria-hidden className="absolute -top-16 -left-16 size-56 rounded-full bg-qtt-blue/60 blur-3xl" />
-          <span aria-hidden className="absolute -right-20 bottom-0 size-64 rounded-full bg-brand-500/30 blur-3xl" />
-          <h2 className="relative m-0 px-4 text-[16px] font-bold text-white">Трансляции</h2>
+        // Трансляции на светлом поле страницы ✳ (14.12.2026, просьба владельца продукта: «синий фон убрать»); тёмное
+        // стекло — в самих карточках.
+        <section className="relative pt-5" data-testid="news-streams">
+          <h2 className="relative m-0 px-4 text-[16px] font-bold text-neutral-900">{t('streams')}</h2>
           <Swiper
             modules={[Pagination]}
             centeredSlides
             slidesPerView={1.08}
             spaceBetween={12}
             pagination={{ clickable: true }}
-            className="relative mt-1 !pb-7 [--swiper-pagination-bottom:0px] [--swiper-pagination-bullet-inactive-color:white] [--swiper-pagination-bullet-inactive-opacity:0.35] [--swiper-pagination-color:white]"
+            className="relative mt-1 !pb-7 [--swiper-pagination-bottom:0px] [--swiper-pagination-bullet-inactive-color:var(--color-neutral-400)] [--swiper-pagination-bullet-inactive-opacity:0.5] [--swiper-pagination-color:var(--color-brand-600)]"
           >
             {streams.map((st) => (
               <SwiperSlide key={st.id}>
@@ -263,13 +281,13 @@ export function NewsFeed() {
 
       <div className="mx-auto flex max-w-[640px] flex-col gap-3 px-4 pt-5">
         {rest.length > 0 && (
-          <h2 className="m-0 text-[16px] font-bold text-neutral-900">Свежие новости</h2>
+          <h2 className="m-0 text-[16px] font-bold text-neutral-900">{t('fresh_news')}</h2>
         )}
         {rest.map((n) => (
           <NewsCard key={n.slug} n={n} />
         ))}
         {failed && <p className="m-0 py-6 text-center text-[13px] text-neutral-500">{failed}</p>}
-        {count === 0 && <p className="m-0 py-16 text-center text-[14px] text-neutral-500">Новостей нет</p>}
+        {count === 0 && <p className="m-0 py-16 text-center text-[14px] text-neutral-500">{t('no_news')}</p>}
         {more && !failed && (
           <div ref={sentinel} className="grid place-items-center py-6">
             <Spinner size="sm" />

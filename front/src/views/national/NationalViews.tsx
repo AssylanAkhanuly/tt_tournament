@@ -21,6 +21,7 @@
 import { Spinner } from '@heroui/react';
 import { Brain, ClipboardList, FileText, Gauge, GanttChart, HeartPulse, History, Info, ListChecks, ShieldCheck, Swords, TrendingUp, UserRound, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 
 import { fetchMember, fetchNationalMe, useLoad, type NationalMember } from '@/entities/national';
@@ -38,7 +39,7 @@ import {
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 import { MENU_PATH } from '@/views/workspace';
 
-import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks } from './playerAccount';
+import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks, playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import {
   HistoryTable,
@@ -147,11 +148,13 @@ function Shell({ cabinet, active, home, sections, section, pageTitle, back, canv
   const { user } = useSession();
   // Первая строка меню человека — его роль из тех, что пускают в кабинет.
   const title = workspacesOf(user).find((w) => cabinet.kinds.includes(w.kind))?.title ?? '';
+  useTranslation();
   return (
     <RoleShell
       kind={cabinet.kinds}
       title={title}
-      nav={cabinet.nav}
+      // У кабинета спортсмена — подписи вкладок на выбранном языке (`playerMenuShell`).
+      nav={cabinet.account ? playerMenuShell().nav : cabinet.nav}
       home={home}
       active={active}
       sections={sections}

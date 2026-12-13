@@ -40,7 +40,7 @@ function FeeTile({ fee, onPress }: { fee: Fee; onPress: () => void }) {
     <button
       type="button"
       onClick={onPress}
-      className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-xl border border-solid border-neutral-200 bg-white px-4 py-3 text-left hover:border-brand-300"
+      className="flex min-w-0 cursor-pointer flex-col gap-1 rounded-xl border border-solid border-neutral-200 bg-shell-page px-4 py-3 text-left hover:border-brand-300"
       data-testid="fee-terms-open"
       data-set={fee.configured ? 'yes' : 'no'}
     >

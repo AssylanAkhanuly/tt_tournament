@@ -45,12 +45,17 @@ export function AuthScreen({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white md:flex-row">
       {/* Половины поровну ✳ (19.11.2026, решение владельца продукта). */}
+      {/* На телефоне — синяя шапка со скруглённым низом, как на главных страницах кабинета ✳ (14.12.2026, просьба
+          владельца продукта; `shared/ui/BrandBand`). */}
       <div
-        className="relative flex shrink-0 flex-col overflow-hidden bg-linear-to-br from-brand-800 via-brand-900 to-brand-950 md:w-1/2"
+        className="relative flex shrink-0 flex-col overflow-hidden bg-linear-to-br from-brand-800 via-brand-900 to-brand-950 max-md:h-[150px] max-md:rounded-b-[50%_56px] max-md:bg-none max-md:bg-qtt-blue md:w-1/2"
         data-testid="auth-brand"
       >
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-6 py-10 pl-10 pr-10 max-md:gap-1.5 max-md:px-6 max-md:py-4">
-          <Brand size="xl" inverse />
+        {/* На телефоне знак — сверху, как в шапке `BrandBand` главных страниц (высота 150 px, та же дуга). */}
+        <div className="relative flex flex-1 flex-col items-center justify-center gap-6 py-10 pl-10 pr-10 max-md:justify-start max-md:gap-1.5 max-md:px-6 max-md:pt-4 max-md:pb-0">
+          <Brand size="xl" inverse className="max-md:hidden" />
+          {/* Телефон — знак того же размера, что в шапке главных страниц. */}
+          <Brand size="sm" inverse className="md:hidden" />
           {/* Подпись федерации — под знаком, мелко ✳ (19.11.2026, решение владельца
               продукта); на телефоне — внизу экрана, под формой. */}
           <p className="m-0 max-w-[30rem] text-center text-[13px] leading-snug text-brand-200 max-md:hidden" data-testid="auth-caption">

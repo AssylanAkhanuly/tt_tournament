@@ -204,7 +204,7 @@ function ClearanceCard({ title, testId, chip, until, left, scaleDays, tone, stat
 }) {
   const share = left !== null ? Math.max(0, Math.min(1, left / scaleDays)) : 0;
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-5" data-testid={testId}>
+    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-shell-page p-5" data-testid={testId}>
       <div className="flex items-center justify-between gap-2">
         {chip}
         <h3 className="m-0 text-[16px] font-semibold">{title}</h3>

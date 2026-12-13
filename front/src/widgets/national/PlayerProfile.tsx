@@ -120,7 +120,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
             r.removedAt ? (
               // Текстом в голове шапки, без плашки ✳ (27.11.2026, решение владельца продукта).
               <span className="flex items-center gap-2 text-[13px] font-semibold text-white/85" data-testid="card-removed">
-                <span aria-hidden className="size-2 rounded-full bg-white" />
+                <span aria-hidden className="size-2 rounded-full bg-shell-page" />
                 Удалён из рейтинга {new Date(r.removedAt).toLocaleDateString('ru-RU')}
               </span>
             ) : undefined

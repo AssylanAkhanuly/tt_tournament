@@ -47,16 +47,16 @@ export const KIND_ICON: Record<PlanItemKind, (size: number) => ReactNode> = {
   start: (s) => <Trophy size={s} />,
 };
 const KIND_STEP: Record<PlanItemKind, { done: string; current: string; line: string }> = {
-  work: { done: 'bg-qtt-blue text-white', current: 'border-2 border-qtt-blue bg-white text-qtt-blue', line: 'bg-qtt-blue' },
-  camp: { done: 'bg-qtt-teal text-white', current: 'border-2 border-qtt-teal bg-white text-qtt-teal', line: 'bg-qtt-teal' },
-  start: { done: 'bg-qtt-violet text-white', current: 'border-2 border-qtt-violet bg-white text-qtt-violet', line: 'bg-qtt-violet' },
+  work: { done: 'bg-qtt-blue text-white', current: 'border-2 border-qtt-blue bg-shell-page text-qtt-blue', line: 'bg-qtt-blue' },
+  camp: { done: 'bg-qtt-teal text-white', current: 'border-2 border-qtt-teal bg-shell-page text-qtt-teal', line: 'bg-qtt-teal' },
+  start: { done: 'bg-qtt-violet text-white', current: 'border-2 border-qtt-violet bg-shell-page text-qtt-violet', line: 'bg-qtt-violet' },
 };
 
 function circle(kind: PlanItemKind, step: Step) {
   if (step === 'done') return { cls: KIND_STEP[kind].done, icon: <Check size={16} strokeWidth={3} /> };
-  if (step === 'overdue') return { cls: 'border-2 border-qtt-coral bg-white text-qtt-coral', icon: <CircleAlert size={16} /> };
+  if (step === 'overdue') return { cls: 'border-2 border-qtt-coral bg-shell-page text-qtt-coral', icon: <CircleAlert size={16} /> };
   if (step === 'current') return { cls: KIND_STEP[kind].current, icon: KIND_ICON[kind](16) };
-  return { cls: 'border-2 border-neutral-200 bg-white text-neutral-400', icon: KIND_ICON[kind](15) };
+  return { cls: 'border-2 border-neutral-200 bg-shell-page text-neutral-400', icon: KIND_ICON[kind](15) };
 }
 
 export function PlanSteps({ plans, error, plan, onOpenPlan, onOpenHistory, full = false }: {

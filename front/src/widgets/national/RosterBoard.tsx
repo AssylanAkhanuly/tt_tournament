@@ -160,7 +160,7 @@ function Detail({ m, best, onOpen }: { m: NationalMember; best: number; onOpen: 
   const { surname, rest } = splitName(m.person.name);
   const age = m.person.birthYear ? new Date().getFullYear() - m.person.birthYear : null;
   return (
-    <aside className="flex min-h-0 flex-col overflow-y-auto border-l border-neutral-200 bg-white" data-testid="roster-detail" data-name={m.person.name}>
+    <aside className="flex min-h-0 flex-col overflow-y-auto border-l border-neutral-200 bg-shell-page" data-testid="roster-detail" data-name={m.person.name}>
       <div className={'relative flex items-end gap-3 overflow-hidden pt-5 pr-5 text-white ' + FILL}>
         <span aria-hidden className="pointer-events-none absolute -top-12 -left-12 size-56 rounded-full bg-white/5" />
         <Figure m={m} className="h-52 w-40" size="h-full" />
@@ -270,7 +270,7 @@ export function RosterBoard({ canEdit, onOpen }: { canEdit: boolean; onOpen: (me
       <div className="flex min-h-0 flex-col overflow-y-auto">
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-3 bg-neutral-100 px-4 pt-4 pb-3">
           <SearchField aria-label="Поиск" value={q} onChange={(v) => (setQ(v), setPage(0))} className="w-64 max-md:w-full">
-            <SearchField.Group className="rounded-xl bg-white">
+            <SearchField.Group className="rounded-xl bg-shell-page">
               <SearchField.SearchIcon />
               <SearchField.Input placeholder="Фамилия или регион" data-testid="roster-search" />
               <SearchField.ClearButton />
@@ -293,7 +293,7 @@ export function RosterBoard({ canEdit, onOpen }: { canEdit: boolean; onOpen: (me
             {members.data.length ? 'Никого не найдено' : 'В сборной никого нет'}
           </p>
         ) : !grid ? (
-          <div className="flex min-h-0 flex-1 flex-col bg-white">
+          <div className="flex min-h-0 flex-1 flex-col bg-shell-page">
             <RosterTable rows={list} onOpen={onOpen} />
           </div>
         ) : (

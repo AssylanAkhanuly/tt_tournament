@@ -6,6 +6,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { homeFor, useSession, workspacesOf, type SessionUser } from '@/entities/session';
 import { lastShell, lastShellKind, RoleShell, type ShellMemory } from '@/views/workspace';
@@ -24,6 +25,8 @@ function shellFor(user: SessionUser | null): ShellMemory | null {
 export function MenuView() {
   const router = useRouter();
   const { user, loading } = useSession();
+  // Подписка на язык: оболочка из `shells.tsx` собирает подписи при отрисовке.
+  useTranslation();
   const shell = loading ? null : shellFor(user);
   useEffect(() => {
     if (!shell && !loading) router.replace(user ? homeFor(user) : '/login?next=/menu');
