@@ -83,6 +83,7 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
       me={{ id: userId, name, avatar }}
       stats={stats.data ?? null}
       card={card.data ?? null}
+      upcoming={upcoming}
       tournamentHref={tournamentHref}
     />
     {/* Синяя шапка со знаком ✳ (14.12.2026) — во всю ширину, под карточкой сезона. */}

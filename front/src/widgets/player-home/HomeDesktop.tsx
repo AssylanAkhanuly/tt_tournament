@@ -10,37 +10,23 @@
      счётом, две строки сведений (у образца TV / Radio → турнир и изменение рейтинга), внизу — «Турнир»;
    - крупный матч на снимке → выбранный матч: игроки кругами вместо гербов, «Итог», счёт, турнир и дата; справа
      внизу — «Турнир» (залитая) и «Все матчи» (контурная);
-   - «Match Leaders» → «Мой сезон»: матчей, побед, рейтинг и место — с моим фото, «Все» ведёт в «Рейтинг»;
-   - ряд видеообзоров → свежие новости с обложкой («Новость · дата»).
+   - «Match Leaders» → «Мой сезон»: матчей, побед, рейтинг и место — значками, «Все» ведёт в «Рейтинг»;
+   - ряд видеообзоров → ближайшие турниры карточками на снимке, лентой вбок с полями.
 
-   Данные приходят от `PlayerHome` (те же хуки, что у телефона), новости — `fetchNewsFeed`. */
+   Данные приходят от `PlayerHome` (те же хуки, что у телефона). */
 
+import { Swords, TrendingUp, Trophy } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchNewsFeed, type FeedNews } from '@/entities/news';
 import { num2, signed2, type AnalyticsMatch, type PlayerAnalytics, type RatingCard } from '@/entities/rating';
+import { tournamentPhoto, type TournamentSummary } from '@/entities/tournament';
 import { shortName } from '@/shared/lib/name';
 import { Face, type MatchPerson } from '@/shared/ui/MatchKit';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '');
-
-/** Свежие новости с обложкой — для ряда снимков внизу панели. */
-function useLatestNews(n: number) {
-  const [news, setNews] = useState<FeedNews[]>([]);
-  useEffect(() => {
-    let live = true;
-    fetchNewsFeed(1)
-      .then((r) => live && setNews(r.results.filter((x) => x.cover).slice(0, n)))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [n]);
-  return news;
-}
 
 /** Колонка верхнего ряда панели — матч, как у образца: шапка с таблеткой, две строки игроков, сведения, действие. */
 function MatchColumn({ m, me, href, active, onPick }: { m: AnalyticsMatch; me: MatchPerson; href: string | null; active: boolean; onPick: () => void }) {
@@ -88,29 +74,30 @@ function MatchColumn({ m, me, href, active, onPick }: { m: AnalyticsMatch; me: M
 function Crest({ p }: { p: MatchPerson | null }) {
   return (
     <span className="flex min-w-0 flex-col items-center gap-3">
-      {p ? <Face p={p} className="size-32 ring-4 ring-shell-line" /> : <span className="size-32 rounded-full bg-neutral-200" />}
-      <span className="max-w-[14rem] truncate text-[15px] font-semibold">{p ? shortName(p.name) : '—'}</span>
+      {p ? <Face p={p} className="size-32 ring-4 ring-white/90" /> : <span className="size-32 rounded-full bg-white/15" />}
+      <span className="max-w-[14rem] truncate text-[15px] font-semibold text-white">{p ? shortName(p.name) : '—'}</span>
     </span>
   );
 }
 
-export function HomeDesktop({ me, stats, card, tournamentHref }: {
+export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
   me: MatchPerson;
   stats: PlayerAnalytics | null;
   card: RatingCard | null;
+  /** Ближайшие турниры — лента внизу. */
+  upcoming: TournamentSummary[];
   tournamentHref: (id: string) => string;
 }) {
   const { t } = useTranslation();
-  const news = useLatestNews(5);
   const matches = (stats?.matches ?? []).slice(0, 30);
   const [chosen, setChosen] = useState<number | null>(null);
   const featured: AnalyticsMatch | null = matches.find((m) => m.id === chosen) ?? matches[0] ?? null;
   const totals = stats?.totals;
   const [mine, theirs] = featured ? featured.score.split(':') : ['', ''];
-  const leaders: [string, string][] = [
-    [`${totals?.matches ?? '—'} ${t('matches').toLowerCase()}`, t('season_progress')],
-    [`${totals?.wins ?? '—'} ${t('wins').toLowerCase()}`, totals && totals.matches ? Math.round((totals.wins / totals.matches) * 100) + ' %' : ''],
-    [card ? num2(card.profile.value) : '—', card ? t('rating_place', { place: card.place, of: card.of }) : t('rating')],
+  const leaders: [ReactNode, string, string][] = [
+    [<Swords key="m" />, `${totals?.matches ?? '—'} ${t('matches').toLowerCase()}`, t('season_progress')],
+    [<Trophy key="w" />, `${totals?.wins ?? '—'} ${t('wins').toLowerCase()}`, totals && totals.matches ? Math.round((totals.wins / totals.matches) * 100) + ' %' : ''],
+    [<TrendingUp key="r" />, card ? num2(card.profile.value) : '—', card ? t('rating_place', { place: card.place, of: card.of }) : t('rating')],
   ];
 
   return (
@@ -136,7 +123,13 @@ export function HomeDesktop({ me, stats, card, tournamentHref }: {
           )}
 
           {featured && (
-            <div data-testid="home-desktop-featured">
+            // Снимок турнира фоном, во всю ширину и без скругления ✳ (14.12.2026, просьба владельца продукта).
+            <div className="relative isolate text-white" data-testid="home-desktop-featured">
+              {featured.tournamentId && (
+                // eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public`
+                <img src={tournamentPhoto(featured.tournamentId)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+              )}
+              <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_68%,transparent),color-mix(in_srgb,var(--color-brand-950)_86%,transparent))]" />
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 px-10 pt-10 pb-4">
                 <Crest p={me} />
                 <span className="flex flex-col items-center gap-2">
@@ -144,7 +137,7 @@ export function HomeDesktop({ me, stats, card, tournamentHref }: {
                   <span className="font-[family-name:var(--font-jersey)] text-[96px] leading-none tabular-nums">
                     {mine} - {theirs}
                   </span>
-                  <span className="max-w-[18rem] text-center text-[11.5px] leading-snug text-neutral-500">
+                  <span className="max-w-[18rem] text-center text-[11.5px] leading-snug text-white/70">
                     {featured.tournamentName}
                     <br />
                     {dayMonth(featured.date)} · {t('rating')} {signed2(featured.delta)}
@@ -158,7 +151,7 @@ export function HomeDesktop({ me, stats, card, tournamentHref }: {
                     {t('tournament')}
                   </Link>
                 )}
-                <Link href="/player/played" className="rounded-full border border-shell-line px-4 py-1.5 text-[12px] font-semibold hover:bg-shell-side-hover">
+                <Link href="/player/played" className="rounded-full border border-white/40 px-4 py-1.5 text-[12px] font-semibold hover:bg-white/10">
                   {t('all_matches')}
                 </Link>
               </div>
@@ -172,9 +165,10 @@ export function HomeDesktop({ me, stats, card, tournamentHref }: {
                 {t('view_all')}
               </Link>
             </span>
-            {leaders.map(([value, sub]) => (
+            {leaders.map(([icon, value, sub]) => (
               <span key={value + sub} className="flex items-center gap-3 px-5">
-                <Face p={me} className="size-10 ring-2 ring-shell-line" />
+                {/* Значок, а не фото ✳ (14.12.2026, просьба владельца продукта). */}
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600 dark:text-brand-400 [&_svg]:size-5">{icon}</span>
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[14px] font-semibold">{value}</span>
                   <span className="truncate text-[11px] text-neutral-500">{sub}</span>
@@ -183,16 +177,22 @@ export function HomeDesktop({ me, stats, card, tournamentHref }: {
             ))}
           </div>
 
-          {news.length > 0 && (
-            <div className="grid grid-cols-5 gap-4 pt-5 pb-6" data-testid="home-panel-news">
-              {news.map((n) => (
-                <Link key={n.slug} href={`/news/${n.slug}`} className="group flex min-w-0 flex-col gap-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища */}
-                  <img src={n.cover!} alt="" className="aspect-[16/10] w-full rounded-lg object-cover" />
-                  <span className="text-[10.5px] text-neutral-500">
-                    {t('news_item')} · {dayMonth(n.publishedOn)}
-                  </span>
-                  <span className="line-clamp-2 text-[12.5px] leading-snug font-semibold group-hover:underline">{n.title}</span>
+          {/* Ближайшие турниры карточками на снимке, лентой вбок с полями ✳ (14.12.2026, просьба владельца продукта). */}
+          {upcoming.length > 0 && (
+            <div className="flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 pt-5 pb-6 [scrollbar-width:thin]" data-testid="home-panel-tournaments">
+              {upcoming.map((x) => (
+                <Link
+                  key={x.id}
+                  href={tournamentHref(x.id)}
+                  className="relative isolate flex h-48 w-64 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl p-4 text-white"
+                  data-testid="home-panel-tournament"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
+                  <img src={tournamentPhoto(x.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+                  <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950/85 via-brand-950/25 to-transparent" />
+                  <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-900 tabular-nums">{x.startsAt ? x.startsAt.getDate() + ' ' + MONTHS[x.startsAt.getMonth()] : '—'}</span>
+                  <span className="line-clamp-2 text-[15px] leading-tight font-semibold">{x.name}</span>
+                  <span className="truncate text-[12px] text-white/75">{[x.city, t('players_n', { n: x.participants })].filter(Boolean).join(' · ')}</span>
                 </Link>
               ))}
             </div>
