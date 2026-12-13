@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 
 import { num2, signed2, type AnalyticsMatch, type PlayerAnalytics, type RatingCard } from '@/entities/rating';
 import { tournamentPhoto, type TournamentSummary } from '@/entities/tournament';
+import { placeholderFigure } from '@/shared/lib/figure';
 import { shortName } from '@/shared/lib/name';
 import { Face, type MatchPerson } from '@/shared/ui/MatchKit';
 
@@ -70,13 +71,23 @@ function MatchColumn({ m, me, href, active, onPick }: { m: AnalyticsMatch; me: M
   );
 }
 
-/** Игрок крупно — круг вместо герба у образца. */
-function Crest({ p }: { p: MatchPerson | null }) {
+/** Сторона игрока в карточке матча: снимок «по пояс» фоном, а круг с фото и имя — внизу по центру снимка ✳ (14.12.2026,
+ *  просьбы владельца продукта). Нет снимка — белый контур своего пола. */
+function PlayerSide({ p, figure, side }: { p: MatchPerson; figure: string | null; side: 'left' | 'right' }) {
   return (
-    <span className="flex min-w-0 flex-col items-center gap-3">
-      {p ? <Face p={p} className="size-32 ring-4 ring-white/90" /> : <span className="size-32 rounded-full bg-white/15" />}
-      <span className="max-w-[14rem] truncate text-[15px] font-semibold text-white">{p ? shortName(p.name) : '—'}</span>
-    </span>
+    <div className={'pointer-events-none absolute inset-y-0 w-[30%] ' + (side === 'left' ? 'left-[6%]' : 'right-[6%]')} data-testid={'home-featured-side-' + side}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
+      <img
+        src={figure ?? placeholderFigure(p.id, p.sex)}
+        alt=""
+        aria-hidden
+        className={'absolute bottom-0 left-1/2 h-[96%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom ' + (figure ? 'opacity-60' : 'opacity-25 brightness-0 invert')}
+      />
+      <span className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+        <Face p={p} className="size-24 ring-4 ring-white/90" />
+        <span className="max-w-[14rem] truncate text-[15px] font-semibold text-white drop-shadow">{shortName(p.name)}</span>
+      </span>
+    </div>
   );
 }
 
@@ -93,6 +104,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
   const [chosen, setChosen] = useState<number | null>(null);
   const featured: AnalyticsMatch | null = matches.find((m) => m.id === chosen) ?? matches[0] ?? null;
   const totals = stats?.totals;
+  const myFigure = card?.profile.figure ?? null;
   const [mine, theirs] = featured ? featured.score.split(':') : ['', ''];
   const leaders: [ReactNode, string, string][] = [
     [<Swords key="m" />, `${totals?.matches ?? '—'} ${t('matches').toLowerCase()}`, t('season_progress')],
@@ -103,12 +115,12 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
   ];
 
   return (
-    <div className="hidden min-h-full bg-shell-page md:block" data-testid="home-desktop">
+    <div className="hidden h-full min-h-full flex-col bg-shell-page md:flex" data-testid="home-desktop">
 
       {/* Без полей ✳ (14.12.2026, просьба владельца продукта): части — от края до края. */}
-      <section className="flex min-w-0 flex-col">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Светлая, без подложки и обёртки ✳ (14.12.2026, просьба владельца продукта): части образца — прямо на странице. */}
-        <div className="flex flex-col" data-testid="home-panel">
+        <div className="flex min-h-0 flex-1 flex-col" data-testid="home-panel">
           {matches.length > 0 && (
             <div className="grid grid-cols-4 divide-x divide-shell-line border-b border-shell-line">
               {matches.slice(0, 4).map((m) => (
@@ -126,14 +138,19 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
 
           {featured && (
             // Снимок турнира фоном, во всю ширину и без скругления ✳ (14.12.2026, просьба владельца продукта).
-            <div className="relative isolate text-white" data-testid="home-desktop-featured">
+            // Растягивается на весь остаток экрана ✳ (14.12.2026, просьба владельца продукта).
+            <div className="relative isolate flex min-h-[380px] flex-1 flex-col justify-between overflow-hidden text-white" data-testid="home-desktop-featured">
               {featured.tournamentId && (
                 // eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public`
                 <img src={tournamentPhoto(featured.tournamentId)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
               )}
               <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_68%,transparent),color-mix(in_srgb,var(--color-brand-950)_86%,transparent))]" />
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 px-10 pt-10 pb-4">
-                <Crest p={me} />
+              {/* Снимок «по пояс» каждого игрока — фоном за его кругом ✳ (14.12.2026, просьба владельца продукта); нет снимка —
+                  белый контур своего пола. */}
+              <PlayerSide p={me} figure={myFigure} side="left" />
+              {featured.opponent && <PlayerSide p={featured.opponent} figure={featured.opponent.figure ?? null} side="right" />}
+              <div className="relative grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-6 px-10 py-10">
+                <span />
                 <span className="flex flex-col items-center gap-2">
                   <span className="rounded-full bg-qtt-blue px-3 py-0.5 text-[11px] font-semibold text-white">{t('final')}</span>
                   <span className="font-[family-name:var(--font-jersey)] text-[96px] leading-none tabular-nums">
@@ -145,9 +162,10 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
                     {dayMonth(featured.date)} · {t('rating')} {signed2(featured.delta)}
                   </span>
                 </span>
-                <Crest p={featured.opponent} />
+                <span />
               </div>
-              <div className="flex justify-end gap-2 px-6 pb-5">
+              {/* Кнопки — в правом верхнем углу: внизу стоят круги игроков. */}
+              <div className="absolute top-5 right-6 flex gap-2">
                 {featured.tournamentId && (
                   <Link href={tournamentHref(featured.tournamentId)} className="rounded-full bg-qtt-blue px-4 py-1.5 text-[12px] font-semibold text-white hover:brightness-110" data-testid="home-featured-tournament">
                     {t('tournament')}

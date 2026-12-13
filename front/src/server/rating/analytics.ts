@@ -159,7 +159,8 @@ export async function historyOf(x: Exec, profileId: number, userId: string): Pro
   }));
 }
 
-type FieldPerson = { id: string; name: string; avatar: string | null; sex: string | null };
+/** `figure` — снимок «по пояс» соперника матча ✳ (14.12.2026: фоном на «Главной»); у участников турнира его нет. */
+type FieldPerson = { id: string; name: string; avatar: string | null; sex: string | null; figure?: string | null };
 
 /** Матчи сезона, новые первыми: соперник с фото и счёт со стороны спортсмена. */
 async function matchesOf(x: Exec, history: AnalyticsRow[], season: number | null, request: Request) {
@@ -169,9 +170,9 @@ async function matchesOf(x: Exec, history: AnalyticsRow[], season: number | null
   const ids = [...new Set(played.map((r) => r.opponentId).filter((v): v is string => !!v))];
   const people = new Map<string, FieldPerson>();
   if (ids.length) {
-    const rows = await x.select({ id: users.id, name: users.name, avatar: users.avatar, sex: profiles.sex }).from(users)
+    const rows = await x.select({ id: users.id, name: users.name, avatar: users.avatar, figure: users.figure, sex: profiles.sex }).from(users)
       .leftJoin(profiles, eq(profiles.userId, users.id)).where(inArray(users.id, ids));
-    for (const r of rows) people.set(r.id, { id: r.id, name: r.name, avatar: fileUrl(r.avatar ?? null, request), sex: r.sex ?? null });
+    for (const r of rows) people.set(r.id, { id: r.id, name: r.name, avatar: fileUrl(r.avatar ?? null, request), sex: r.sex ?? null, figure: fileUrl(r.figure ?? null, request) });
   }
   return played.map((r) => ({
     id: r.entryId ?? 0, date: r.occurredAt, tournamentId: r.tournamentId, tournamentName: r.tournamentName ?? '',

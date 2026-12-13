@@ -11,7 +11,7 @@ import { n, request } from './http';
 export type WinLoss = { wins: number; losses: number };
 export type AnalyticsBand = WinLoss & { key: string; label: string };
 /** Остальные участники турнира ✳ (13.12.2026): сколько их и первые четыре — для группы аватаров. */
-export type TournamentField = { count: number; people: { id: string; name: string; avatar: string | null; sex: string | null }[] };
+export type TournamentField = { count: number; people: { id: string; name: string; avatar: string | null; sex: string | null; figure?: string | null }[] };
 export type AnalyticsTournament = WinLoss & { id: string; name: string; date: string; delta: number; after: number; field: TournamentField };
 /** Матч сезона ✳ (13.12.2026): соперник и счёт со стороны спортсмена («3:1»), новые первыми. */
 export type AnalyticsMatch = {
