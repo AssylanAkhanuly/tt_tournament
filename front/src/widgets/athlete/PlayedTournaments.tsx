@@ -19,11 +19,11 @@
 import { Avatar, Spinner } from '@heroui/react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAnalytics, type AnalyticsMatch, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
-import { tournamentPhoto } from '@/entities/tournament';
+import { num2, signed2, useAnalytics, type AnalyticsMatch, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
+import { tournamentPhoto, useMyMatches } from '@/entities/tournament';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { shortName } from '@/shared/lib/name';
 import { BrandBand } from '@/shared/ui/BrandBand';
@@ -57,7 +57,7 @@ function FieldAvatars({ field }: { field: TournamentField }) {
       ))}
       {rest > 0 && (
         <Avatar size="sm" className={ring} data-testid="played-field-more">
-          <Avatar.Fallback className="bg-brand-100 text-[11px] font-bold text-brand-700">+{rest}</Avatar.Fallback>
+          <Avatar.Fallback className="bg-white/90 text-[11px] font-bold text-brand-800">+{rest}</Avatar.Fallback>
         </Avatar>
       )}
     </span>
@@ -78,7 +78,7 @@ function RecentCard({ t: tr, href }: { t: AnalyticsTournament; href: string }) {
       <img src={tournamentPhoto(tt.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_25%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_85%,transparent)_100%)]" />
       <span className="flex items-center justify-between">
-        <span className="rounded-full bg-shell-page px-2.5 py-0.5 text-[11px] font-semibold text-brand-900 tabular-nums">{dayMonth(tt.date)}</span>
+        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-900 tabular-nums">{dayMonth(tt.date)}</span>
         <span className={'size-2 rounded-full ring-2 ring-white/70 ' + (tt.delta > 0 ? 'bg-green-500' : tt.delta < 0 ? 'bg-red-500' : 'bg-neutral-400')} aria-hidden />
       </span>
       <span className="flex flex-col gap-2">
@@ -162,38 +162,207 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
   const matches = a.matches.filter((m) => m.date.startsWith(String(season)));
   const arrow = 'grid size-9 place-items-center rounded-full text-neutral-500 enabled:hover:bg-neutral-100 disabled:opacity-30';
 
+  const seasonSwitch = (
+    <div className="flex items-center gap-2 px-3 pt-2 pb-1" data-testid="played-season">
+      <button type="button" aria-label="Предыдущий сезон" className={arrow} disabled={at >= seasons.length - 1} onClick={() => setPicked(seasons[at + 1])} data-testid="played-season-prev">
+        <ChevronLeft size={18} />
+      </button>
+      <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+      <span className="flex items-center gap-1.5 text-[17px] font-bold tabular-nums" data-testid="played-season-value">
+        <CalendarDays size={18} className="text-neutral-500" />
+        {season}
+      </span>
+      <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+      <button type="button" aria-label="Следующий сезон" className={arrow} disabled={at <= 0} onClick={() => setPicked(seasons[at - 1])} data-testid="played-season-next">
+        <ChevronRight size={18} />
+      </button>
+    </div>
+  );
+
   return (
     <div className="relative h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-6" data-testid="played">
-      {/* Синяя шапка со знаком ✳ (14.12.2026): уходит под ленту последних турниров. */}
-      <BrandBand className="h-[170px]" />
-      <h2 className="relative m-0 px-5 text-[18px] font-bold max-md:text-white md:pt-5">{t('latest_tournaments')}</h2>
-      <div className="relative flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
-        {all.slice(0, 6).map((t) => (
-          <RecentCard key={t.id} t={t} href={tournamentHref(t.id)} />
-        ))}
+      {/* Телефон — лентой и списком (образец «Matches»). */}
+      <div className="md:hidden">
+        {/* Синяя шапка со знаком ✳ (14.12.2026): уходит под ленту последних турниров. */}
+        <BrandBand className="h-[170px]" />
+        <h2 className="relative m-0 px-5 text-[18px] font-bold max-md:text-white md:pt-5">{t('latest_tournaments')}</h2>
+        <div className="relative flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
+          {all.slice(0, 6).map((t) => (
+            <RecentCard key={t.id} t={t} href={tournamentHref(t.id)} />
+          ))}
+        </div>
+        <h2 className="relative m-0 px-5 pt-5 text-[18px] font-bold">{t('latest_matches')}</h2>
+        {seasonSwitch}
+        <div className="flex flex-col">
+          {matches.map((m) => (
+            <MatchRow key={m.id} m={m} me={me} href={m.tournamentId ? tournamentHref(m.tournamentId) : null} />
+          ))}
+        </div>
       </div>
+      {/* Широкий экран — по образцу «Season Calendar» ✳ (14.12.2026). */}
+      <DesktopBoard me={me} all={all} matches={matches} seasonSwitch={seasonSwitch} tournamentHref={tournamentHref} />
+    </div>
+  );
+}
 
-      <h2 className="relative m-0 px-5 pt-5 text-[18px] font-bold">{t('latest_matches')}</h2>
-      <div className="flex items-center gap-2 px-3 pt-2 pb-1" data-testid="played-season">
-        <button type="button" aria-label="Предыдущий сезон" className={arrow} disabled={at >= seasons.length - 1} onClick={() => setPicked(seasons[at + 1])} data-testid="played-season-prev">
-          <ChevronLeft size={18} />
-        </button>
-        <span aria-hidden className="h-px flex-1 bg-neutral-200" />
-        <span className="flex items-center gap-1.5 text-[17px] font-bold tabular-nums" data-testid="played-season-value">
-          <CalendarDays size={18} className="text-neutral-500" />
-          {season}
+/* ── Широкий экран ✳ (14.12.2026, просьба владельца продукта; образец — «Season Calendar» на Dribbble): слева — матчи
+   сезона по датам, справа сверху — обратный отсчёт до следующего матча (если он есть по расписанию) и лента последних
+   турниров, посередине — выбранный матч крупно (по умолчанию последний), под ним — итоги его турнира плитками
+   (у образца — «Match Leaders»). Видеообзоров у образца нет у нас — их и нет. ───────────────────────────────────────── */
+
+/** Обратный отсчёт до времени: дни : часы : минуты : секунды, раз в секунду. */
+function Countdown({ to }: { to: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const left = Math.max(0, Math.floor((new Date(to).getTime() - now) / 1000));
+  const parts = [Math.floor(left / 86400), Math.floor((left % 86400) / 3600), Math.floor((left % 3600) / 60), left % 60];
+  return (
+    <span className="flex items-baseline gap-2 font-[family-name:var(--font-jersey)] text-[44px] leading-none tabular-nums" data-testid="played-countdown">
+      {parts.map((v, i) => (
+        <span key={i} className="flex items-baseline gap-2">
+          {i > 0 && <span className="text-[28px] text-neutral-400">:</span>}
+          {String(v).padStart(2, '0')}
         </span>
-        <span aria-hidden className="h-px flex-1 bg-neutral-200" />
-        <button type="button" aria-label="Следующий сезон" className={arrow} disabled={at <= 0} onClick={() => setPicked(seasons[at - 1])} data-testid="played-season-next">
-          <ChevronRight size={18} />
-        </button>
-      </div>
+      ))}
+    </span>
+  );
+}
 
-      <div className="flex flex-col">
-        {matches.map((m) => (
-          <MatchRow key={m.id} m={m} me={me} href={m.tournamentId ? tournamentHref(m.tournamentId) : null} />
-        ))}
-      </div>
+function BigFace({ p }: { p: Person }) {
+  return (
+    <span className="flex min-w-0 flex-col items-center gap-2">
+      <Face p={p} className="size-28 ring-4 ring-shell-page" />
+      <span className="max-w-[12rem] truncate text-[15px] font-semibold">{shortName(p.name)}</span>
+    </span>
+  );
+}
+
+function StatTile({ label, value, tone = '' }: { label: string; value: string | number; tone?: string }) {
+  return (
+    <span className="flex flex-col gap-1 rounded-2xl bg-shell-canvas px-4 py-3">
+      <span className="text-[12px] text-neutral-500">{label}</span>
+      <span className={'text-[22px] leading-none font-bold tabular-nums ' + tone}>{value}</span>
+    </span>
+  );
+}
+
+function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
+  me: Person;
+  all: AnalyticsTournament[];
+  matches: AnalyticsMatch[];
+  seasonSwitch: ReactNode;
+  tournamentHref: (id: string) => string;
+}) {
+  const { t } = useTranslation();
+  const live = useMyMatches();
+  const next = live.data?.current ?? live.data?.next ?? null;
+  const [chosen, setChosen] = useState<number | null>(null);
+  const featured = matches.find((m) => m.id === chosen) ?? matches[0] ?? null;
+  const tour = featured?.tournamentId ? all.find((x) => x.id === featured.tournamentId) : undefined;
+  // Матчи сезона по датам, новые первыми — как список матчей слева у образца.
+  const byDay = matches.reduce<[string, AnalyticsMatch[]][]>((acc, m) => {
+    const last = acc[acc.length - 1];
+    if (last && last[0] === m.date.slice(0, 10)) last[1].push(m);
+    else acc.push([m.date.slice(0, 10), [m]]);
+    return acc;
+  }, []);
+  const [mine, theirs] = featured ? featured.score.split(':') : ['', ''];
+  return (
+    <div className="hidden min-h-full grid-cols-[340px_minmax(0,1fr)] gap-0 md:grid" data-testid="played-desktop">
+      <aside className="flex min-h-0 flex-col border-r border-shell-line">
+        <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">{t('latest_matches')}</h2>
+        {seasonSwitch}
+        <div className="flex flex-col pb-4">
+          {byDay.map(([day, list]) => (
+            <div key={day}>
+              <p className="m-0 px-5 pt-3 pb-1 text-[11px] font-semibold tracking-wider text-shell-faint uppercase">{dayMonth(day)}</p>
+              {list.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setChosen(m.id)}
+                  aria-pressed={featured?.id === m.id}
+                  className={'flex w-full items-center gap-3 px-5 py-2 text-left ' + (featured?.id === m.id ? 'bg-brand-50' : 'hover:bg-shell-side-hover')}
+                  data-testid="played-desktop-match"
+                >
+                  <span className="flex shrink-0 -space-x-2">
+                    <Face p={me} className="size-8 ring-2 ring-shell-page" />
+                    {m.opponent && <Face p={m.opponent} className="size-8 ring-2 ring-shell-page" />}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{m.opponent ? shortName(m.opponent.name) : '—'}</span>
+                  <span className={'text-[14px] font-bold tabular-nums ' + (m.won ? '' : 'text-neutral-500')}>{m.score.replace(':', ' - ')}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </aside>
+
+      <section className="flex min-w-0 flex-col gap-6 p-6">
+        {next?.scheduledAt && (
+          <div className="flex items-center justify-between gap-4 rounded-3xl bg-shell-canvas px-6 py-4" data-testid="played-next">
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[12px] text-neutral-500">{t('next_match')}</span>
+              <span className="truncate text-[15px] font-semibold">{next.tournament.name}</span>
+            </span>
+            <Countdown to={next.scheduledAt} />
+          </div>
+        )}
+
+        <div>
+          <h2 className="m-0 pb-3 text-[18px] font-bold">{t('latest_tournaments')}</h2>
+          <div className="grid grid-cols-4 gap-3 [&>*]:w-auto" data-testid="played-desktop-tournaments">
+            {all.slice(0, 4).map((x) => (
+              <RecentCard key={x.id} t={x} href={tournamentHref(x.id)} />
+            ))}
+          </div>
+        </div>
+
+        {featured && (
+          <div className="relative isolate overflow-hidden rounded-3xl text-white" data-testid="played-featured">
+            {featured.tournamentId && (
+              // eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public`
+              <img src={tournamentPhoto(featured.tournamentId)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+            )}
+            <span aria-hidden className="absolute inset-0 -z-10 bg-[color-mix(in_srgb,var(--color-brand-950)_82%,transparent)]" />
+            <div className="flex flex-col items-center gap-1 px-6 pt-5 text-center">
+              <span className="rounded-full bg-white/15 px-3 py-0.5 text-[12px]">{dayMonth(featured.date)}</span>
+              <span className="text-[14px] text-white/80">{featured.tournamentName}</span>
+            </div>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 py-6">
+              <BigFace p={me} />
+              <span className="flex flex-col items-center">
+                <span className="font-[family-name:var(--font-jersey)] text-[88px] leading-none tabular-nums">
+                  {mine} - {theirs}
+                </span>
+                <span className={'text-[13px] font-semibold ' + (featured.won ? 'text-green-400' : 'text-red-400')}>
+                  {featured.won ? t('wins_label') : t('losses_label')} · {signed2(featured.delta)}
+                </span>
+              </span>
+              {featured.opponent ? <BigFace p={featured.opponent} /> : <span />}
+            </div>
+            {featured.tournamentId && (
+              <div className="flex justify-center pb-5">
+                <Link href={tournamentHref(featured.tournamentId)} className="rounded-full bg-white/15 px-4 py-1.5 text-[13px] font-semibold hover:bg-white/25">
+                  {t('tournament')}
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tour && (
+          <div className="grid grid-cols-4 gap-3" data-testid="played-featured-stats">
+            <StatTile label={t('wins_label')} value={tour.wins} />
+            <StatTile label={t('losses_label')} value={tour.losses} />
+            <StatTile label="±" value={signed2(tour.delta)} tone={tour.delta >= 0 ? 'text-green-600' : 'text-red-600'} />
+            <StatTile label={t('rating')} value={num2(tour.after)} />
+          </div>
+        )}
+      </section>
     </div>
   );
 }
