@@ -7,7 +7,10 @@
    обведённый, просроченный — коралловый, будущие — серые; линия — цвет
    пройденного шага, после будущих — серая. Окно — с последнего выполненного
    перед текущим, не больше пяти. Состояние считает сервер, как на доске.
-   В заголовке — кольцо доли выполненного. */
+   В заголовке — кольцо доли выполненного.
+
+   Своя страница блока (`full`) ✳ (13.12.2026, просьба владельца продукта): без карточки-обёртки и заголовка (он — в шапке
+   страницы), все пункты плана, без «Истории планов». */
 
 import { Button, Spinner } from '@heroui/react';
 import { Check, CircleAlert, Dumbbell, Tent, Trophy } from 'lucide-react';
@@ -21,7 +24,7 @@ type Step = 'done' | 'current' | 'overdue' | 'todo';
 
 const startOf = (i: PlanItem) => i.period?.from ?? '9999';
 
-function steps(items: PlanItem[]) {
+function steps(items: PlanItem[], all_ = false) {
   const sorted = [...items].sort((a, b) => startOf(a).localeCompare(startOf(b)));
   let current = false;
   const all = sorted.map((item) => {
@@ -32,6 +35,7 @@ function steps(items: PlanItem[]) {
     }
     return { item, step };
   });
+  if (all_) return all;
   const firstOpen = all.findIndex((s) => s.step !== 'done');
   const from = firstOpen < 0 ? Math.max(0, all.length - 5) : Math.max(0, firstOpen - 1);
   return all.slice(from, from + 5);
@@ -55,16 +59,18 @@ function circle(kind: PlanItemKind, step: Step) {
   return { cls: 'border-2 border-neutral-200 bg-white text-neutral-400', icon: KIND_ICON[kind](15) };
 }
 
-export function PlanSteps({ plans, error, plan, onOpenPlan, onOpenHistory }: {
+export function PlanSteps({ plans, error, plan, onOpenPlan, onOpenHistory, full = false }: {
   plans: TrainingPlan[] | null;
   error: string | null;
   plan: TrainingPlan | null;
   onOpenPlan: () => void;
   onOpenHistory: () => void;
+  /** Своя страница: без обёртки, все пункты, без истории. */
+  full?: boolean;
 }) {
-  const list = plan ? steps(plan.items) : [];
-  return (
-    <Panel title="Пункты подготовки" action={plan && <ProgressRing done={plan.done} total={plan.total} />} testId="profile-points">
+  const list = plan ? steps(plan.items, full) : [];
+  const body = (
+    <>
       {!plans ? (
         error ? <p className="m-0 text-[13px] text-red-600">{error}</p> : <Spinner size="sm" />
       ) : list.length === 0 ? (
@@ -100,11 +106,26 @@ export function PlanSteps({ plans, error, plan, onOpenPlan, onOpenHistory }: {
           <Button variant="tertiary" className="rounded-xl" onPress={onOpenPlan} data-testid="profile-plan-open">
             {plan ? 'Весь план' : 'План подготовки'}
           </Button>
-          <Button variant="tertiary" className="rounded-xl" onPress={onOpenHistory} data-testid="profile-history-open">
-            История планов
-          </Button>
+          {!full && (
+            <Button variant="tertiary" className="rounded-xl" onPress={onOpenHistory} data-testid="profile-history-open">
+              История планов
+            </Button>
+          )}
         </div>
       )}
+    </>
+  );
+  const ring = plan && <ProgressRing done={plan.done} total={plan.total} />;
+  if (full)
+    return (
+      <section className="relative flex min-h-full flex-col bg-shell-page p-4" data-testid="profile-points">
+        {ring && <span className="absolute top-4 right-4">{ring}</span>}
+        {body}
+      </section>
+    );
+  return (
+    <Panel title="Пункты подготовки" action={ring} testId="profile-points">
+      {body}
     </Panel>
   );
 }

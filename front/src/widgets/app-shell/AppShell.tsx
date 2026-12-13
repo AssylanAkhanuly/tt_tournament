@@ -802,7 +802,8 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
   const row = ROW;
   return (
     // Без карточек-обёрток ✳ (13.12.2026, просьба владельца продукта): баннер во всю ширину, разделители строк — от края до края.
-    <div className="flex flex-col gap-6 pb-6" data-testid="account-page">
+    // Прокручивает сама ✳ (13.12.2026): у `bleed` рамка не прокручивается, прокрутка — у первого ребёнка; запас снизу — под панель вкладок.
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-28 [&>*]:shrink-0" data-testid="account-page">
       <div data-testid="account-card">
         {banner ? (
           <div className="relative h-80 overflow-hidden" data-testid="account-banner">

@@ -67,7 +67,7 @@ export function MemberProfile({
   const plans = useLoad(() => (showPlans ? fetchPlans(member.id) : Promise.resolve([])), member.id + (showPlans ? ':plans' : ''));
   const plan = plans.data ? (plans.data.find((x) => x.id === member.plan?.planId) ?? plans.data[0] ?? null) : null;
   const canEdit = member.access.roster;
-  const planSteps = showPlans && <PlanSteps plans={plans.data} error={plans.error} plan={plan} onOpenPlan={onOpenPlan} onOpenHistory={onOpenHistory} />;
+  const planSteps = showPlans && <PlanSteps plans={plans.data} error={plans.error} plan={plan} onOpenPlan={onOpenPlan} onOpenHistory={onOpenHistory} full={part === 'points'} />;
   const h2h = (
     <HeadToHead
       me={{
@@ -89,6 +89,13 @@ export function MemberProfile({
   const kpis = <Kpis rating={member.person.rating ? Number(member.person.rating) : null} card={card} />;
   const ratingBlock = <RatingBlock userId={member.person.id} card={card} />;
   const facts = <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} />;
+  // Пункты подготовки своей страницей — без серого поля и обёртки ✳ (13.12.2026, просьба владельца продукта).
+  if (part === 'points')
+    return (
+      <div className="h-full min-h-0 overflow-y-auto bg-shell-page" data-testid="member-profile-part" data-part={part}>
+        {planSteps}
+      </div>
+    );
   if (part)
     return (
       <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas" data-testid="member-profile-part" data-part={part}>
@@ -99,7 +106,6 @@ export function MemberProfile({
               {ratingBlock}
             </>
           )}
-          {part === 'points' && planSteps}
           {part === 'h2h' && h2h}
           {part === 'facts' && facts}
         </div>
