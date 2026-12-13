@@ -148,6 +148,45 @@ export const avatarDeleteRoute = withLogin(async (request, _ctx, user) => {
   return json(await serializeUser(current, request));
 });
 
+/** POST me/figure/ — своя фигура по пояс (баннер «Меню», шапка профиля) ✳ 13.12.2026; DELETE — убрать. Колонка — у учётки
+ *  (`users_user.figure`, миграция 0023); у члена сборной собственная фигура сборной остаётся главной в его профиле. */
+export const figurePostRoute = withLogin(async (request, _ctx, user) => {
+  let file: File | null = null;
+  try {
+    const f = (await request.formData()).get('figure');
+    file = f instanceof File ? f : null;
+  } catch {
+    file = null;
+  }
+  if (!file) return json({ detail: 'Файл не передан.' }, { status: 400 });
+  const [row] = await db().select({ figure: usersUser.figure }).from(usersUser).where(eq(usersUser.id, user.id));
+  await remove(row?.figure ?? null);
+  const name = await save('avatars', file.name, new Uint8Array(await file.arrayBuffer()));
+  await setFigure(user, !!row?.figure, name);
+  return json({ figure: name });
+});
+
+export const figureDeleteRoute = withLogin(async (_request, _ctx, user) => {
+  const [row] = await db().select({ figure: usersUser.figure }).from(usersUser).where(eq(usersUser.id, user.id));
+  if (row?.figure) {
+    await remove(row.figure);
+    await setFigure(user, true, null);
+  }
+  return json({ figure: null });
+});
+
+async function setFigure(user: User, had: boolean, name: string | null) {
+  await db().transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    await tx.update(usersUser).set({ figure: name }).where(eq(usersUser.id, user.id));
+    await audit(tx, {
+      actor: user, role: await actingRole(tx, user, SELF_ROLES), action: 'figure_changed',
+      object: { type: 'user', id: user.id, label: user.name }, subjectId: user.id,
+      details: [{ label: 'Фигура', before: had ? 'Прежняя фигура' : null, after: name ? 'Новая фигура' : null }],
+    });
+  });
+}
+
 /** Фото в учётке и строка журнала «Сменил фото» ✳ (30.11.2026) — одной транзакцией. */
 async function setAvatar(user: User, name: string | null, after: string | null): Promise<User> {
   return db().transaction(async (raw) => {

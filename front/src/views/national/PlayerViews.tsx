@@ -20,18 +20,19 @@
      (`MyMatchBoard`); «Аналитика» (Э14.6) — сводки сезона (`AnalyticsBoard`). */
 
 import { Spinner } from '@heroui/react';
+import { Camera } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
-import { ROLE_PLAYER, useMyProfile, useSession } from '@/entities/session';
+import { ROLE_PLAYER, setMyAvatar, setMyFigure, useMyProfile, useSession } from '@/entities/session';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { useTournament } from '@/entities/tournament';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
-import { PlayerProfile } from '@/widgets/national';
+import { ImageDialog, PlayerProfile } from '@/widgets/national';
 import { SelfApplicationBar } from '@/features/self-application';
 import { PlayerHome } from '@/widgets/player-home';
 import { PlayerTournament } from '@/widgets/player-tournament';
@@ -64,11 +65,12 @@ function PlayerAccountStats() {
   );
 }
 
-/** Баннер карточки на «Меню» ✳ (13.12.2026): градиент бренда, справа фигура по пояс из рейтинговой карточки; нет снимка —
+/** Баннер карточки на «Меню» ✳ (13.12.2026): градиент бренда, по центру фигура по пояс из рейтинговой карточки; нет снимка —
  *  белый контур своего пола (`placeholderFigure`), как в шапке профиля. */
 function PlayerAccountBanner() {
   const { user } = useSession();
-  const r = useRatingCard(user?.id ?? '').data?.profile;
+  const card = useRatingCard(user?.id ?? '');
+  const r = card.data?.profile;
   const figure = r?.figure ?? null;
   return (
     <div className="absolute inset-0 bg-[linear-gradient(110deg,var(--color-brand-700)_0%,var(--color-brand-600)_45%,color-mix(in_srgb,var(--color-brand-500)_70%,var(--color-brand-600))_100%)]">
@@ -76,11 +78,31 @@ function PlayerAccountBanner() {
       <img
         src={figure ?? placeholderFigure(user?.id ?? '', r?.sex)}
         alt=""
-        className={'absolute right-3 bottom-0 h-[96%] w-auto max-w-none object-contain object-bottom ' + (figure ? '' : 'opacity-70 brightness-0 invert')}
+        className={'absolute bottom-0 left-1/2 h-[90%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom ' + (figure ? '' : 'opacity-70 brightness-0 invert')}
         data-testid="account-figure"
         data-photo={figure ? 'yes' : 'no'}
       />
+      {/* Сменить фигуру ✳ (13.12.2026): то же окно с обрезкой, что в шапке профиля. */}
+      <span className="absolute top-3 right-3">
+        <ImageDialog save={setMyFigure} kind="figure" has={!!figure} onChanged={card.reload}>
+          <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-neutral-700 shadow-sm hover:bg-white">
+            <Camera size={14} /> Фигура
+          </span>
+        </ImageDialog>
+      </span>
     </div>
+  );
+}
+
+/** Сменить своё фото с «Меню» ✳ (13.12.2026): окно с круглой обрезкой; после — перечитать сессию, аватар в оболочке из неё. */
+function PlayerAvatarEdit() {
+  const { user, reload } = useSession();
+  return (
+    <ImageDialog save={setMyAvatar} kind="avatar" has={!!user?.avatar} onChanged={() => void reload()}>
+      <span className="grid size-9 place-items-center rounded-full border-2 border-white bg-brand-500 text-white shadow-md hover:brightness-110">
+        <Camera size={15} />
+      </span>
+    </ImageDialog>
   );
 }
 
@@ -109,6 +131,7 @@ function PlayerShell({ active, sub, actions, title, back, phoneBare, children }:
       phoneBare={phoneBare}
       account={<PlayerAccountStats />}
       accountBanner={<PlayerAccountBanner />}
+      accountAvatar={<PlayerAvatarEdit />}
       bleed
     >
       {children}

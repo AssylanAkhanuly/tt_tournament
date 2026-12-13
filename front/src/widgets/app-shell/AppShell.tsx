@@ -14,7 +14,7 @@
    Подписей-заголовков в меню нет (решение владельца продукта, 28.10.2026). */
 
 import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, Tooltip, useOverlayState } from '@heroui/react';
-import { BadgeCheck, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -95,6 +95,9 @@ export function AppShell({
   profileHref,
   account,
   accountBanner,
+  accountAvatar,
+  menuPage,
+  onOpenMenu,
   actions,
   bleed = false,
   canvas = false,
@@ -129,6 +132,12 @@ export function AppShell({
   account?: ReactNode;
   /** Баннер карточки человека на «Меню» ✳ (13.12.2026) — у спортсмена фигура (или контур-заглушка) на градиенте бренда. */
   accountBanner?: ReactNode;
+  /** Кнопка у аватара на «Меню» ✳ (13.12.2026) — сменить фото. */
+  accountAvatar?: ReactNode;
+  /** «Меню» — своя страница `/menu` ✳ (13.12.2026, просьба владельца продукта): оболочка рисует её вместо содержимого. */
+  menuPage?: boolean;
+  /** Вкладка «Меню» ведёт на страницу; нет — открывает её на месте, как раньше. */
+  onOpenMenu?: () => void;
   /** Шапка сайдбара над разделами: где человек сейчас (страница турнира —
    *  «← Все турниры», название и дата). Нет — разделы сразу. */
   context?: ReactNode;
@@ -159,7 +168,8 @@ export function AppShell({
   const openProfile = profileHref ? () => onOpen?.(profileHref) : profile.open;
   const narrow = useNarrow();
   // Телефон: «Профиль» в панели вкладок открывает страницу аккаунта на месте содержимого.
-  const [accountPage, setAccountPage] = useState(false);
+  const [accountLocal, setAccountPage] = useState(false);
+  const accountPage = menuPage || accountLocal;
   // Экран забрал вкладки себе (`usePageTabs`) — на телефоне полосы над ним нет.
   const [tabsTaken, setTabsTaken] = useState(false);
   const [corner, setCorner] = useState<HTMLDivElement | null>(null);
@@ -623,6 +633,7 @@ export function AppShell({
                 onSignOut={onSignOut}
                 extra={account}
                 banner={accountBanner}
+                avatarEdit={accountAvatar}
               />
             ) : (
               <>
@@ -701,7 +712,7 @@ export function AppShell({
           {/* «Меню» — последняя вкладка: остальные разделы и человек (роль, профиль, «Выйти»). */}
           <button
             type="button"
-            onClick={() => setAccountPage(true)}
+            onClick={() => (onOpenMenu ? onOpenMenu() : setAccountPage(true))}
             aria-label="Меню"
             aria-current={menuLit || undefined}
             className={'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] font-medium [&_svg]:size-[22px] ' + (menuLit ? 'bg-brand-50 text-brand-700' : 'text-shell-muted')}
@@ -744,9 +755,10 @@ export function AppShell({
 
 /** Страница «Меню» на телефоне ✳ (23.11.2026, решения владельца продукта):
     кто вошёл, разделы, не поместившиеся в панель вкладок, «Работать как»
-    (роли), «Профиль» и «Выйти» — строками меню. Голова ✳ (13.12.2026, образец владельца продукта; заголовка «Меню» нет — просьба владельца продукта): аватар по центру наезжает на белую карточку — имя и почта слева, роль меткой справа, ниже цифры роли
-    (`extra`, отдельным рядом под карточкой: у спортсмена — рейтинг, матчи, победы). */
-function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRole, onProfile, onSignOut, extra, banner }: {
+    (роли), «Профиль» и «Выйти» — строками меню. Голова ✳ (13.12.2026, образец владельца продукта; заголовка «Меню» нет — просьба владельца продукта): аватар по центру на нижнем крае баннера, под ним имя и почта, ниже цифры роли
+    (`extra`, отдельным рядом: у спортсмена — рейтинг, матчи, победы); метки роли нет, обёрток-карточек нет, разделители
+    строк — во всю ширину (13.12.2026). */
+function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRole, onProfile, onSignOut, extra, banner, avatarEdit }: {
   more: ShellNavItem[];
   active?: string;
   onNavigate: (label: string) => void;
@@ -758,42 +770,36 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
   onSignOut: () => void;
   extra?: ReactNode;
   banner?: ReactNode;
+  avatarEdit?: ReactNode;
 }) {
   const row = 'flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px]';
   return (
-    <div className="flex flex-col gap-6 px-4 pt-6 pb-6" data-testid="account-page">
-      <div>
-        {/* С баннером аватар наезжает на его нижний край, без баннера — на верх карточки. */}
-        <div className={banner ? 'overflow-hidden rounded-3xl bg-shell-side shadow-sm ring-1 ring-shell-line' : 'relative pt-14'} data-testid="account-card">
-          {banner && (
-            <div className="relative h-40 overflow-hidden" data-testid="account-banner">
-              {banner}
-            </div>
-          )}
-          <div className={'relative flex flex-col gap-4 px-4 pt-16 pb-4 ' + (banner ? '' : 'rounded-3xl bg-shell-side shadow-sm ring-1 ring-shell-line')}>
-            <Avatar className={'absolute left-1/2 z-10 size-28 -translate-x-1/2 rounded-full ring-4 ' + (banner ? '-top-14 ring-shell-side' : '-top-14 ring-shell-canvas')}>
-              {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
-              <Avatar.Fallback className="rounded-full text-[36px]">{person.name.slice(0, 1)}</Avatar.Fallback>
-            </Avatar>
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[18px] leading-tight font-semibold">{person.name}</div>
-                {person.email && <div className="mt-0.5 truncate text-[13px] text-shell-muted">{person.email}</div>}
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-shell-ink px-3 py-1.5 text-[12px] font-semibold text-shell-side" data-testid="account-role">
-                <BadgeCheck size={14} aria-hidden />
-                {role.title}
-              </span>
-            </div>
+    // Без карточек-обёрток ✳ (13.12.2026, просьба владельца продукта): баннер во всю ширину, разделители строк — от края до края.
+    <div className="flex flex-col gap-6 pb-6" data-testid="account-page">
+      <div data-testid="account-card">
+        {banner ? (
+          <div className="relative h-80 overflow-hidden" data-testid="account-banner">
+            {banner}
           </div>
+        ) : (
+          <div className="h-16" />
+        )}
+        <div className="relative flex flex-col items-center px-4 pt-16 text-center">
+          <Avatar className="absolute -top-14 left-1/2 z-10 size-28 -translate-x-1/2 rounded-full ring-4 ring-brand-500">
+            {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
+            <Avatar.Fallback className="rounded-full text-[36px]">{person.name.slice(0, 1)}</Avatar.Fallback>
+          </Avatar>
+          {avatarEdit && <span className="absolute top-7 left-[calc(50%+26px)] z-20">{avatarEdit}</span>}
+          <div className="max-w-full truncate text-[20px] leading-tight font-semibold">{person.name}</div>
+          {person.email && <div className="mt-0.5 max-w-full truncate text-[13px] text-shell-muted">{person.email}</div>}
         </div>
-        {/* Цифры — отдельно под карточкой ✳ (13.12.2026, просьба владельца продукта). */}
-        {extra && <div className="mt-3">{extra}</div>}
+        {/* Цифры — отдельно под именем ✳ (13.12.2026, просьба владельца продукта). */}
+        {extra && <div className="mt-4 px-4">{extra}</div>}
       </div>
       {more.length > 0 && (
         <section>
-          <p className="px-4 pb-1.5 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Разделы</p>
-          <div className="divide-y divide-shell-line overflow-hidden rounded-2xl bg-shell-side ring-1 ring-shell-line">
+          <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Разделы</p>
+          <div className="divide-y divide-shell-line border-y border-shell-line">
             {more.map((item) => {
               const on = item.label === active;
               return (
@@ -819,8 +825,8 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
       )}
       {roles.length > 1 && (
         <section>
-          <p className="px-4 pb-1.5 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Работать как</p>
-          <div className="divide-y divide-shell-line overflow-hidden rounded-2xl bg-shell-side ring-1 ring-shell-line">
+          <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Работать как</p>
+          <div className="divide-y divide-shell-line border-y border-shell-line">
             {roles.map((r) => {
               const on = r.title === role.title;
               return (
@@ -833,7 +839,7 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
           </div>
         </section>
       )}
-      <div className="divide-y divide-shell-line overflow-hidden rounded-2xl bg-shell-side ring-1 ring-shell-line">
+      <div className="divide-y divide-shell-line border-y border-shell-line">
         <button type="button" className={row} onClick={onProfile} data-testid="person-profile">
           <User size={18} className="text-shell-muted" />
           <span className="flex-1">Профиль</span>

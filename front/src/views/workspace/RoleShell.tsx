@@ -18,6 +18,7 @@ import { useEffect, type ReactNode } from 'react';
 import { ROLE_REFEREE, useSession, workspacesOf } from '@/entities/session';
 import { AppShell, type ShellNavItem, type ShellSubItem } from '@/widgets/app-shell';
 
+import { MENU_PATH, rememberShell } from './lastShell';
 import { positionLabel, REFEREE_NAV, REFEREE_PROFILE, refereeNav } from './refereeCabinet';
 
 export type RoleNavItem = ShellNavItem & { href: string };
@@ -32,6 +33,7 @@ export function RoleShell({
   profileHref,
   account,
   accountBanner,
+  accountAvatar,
   bleed,
   canvas,
   phoneBare,
@@ -42,6 +44,7 @@ export function RoleShell({
   sections,
   section,
   underReferee,
+  menuPage,
   children,
 }: {
   /** Вид роли (`Role.kind` на сервере), без которой в кабинет не пускаем;
@@ -61,6 +64,7 @@ export function RoleShell({
   /** Цифры человека на «Меню» телефона. */
   account?: ReactNode;
   accountBanner?: ReactNode;
+  accountAvatar?: ReactNode;
   bleed?: boolean;
   canvas?: boolean;
   /** Телефон без шапки кабинета — экран сам рисует возврат. */
@@ -81,12 +85,16 @@ export function RoleShell({
   section?: string;
   /** Должность турнира: у судьи — внутри кабинета судьи. */
   underReferee?: boolean;
+  /** Страница «Меню» (`/menu`) этого кабинета. */
+  menuPage?: boolean;
   children?: ReactNode;
 }) {
   const router = useRouter();
   const path = usePathname() || '/';
   const { user, loading, hasRole, signOut } = useSession();
   const allowed = (Array.isArray(kind) ? kind : [kind]).some((k) => hasRole(k));
+  // Кабинет запоминает себя для страницы «Меню» ✳ (13.12.2026): `/menu` рисует ту же оболочку — разделы, роль, цифры.
+  if (!menuPage && allowed && !(underReferee && hasRole(ROLE_REFEREE))) rememberShell({ kind, title, nav, profileHref, account, accountBanner, accountAvatar, home });
 
   useEffect(() => {
     if (!loading && !allowed) router.replace('/login?next=' + encodeURIComponent(path));
@@ -126,6 +134,7 @@ export function RoleShell({
       profileHref={profileHref}
       account={account}
       accountBanner={accountBanner}
+      accountAvatar={accountAvatar}
       bleed={bleed}
       canvas={canvas}
       phoneBare={phoneBare}
@@ -139,6 +148,8 @@ export function RoleShell({
       onOpen={(href) => router.push(href)}
       onSwitchRole={(to) => router.push(to)}
       onSignOut={() => void signOut()}
+      menuPage={menuPage}
+      onOpenMenu={() => router.push(MENU_PATH)}
     >
       {children}
     </AppShell>

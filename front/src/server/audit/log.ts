@@ -36,6 +36,7 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   // Свои данные ✳ (30.11.2026, users/profile.ts): контакты — логин и связь, фото — лицо человека в системе.
   contacts_changed: { label: 'Изменил контакты', category: 'accounts' },
   avatar_changed: { label: 'Сменил фото', category: 'accounts' },
+  figure_changed: { label: 'Сменил фигуру', category: 'accounts' },
   tournament_created: { label: 'Завёл турнир', category: 'tournaments' },
   tournament_updated: { label: 'Изменил сведения турнира', category: 'tournaments' },
   tournament_published: { label: 'Опубликовал турнир', category: 'tournaments' },

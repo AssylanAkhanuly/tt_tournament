@@ -80,3 +80,15 @@ export function useMyProfile() {
     reload: useCallback(() => setTick((t) => t + 1), []),
   };
 }
+
+/** Своя фигура по пояс ✳ (13.12.2026): файл — загрузить, `null` — снять. */
+export async function setMyFigure(file: File | null): Promise<void> {
+  const init: RequestInit = { method: file ? 'POST' : 'DELETE', credentials: 'include' };
+  if (file) {
+    const form = new FormData();
+    form.append('figure', file);
+    init.body = form;
+  }
+  const res = await fetch('/api/auth/me/figure/', init);
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { detail?: string }).detail ?? 'Фигура не сохранена (' + res.status + ')');
+}
