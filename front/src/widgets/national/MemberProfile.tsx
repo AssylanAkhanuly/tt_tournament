@@ -90,7 +90,13 @@ export function MemberProfile({
   const kpis = <Kpis rating={member.person.rating ? Number(member.person.rating) : null} card={card} />;
   const ratingBlock = <RatingBlock userId={member.person.id} card={card} />;
   const facts = <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} />;
-  // Пункты подготовки своей страницей — без серого поля и обёртки ✳ (13.12.2026, просьба владельца продукта).
+  // Пункты подготовки и сведения своей страницей — без серого поля и обёртки ✳ (13–14.12.2026, просьбы владельца продукта).
+  if (part === 'facts')
+    return (
+      <div className="h-full min-h-0 overflow-y-auto bg-shell-page" data-testid="member-profile-part" data-part={part}>
+        <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} bare />
+      </div>
+    );
   if (part === 'points')
     return (
       <div className="h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-0" data-testid="member-profile-part" data-part={part}>
@@ -110,7 +116,6 @@ export function MemberProfile({
             </>
           )}
           {part === 'h2h' && h2h}
-          {part === 'facts' && facts}
         </div>
       </div>
     );

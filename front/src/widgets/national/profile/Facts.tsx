@@ -24,14 +24,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function Facts({ member, canEdit, onChanged, place }: { member: NationalMember; canEdit: boolean; onChanged: () => void; place?: number }) {
+/** `bare` — своя страница блока ✳ (14.12.2026, просьба владельца продукта): без карточки и заголовка (он — в шапке
+ *  страницы), строки от края до края. */
+export function Facts({ member, canEdit, onChanged, place, bare = false }: { member: NationalMember; canEdit: boolean; onChanged: () => void; place?: number; bare?: boolean }) {
   const p = member.person;
   const pr = member.profile;
   const years = age(pr?.birthDate, p.birthYear);
   const edit = useMemberEdit(canEdit);
   const coach = member.personalCoach?.name ?? 'Без личного тренера';
-  return (
-    <Panel title="Сведения" testId="member-strip">
+  const body = (
+    <>
       <ul className="m-0 flex list-none flex-col p-0">
         {place !== undefined && (
           <Row label="Место в листе">
@@ -100,6 +102,17 @@ export function Facts({ member, canEdit, onChanged, place }: { member: NationalM
         {pr?.phone && <Row label="Телефон">{pr.phone}</Row>}
       </ul>
       {edit.error && <p className="m-0 mt-3 text-[13px] text-red-600">{edit.error}</p>}
+    </>
+  );
+  if (bare)
+    return (
+      <section className="bg-shell-page px-4 py-4" data-testid="member-strip">
+        {body}
+      </section>
+    );
+  return (
+    <Panel title="Сведения" testId="member-strip">
+      {body}
     </Panel>
   );
 }
