@@ -137,13 +137,20 @@ export function roundLabel(round: number, rounds: number, consolation: boolean, 
 const winnerSide = (winner: string | null, p1: string | null, p2: string | null): 1 | 2 | null =>
   !winner ? null : winner === p1 ? 1 : winner === p2 ? 2 : null;
 
-export async function competition(x: Exec, id: string): Promise<Competition | null> {
+async function isParticipant(x: Exec, tournamentId: string, userId: string) {
+  const [row] = await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, tournamentId), eq(participants.userId, userId))).limit(1);
+  return !!row;
+}
+
+/** `participant` ✳ (14.12.2026): участнику турнира страница открыта и без публикации — по живым данным. Турнир, внесённый
+ *  протоколом вручную, мог так и остаться черновиком, а у спортсмена он есть в «Турнирах», и ссылка вела на «не найден». */
+export async function competition(x: Exec, id: string, opts: { participant?: string | null } = {}): Promise<Competition | null> {
   if (!isUuid(id)) return null;
   const live = await tournamentRow(x, id);
   if (!live) return null;
   const p = (await latestOf(x, [live.id])).get(live.id);
-  if (!p) return null;
-  const t = overlay(live, p.data as Snapshot);
+  if (!p && !(opts.participant && (await isParticipant(x, live.id, opts.participant)))) return null;
+  const t = p ? overlay(live, p.data as Snapshot) : live;
 
   const [kind] = t.templateId !== null ? await x.select({ name: templates.name }).from(templates).where(eq(templates.id, t.templateId)) : [];
   const roster = await x.select({ p: participants, name: users.name, prof: profiles }).from(participants)
@@ -253,7 +260,8 @@ export async function competition(x: Exec, id: string): Promise<Competition | nu
     participantLimit: t.participantLimit, regionQuota: t.regionQuota,
     applicants: REGISTRY.filter((a) => kinds.includes(a.key)).map((a) => a.label),
     recruitmentOpen: !!p && playersOpen(live), cancelReason: live.status === 'cancelled' ? live.cancelReason : null,
-    version: p.number, publishedAt: isoDateTime(p.publishedAt), participants: people, groups: tables, matches: list,
+    // Черновик участнику ✳ (14.12.2026): версии публикации нет — 0 и время заведения.
+    version: p?.number ?? 0, publishedAt: p ? isoDateTime(p.publishedAt) : isoDateTime(live.createdAt), participants: people, groups: tables, matches: list,
     placings: results,
     bracket: bracketMatches,
     sections: double

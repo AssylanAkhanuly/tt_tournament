@@ -127,9 +127,16 @@ export const detailRoute = withUser<PkCtx>(async (request, { params }, user) => 
   const { pk } = await params;
   if (!isUuid(pk)) return notFound();
   const t = await tournamentRow(db(), pk);
-  if (!t || !(await visible(db(), user, [t])).length) return notFound();
+  // Участник видит свой турнир и черновиком ✳ (14.12.2026): протокол вручную мог остаться неопубликованным, а у
+  // спортсмена турнир есть в «Турнирах». Только эта страница — в списках (календарь) черновика у него по-прежнему нет.
+  if (!t || !((await visible(db(), user, [t])).length || (user && (await isParticipant(db(), t.id, user.id))))) return notFound();
   return json(await serializeTournament(db(), t, request, user));
 });
+
+async function isParticipant(x: Exec, tournamentId: string, userId: string) {
+  const [row] = await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, tournamentId), eq(participants.userId, userId))).limit(1);
+  return !!row;
+}
 
 /** POST /api/tournaments/<pk>/publish/ — опубликовать сведения новой версией (`note` — по желанию). Правят
  *  те же, кто правит сведения. */
