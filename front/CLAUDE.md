@@ -1698,7 +1698,7 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
   reason|receipt`, история `fee-history-row`; сумма оплаты `fee-amount`; по состоянию — `fee-reject-open`,
   `fee-confirm-note-open`, `fee-confirm`; пометка или причина в этом же окне — `fee-note` / `fee-reason`,
   `fee-dialog-submit`). `/economist/journal` — `fee-journal` (строка `fee-journal-row` с
-  `data-action`, `fee-journal-details`, поиск `fee-journal-search`). У спортсмена — `/player/fees` (`MyFeesBoard`:
+  `data-action`, `fee-journal-details`, поиск `fee-journal-search`). У спортсмена — `/player/fees` (на телефоне — не вкладкой, а строкой «Разделов» на «Меню», `secondary` ✳ 13.12.2026; `MyFeesBoard`:
   `my-fee-row` с `data-kind`, `my-fee-status`, `my-fee-basis`, `my-fee-reason`, `my-fee-receipt` →
   `my-fee-receipt-input`); отказ заявки «не оплачен регистрационный взнос» — «Оплатить» `self-pay` на полосе заявки.
   Проверка — `e2e/economist.spec.ts`, учётка `E2E_ECONOMIST`.
