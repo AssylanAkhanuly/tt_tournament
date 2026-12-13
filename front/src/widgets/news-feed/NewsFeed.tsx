@@ -17,7 +17,7 @@
 import { Spinner } from '@heroui/react';
 import { ChevronRight, Newspaper } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { fetchNewsFeed, type FeedNews } from '@/entities/news';
 import { BrandBand } from '@/shared/ui/BrandBand';
@@ -72,7 +72,9 @@ function NewsCard({ n }: { n: FeedNews }) {
   );
 }
 
-export function NewsFeed() {
+/** `top` — что стоит на синей шапке вместо главных новостей (у спортсмена — лента своих матчей); тогда все новости —
+ *  списком ниже, как «Trending News» у образца. */
+export function NewsFeed({ top }: { top?: ReactNode }) {
   const [items, setItems] = useState<FeedNews[]>([]);
   const [count, setCount] = useState<number | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -113,14 +115,15 @@ export function NewsFeed() {
     [more, failed, count, load, items.length],
   );
 
-  const featured = items.slice(0, FEATURED);
-  const rest = items.slice(FEATURED);
+  const featured = top ? [] : items.slice(0, FEATURED);
+  const rest = top ? items : items.slice(FEATURED);
 
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 pb-28 md:pb-6" data-testid="news-feed">
       {/* Синяя шапка уходит под половину главной карточки. */}
       <div className="relative">
         <BrandBand />
+        {top && <div className="relative">{top}</div>}
         {featured.length > 0 && (
           <div className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] pb-2 [scrollbar-width:none]" data-testid="news-featured-strip">
             {featured.map((n) => (
