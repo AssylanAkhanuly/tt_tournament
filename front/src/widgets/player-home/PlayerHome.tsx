@@ -22,8 +22,6 @@ import { tournamentPhoto, useMyMatches, useTournaments, type TournamentSummary }
 import { BrandBand } from '@/shared/ui/BrandBand';
 import { dateText, Fig, Person, PhotoStrip, SeasonCard, SectionHead } from '@/shared/ui/HomeKit';
 
-import { MatchSwiper } from './MatchSwiper';
-
 function Featured({ t, href, entered }: { t: TournamentSummary; href: string; entered: boolean }) {
   return (
     <Link href={href} className="relative block overflow-hidden rounded-[24px] bg-neutral-200" data-testid="home-featured">
@@ -73,11 +71,10 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
   const them = next && (next.player1.id === userId ? next.player2 : next.player1);
 
   return (
-    // Синяя шапка со знаком ✳ (14.12.2026) — во всю ширину; под ней сверху лента своих матчей.
+    // Синяя шапка со знаком ✳ (14.12.2026) — во всю ширину, под карточкой сезона.
     <div className="relative">
       <BrandBand className="h-[150px]" />
       <div className="relative mx-auto flex max-w-[760px] flex-col gap-5 px-5 py-5 max-md:px-4 max-md:pt-0" data-testid="player-home">
-        <MatchSwiper live={mine.data ?? null} played={stats.data?.matches ?? []} me={{ id: userId, name, avatar }} tournamentHref={tournamentHref} />
       {/* Приветствия с фото и именем нет ✳ (13.12.2026, просьба владельца продукта): фото — во вкладке «Профиль». */}
       <SeasonCard title="Прогресс сезона" share={share} shareLabel="побед" testId="home-progress">
         <Fig icon={<Swords size={16} />} value={totals?.matches ?? '—'} label="Матчей" />
