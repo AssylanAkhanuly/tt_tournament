@@ -5,7 +5,8 @@
 
    - синяя шапка со знаком посередине (у образца — название приложения), синий фон уходит под половину главной
      карточки;
-   - главная карточка лентой вбок с краями соседних (у образца — матч на снимке стадиона): три свежие новости — снимок,
+   - главная карточка лентой вбок с краями соседних (у образца — матч на снимке стадиона): пять свежих новостей по кругу,
+     посередине одна, сама листается раз в 5 с — снимок,
      тёмная шторка, дата таблеткой и заголовок белым;
    - под ней полоса «Трансляции» карточками вбок (у образца — «Upcoming Matches»: первая синяя, остальные белые):
      видео сайта с отметкой «трансляция» (`fetchStreams`), стол — в названии; карточка открывает трансляцию на YouTube;
@@ -23,8 +24,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { fetchNewsFeed, fetchStreams, type FeedNews, type LiveStream } from '@/entities/news';
 import { BrandBand } from '@/shared/ui/BrandBand';
+import { Autoplay } from 'swiper/modules';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import 'swiper/css';
 
-const FEATURED = 3;
+// Главных новостей в карусели: петле Swiper нужно с запасом больше, чем видно разом (1,12 слайда).
+const FEATURED = 5;
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '');
 
@@ -44,7 +49,7 @@ function FeaturedCard({ n }: { n: FeedNews }) {
   return (
     <Link
       href={`/news/${n.slug}`}
-      className="relative isolate flex h-44 w-[86%] shrink-0 snap-center flex-col justify-between overflow-hidden rounded-2xl p-4 text-white shadow-md"
+      className="relative isolate flex h-44 w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-white shadow-md"
       data-testid="news-featured"
       data-slug={n.slug}
     >
@@ -171,11 +176,26 @@ export function NewsFeed() {
       <div className="relative">
         <BrandBand />
         {featured.length > 0 && (
-          <div className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] pb-2 [scrollbar-width:none]" data-testid="news-featured-strip">
+          // Карусель по кругу ✳ (14.12.2026, просьба владельца продукта): посередине всегда одна новость, по бокам — узкие
+          // края соседних (и у первой — слева последняя), сама листается раз в 5 с; жест пользователя её не останавливает.
+          <Swiper
+            modules={[Autoplay]}
+            loop
+            centeredSlides
+            slidesPerView={1.18}
+            spaceBetween={8}
+            autoplay={{ delay: 5000, disableOnInteraction: false }}
+            // Соседние карточки меньше центральной ✳ (14.12.2026, просьбы владельца продукта): уменьшены к краю, который смотрит на
+            // центральную, — между ними тот же узкий зазор, а не дыра от уменьшения.
+            className="relative !pb-2 [&_.swiper-slide]:scale-[0.88] [&_.swiper-slide]:transition-transform [&_.swiper-slide]:duration-300 [&_.swiper-slide-active]:scale-100 [&_.swiper-slide-next]:origin-left [&_.swiper-slide-prev]:origin-right"
+            data-testid="news-featured-strip"
+          >
             {featured.map((n) => (
-              <FeaturedCard key={n.slug} n={n} />
+              <SwiperSlide key={n.slug}>
+                <FeaturedCard n={n} />
+              </SwiperSlide>
             ))}
-          </div>
+          </Swiper>
         )}
       </div>
 
