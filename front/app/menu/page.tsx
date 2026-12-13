@@ -2,7 +2,7 @@
 
 import type { Metadata } from 'next';
 
-import { MenuView } from '@/views/workspace/MenuView';
+import { MenuView } from '@/views/menu/MenuView';
 
 export const metadata: Metadata = { title: 'Меню — ФНТ РК' };
 

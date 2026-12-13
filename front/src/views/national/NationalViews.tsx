@@ -36,7 +36,7 @@ import {
   workspacesOf,
 } from '@/entities/session';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
-import { MENU_PATH } from '@/views/workspace/lastShell';
+import { MENU_PATH } from '@/views/workspace';
 
 import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';

@@ -8,12 +8,14 @@ import { Camera, HeartPulse, Info, ListChecks, Swords, TrendingUp } from 'lucide
 
 import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
-import { setMyAvatar, setMyFigure, useSession } from '@/entities/session';
+import { ROLE_PLAYER, setMyAvatar, setMyFigure, useSession } from '@/entities/session';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { AccountLinks } from '@/widgets/app-shell';
 import { ImageDialog } from '@/widgets/national';
 
-import { PLAYER_PROFILE } from './playerNav';
+import type { ShellMemory } from '@/views/workspace';
+
+import { PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 
 /** Цифры спортсмена на «Меню» телефона ✳ (13.12.2026): рейтинг, матчи, победы — те же, что на главной. Грузятся, только когда
  *  «Меню» открыто: узел монтируется вместе со страницей. */
@@ -116,3 +118,16 @@ export function PlayerProfileLinks() {
   if (!me.data && !me.error) return null;
   return <AccountLinks title="Мой профиль" items={items.filter((i) => i.show)} />;
 }
+
+/** Оболочка кабинета спортсмена для `/menu` ✳ (13.12.2026): её же надевает `PlayerShell`, и `/menu` после перезагрузки
+ *  собирает ту же голову и строки (`views/menu/shells.tsx`). */
+export const playerMenuShell = (): ShellMemory => ({
+  kind: ROLE_PLAYER,
+  title: 'Спортсмен',
+  nav: PLAYER_NAV,
+  profileHref: PLAYER_PROFILE,
+  account: <PlayerAccountStats />,
+  accountBanner: <PlayerAccountBanner />,
+  accountAvatar: <PlayerAvatarEdit />,
+  accountLinks: <PlayerProfileLinks />,
+});

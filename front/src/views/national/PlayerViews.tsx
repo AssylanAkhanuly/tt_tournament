@@ -24,21 +24,21 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
-import { ROLE_PLAYER, useMyProfile, useSession } from '@/entities/session';
+import { useMyProfile, useSession } from '@/entities/session';
 import { useTournament } from '@/entities/tournament';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
 import { PlayerProfile, type ProfilePart } from '@/widgets/national';
-import { MENU_PATH } from '@/views/workspace/lastShell';
+import { MENU_PATH } from '@/views/workspace';
 import { SelfApplicationBar } from '@/features/self-application';
 import { PlayerHome } from '@/widgets/player-home';
 import { PlayerTournament } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
 import { NationalMemberView } from './NationalViews';
-import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks } from './playerAccount';
-import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
+import { playerMenuShell } from './playerAccount';
+import { EditDataLink, PLAYER_PROFILE } from './playerNav';
 import { MyFeesBoard } from '@/widgets/fees';
 
 function PlayerShell({ active, sub, actions, title, back, phoneBare, children }: {
@@ -53,21 +53,15 @@ function PlayerShell({ active, sub, actions, title, back, phoneBare, children }:
 }) {
   return (
     <RoleShell
-      kind={ROLE_PLAYER}
-      title="Спортсмен"
-      nav={PLAYER_NAV}
+      // Кабинет, голова «Меню» и строки профиля — одной оболочкой с `/menu` (`playerMenuShell`).
+      {...playerMenuShell()}
       active={active}
       sub={sub}
-      profileHref={PLAYER_PROFILE}
       actions={actions}
       pageTitle={title}
       sections={title ? [] : undefined}
       back={back}
       phoneBare={phoneBare}
-      account={<PlayerAccountStats />}
-      accountBanner={<PlayerAccountBanner />}
-      accountAvatar={<PlayerAvatarEdit />}
-      accountLinks={<PlayerProfileLinks />}
       bleed
     >
       {children}
