@@ -14,7 +14,7 @@
    Подписей-заголовков в меню нет (решение владельца продукта, 28.10.2026). */
 
 import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, Tooltip, useOverlayState } from '@heroui/react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -718,13 +718,18 @@ export function AppShell({
           <button
             type="button"
             onClick={() => (onOpenMenu ? onOpenMenu() : setAccountPage(true))}
-            aria-label="Меню"
+            aria-label="Профиль"
             aria-current={menuLit || undefined}
-            className={'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] font-medium [&_svg]:size-[22px] ' + (menuLit ? 'bg-brand-50 text-brand-700' : 'text-shell-muted')}
+            className={'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] font-medium ' + (menuLit ? 'bg-shell-pick text-shell-pick-ink shadow-sm' : 'text-shell-muted')}
             data-testid="side-person"
           >
-            <Menu />
-            <span className="max-w-full truncate">Меню</span>
+            {/* Вкладка «Профиль» — своё фото размером значка соседних вкладок ✳ (13.12.2026, просьбы владельца продукта:
+                «фото вместо значка», «не Меню, а Профиль», «размером как кнопки»); выбрана — кольцо акцента. */}
+            <Avatar className={'size-[22px] ' + (menuLit ? 'ring-2 ring-white' : 'ring-1 ring-shell-line')} data-testid="tab-avatar">
+              {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
+              <Avatar.Fallback className="text-[10px]">{person.name.slice(0, 1)}</Avatar.Fallback>
+            </Avatar>
+            <span className="max-w-full truncate">Профиль</span>
           </button>
         </nav>
       )}
@@ -825,7 +830,9 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
         {extra && <div className="mt-4 px-4">{extra}</div>}
       </div>
       {links}
-      {more.length > 0 && (
+      {/* Свои строки кабинета (`links`) — всё меню кабинета ✳ (13.12.2026, просьба владельца продукта: «разложить по разделам»):
+          тогда ни «Разделов», ни строки «Профиль» — кабинет сам раскладывает их по группам. */}
+      {!links && more.length > 0 && (
         <section>
           <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Разделы</p>
           <div className="divide-y divide-shell-line border-y border-shell-line">
@@ -869,11 +876,13 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
         </section>
       )}
       <div className="divide-y divide-shell-line border-y border-shell-line">
-        <button type="button" className={row} onClick={onProfile} data-testid="person-profile">
-          <User size={18} className="text-shell-muted" />
-          <span className="flex-1">Профиль</span>
-          <ChevronRight size={18} className="text-shell-faint" />
-        </button>
+        {!links && (
+          <button type="button" className={row} onClick={onProfile} data-testid="person-profile">
+            <User size={18} className="text-shell-muted" />
+            <span className="flex-1">Профиль</span>
+            <ChevronRight size={18} className="text-shell-faint" />
+          </button>
+        )}
         <button type="button" className={row + ' text-red-600'} onClick={onSignOut} data-testid="person-signout">
           <LogOut size={18} />
           <span className="flex-1">Выйти</span>

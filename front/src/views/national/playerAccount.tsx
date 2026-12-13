@@ -4,7 +4,7 @@
    её надевают две оболочки кабинета спортсмена — своя (`PlayerShell`) и карточка сборной, когда спортсмен в составе
    (`NationalMemberView` с кабинетом `player`). Без второй «Меню», открытое после «Профиля», теряло баннер и цифры. */
 
-import { Camera, HeartPulse, Info, ListChecks, Swords, TrendingUp } from 'lucide-react';
+import { Banknote, Camera, HeartPulse, Info, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
 
 import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
@@ -15,7 +15,7 @@ import { ImageDialog } from '@/widgets/national';
 
 import type { ShellMemory } from '@/views/workspace';
 
-import { PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
+import { PLAYER_DATA, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 
 /** Цифры спортсмена на «Меню» телефона ✳ (13.12.2026): рейтинг, матчи, победы — те же, что на главной. Грузятся, только когда
  *  «Меню» открыто: узел монтируется вместе со страницей. */
@@ -99,24 +99,41 @@ export function PlayerAvatarEdit() {
   );
 }
 
-/** Блоки профиля строками на «Меню» ✳ (13.12.2026, просьба владельца продукта: «разбить на отдельные страницы»). Каждый —
- *  своя страница `/player/profile/<блок>`; на телефоне профиль показывает только шапку. Пункты подготовки, сведения и
- *  медкарта — только члену сборной, и то, что открыл сервер (`member.access`). */
+/** Меню вкладки «Профиль» по группам ✳ (13.12.2026, просьбы владельца продукта: «блоки — отдельными страницами»,
+ *  «разложить разделы»): «Выступления» — рейтинг и личные встречи; «Сборная» — сведения, пункты подготовки и медкарта,
+ *  только члену сборной и только открытое сервером (`member.access`); «Аккаунт» — свои данные и взносы. Каждый блок
+ *  профиля — своя страница `/player/profile/<блок>`; на телефоне профиль показывает только шапку. */
 export function PlayerProfileLinks() {
   const me = useLoad(fetchNationalMe, 'me');
   const id = me.data?.member ?? null;
   const member = useLoad(() => (id ? fetchMember(id) : Promise.resolve(null)), 'member:' + (id ?? ''));
   const m = member.data;
   const page = (part: string) => `${PLAYER_PROFILE}/profile/${part}`;
-  const items = [
-    { label: 'Рейтинг', href: page('rating'), icon: <TrendingUp />, show: true },
-    { label: 'Пункты подготовки', href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
-    { label: 'Личные встречи', href: page('h2h'), icon: <Swords />, show: true },
-    { label: 'Сведения', href: page('facts'), icon: <Info />, show: !!m },
-    { label: 'Медкарта', href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
-  ];
   if (!me.data && !me.error) return null;
-  return <AccountLinks title="Мой профиль" items={items.filter((i) => i.show)} />;
+  const national = [
+    { label: 'Сведения', href: page('facts'), icon: <Info />, show: !!m },
+    { label: 'Пункты подготовки', href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
+    { label: 'Медкарта', href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
+  ].filter((i) => i.show);
+  return (
+    <>
+      <AccountLinks
+        title="Выступления"
+        items={[
+          { label: 'Рейтинг', href: page('rating'), icon: <TrendingUp /> },
+          { label: 'Личные встречи', href: page('h2h'), icon: <Swords /> },
+        ]}
+      />
+      <AccountLinks title="Сборная" items={national} />
+      <AccountLinks
+        title="Аккаунт"
+        items={[
+          { label: 'Мои данные', href: PLAYER_DATA, icon: <PenLine /> },
+          { label: 'Взносы', href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
+        ]}
+      />
+    </>
+  );
 }
 
 /** Оболочка кабинета спортсмена для `/menu` ✳ (13.12.2026): её же надевает `PlayerShell`, и `/menu` после перезагрузки

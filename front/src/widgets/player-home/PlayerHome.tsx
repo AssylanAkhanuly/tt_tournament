@@ -14,12 +14,12 @@
    Турниры — те, что спортсмен видит (опубликованные, `useTournaments`). HeroUI + Tailwind. */
 
 import { Spinner } from '@heroui/react';
-import { CalendarDays, ChevronRight, MapPin, PenLine, Trophy, UserRound, Swords } from 'lucide-react';
+import { CalendarDays, ChevronRight, MapPin, Trophy, UserRound, Swords } from 'lucide-react';
 import Link from 'next/link';
 
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { tournamentPhoto, useMyMatches, useTournaments, type TournamentSummary } from '@/entities/tournament';
-import { dateText, Fig, Greeting, Person, PhotoStrip, SeasonCard, SectionHead, Tile } from '@/shared/ui/HomeKit';
+import { dateText, Fig, Person, PhotoStrip, SeasonCard, SectionHead } from '@/shared/ui/HomeKit';
 
 function Featured({ t, href, entered }: { t: TournamentSummary; href: string; entered: boolean }) {
   return (
@@ -71,20 +71,14 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
 
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-5 px-5 py-5 max-md:px-4" data-testid="player-home">
-      <Greeting name={name} avatar={avatar} />
-
-
+      {/* Приветствия с фото и именем нет ✳ (13.12.2026, просьба владельца продукта): фото — во вкладке «Профиль». */}
       <SeasonCard title="Прогресс сезона" share={share} shareLabel="побед" testId="home-progress">
         <Fig icon={<Swords size={16} />} value={totals?.matches ?? '—'} label="Матчей" />
         <Fig icon={<Trophy size={16} />} value={totals ? totals.wins : '—'} label="Побед" />
         <Fig icon={<CalendarDays size={16} />} value={card.data ? num2(card.data.profile.value) : '—'} label={card.data ? `Рейтинг · ${card.data.place} место из ${card.data.of}` : 'Рейтинг'} />
       </SeasonCard>
 
-      <nav className="grid grid-cols-3 gap-2" aria-label="Быстрые переходы">
-        <Tile href="/rating" icon={<Trophy size={20} />} label="Рейтинг" />
-        <Tile href="/player" icon={<UserRound size={20} />} label="Профиль" />
-        <Tile href="/player/data" icon={<PenLine size={20} />} label="Данные" />
-      </nav>
+      {/* Плиток «Рейтинг · Профиль · Данные» нет ✳ (13.12.2026, просьба владельца продукта): всё это — во вкладке «Профиль». */}
 
       {next && them && (
         // Следующий матч ✳ (30.11.2026, решение владельца продукта): заголовком раздела, карточка — фото турнира
