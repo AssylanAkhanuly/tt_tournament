@@ -357,6 +357,13 @@ export async function albumPage(x: Exec, slug: string): Promise<AlbumPage | null
   };
 }
 
+/** Трансляции столов ✳ (14.12.2026, просьба владельца продукта): опубликованные видео с отметкой «трансляция», новые
+ *  первыми — полоса «Трансляции» во вкладке «Новости» спортсмена. Стол — в названии видео («Стол 1»): своего поля стола у
+ *  видео нет, трансляцию заводят в «Галерее» сайта, как любое видео. */
+export async function liveStreams(x: Exec, limit = 12): Promise<VideoCard[]> {
+  return videoCards(x, await x.select().from(siteVideo).where(and(eq(siteVideo.isPublished, true), eq(siteVideo.isLive, true))).orderBy(...videoOrder).limit(limit));
+}
+
 /** Видео сайта: новые первыми. */
 export async function galleryVideos(x: Exec, limit = 60): Promise<VideoCard[]> {
   return videoCards(x, await x.select().from(siteVideo).where(eq(siteVideo.isPublished, true)).orderBy(...videoOrder).limit(limit));

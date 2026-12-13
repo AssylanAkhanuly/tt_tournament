@@ -158,3 +158,8 @@ export async function uploadNewsImage(file: File): Promise<string> {
 export type FeedNews = { slug: string; title: string; lead: string; cover: string | null; publishedOn: string; readMin: number };
 
 export const fetchNewsFeed = (page: number) => request<{ count: number; results: FeedNews[] }>(`/api/site/news/feed/?page=${page}`);
+
+/** Трансляция стола ✳ (14.12.2026): видео сайта с отметкой «трансляция»; стол — в названии. */
+export type LiveStream = { id: string; youtubeId: string; title: string; publishedOn: string; tournament: { id: string; name: string } | null };
+
+export const fetchStreams = () => request<LiveStream[]>('/api/site/streams/');

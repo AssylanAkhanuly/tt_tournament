@@ -34,7 +34,7 @@ import { NewsFeed } from '@/widgets/news-feed';
 import { PlayerProfile, type ProfilePart } from '@/widgets/national';
 import { MENU_PATH } from '@/views/workspace';
 import { SelfApplicationBar } from '@/features/self-application';
-import { PlayerHome, PlayerMatchSwiper } from '@/widgets/player-home';
+import { PlayerHome } from '@/widgets/player-home';
 import { PlayerTournament } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
@@ -178,11 +178,9 @@ export function PlayerPlayedView() {
 
 /** «Новости» — вкладка кабинета ✳ (13.12.2026): лента сайта карточками. */
 export function PlayerNewsView() {
-  const { user } = useSession();
   return (
     <PlayerShell active="Новости">
-      {/* Вверху, на синей шапке — лента своих матчей ✳ (14.12.2026, просьба владельца продукта), ниже — новости. */}
-      <NewsFeed top={user && <PlayerMatchSwiper me={{ id: user.id, name: user.name, avatar: user.avatar }} tournamentHref={tournamentPath} />} />
+      <NewsFeed />
     </PlayerShell>
   );
 }

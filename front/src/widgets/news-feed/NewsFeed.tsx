@@ -7,6 +7,8 @@
      карточки;
    - главная карточка лентой вбок с краями соседних (у образца — матч на снимке стадиона): три свежие новости — снимок,
      тёмная шторка, дата таблеткой и заголовок белым;
+   - под ней полоса «Трансляции» карточками вбок (у образца — «Upcoming Matches»: первая синяя, остальные белые):
+     видео сайта с отметкой «трансляция» (`fetchStreams`), стол — в названии; карточка открывает трансляцию на YouTube;
    - светло-серое поле, заголовок раздела жирным (у образца — «Trending News»): «Свежие новости»; «View all» нет —
      здесь и так вся лента (просьба владельца продукта);
    - карточки новостей столбиком: снимок сверху, белая полоса с заголовком в две строки и круглой кнопкой справа.
@@ -15,11 +17,11 @@
    когда метка внизу входит в окно. Карточка открывает новость на сайте (`/news/<slug>`). */
 
 import { Spinner } from '@heroui/react';
-import { ChevronRight, Newspaper } from 'lucide-react';
+import { ChevronRight, Newspaper, Play } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { fetchNewsFeed, type FeedNews } from '@/entities/news';
+import { fetchNewsFeed, fetchStreams, type FeedNews, type LiveStream } from '@/entities/news';
 import { BrandBand } from '@/shared/ui/BrandBand';
 
 const FEATURED = 3;
@@ -72,9 +74,53 @@ function NewsCard({ n }: { n: FeedNews }) {
   );
 }
 
-/** `top` — что стоит на синей шапке вместо главных новостей (у спортсмена — лента своих матчей); тогда все новости —
- *  списком ниже, как «Trending News» у образца. */
-export function NewsFeed({ top }: { top?: ReactNode }) {
+/** Трансляции столов — один раз при открытии; нет или не загрузились — полосы нет. */
+function useStreams() {
+  const [streams, setStreams] = useState<LiveStream[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetchStreams()
+      // Столы по номеру в названии: «Стол 2» раньше «Стол 10».
+      .then((s) => live && setStreams([...s].sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }))))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  return streams;
+}
+
+/** Карточка трансляции — как «Upcoming Matches» у образца: турнир мелко и «в эфире», стол крупно, значок воспроизведения. */
+function StreamCard({ s, accent }: { s: LiveStream; accent: boolean }) {
+  return (
+    <a
+      href={`https://www.youtube.com/watch?v=${s.youtubeId}`}
+      target="_blank"
+      rel="noreferrer"
+      className={
+        'flex h-28 w-44 shrink-0 snap-start flex-col justify-between rounded-2xl p-3 shadow-sm ' +
+        (accent ? 'bg-qtt-blue text-white' : 'bg-white text-neutral-900 ring-1 ring-neutral-200/70')
+      }
+      data-testid="news-stream"
+    >
+      <span className="flex items-center justify-between gap-2 text-[10.5px]">
+        <span className={'truncate ' + (accent ? 'text-white/80' : 'text-neutral-500')}>{s.tournament?.name ?? 'Трансляция'}</span>
+        <span className="flex shrink-0 items-center gap-1 font-semibold">
+          <span aria-hidden className="size-1.5 rounded-full bg-red-500" />
+          LIVE
+        </span>
+      </span>
+      <span className="flex items-center justify-between gap-2">
+        <span className="line-clamp-2 text-[15px] leading-tight font-bold">{s.title}</span>
+        <span className={'grid size-8 shrink-0 place-items-center rounded-full ' + (accent ? 'bg-white text-qtt-blue' : 'bg-qtt-blue text-white')}>
+          <Play size={14} className="translate-x-px" fill="currentColor" />
+        </span>
+      </span>
+    </a>
+  );
+}
+
+export function NewsFeed() {
   const [items, setItems] = useState<FeedNews[]>([]);
   const [count, setCount] = useState<number | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -115,15 +161,15 @@ export function NewsFeed({ top }: { top?: ReactNode }) {
     [more, failed, count, load, items.length],
   );
 
-  const featured = top ? [] : items.slice(0, FEATURED);
-  const rest = top ? items : items.slice(FEATURED);
+  const featured = items.slice(0, FEATURED);
+  const rest = items.slice(FEATURED);
+  const streams = useStreams();
 
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 pb-28 md:pb-6" data-testid="news-feed">
       {/* Синяя шапка уходит под половину главной карточки. */}
       <div className="relative">
         <BrandBand />
-        {top && <div className="relative">{top}</div>}
         {featured.length > 0 && (
           <div className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] pb-2 [scrollbar-width:none]" data-testid="news-featured-strip">
             {featured.map((n) => (
@@ -132,6 +178,17 @@ export function NewsFeed({ top }: { top?: ReactNode }) {
           </div>
         )}
       </div>
+
+      {streams.length > 0 && (
+        <section className="relative pt-5" data-testid="news-streams">
+          <h2 className="m-0 px-4 text-[16px] font-bold text-neutral-900">Трансляции</h2>
+          <div className="flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-3 pb-2 [scrollbar-width:none]">
+            {streams.map((s, i) => (
+              <StreamCard key={s.id} s={s} accent={i === 0} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mx-auto flex max-w-[640px] flex-col gap-3 px-4 pt-5">
         {rest.length > 0 && (
