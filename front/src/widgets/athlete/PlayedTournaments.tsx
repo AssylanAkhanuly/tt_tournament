@@ -1,58 +1,79 @@
 'use client';
 
-/* Сыгранные турниры спортсмена ✳ (13.12.2026, просьба владельца продукта; образец — экран «Matches» с Pinterest:
-   полоса карточек сверху, переключатель периода «‹ Today ›», ниже строки матчей со счётом справа). У нас:
+/* Турниры спортсмена ✳ (13.12.2026, просьба владельца продукта: «точно как в образце»; образец — экран «Matches» с
+   Pinterest, pin 1018869115670095846). Вкладка нижней панели кабинета спортсмена. Перенос образца на наши данные:
 
-   - сверху — последние турниры карточками в горизонтальной полосе, последний — цветом акцента;
-   - переключатель сезона «‹ 2026 ›» — календарный год, как в «Аналитике»;
-   - строки турниров сезона: дата плашкой, название, победы и поражения, справа — счёт «В : П» и изменение рейтинга.
+   - «Live Matches» → «Последние турниры»: квадратные карточки лентой вбок, цвета по кругу — синий, светло-серый,
+     коралловый; в углу — таблетка (у нас дата) и точка (у нас знак изменения рейтинга: зелёная — вырос, красная —
+     упал); два круга-эмблемы (у нас — свой аватар и кубок турнира); две строки «команда — счёт» (у нас — «Победы N» и
+     «Поражения N»);
+   - «‹ 📅 Today ›» с линиями по сторонам → «‹ 📅 2026 ›» — сезон, календарный год, как в «Аналитике»;
+   - строки матчей без разделителей: два наложенных круга, «A VS B» жирным, «2 Mar, Real Madrid won» серым, счёт
+     справа → у нас: аватар и кубок, название турнира, «20 дек, +2,49», счёт «победы - поражения».
 
-   Строка и карточка открывают турнир. Данные — те же, что у «Аналитики» (`useAnalytics`, вся история одним запросом),
-   экран их только раскладывает: сезон турнира — год его даты. Места в турнире в данных нет — не показываем. */
+   Строка и карточка открывают турнир. Данные — те же, что у «Аналитики» (`useAnalytics`, вся история одним запросом):
+   экран их только раскладывает, сезон турнира — год его даты. Места в турнире в данных нет — не показываем. */
 
 import { Spinner } from '@heroui/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { num2, signed2, useAnalytics, type AnalyticsTournament } from '@/entities/rating';
+import { signed2, useAnalytics, type AnalyticsTournament } from '@/entities/rating';
+import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const day = (iso: string) => Number(iso.slice(8, 10));
-const month = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1] ?? '';
-const tone = (v: number) => (v > 0 ? 'text-green-700' : v < 0 ? 'text-red-600' : 'text-neutral-500');
-const winsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'победа' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'победы' : 'побед');
-const lossesWord = (n: number) =>
-  n % 10 === 1 && n % 100 !== 11 ? 'поражение' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'поражения' : 'поражений';
+const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '');
 
-/** Карточка последнего турнира в полосе сверху. */
-function RecentCard({ t, accent, href }: { t: AnalyticsTournament; accent: boolean; href: string }) {
+/** Цвета карточек ленты по кругу — как у образца: насыщенный синий, светло-серый, коралловый. */
+const CARD_TONES = [
+  { card: 'bg-qtt-blue text-white', pill: 'bg-white text-qtt-blue', sub: 'text-white' },
+  { card: 'bg-neutral-100 text-neutral-800', pill: 'bg-neutral-800 text-white', sub: 'text-neutral-500' },
+  { card: 'bg-qtt-coral text-white', pill: 'bg-white text-qtt-coral', sub: 'text-white' },
+];
+
+type Me = { id: string; name: string; avatar: string | null; sex?: string | null };
+
+/** Два наложенных круга, как эмблемы двух команд у образца: свой аватар и кубок турнира. */
+function Crests({ me, big = false }: { me: Me; big?: boolean }) {
+  const size = big ? 'size-11' : 'size-9';
   return (
-    <Link
-      href={href}
-      className={
-        'flex w-44 shrink-0 snap-start flex-col gap-3 rounded-2xl p-4 ' +
-        (accent ? 'bg-brand-600 text-white' : 'bg-shell-side text-shell-ink ring-1 ring-shell-line')
-      }
-      data-testid="played-recent"
-      data-tournament={t.id}
-    >
-      <span className={'text-[12px] tabular-nums ' + (accent ? 'text-white/75' : 'text-shell-muted')}>
-        {day(t.date)} {month(t.date)} {t.date.slice(0, 4)}
+    <span className="flex shrink-0 items-center">
+      <span className={'grid place-items-center overflow-hidden rounded-full bg-white ring-2 ring-white ' + size}>
+        <PersonAvatar name={me.name} src={me.avatar} id={me.id} sex={me.sex} size={big ? 'md' : 'sm'} />
       </span>
-      <span className="line-clamp-2 min-h-10 text-[14px] leading-tight font-semibold">{t.name}</span>
-      <span className="flex items-end justify-between gap-2">
-        <span className="text-[26px] leading-none font-bold tabular-nums">
-          {t.wins}:{t.losses}
+      <span className={'-ml-2.5 grid place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-qtt-peach)_45%,white)] text-qtt-coral ring-2 ring-white ' + size}>
+        <Trophy size={big ? 20 : 16} />
+      </span>
+    </span>
+  );
+}
+
+function RecentCard({ t, tone, me, href }: { t: AnalyticsTournament; tone: (typeof CARD_TONES)[number]; me: Me; href: string }) {
+  return (
+    <Link href={href} className={'flex w-40 shrink-0 snap-start flex-col gap-3 rounded-3xl p-4 shadow-sm ' + tone.card} data-testid="played-recent" data-tournament={t.id}>
+      <span className="flex items-center justify-between">
+        <span className={'rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ' + tone.pill}>{dayMonth(t.date)}</span>
+        <span className={'size-2 rounded-full ' + (t.delta > 0 ? 'bg-green-500' : t.delta < 0 ? 'bg-red-500' : 'bg-neutral-400')} aria-hidden />
+      </span>
+      <Crests me={me} big />
+      <span className="flex flex-col gap-0.5 text-[13px] font-semibold">
+        <span className="line-clamp-1">{t.name}</span>
+        <span className={'flex justify-between ' + tone.sub}>
+          <span>Победы</span>
+          <span className="tabular-nums">{t.wins}</span>
         </span>
-        <span className={'text-[13px] font-semibold tabular-nums ' + (accent ? 'text-white' : tone(t.delta))}>{signed2(t.delta)}</span>
+        <span className={'flex justify-between ' + tone.sub}>
+          <span>Поражения</span>
+          <span className="tabular-nums">{t.losses}</span>
+        </span>
       </span>
     </Link>
   );
 }
 
-export function PlayedTournaments({ userId, tournamentHref }: { userId: string; tournamentHref: (id: string) => string }) {
-  const loaded = useAnalytics(userId, null);
+export function PlayedTournaments({ me, tournamentHref }: { me: Me; tournamentHref: (id: string) => string }) {
+  const loaded = useAnalytics(me.id, null);
   const a = loaded.data;
   const [picked, setPicked] = useState<number | null>(null);
 
@@ -72,60 +93,45 @@ export function PlayedTournaments({ userId, tournamentHref }: { userId: string; 
   const season = picked !== null && seasons.includes(picked) ? picked : seasons[0];
   const at = seasons.indexOf(season);
   const rows = all.filter((t) => t.date.startsWith(String(season)));
+  const arrow = 'grid size-9 place-items-center rounded-full text-neutral-500 enabled:hover:bg-neutral-100 disabled:opacity-30';
 
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-6" data-testid="played">
-      <div className="flex snap-x gap-3 overflow-x-auto px-4 pt-4 pb-2 [scrollbar-width:none]" data-testid="played-strip">
+      <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">Последние турниры</h2>
+      <div className="flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
         {all.slice(0, 6).map((t, i) => (
-          <RecentCard key={t.id} t={t} accent={i === 0} href={tournamentHref(t.id)} />
+          <RecentCard key={t.id} t={t} tone={CARD_TONES[i % CARD_TONES.length]} me={me} href={tournamentHref(t.id)} />
         ))}
       </div>
 
-      <div className="flex items-center justify-between px-2 pt-4 pb-2" data-testid="played-season">
-        <button
-          type="button"
-          aria-label="Предыдущий сезон"
-          className="grid size-10 place-items-center rounded-full text-shell-muted enabled:hover:bg-shell-side disabled:opacity-30"
-          disabled={at >= seasons.length - 1}
-          onClick={() => setPicked(seasons[at + 1])}
-          data-testid="played-season-prev"
-        >
-          <ChevronLeft size={20} />
+      <div className="flex items-center gap-2 px-3 pt-4 pb-1" data-testid="played-season">
+        <button type="button" aria-label="Предыдущий сезон" className={arrow} disabled={at >= seasons.length - 1} onClick={() => setPicked(seasons[at + 1])} data-testid="played-season-prev">
+          <ChevronLeft size={18} />
         </button>
-        <span className="text-[17px] font-semibold tabular-nums" data-testid="played-season-value">
+        <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+        <span className="flex items-center gap-1.5 text-[17px] font-bold tabular-nums" data-testid="played-season-value">
+          <CalendarDays size={18} className="text-neutral-500" />
           {season}
         </span>
-        <button
-          type="button"
-          aria-label="Следующий сезон"
-          className="grid size-10 place-items-center rounded-full text-shell-muted enabled:hover:bg-shell-side disabled:opacity-30"
-          disabled={at <= 0}
-          onClick={() => setPicked(seasons[at - 1])}
-          data-testid="played-season-next"
-        >
-          <ChevronRight size={20} />
+        <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+        <button type="button" aria-label="Следующий сезон" className={arrow} disabled={at <= 0} onClick={() => setPicked(seasons[at - 1])} data-testid="played-season-next">
+          <ChevronRight size={18} />
         </button>
       </div>
 
-      <ul className="m-0 list-none divide-y divide-shell-line border-y border-shell-line p-0">
+      <ul className="m-0 flex list-none flex-col p-0">
         {rows.map((t) => (
           <li key={t.id}>
-            <Link href={tournamentHref(t.id)} className="flex items-center gap-3 px-4 py-3" data-testid="played-row" data-tournament={t.id}>
-              <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-shell-side ring-1 ring-shell-line">
-                <span className="text-[17px] leading-none font-bold tabular-nums">{day(t.date)}</span>
-                <span className="text-[11px] text-shell-muted">{month(t.date)}</span>
-              </span>
+            <Link href={tournamentHref(t.id)} className="flex items-center gap-3 px-5 py-3 hover:bg-neutral-50" data-testid="played-row" data-tournament={t.id}>
+              <Crests me={me} />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[15px] font-semibold">{t.name}</span>
-                <span className="text-[12.5px] text-shell-muted">
-                  {t.wins} {winsWord(t.wins)} · {t.losses} {lossesWord(t.losses)} · {num2(t.after)}
+                <span className="truncate text-[14px] font-bold">{t.name}</span>
+                <span className="truncate text-[12px] text-neutral-500">
+                  {dayMonth(t.date)}, {signed2(t.delta)}
                 </span>
               </span>
-              <span className="flex shrink-0 flex-col items-end">
-                <span className="text-[17px] font-bold tabular-nums">
-                  {t.wins} - {t.losses}
-                </span>
-                <span className={'text-[12.5px] font-semibold tabular-nums ' + tone(t.delta)}>{signed2(t.delta)}</span>
+              <span className="shrink-0 text-[15px] font-bold tabular-nums">
+                {t.wins} - {t.losses}
               </span>
             </Link>
           </li>

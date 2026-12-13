@@ -25,6 +25,7 @@ import type { ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
 import { useMyProfile, useSession } from '@/entities/session';
+import { useRatingCard } from '@/entities/rating';
 import { useTournament } from '@/entities/tournament';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard, PlayedTournaments } from '@/widgets/athlete';
@@ -161,13 +162,15 @@ export function PlayerAnalyticsView() {
   return <PlayerShell active="Аналитика">{user && <AnalyticsBoard userId={user.id} tournamentHref={tournamentPath} />}</PlayerShell>;
 }
 
-/** Сыгранные турниры ✳ (13.12.2026): строка «Мой профиль» на «Меню»; «назад» — в «Меню». */
+/** «Турниры» — вкладка кабинета ✳ (13.12.2026): сыгранные турниры по образцу «Matches». */
 export function PlayerPlayedView() {
-  const router = useRouter();
   const { user } = useSession();
+  const card = useRatingCard(user?.id ?? '');
   return (
-    <PlayerShell active="" title="Сыгранные турниры" back={{ label: 'Меню', onPress: () => router.push(MENU_PATH) }}>
-      {user && <PlayedTournaments userId={user.id} tournamentHref={tournamentPath} />}
+    <PlayerShell active="Турниры">
+      {user && (
+        <PlayedTournaments me={{ id: user.id, name: user.name, avatar: user.avatar, sex: card.data?.profile.sex }} tournamentHref={tournamentPath} />
+      )}
     </PlayerShell>
   );
 }

@@ -4,7 +4,7 @@
    её надевают две оболочки кабинета спортсмена — своя (`PlayerShell`) и карточка сборной, когда спортсмен в составе
    (`NationalMemberView` с кабинетом `player`). Без второй «Меню», открытое после «Профиля», теряло баннер и цифры. */
 
-import { Camera, HeartPulse, Info, ListChecks, Swords, TrendingUp, Trophy } from 'lucide-react';
+import { Camera, HeartPulse, Info, ListChecks, Swords, TrendingUp } from 'lucide-react';
 
 import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
@@ -112,7 +112,6 @@ export function PlayerProfileLinks() {
     { label: 'Рейтинг', href: page('rating'), icon: <TrendingUp />, show: true },
     { label: 'Пункты подготовки', href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
     { label: 'Личные встречи', href: page('h2h'), icon: <Swords />, show: true },
-    { label: 'Сыгранные турниры', href: `${PLAYER_PROFILE}/played`, icon: <Trophy />, show: true },
     { label: 'Сведения', href: page('facts'), icon: <Info />, show: !!m },
     { label: 'Медкарта', href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
   ];

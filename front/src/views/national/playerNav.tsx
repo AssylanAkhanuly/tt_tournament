@@ -10,7 +10,7 @@
    матч“») — из меню убраны: свой матч теперь на странице турнира (`widgets/player-tournament`, карточка на
    фото зала); страницы `/player/match` и `/player/analytics` остались по адресу. */
 
-import { Banknote, House, PenLine } from 'lucide-react';
+import { Banknote, House, PenLine, Trophy } from 'lucide-react';
 
 import { HeroLink } from '@/shared/ui/HeroLink';
 import type { RoleNavItem } from '@/views/workspace';
@@ -19,6 +19,8 @@ export const PLAYER_NAV: RoleNavItem[] = [
   // Главная ✳ (30.11.2026, решение владельца продукта: образцы «Let's make today productive» и HomeLuxe).
   // Календаря у спортсмена нет (решение владельца продукта): турниры — с главной.
   { label: 'Главная', href: '/player/home', icon: <House size={16} /> },
+  // Свои турниры ✳ (13.12.2026, просьба владельца продукта: «во вкладки», вид — образец «Matches»).
+  { label: 'Турниры', href: '/player/played', icon: <Trophy size={16} /> },
   // Взносы ✳ (08.12.2026, роль 2 и flows/14 Э14.7; FEES.md): свой годовой взнос и квитанция. На телефоне — не во вкладках,
   // а строкой «Разделов» на «Меню» ✳ (13.12.2026, просьба владельца продукта).
   { label: 'Взносы', href: '/player/fees', icon: <Banknote size={16} />, secondary: true },
