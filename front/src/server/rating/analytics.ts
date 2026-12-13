@@ -4,7 +4,11 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db, type Exec } from '../db/client';
-import { ratingRatingentry as entries, ratingRatingprofile as profiles, tournamentsTournament as tournaments, usersUser as users } from '../db/schema';
+import {
+  ratingRatingentry as entries, ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants,
+  usersUser as users,
+} from '../db/schema';
+import { fileUrl } from '../files/storage';
 import { hasRole, withUser } from '../auth/session';
 import { isUuid, json } from '../http/drf';
 import { fromCents, toCents } from './decimal';
@@ -21,7 +25,9 @@ import { fromCents, toCents } from './decimal';
      строки того же матча (обе строки матча считаются от одного среза, RATING.md); нет её — из ожидаемой
      доли побед: E = 1 / (1 + 10^(разница / D)) (п. 9.3), откуда разница = D·log10(1/E − 1). Границы полос
      (3 и 10 баллов) — **наши**, в Положении их нет; подлежат утверждению.
-   - **Форма** — последние десять матчей по порядку и текущая серия. */
+   - **Форма** — последние десять матчей по порядку и текущая серия.
+   - **Соперники турнира** ✳ (13.12.2026) — у каждого турнира `field`: сколько ещё участников и первые четыре по
+     рейтингу до турнира (фото, имя, пол для заглушки) — группа аватаров в строке «Турниров» спортсмена. */
 
 export const BANDS = [
   { key: 'much_stronger', label: 'Сильнее на 10 и больше' },
@@ -146,6 +152,29 @@ export async function historyOf(x: Exec, profileId: number, userId: string): Pro
   }));
 }
 
+type FieldPerson = { id: string; name: string; avatar: string | null; sex: string | null };
+const FIELD_SHOWN = 4;
+
+/** Остальные участники турниров: сколько их и первые четыре по рейтингу до турнира. */
+async function fieldsOf(x: Exec, ids: string[], me: string, request: Request) {
+  const out = new Map<string, { count: number; people: FieldPerson[] }>();
+  if (!ids.length) return out;
+  const rows = await x
+    .select({ t: participants.tournamentId, id: users.id, name: users.name, avatar: users.avatar, sex: profiles.sex })
+    .from(participants)
+    .innerJoin(users, eq(users.id, participants.userId))
+    .leftJoin(profiles, eq(profiles.userId, users.id))
+    .where(and(inArray(participants.tournamentId, ids), sql`${participants.userId} <> ${me}`))
+    .orderBy(asc(participants.tournamentId), sql`${participants.ratingBefore} desc nulls last`, asc(users.name));
+  for (const r of rows) {
+    let f = out.get(r.t);
+    if (!f) out.set(r.t, (f = { count: 0, people: [] }));
+    f.count += 1;
+    if (f.people.length < FIELD_SHOWN) f.people.push({ id: r.id, name: r.name, avatar: fileUrl(r.avatar ?? null, request), sex: r.sex ?? null });
+  }
+  return out;
+}
+
 /** GET /api/rating/<user_id>/analytics/?season= — открыта, как и карточка (те же данные, сводками). */
 export const analyticsRoute = withUser<{ params: Promise<{ userId: string }> }>(async (request, { params }, user) => {
   const { userId } = await params;
@@ -157,5 +186,7 @@ export const analyticsRoute = withUser<{ params: Promise<{ userId: string }> }>(
   if (!row || (row.p.removedAt && !(await hasRole(user, 'gsk_chairman')))) return json({ detail: 'Рейтинговой карточки нет' }, { status: 404 });
   const raw = new URL(request.url).searchParams.get('season');
   const season = raw && /^\d{4}$/.test(raw) ? Number(raw) : null;
-  return json({ rating: row.p.value, ...analyze(await historyOf(x, row.p.id, userId), season) });
+  const out = analyze(await historyOf(x, row.p.id, userId), season);
+  const fields = await fieldsOf(x, out.tournaments.map((t) => t.id), userId, request);
+  return json({ rating: row.p.value, ...out, tournaments: out.tournaments.map((t) => ({ ...t, field: fields.get(t.id) ?? { count: 0, people: [] } })) });
 });

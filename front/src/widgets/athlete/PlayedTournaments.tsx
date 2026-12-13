@@ -9,17 +9,20 @@
      «Поражения N»);
    - «‹ 📅 Today ›» с линиями по сторонам → «‹ 📅 2026 ›» — сезон, календарный год, как в «Аналитике»;
    - строки матчей без разделителей: два наложенных круга, «A VS B» жирным, «2 Mar, Real Madrid won» серым, счёт
-     справа → у нас: аватар и кубок, название турнира, «20 дек, +2,49», счёт «победы - поражения».
+     справа → у нас: соперники турнира группой аватаров (четыре круга и «+N», приём AvatarGroup из документации HeroUI —
+     в v3 отдельного компонента нет) ✳ (13.12.2026, просьба владельца продукта), название турнира, «20 дек, +2,49», счёт
+     «победы - поражения».
 
    Строка и карточка открывают турнир. Данные — те же, что у «Аналитики» (`useAnalytics`, вся история одним запросом):
    экран их только раскладывает, сезон турнира — год его даты. Места в турнире в данных нет — не показываем. */
 
-import { Spinner } from '@heroui/react';
+import { Avatar, Spinner } from '@heroui/react';
 import { CalendarDays, ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { signed2, useAnalytics, type AnalyticsTournament } from '@/entities/rating';
+import { signed2, useAnalytics, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
+import { placeholderFigure } from '@/shared/lib/figure';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -45,6 +48,31 @@ function Crests({ me, big = false }: { me: Me; big?: boolean }) {
       <span className={'-ml-2.5 grid place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-qtt-peach)_45%,white)] text-qtt-coral ring-2 ring-white ' + size}>
         <Trophy size={big ? 20 : 16} />
       </span>
+    </span>
+  );
+}
+
+/** Соперники турнира группой ✳ (13.12.2026, просьба владельца продукта: «плотнее и +N игроков»): до трёх кругов внахлёст,
+ *  последним — «+N», сколько игроков не показано; при двух и больше соперниках «+N» есть всегда. */
+const FACES = 3;
+function FieldAvatars({ field }: { field: TournamentField }) {
+  const shown = field.people.slice(0, field.count > 1 ? Math.min(FACES, field.count - 1) : field.count);
+  const rest = field.count - shown.length;
+  const ring = 'size-7 shrink-0 ring-2 ring-shell-page';
+  return (
+    <span className="flex shrink-0 -space-x-3" data-testid="played-field" data-count={field.count}>
+      {shown.map((p) => (
+        <Avatar key={p.id} size="sm" className={ring + (p.avatar ? '' : ' bg-neutral-300')}>
+          {/* Нет снимка — лицо фигуры-заглушки своего пола, как у `PersonAvatar`. */}
+          <Avatar.Image src={p.avatar ?? placeholderFigure(p.id, p.sex)} alt={p.name} className={p.avatar ? 'object-cover' : 'origin-top scale-[1.2] object-cover object-top'} />
+          <Avatar.Fallback>{p.name.slice(0, 1)}</Avatar.Fallback>
+        </Avatar>
+      ))}
+      {rest > 0 && (
+        <Avatar size="sm" className={ring} data-testid="played-field-more">
+          <Avatar.Fallback className="bg-brand-100 text-[10px] font-bold text-brand-700">+{rest}</Avatar.Fallback>
+        </Avatar>
+      )}
     </span>
   );
 }
@@ -123,7 +151,7 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Me; tournamentHr
         {rows.map((t) => (
           <li key={t.id}>
             <Link href={tournamentHref(t.id)} className="flex items-center gap-3 px-5 py-3 hover:bg-neutral-50" data-testid="played-row" data-tournament={t.id}>
-              <Crests me={me} />
+              <FieldAvatars field={t.field} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[14px] font-bold">{t.name}</span>
                 <span className="truncate text-[12px] text-neutral-500">

@@ -10,7 +10,9 @@ import { n, request } from './http';
 
 export type WinLoss = { wins: number; losses: number };
 export type AnalyticsBand = WinLoss & { key: string; label: string };
-export type AnalyticsTournament = WinLoss & { id: string; name: string; date: string; delta: number; after: number };
+/** Остальные участники турнира ✳ (13.12.2026): сколько их и первые четыре — для группы аватаров. */
+export type TournamentField = { count: number; people: { id: string; name: string; avatar: string | null; sex: string | null }[] };
+export type AnalyticsTournament = WinLoss & { id: string; name: string; date: string; delta: number; after: number; field: TournamentField };
 
 export type PlayerAnalytics = {
   rating: number;
@@ -36,7 +38,7 @@ export async function fetchAnalytics(userId: string, season: number | null): Pro
     ...r,
     rating: n(r.rating),
     totals: { ...r.totals, delta: n(r.totals.delta) },
-    tournaments: r.tournaments.map((t) => ({ ...t, delta: n(t.delta), after: n(t.after) })),
+    tournaments: r.tournaments.map((t) => ({ ...t, delta: n(t.delta), after: n(t.after), field: t.field ?? { count: 0, people: [] } })),
   };
 }
 
