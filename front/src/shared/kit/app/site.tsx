@@ -52,10 +52,10 @@ export function AuthScreen({
         data-testid="auth-brand"
       >
         {/* На телефоне знак — сверху, как в шапке `BrandBand` главных страниц (высота 150 px, та же дуга). */}
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-6 py-10 pl-10 pr-10 max-md:justify-start max-md:gap-1.5 max-md:px-6 max-md:pt-4 max-md:pb-0">
+        <div className="relative flex flex-1 flex-col items-center justify-center gap-6 py-10 pl-10 pr-10 max-md:justify-start max-md:gap-1.5 max-md:px-6 max-md:pt-7 max-md:pb-0">
           <Brand size="xl" inverse className="max-md:hidden" />
-          {/* Телефон — знак того же размера, что в шапке главных страниц. */}
-          <Brand size="sm" inverse className="md:hidden" />
+          {/* Телефон — знак крупнее, чем в шапке главных страниц ✳ (14.12.2026, просьба владельца продукта). */}
+          <Brand size="lg" inverse className="md:hidden" />
           {/* Подпись федерации — под знаком, мелко ✳ (19.11.2026, решение владельца
               продукта); на телефоне — внизу экрана, под формой. */}
           <p className="m-0 max-w-[30rem] text-center text-[13px] leading-snug text-brand-200 max-md:hidden" data-testid="auth-caption">
