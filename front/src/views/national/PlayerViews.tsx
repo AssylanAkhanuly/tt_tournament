@@ -27,7 +27,7 @@ import { fetchNationalMe, useLoad } from '@/entities/national';
 import { useMyProfile, useSession } from '@/entities/session';
 import { useTournament } from '@/entities/tournament';
 import { RoleShell } from '@/views/workspace';
-import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
+import { AnalyticsBoard, MyMatchBoard, PlayedTournaments } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
 import { PlayerProfile, type ProfilePart } from '@/widgets/national';
 import { MENU_PATH } from '@/views/workspace';
@@ -159,6 +159,17 @@ export function PlayerMatchView() {
 export function PlayerAnalyticsView() {
   const { user } = useSession();
   return <PlayerShell active="Аналитика">{user && <AnalyticsBoard userId={user.id} tournamentHref={tournamentPath} />}</PlayerShell>;
+}
+
+/** Сыгранные турниры ✳ (13.12.2026): строка «Мой профиль» на «Меню»; «назад» — в «Меню». */
+export function PlayerPlayedView() {
+  const router = useRouter();
+  const { user } = useSession();
+  return (
+    <PlayerShell active="" title="Сыгранные турниры" back={{ label: 'Меню', onPress: () => router.push(MENU_PATH) }}>
+      {user && <PlayedTournaments userId={user.id} tournamentHref={tournamentPath} />}
+    </PlayerShell>
+  );
 }
 
 /** «Изменение данных» (Э14.9): фото и контакты; «назад» — в профиль. */
