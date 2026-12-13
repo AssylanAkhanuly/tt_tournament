@@ -30,6 +30,7 @@ import { useTournament } from '@/entities/tournament';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard, PlayedTournaments } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
+import { NewsFeed } from '@/widgets/news-feed';
 import { PlayerProfile, type ProfilePart } from '@/widgets/national';
 import { MENU_PATH } from '@/views/workspace';
 import { SelfApplicationBar } from '@/features/self-application';
@@ -171,6 +172,15 @@ export function PlayerPlayedView() {
       {user && (
         <PlayedTournaments me={{ id: user.id, name: user.name, avatar: user.avatar, sex: card.data?.profile.sex }} tournamentHref={tournamentPath} />
       )}
+    </PlayerShell>
+  );
+}
+
+/** «Новости» — вкладка кабинета ✳ (13.12.2026): лента сайта карточками. */
+export function PlayerNewsView() {
+  return (
+    <PlayerShell active="Новости">
+      <NewsFeed />
     </PlayerShell>
   );
 }

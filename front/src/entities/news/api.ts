@@ -150,3 +150,11 @@ export async function uploadNewsImage(file: File): Promise<string> {
   return (await request<{ url: string }>('/api/site/news/images/', { method: 'POST', body: form })).url;
 }
 
+
+/* ── Лента сайта для кабинетов ✳ (13.12.2026) ─────────────────────────────────────────────────────────────────────
+   Та же лента, что `/news` у гостя (`GET /api/site/news/feed/?page=`): только опубликованные, новые первыми. */
+
+/** Новость в ленте: обложка, заголовок, анонс, дата, минут чтения. */
+export type FeedNews = { slug: string; title: string; lead: string; cover: string | null; publishedOn: string; readMin: number };
+
+export const fetchNewsFeed = (page: number) => request<{ count: number; results: FeedNews[] }>(`/api/site/news/feed/?page=${page}`);

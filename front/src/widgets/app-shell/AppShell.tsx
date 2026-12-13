@@ -699,11 +699,13 @@ export function AppShell({
                   onNavigate(item.label);
                 }}
                 className={
-                  'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] font-medium [&_svg]:size-[22px] ' +
-                  (on ? 'bg-shell-pick text-shell-pick-ink shadow-sm' : 'text-shell-muted')
+                  // Выбранная — цветом акцента и чертой над значком, без подложки ✳ (14.12.2026, просьба владельца продукта).
+                  'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] [&_svg]:size-[22px] ' +
+                  (on ? 'font-semibold text-brand-600' : 'font-medium text-shell-muted')
                 }
                 data-testid="tab-bar-item"
               >
+                {on && <span aria-hidden className="absolute -top-1 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-500" />}
                 {item.icon}
                 <span className="max-w-full truncate">{item.short ?? item.label}</span>
                 {!!item.badge && (
@@ -720,12 +722,13 @@ export function AppShell({
             onClick={() => (onOpenMenu ? onOpenMenu() : setAccountPage(true))}
             aria-label="Профиль"
             aria-current={menuLit || undefined}
-            className={'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] font-medium ' + (menuLit ? 'bg-shell-pick text-shell-pick-ink shadow-sm' : 'text-shell-muted')}
+            className={'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] ' + (menuLit ? 'font-semibold text-brand-600' : 'font-medium text-shell-muted')}
             data-testid="side-person"
           >
+            {menuLit && <span aria-hidden className="absolute -top-1 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-500" />}
             {/* Вкладка «Профиль» — своё фото размером значка соседних вкладок ✳ (13.12.2026, просьбы владельца продукта:
                 «фото вместо значка», «не Меню, а Профиль», «размером как кнопки»); выбрана — кольцо акцента. */}
-            <Avatar className={'size-[22px] ' + (menuLit ? 'ring-2 ring-white' : 'ring-1 ring-shell-line')} data-testid="tab-avatar">
+            <Avatar className={'size-[22px] ' + (menuLit ? 'ring-2 ring-brand-500' : 'ring-1 ring-shell-line')} data-testid="tab-avatar">
               {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
               <Avatar.Fallback className="text-[10px]">{person.name.slice(0, 1)}</Avatar.Fallback>
             </Avatar>
