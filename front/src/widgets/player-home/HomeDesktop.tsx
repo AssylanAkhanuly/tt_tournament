@@ -10,12 +10,12 @@
      счётом, две строки сведений (у образца TV / Radio → турнир и изменение рейтинга), внизу — «Турнир»;
    - крупный матч на снимке → выбранный матч: игроки кругами вместо гербов, «Итог», счёт, турнир и дата; справа
      внизу — «Турнир» (залитая) и «Все матчи» (контурная);
-   - «Match Leaders» → «Мой сезон»: матчей, побед, рейтинг и место — значками, «Все» ведёт в «Рейтинг»;
+   - «Match Leaders» → «Мой сезон»: матчей, побед, рейтинг и (отдельно) место — значками, «Все» ведёт в «Рейтинг»;
    - ряд видеообзоров → ближайшие турниры карточками на снимке, лентой вбок с полями.
 
    Данные приходят от `PlayerHome` (те же хуки, что у телефона). */
 
-import { Swords, TrendingUp, Trophy } from 'lucide-react';
+import { Medal, Swords, TrendingUp, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -97,7 +97,9 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
   const leaders: [ReactNode, string, string][] = [
     [<Swords key="m" />, `${totals?.matches ?? '—'} ${t('matches').toLowerCase()}`, t('season_progress')],
     [<Trophy key="w" />, `${totals?.wins ?? '—'} ${t('wins').toLowerCase()}`, totals && totals.matches ? Math.round((totals.wins / totals.matches) * 100) + ' %' : ''],
-    [<TrendingUp key="r" />, card ? num2(card.profile.value) : '—', card ? t('rating_place', { place: card.place, of: card.of }) : t('rating')],
+    [<TrendingUp key="r" />, card ? num2(card.profile.value) : '—', t('rating')],
+    // Место — отдельной карточкой ✳ (14.12.2026, просьба владельца продукта).
+    [<Medal key="p" />, card ? t('place_n', { place: card.place }) : '—', card ? t('of_n', { of: card.of }) : ''],
   ];
 
   return (
@@ -158,7 +160,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
             </div>
           )}
 
-          <div className="grid grid-cols-[minmax(0,0.8fr)_repeat(3,minmax(0,1fr))] items-center divide-x divide-shell-line border-y border-shell-line py-4" data-testid="home-panel-season">
+          <div className="grid grid-cols-[minmax(0,0.8fr)_repeat(4,minmax(0,1fr))] items-center divide-x divide-shell-line border-y border-shell-line py-4" data-testid="home-panel-season">
             <span className="flex flex-col px-5">
               <span className="text-[16px] font-bold">{t('my_season')}</span>
               <Link href="/player/profile/rating" className="text-[12px] text-brand-600 hover:underline dark:text-brand-400">

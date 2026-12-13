@@ -50,5 +50,7 @@
   "all_matches": "Все матчи",
   "my_season": "Мой сезон",
   "view_all": "Все",
-  "news_item": "Новость"
+  "news_item": "Новость",
+  "place_n": "{{place}} место",
+  "of_n": "из {{of}}"
 }

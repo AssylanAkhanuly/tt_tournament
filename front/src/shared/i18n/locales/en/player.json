@@ -50,5 +50,7 @@
   "all_matches": "All matches",
   "my_season": "My season",
   "view_all": "View all",
-  "news_item": "News"
+  "news_item": "News",
+  "place_n": "#{{place}}",
+  "of_n": "of {{of}}"
 }
