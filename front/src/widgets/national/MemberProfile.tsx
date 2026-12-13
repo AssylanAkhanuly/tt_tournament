@@ -31,6 +31,7 @@ import type { ReactNode } from 'react';
 import { fetchPlans, useLoad, type NationalMember } from '@/entities/national';
 import { useRatingCard } from '@/entities/rating';
 
+import { PlanBoard } from './PlanBoard';
 import { Facts } from './profile/Facts';
 import { Hero } from './profile/Hero';
 import { Kpis } from './profile/Kpis';
@@ -92,8 +93,10 @@ export function MemberProfile({
   // Пункты подготовки своей страницей — без серого поля и обёртки ✳ (13.12.2026, просьба владельца продукта).
   if (part === 'points')
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-shell-page" data-testid="member-profile-part" data-part={part}>
+      <div className="h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-0" data-testid="member-profile-part" data-part={part}>
         {planSteps}
+        {/* Весь план — здесь же, вместо кнопки «Весь план» ✳ (13.12.2026, просьба владельца продукта). */}
+        <PlanBoard memberId={member.id} canCreate={member.access.planAuthor} onChanged={onChanged} />
       </div>
     );
   if (part)

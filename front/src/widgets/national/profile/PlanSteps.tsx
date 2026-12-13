@@ -10,7 +10,7 @@
    В заголовке — кольцо доли выполненного.
 
    Своя страница блока (`full`) ✳ (13.12.2026, просьба владельца продукта): без карточки-обёртки и заголовка (он — в шапке
-   страницы), все пункты плана, без «Истории планов». */
+   страницы), все пункты плана, без «Истории планов» и «Всего плана» — весь план идёт ниже на той же странице. */
 
 import { Button, Spinner } from '@heroui/react';
 import { Check, CircleAlert, Dumbbell, Tent, Trophy } from 'lucide-react';
@@ -101,16 +101,14 @@ export function PlanSteps({ plans, error, plan, onOpenPlan, onOpenHistory, full 
           })}
         </ol>
       )}
-      {plans && (
+      {plans && !full && (
         <div className="mt-auto flex flex-wrap gap-2 pt-6">
           <Button variant="tertiary" className="rounded-xl" onPress={onOpenPlan} data-testid="profile-plan-open">
             {plan ? 'Весь план' : 'План подготовки'}
           </Button>
-          {!full && (
-            <Button variant="tertiary" className="rounded-xl" onPress={onOpenHistory} data-testid="profile-history-open">
-              История планов
-            </Button>
-          )}
+          <Button variant="tertiary" className="rounded-xl" onPress={onOpenHistory} data-testid="profile-history-open">
+            История планов
+          </Button>
         </div>
       )}
     </>
@@ -118,7 +116,7 @@ export function PlanSteps({ plans, error, plan, onOpenPlan, onOpenHistory, full 
   const ring = plan && <ProgressRing done={plan.done} total={plan.total} />;
   if (full)
     return (
-      <section className="relative flex min-h-full flex-col bg-shell-page p-4" data-testid="profile-points">
+      <section className="relative flex flex-col bg-shell-page p-4" data-testid="profile-points">
         {ring && <span className="absolute top-4 right-4">{ring}</span>}
         {body}
       </section>
