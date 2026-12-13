@@ -20,91 +20,25 @@
      (`MyMatchBoard`); «Аналитика» (Э14.6) — сводки сезона (`AnalyticsBoard`). */
 
 import { Spinner } from '@heroui/react';
-import { Camera } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
-import { ROLE_PLAYER, setMyAvatar, setMyFigure, useMyProfile, useSession } from '@/entities/session';
-import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
+import { ROLE_PLAYER, useMyProfile, useSession } from '@/entities/session';
 import { useTournament } from '@/entities/tournament';
-import { placeholderFigure } from '@/shared/lib/figure';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
-import { ImageDialog, PlayerProfile } from '@/widgets/national';
+import { PlayerProfile } from '@/widgets/national';
 import { SelfApplicationBar } from '@/features/self-application';
 import { PlayerHome } from '@/widgets/player-home';
 import { PlayerTournament } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
 import { NationalMemberView } from './NationalViews';
+import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import { MyFeesBoard } from '@/widgets/fees';
-
-/** Цифры спортсмена на «Меню» телефона ✳ (13.12.2026): рейтинг, матчи, победы — те же, что на главной. Грузятся, только когда
- *  «Меню» открыто: узел монтируется вместе со страницей. */
-function PlayerAccountStats() {
-  const { user } = useSession();
-  const card = useRatingCard(user?.id ?? '');
-  const totals = useAnalytics(user?.id ?? '', null).data?.totals;
-  const tiles: [string, string | number][] = [
-    ['Рейтинг', card.data ? num2(card.data.profile.value) : '—'],
-    ['Матчей', totals?.matches ?? '—'],
-    ['Побед', totals ? totals.wins : '—'],
-  ];
-  return (
-    <div className="grid grid-cols-3 gap-2" data-testid="account-stats">
-      {tiles.map(([label, value]) => (
-        <div key={label} className="flex flex-col items-center gap-0.5 rounded-2xl bg-shell-side px-2 py-3 text-center shadow-sm ring-1 ring-shell-line">
-          <span className="text-[22px] leading-none font-semibold tabular-nums">{value}</span>
-          <span className="text-[12px] text-shell-muted">{label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Баннер карточки на «Меню» ✳ (13.12.2026): градиент бренда, по центру фигура по пояс из рейтинговой карточки; нет снимка —
- *  белый контур своего пола (`placeholderFigure`), как в шапке профиля. */
-function PlayerAccountBanner() {
-  const { user } = useSession();
-  const card = useRatingCard(user?.id ?? '');
-  const r = card.data?.profile;
-  const figure = r?.figure ?? null;
-  return (
-    <div className="absolute inset-0 bg-[linear-gradient(110deg,var(--color-brand-700)_0%,var(--color-brand-600)_45%,color-mix(in_srgb,var(--color-brand-500)_70%,var(--color-brand-600))_100%)]">
-      {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
-      <img
-        src={figure ?? placeholderFigure(user?.id ?? '', r?.sex)}
-        alt=""
-        className={'absolute bottom-0 left-1/2 h-[90%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom ' + (figure ? '' : 'opacity-70 brightness-0 invert')}
-        data-testid="account-figure"
-        data-photo={figure ? 'yes' : 'no'}
-      />
-      {/* Сменить фигуру ✳ (13.12.2026): то же окно с обрезкой, что в шапке профиля. */}
-      <span className="absolute top-3 right-3">
-        <ImageDialog save={setMyFigure} kind="figure" has={!!figure} onChanged={card.reload}>
-          <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-neutral-700 shadow-sm hover:bg-white">
-            <Camera size={14} /> Фигура
-          </span>
-        </ImageDialog>
-      </span>
-    </div>
-  );
-}
-
-/** Сменить своё фото с «Меню» ✳ (13.12.2026): окно с круглой обрезкой; после — перечитать сессию, аватар в оболочке из неё. */
-function PlayerAvatarEdit() {
-  const { user, reload } = useSession();
-  return (
-    <ImageDialog save={setMyAvatar} kind="avatar" has={!!user?.avatar} onChanged={() => void reload()}>
-      <span className="grid size-9 place-items-center rounded-full border-2 border-white bg-brand-500 text-white shadow-md hover:brightness-110">
-        <Camera size={15} />
-      </span>
-    </ImageDialog>
-  );
-}
 
 function PlayerShell({ active, sub, actions, title, back, phoneBare, children }: {
   active: string;

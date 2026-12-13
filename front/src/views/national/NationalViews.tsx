@@ -37,6 +37,7 @@ import {
 } from '@/entities/session';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 
+import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import {
   HistoryTable,
@@ -55,7 +56,16 @@ import {
 export type CabinetKey = 'national' | 'personal' | 'doctor' | 'psychologist' | 'player';
 export type MemberSection = 'profile' | 'plan' | 'medical' | 'history' | 'sport';
 
-type Cabinet = { base: string; kinds: string[]; nav: RoleNavItem[]; roster: string; canAdd: boolean; profileHref?: string };
+type Cabinet = {
+  base: string;
+  kinds: string[];
+  nav: RoleNavItem[];
+  roster: string;
+  canAdd: boolean;
+  profileHref?: string;
+  /** Голова «Меню» на телефоне: цифры, баннер, смена фото — у кабинета спортсмена та же, что в `PlayerShell`. */
+  account?: { stats: ReactNode; banner: ReactNode; avatar: ReactNode };
+};
 
 const CABINETS: Record<CabinetKey, Cabinet> = {
   national: {
@@ -94,6 +104,7 @@ const CABINETS: Record<CabinetKey, Cabinet> = {
     canAdd: false,
     nav: PLAYER_NAV,
     profileHref: PLAYER_PROFILE,
+    account: { stats: <PlayerAccountStats />, banner: <PlayerAccountBanner />, avatar: <PlayerAvatarEdit /> },
   },
   psychologist: {
     base: '/psychologist',
@@ -138,6 +149,9 @@ function Shell({ cabinet, active, home, sections, section, pageTitle, back, canv
       pageTitle={pageTitle}
       back={back}
       profileHref={cabinet.profileHref}
+      account={cabinet.account?.stats}
+      accountBanner={cabinet.account?.banner}
+      accountAvatar={cabinet.account?.avatar}
       bleed
       canvas={canvas}
     >
