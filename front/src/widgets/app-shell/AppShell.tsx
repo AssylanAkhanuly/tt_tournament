@@ -14,7 +14,7 @@
    Подписей-заголовков в меню нет (решение владельца продукта, 28.10.2026). */
 
 import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, Tooltip, useOverlayState } from '@heroui/react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
+import { BadgeCheck, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Menu, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -93,6 +93,7 @@ export function AppShell({
   title,
   back,
   profileHref,
+  account,
   actions,
   bleed = false,
   canvas = false,
@@ -123,6 +124,8 @@ export function AppShell({
   /** «Профиль» в меню человека ведёт на страницу (кабинет спортсмена — свой
    *  профиль ✳ 22.11.2026); нет — окно с именем и ролями. */
   profileHref?: string;
+  /** Цифры человека на «Меню» телефона ✳ (13.12.2026) — например, рейтинг, матчи и победы спортсмена. */
+  account?: ReactNode;
   /** Шапка сайдбара над разделами: где человек сейчас (страница турнира —
    *  «← Все турниры», название и дата). Нет — разделы сразу. */
   context?: ReactNode;
@@ -615,6 +618,7 @@ export function AppShell({
                 onSwitchRole={onSwitchRole}
                 onProfile={openProfile}
                 onSignOut={onSignOut}
+                extra={account}
               />
             ) : (
               <>
@@ -736,8 +740,10 @@ export function AppShell({
 
 /** Страница «Меню» на телефоне ✳ (23.11.2026, решения владельца продукта):
     кто вошёл, разделы, не поместившиеся в панель вкладок, «Работать как»
-    (роли), «Профиль» и «Выйти» — строками меню. */
-function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRole, onProfile, onSignOut }: {
+    (роли), «Профиль» и «Выйти» — строками меню. Голова ✳ (13.12.2026, образец владельца продукта): название страницы
+    крупно слева, аватар по центру наезжает на белую карточку — имя и почта слева, роль меткой справа, ниже цифры роли
+    (`extra`: у спортсмена — рейтинг, матчи, победы). */
+function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRole, onProfile, onSignOut, extra }: {
   more: ShellNavItem[];
   active?: string;
   onNavigate: (label: string) => void;
@@ -747,17 +753,32 @@ function AccountPage({ more, active, onNavigate, person, role, roles, onSwitchRo
   onSwitchRole: (to: string) => void;
   onProfile: () => void;
   onSignOut: () => void;
+  extra?: ReactNode;
 }) {
   const row = 'flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px]';
   return (
-    <div className="flex flex-col gap-6 px-4 pt-8" data-testid="account-page">
-      <div className="flex flex-col items-center gap-2 text-center">
-        <Avatar className="size-20 rounded-full">
-          {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
-          <Avatar.Fallback className="rounded-full text-[28px]">{person.name.slice(0, 1)}</Avatar.Fallback>
-        </Avatar>
-        <div className="text-[20px] font-semibold">{person.name}</div>
-        {person.email && <div className="text-[13px] text-shell-muted">{person.email}</div>}
+    <div className="flex flex-col gap-6 px-4 pt-6 pb-6" data-testid="account-page">
+      <div>
+        <h1 className="m-0 text-[32px] leading-none font-bold tracking-tight text-shell-ink">Меню</h1>
+        <div className="relative mt-6 pt-14">
+          <Avatar className="absolute top-0 left-1/2 z-10 size-28 -translate-x-1/2 rounded-full ring-4 ring-shell-canvas">
+            {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
+            <Avatar.Fallback className="rounded-full text-[36px]">{person.name.slice(0, 1)}</Avatar.Fallback>
+          </Avatar>
+          <div className="flex flex-col gap-4 rounded-3xl bg-shell-side px-4 pt-16 pb-4 shadow-sm ring-1 ring-shell-line" data-testid="account-card">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[18px] leading-tight font-semibold">{person.name}</div>
+                {person.email && <div className="mt-0.5 truncate text-[13px] text-shell-muted">{person.email}</div>}
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-shell-ink px-3 py-1.5 text-[12px] font-semibold text-shell-side" data-testid="account-role">
+                <BadgeCheck size={14} aria-hidden />
+                {role.title}
+              </span>
+            </div>
+            {extra}
+          </div>
+        </div>
       </div>
       {more.length > 0 && (
         <section>

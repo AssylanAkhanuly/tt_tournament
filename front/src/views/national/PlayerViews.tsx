@@ -25,6 +25,7 @@ import type { ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
 import { ROLE_PLAYER, useMyProfile, useSession } from '@/entities/session';
+import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { useTournament } from '@/entities/tournament';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard } from '@/widgets/athlete';
@@ -38,6 +39,29 @@ import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-
 import { NationalMemberView } from './NationalViews';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import { MyFeesBoard } from '@/widgets/fees';
+
+/** Цифры спортсмена на «Меню» телефона ✳ (13.12.2026): рейтинг, матчи, победы — те же, что на главной. Грузятся, только когда
+ *  «Меню» открыто: узел монтируется вместе со страницей. */
+function PlayerAccountStats() {
+  const { user } = useSession();
+  const card = useRatingCard(user?.id ?? '');
+  const totals = useAnalytics(user?.id ?? '', null).data?.totals;
+  const tiles: [string, string | number][] = [
+    ['Рейтинг', card.data ? num2(card.data.profile.value) : '—'],
+    ['Матчей', totals?.matches ?? '—'],
+    ['Побед', totals ? totals.wins : '—'],
+  ];
+  return (
+    <div className="grid grid-cols-3 gap-2" data-testid="account-stats">
+      {tiles.map(([label, value]) => (
+        <div key={label} className="flex flex-col items-center gap-0.5 rounded-2xl bg-shell-canvas px-2 py-3 text-center">
+          <span className="text-[22px] leading-none font-semibold tabular-nums">{value}</span>
+          <span className="text-[12px] text-shell-muted">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function PlayerShell({ active, sub, actions, title, back, phoneBare, children }: {
   active: string;
@@ -62,6 +86,7 @@ function PlayerShell({ active, sub, actions, title, back, phoneBare, children }:
       sections={title ? [] : undefined}
       back={back}
       phoneBare={phoneBare}
+      account={<PlayerAccountStats />}
       bleed
     >
       {children}
