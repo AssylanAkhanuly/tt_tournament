@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Toasts } from "@/shared/ui/Toasts";
 import { ThemeSync } from "@/shared/ui/ThemeSync";
@@ -20,10 +20,35 @@ const jersey = Bebas_Neue({ subsets: ["latin"], weight: "400", variable: "--font
 // фамилии и счёт в `BracketPoster`; с кириллицей, в отличие от Bebas Neue.
 const poster = Oswald({ subsets: ["latin", "cyrillic"], weight: ["500", "700"], variable: "--font-poster", display: "swap" });
 
+/* Метаданные сайта ✳ (14.12.2026, просьба владельца продукта: «значок и метаданные — как следует»). Значки — файлами
+   рядом (`icon.svg`, `favicon.ico`, `apple-icon.png`), превью для ссылок — `opengraph-image.png` / `twitter-image.png`,
+   манифест — `manifest.ts`. Адрес для абсолютных ссылок превью — из переменных Vercel: на проде — домен прода, на
+   превью (`stage`) — адрес ветки, локально — localhost; `NEXT_PUBLIC_SITE_URL` перебивает всё. */
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_BRANCH_URL
+      ? `https://${process.env.VERCEL_BRANCH_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "http://localhost:3001");
+const TITLE = "ФНТ РК";
+const DESCRIPTION = "Платформа турниров Федерации настольного тенниса Республики Казахстан";
+
 export const metadata: Metadata = {
-  title: "ФНТ РК",
-  description: "Платформа турниров Федерации настольного тенниса Республики Казахстан",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: TITLE,
+  openGraph: { type: "website", locale: "ru_RU", siteName: TITLE, title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  appleWebApp: { title: TITLE, capable: true, statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
+
+/** Цвет полосы браузера на телефоне — тёмно-синий бренда. */
+export const viewport: Viewport = { themeColor: "#18244d" };
 
 export default function RootLayout({
   children,

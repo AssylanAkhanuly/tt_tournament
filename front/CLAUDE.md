@@ -45,7 +45,7 @@
   же, вне слоёв. Шрифт — Inter через `next/font` в `app/layout.tsx`
   (`--font-inter`). Значок вкладки — знак QTT ✳ (19.11.2026): `app/icon.svg` (белые
   буквы QTT с дугой и мячом из `qtt-logo-inverse.svg` на тёмно-синем квадрате,
-  без слов QAZ TABLE TENNIS — они нечитаемы в 16 px) и `app/apple-icon.png`
+  без слов QAZ TABLE TENNIS — они нечитаемы в 16 px), ✳ (14.12.2026) `app/favicon.ico` (16/32/48 px), иконки приложения `public/icon-192|512.png` и маскируемая `icon-maskable-512.png` (тот же знак без скругления; прежние были от чужого проекта SpinCoach), манифест `app/manifest.ts` («ФНТ РК», тёмно-синий бренда), превью ссылок `app/opengraph-image.png` / `twitter-image.png` (1200×630, знак и название федерации) и метаданные в `app/layout.tsx` (`metadataBase` — домен прода, адрес ветки на превью, localhost; Open Graph, Twitter, `themeColor`), и `app/apple-icon.png`
   (180 px, отрисован из того же SVG). Знак — `Brand` из кита (`brand/qtt-logo.svg`, на тёмном —
   `inverse`). Табло — синий бренда, голубой из градиента брендбука `#1193B6`:
   чистый под белой подписью в эфире нечитаем.
