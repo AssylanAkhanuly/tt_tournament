@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ARC, BALL, FLIGHT, LANDING, LETTERS, LOGO_VIEWBOX } from './qttLogoParts';
+import { ARC, BALL, FLIGHT, LETTERS, LOGO_VIEWBOX } from './qttLogoParts';
 
 /* Знак QTT в закреплённой полосе главной — с заставкой ✳ (16.12.2026, просьбы владельца продукта: «анимировать сам
    знак, по ходу рисуется путь, без лишних отскоков, 5 с, нормальными средствами»). GSAP: буквы проявляются (0–0,4 с),
@@ -19,10 +19,16 @@ import { ARC, BALL, FLIGHT, LANDING, LETTERS, LOGO_VIEWBOX } from './qttLogoPart
 
 gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
 
-/** Путь мяча: средняя линия дуги, затем по правому штриху «галочки» на место мяча. */
-const PATH = `${FLIGHT} L ${LANDING.x} ${LANDING.y} L ${BALL.cx} ${BALL.cy}`;
+/** Середина торца правого штриха «галочки» и его толщина — из контура `ARC` (точки торца (196,46; 20,71) и
+ *  (201,07; 26,25) в координатах знака). */
+const TIP = { x: 198.77, y: 23.48, width: 7.2 };
+/** Путь мяча: средняя линия дуги, к торцу «галочки», затем по прямой штриха на место мяча. */
+const PATH = `${FLIGHT} L ${TIP.x} ${TIP.y} L ${BALL.cx} ${BALL.cy}`;
+/** Хвост через просвет между «галочкой» и мячом ✳ 16.12.2026 («без зазора между мячом и путём»): в знаке мяч стоит
+ *  отдельно, и в полёте он отрывался бы от дуги. Хвост тянется за мячом и после посадки втягивается в него. */
+const TAIL = `M ${TIP.x} ${TIP.y} L ${BALL.cx} ${BALL.cy}`;
 /** Секунды — значения наши, в сумме 3 ✳ 16.12.2026 (было 5): буквы, путь мяча, пауза, перелёт знака на место. */
-const T = { letters: 0.4, path: 1.7, hold: 0.1, fly: 0.8 };
+const T = { letters: 0.4, path: 1.7, hold: 0.1, fly: 0.8, tail: 0.3 };
 /** Насколько крупно знак стоит в фокусе на главной: доля ширины экрана, но не больше этого увеличения. */
 const FOCUS_WIDTH = 0.55;
 const FOCUS_MAX_SCALE = 5;
@@ -44,6 +50,7 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
   const letters = useRef<SVGGElement>(null);
   const stroke = useRef<SVGPathElement>(null);
   const ball = useRef<SVGCircleElement>(null);
+  const tail = useRef<SVGPathElement>(null);
 
   useEffect(() => {
     // Каждая загрузка страницы (и обновление) ✳ 16.12.2026, просьба владельца продукта; переходы по сайту знак не
@@ -58,12 +65,15 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
         tl.set(svg.current, { x: window.innerWidth / 2 - (r.left + r.width / 2), y: window.innerHeight / 2 - (r.top + r.height / 2), scale, transformOrigin: '50% 50%' });
       }
       tl.set(stroke.current, { drawSVG: '0%' })
+        .set(tail.current, { drawSVG: '0% 100%', opacity: 1 })
         // Мяч — в начало координат: MotionPath ведёт от текущего места, а путь записан в координатах знака.
         .set(ball.current, { opacity: 0, attr: { cx: 0, cy: 0 }, x: 0, y: 0 })
         .from(letters.current, { opacity: 0, scale: 0.94, transformOrigin: '50% 50%', duration: T.letters, ease: 'power2.out' })
         .set(ball.current, { opacity: 1 })
         .to(ball.current, { duration: T.path, ease: 'power1.inOut', motionPath: { path: PATH, start: 0, end: 1 } }, T.letters)
-        .to(stroke.current, { drawSVG: '100%', duration: T.path, ease: 'power1.inOut' }, T.letters);
+        .to(stroke.current, { drawSVG: '100%', duration: T.path, ease: 'power1.inOut' }, T.letters)
+        .to(tail.current, { drawSVG: '100% 100%', duration: T.tail, ease: 'power2.in' }, T.letters + T.path)
+        .set(tail.current, { opacity: 0 });
       const at = T.letters + T.path + T.hold;
       if (home) tl.to(svg.current, { x: 0, y: 0, scale: 1, duration: T.fly, ease: 'power3.inOut' }, at).to(backdrop.current, { opacity: 0, duration: T.fly, ease: 'power2.in' }, at);
       else tl.to({}, { duration: T.fly }, at);
@@ -89,6 +99,7 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
       {/* Маска — на группе: у дуги своё преобразование, и маска ушла бы вместе с ним. */}
       <g mask={`url(#${id}-arc)`}>
         <path transform={ARC.transform} d={ARC.d} fill="var(--color-sky-400)" />
+        <path ref={tail} d={TAIL} fill="none" stroke="var(--color-sky-400)" strokeWidth={TIP.width} strokeLinecap="butt" opacity={0} />
       </g>
       {/* Мяч стоит на своём месте; во время заставки GSAP ведёт его по пути. */}
       <circle ref={ball} r={BALL.r} cx={BALL.cx} cy={BALL.cy} fill="white" />
