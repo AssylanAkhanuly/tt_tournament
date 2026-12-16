@@ -20,7 +20,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 
 
-import { DISPLAY, HEADING, NUM } from './SiteFrame';
+import { CONDENSED } from './landingStyles';
+import { DISPLAY, NUM } from './SiteFrame';
 import type { Person } from './teamPeople';
 
 /** Место щита на сцене: сдвиг от центра в долях её ширины (`--step`), масштаб и яркость — по удалённости. */
@@ -97,11 +98,13 @@ function Under({ a }: { a: Person }) {
   );
 }
 
-/** Цвет раздела ✳ (12.12.2026, просьба владельца продукта: «у разделов — разные»): из дополнительных цветов брендбука. */
+/** Цвет раздела ✳ (12.12.2026, просьба владельца продукта: «у разделов — разные»). ✳ 16.12.2026 — синие тона палитры
+    главной (рамка сайта по образцу toulousefc.com, брендбуку не следуем): тренеры — глубокий синий, мужчины — голубой,
+    женщины — с красным отсветом, как вкладки образца. */
 const TONE = {
-  navy: '[--base:var(--color-brand-600)] [--deep:var(--color-brand-950)] [--glow:var(--color-brand-500)]',
-  teal: '[--base:var(--color-qtt-teal)] [--deep:color-mix(in_srgb,var(--color-qtt-teal)_38%,var(--color-brand-950))] [--glow:var(--color-brand-500)]',
-  violet: '[--base:var(--color-qtt-violet)] [--deep:color-mix(in_srgb,var(--color-qtt-violet)_40%,var(--color-brand-950))] [--glow:color-mix(in_srgb,var(--color-qtt-coral)_55%,var(--color-qtt-lilac))]',
+  navy: '[--base:var(--color-sky-800)] [--deep:var(--color-sky-950)] [--glow:var(--color-sky-500)]',
+  teal: '[--base:var(--color-sky-600)] [--deep:var(--color-sky-950)] [--glow:var(--color-sky-300)]',
+  violet: '[--base:var(--color-sky-700)] [--deep:var(--color-sky-950)] [--glow:color-mix(in_srgb,var(--color-rose-500)_60%,var(--color-sky-500))]',
 };
 
 /** Путь, после которого нажатие — уже перетаскивание, а не щелчок. */
@@ -223,14 +226,14 @@ export function TeamStage({ title, people: list, tone, testId, itemTestId }: { t
     const d = (((i - pos) % n) + n) % n;
     return d > n / 2 ? d - n : d;
   };
-  const arrow = 'flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white transition-colors hover:bg-white hover:text-(--deep)';
+  const arrow = 'flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-white/15 p-0 text-white transition-colors hover:bg-yellow-400 hover:text-sky-950';
   return (
     <section
-      className={`relative isolate overflow-hidden bg-[radial-gradient(ellipse_70%_75%_at_50%_45%,color-mix(in_srgb,var(--glow)_45%,var(--base)),transparent_75%),linear-gradient(180deg,var(--deep),var(--base))] text-white ${TONE[tone]}`}
+      className={`relative isolate mx-2 overflow-hidden rounded-[28px] bg-[radial-gradient(ellipse_70%_75%_at_50%_45%,color-mix(in_srgb,var(--glow)_45%,var(--base)),transparent_75%),linear-gradient(180deg,var(--deep),var(--base))] text-white md:mx-6 md:rounded-[40px] ${TONE[tone]}`}
       aria-label={title}
       data-testid={testId}
     >
-      <h2 className={`${HEADING} m-0 px-5 pt-10 text-center md:pt-14`}>{title}</h2>
+      <h2 className={`${CONDENSED} m-0 px-5 pt-10 text-center text-4xl text-yellow-400 md:pt-14 md:text-6xl`}>{title}</h2>
           <div
             ref={stage}
             className="cursor-grab touch-pan-y [container-type:inline-size] outline-none select-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset active:cursor-grabbing"

@@ -38,12 +38,13 @@ const CELL = { full: 7.25, compact: 4.25 };
 type Person = { id: string; name: string };
 
 /** Цвета сетки ✳ (11.12.2026, просьба владельца продукта: «без обёртки и фона, во всю ширину»): подложки у сетки нет —
-    она лежит прямо на белом листе страницы соревнования. */
+    она лежит прямо на листе страницы соревнования. ✳ 16.12.2026 — тёмные (рамка сайта по образцу toulousefc.com):
+    карточки матча — синие полупрозрачные, счёт победителя и окно этапов — золотом. */
 const t = {
-  text: 'text-neutral-900', strong: 'text-neutral-900', body: 'text-neutral-800', mid: 'text-neutral-700', muted: 'text-neutral-500', dim: 'text-neutral-400', faint: 'text-neutral-300',
-  border: 'border-neutral-200', card: 'bg-white', line: 'bg-neutral-300', divider: 'bg-neutral-200', score: 'text-brand-600', link: 'hover:text-brand-600',
-  track: 'bg-neutral-100', window: 'bg-white shadow-sm ring-1 ring-neutral-200', handle: 'bg-brand-950 text-white', iconOn: 'text-brand-950', iconOff: 'text-neutral-400 hover:text-neutral-600',
-  labelOn: 'text-neutral-900', labelOff: 'text-neutral-400', toggle: 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900', ring: 'focus-visible:[&>span:last-child]:ring-brand-300',
+  text: 'text-white', strong: 'text-white', body: 'text-white/90', mid: 'text-white/75', muted: 'text-white/55', dim: 'text-white/40', faint: 'text-white/25',
+  border: 'border-white/10', card: 'bg-sky-900/70', line: 'bg-white/20', divider: 'bg-white/10', score: 'text-yellow-400', link: 'hover:text-yellow-400',
+  track: 'bg-white/5', window: 'bg-white/10 ring-1 ring-white/15', handle: 'bg-yellow-400 text-sky-950', iconOn: 'text-yellow-400', iconOff: 'text-white/40 hover:text-white/70',
+  labelOn: 'text-white', labelOff: 'text-white/40', toggle: 'text-white/60 hover:bg-white/10 hover:text-white', ring: 'focus-visible:[&>span:last-child]:ring-yellow-400',
 } as const;
 
 export function SiteBracket({ matches, groups, sections }: {
@@ -117,7 +118,7 @@ function SiteSections({ sections }: { sections: SectionMatch<Person>[] }) {
         {stages.length > 1 && <WholeToggle all={all} onToggle={() => setAll((v) => !v)} />}
       </div>
       <div className="flex flex-col gap-8 overflow-x-auto pt-4">
-        <SectionBracket matches={sections} tone="light" only={brackets} />
+        <SectionBracket matches={sections} tone="dark" only={brackets} />
       </div>
     </div>
   );
@@ -231,7 +232,7 @@ function MatchCard({ m, compact }: { m: CompetitionBracketMatch; compact: boolea
     <div className="w-full" data-testid="bracket-match" data-status={m.status} data-match={`${m.round}-${m.slot}`}>
       {!compact && (
         <p className={`m-0 mb-1.5 flex items-center gap-2 text-[11px] ${t.muted}`}>
-          {m.status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-qtt-coral" aria-hidden />}
+          {m.status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-rose-500" aria-hidden />}
           {m.status === 'live' ? 'Идёт' : m.at ? matchTime(m.at) : m.label}
         </p>
       )}
@@ -246,7 +247,7 @@ function MatchCard({ m, compact }: { m: CompetitionBracketMatch; compact: boolea
 
 function Side({ p, score, win, lose, compact }: { p: CompetitionBracketMatch['a']; score: number | null; win: boolean; lose: boolean; compact: boolean }) {
   return (
-    <div className={`flex items-center gap-2 border-l-2 px-2.5 ${compact ? 'h-7 text-xs' : 'h-9 text-sm'} ${win ? 'border-l-brand-500' : 'border-l-transparent'}`} data-testid="bracket-row" data-won={win ? 'true' : 'false'}>
+    <div className={`flex items-center gap-2 border-l-2 px-2.5 ${compact ? 'h-7 text-xs' : 'h-9 text-sm'} ${win ? 'border-l-yellow-400' : 'border-l-transparent'}`} data-testid="bracket-row" data-won={win ? 'true' : 'false'}>
       <span className={`min-w-0 flex-1 truncate ${!p ? t.faint : win ? `font-semibold ${t.strong}` : lose ? t.dim : t.mid}`}>{p?.name ?? '—'}</span>
       <span className={`shrink-0 tabular-nums ${win ? `font-semibold ${t.score}` : t.muted}`}>{score ?? ''}</span>
     </div>
@@ -278,7 +279,7 @@ function Groups({ groups }: { groups: CompetitionGroup[] }) {
   );
 }
 
-const MEDAL: Record<number, string> = { 1: 'bg-amber-400 text-amber-950', 2: 'bg-neutral-300 text-neutral-800', 3: 'bg-orange-300 text-orange-950' };
+const MEDAL: Record<number, string> = { 1: 'bg-amber-400 text-amber-950', 2: 'bg-zinc-300 text-zinc-900', 3: 'bg-orange-300 text-orange-950' };
 
 /** Этап «Итог»: места таблицей в духе групп — место (призёры цветом медали), ФИО ссылкой на рейтинговую карточку и
     регион, справа победы–поражения. */

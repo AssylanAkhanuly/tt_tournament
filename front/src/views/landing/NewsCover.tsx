@@ -8,11 +8,12 @@ import { useState, type ReactNode } from 'react';
 
 export function NewsCover({ src, back, children }: { src: string; back: ReactNode; children: ReactNode }) {
   return (
-    <section className="relative isolate flex min-h-[26rem] flex-col justify-between overflow-hidden bg-brand-950 text-white md:min-h-[36rem]" data-testid="news-hero">
+    // ✳ 16.12.2026 тёмная страница: обложка — скруглённой карточкой в колонке сайта (как у главной), шторка тёмно-синяя.
+    <section className="relative isolate mx-2 flex min-h-[26rem] flex-col justify-between overflow-hidden rounded-[28px] bg-sky-900 text-white md:mx-6 md:min-h-[36rem] md:rounded-[40px]" data-testid="news-hero">
       {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
       <img src={src} alt="" className="absolute inset-0 -z-20 size-full object-cover" data-testid="news-article-cover" />
       <span
-        className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_94%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_72%,transparent)_38%,color-mix(in_srgb,var(--color-brand-950)_25%,transparent)_75%,color-mix(in_srgb,var(--color-brand-950)_45%,transparent)_100%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-sky-950)_94%,transparent)_0%,color-mix(in_srgb,var(--color-sky-950)_72%,transparent)_38%,color-mix(in_srgb,var(--color-sky-950)_25%,transparent)_75%,color-mix(in_srgb,var(--color-sky-950)_45%,transparent)_100%)]"
         aria-hidden
       />
       <div className="mx-auto w-full max-w-[1448px] px-5 pt-5 md:px-8 md:pt-7 xl:px-16">{back}</div>

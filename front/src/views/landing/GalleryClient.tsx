@@ -1,5 +1,7 @@
 'use client';
 
+/* ✳ 16.12.2026 — снимки альбома и плитки видео под тёмную страницу (рамка сайта по образцу toulousefc.com). */
+
 /* Живые части галереи сайта ✳ (03.12.2026, SITE.md «Документы и галерея»): сетка фото альбома с просмотром на весь
    экран и плитка ролика YouTube.
 
@@ -9,6 +11,7 @@
    - Ролик сначала — кадр с серверов картинок YouTube и кнопка; плеер (`youtube-nocookie.com`) встаёт только по
      нажатию: страница с десятком роликов не грузит десяток плееров и не ставит куки YouTube до просмотра. */
 
+import { hallPhoto } from './calendarParts';
 import { Button, Modal } from '@heroui/react';
 import { ChevronLeft, ChevronRight, Download, Play, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -44,7 +47,7 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
             <button
               type="button"
               onClick={() => setOpen(i)}
-              className="group block w-full overflow-hidden rounded-xl bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+              className="group block w-full overflow-hidden rounded-2xl bg-sky-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
               aria-label={p.caption || `${title}, фото ${i + 1}`}
               data-testid="album-photo-open"
             >
@@ -107,9 +110,11 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
 
 export function VideoTile({ video }: { video: VideoCard }) {
   const [playing, setPlaying] = useState(false);
+  // Нет кадра у ролика — YouTube отдаёт серую заглушку 120 px; вместо неё снимок зала, как на главной ✳ 16.12.2026.
+  const [broken, setBroken] = useState(false);
   return (
     <li className="flex flex-col" data-testid="video-card" data-youtube-id={video.youtubeId}>
-      <div className="relative aspect-video overflow-hidden bg-brand-950">
+      <div className="relative aspect-video overflow-hidden rounded-3xl bg-sky-900">
         {playing ? (
           <iframe
             src={youtubeEmbedUrl(video.youtubeId, true)}
@@ -122,14 +127,21 @@ export function VideoTile({ video }: { video: VideoCard }) {
         ) : (
           <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0 block size-full" aria-label={`Смотреть: ${video.title}`} data-testid="video-play">
             {/* eslint-disable-next-line @next/next/no-img-element -- кадр ролика с серверов YouTube */}
-            <img src={youtubeThumbUrl(video.youtubeId)} alt="" loading="lazy" className="size-full object-cover" />
+            <img
+              src={broken ? hallPhoto(String(video.id)) : youtubeThumbUrl(video.youtubeId)}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover"
+              onLoad={(e) => !broken && e.currentTarget.naturalWidth <= 120 && setBroken(true)}
+              onError={() => setBroken(true)}
+            />
             <span className="absolute inset-0 flex items-center justify-center">
-              <span className="flex size-16 items-center justify-center rounded-full bg-black/60 text-white transition-colors group-hover:bg-qtt-coral">
+              <span className="flex size-16 items-center justify-center rounded-full bg-yellow-400 text-sky-950 transition group-hover:scale-110">
                 <Play className="ml-1 size-7 fill-current" aria-hidden />
               </span>
             </span>
             {video.isLive && (
-              <span className="absolute top-3 left-3 bg-qtt-coral px-2 py-1 text-[11px] font-bold tracking-widest text-white uppercase" data-testid="video-live">
+              <span className="absolute top-3 left-3 rounded-md bg-rose-600 px-2 py-1 text-[11px] font-bold tracking-widest text-white uppercase" data-testid="video-live">
                 Трансляция
               </span>
             )}
@@ -137,10 +149,10 @@ export function VideoTile({ video }: { video: VideoCard }) {
         )}
       </div>
       <div className="flex flex-col gap-1 py-3">
-        <time dateTime={video.publishedOn} className="text-xs font-semibold tracking-widest text-neutral-500 uppercase">
+        <time dateTime={video.publishedOn} className="text-xs font-semibold tracking-widest text-yellow-400 uppercase">
           {newsDate(video.publishedOn)}
         </time>
-        <p className="m-0 font-semibold leading-snug text-neutral-900" data-testid="video-card-title">
+        <p className="m-0 font-[family-name:var(--font-poster)] text-xl leading-[1.05] font-bold text-white uppercase" data-testid="video-card-title">
           {video.title}
         </p>
       </div>

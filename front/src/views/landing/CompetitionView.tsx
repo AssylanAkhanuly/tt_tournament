@@ -17,7 +17,11 @@
    Участники — карточками в две колонки (у образца —
    «Participants List»): кружок с инициалами, ФИО, регион и год, рейтинг. «Результаты» — своя вкладка: итоговые места
    таблицей (`SitePlacings`); «Сетка» — только сетка этапов (`SiteBracket`, образец ЧМ-2026).
-   Сразу открыто расписание, если есть несыгранные матчи, иначе «Результаты», иначе первая вкладка. */
+   Сразу открыто расписание, если есть несыгранные матчи, иначе «Результаты», иначе первая вкладка.
+
+   ✳ 16.12.2026 (рамка сайта по образцу toulousefc.com, как календарь и рейтинг): страница тёмная. Снимок — карточкой со
+   скруглением под закреплённой полосой сайта, название — огромной узкой гарнитурой, вкладки — узкими таблетками
+   (выбранная золотая), лист — тёмный, условия, участники, таблицы групп — полупрозрачными карточками, акценты золотом. */
 
 import { ArrowLeft, CalendarPlus, Images, Play } from 'lucide-react';
 import Link from 'next/link';
@@ -28,10 +32,12 @@ import { num2 } from '@/entities/rating/lib/format';
 import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
 import type { Competition, CompetitionAlbum, CompetitionVideo } from '@/server/site/competition';
 
+import { hallPhoto } from './calendarParts';
 import { CompetitionSchedule } from './CompetitionSchedule';
 import { dateRange, newsDate } from './format';
 import { SiteBracket, SitePlacings } from './SiteBracket';
-import { SiteFrame, SUBHEADING, TITLE } from './SiteFrame';
+import { CONDENSED } from './landingStyles';
+import { SiteFrame } from './SiteFrame';
 
 /** Состояние — словом в верхней строке шапки, рядом с категорией; «Идёт» — зелёным. */
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -89,10 +95,10 @@ function PersonCard({ id, name, sub, badge, side, tone, testId, place }: {
     <li className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 ${tone}`} data-testid={testId} data-place={place}>
       {badge}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <a href={`/rating/${id}`} className="leading-snug font-semibold text-neutral-900 hover:text-brand-600">
+        <a href={`/rating/${id}`} className="leading-snug font-semibold text-white hover:text-yellow-400">
           {name}
         </a>
-        {sub && <span className="truncate text-sm text-neutral-500">{sub}</span>}
+        {sub && <span className="truncate text-sm text-white/55">{sub}</span>}
       </span>
       {side}
     </li>
@@ -106,14 +112,14 @@ function Albums({ albums }: { albums: CompetitionAlbum[] }) {
     <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
       {albums.map((a) => (
         <li key={a.slug} className="flex">
-          <a href={`/gallery/${a.slug}`} className="group relative flex aspect-[4/3] w-full overflow-hidden rounded-2xl bg-brand-950" data-testid="competition-album" data-slug={a.slug}>
+          <a href={`/gallery/${a.slug}`} className="group relative flex aspect-[4/3] w-full overflow-hidden rounded-2xl bg-sky-900" data-testid="competition-album" data-slug={a.slug}>
             {a.cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={a.cover} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
             ) : (
               <Images className="absolute top-1/2 left-1/2 size-10 -translate-1/2 text-white/30" aria-hidden />
             )}
-            <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-[linear-gradient(transparent,color-mix(in_srgb,var(--color-brand-950)_90%,transparent))] p-4 pt-10">
+            <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-[linear-gradient(transparent,color-mix(in_srgb,var(--color-sky-950)_90%,transparent))] p-4 pt-10">
               <span className="font-semibold leading-snug text-white">{a.title}</span>
               <span className="text-xs text-white/70">{newsDate(a.eventOn)}</span>
             </span>
@@ -124,12 +130,20 @@ function Albums({ albums }: { albums: CompetitionAlbum[] }) {
   );
 }
 
-/** Видео: сначала обложка YouTube, плеер (без куки, `youtube-nocookie.com`) — по нажатию. */
+/** Видео: сначала обложка YouTube, плеер (без куки, `youtube-nocookie.com`) — по нажатию. Обложки нет (у эфира, который
+    ещё не начался, YouTube отдаёт серую заглушку 120 px) — снимок зала, как у видео главной ✳ 16.12.2026. */
 function Video({ v }: { v: CompetitionVideo }) {
   const [play, setPlay] = useState(false);
+  const [broken, setBroken] = useState(false);
+  // Обложка могла загрузиться (или упасть) раньше, чем React повесил обработчики, — проверяем и после монтирования.
+  const thumb = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const img = thumb.current;
+    if (img?.complete && img.naturalWidth <= 120) setBroken(true);
+  }, []);
   return (
     <li className="flex flex-col gap-2" data-testid="competition-video" data-youtube={v.youtubeId}>
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-neutral-900">
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-sky-900">
         {play ? (
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1`}
@@ -142,15 +156,22 @@ function Video({ v }: { v: CompetitionVideo }) {
         ) : (
           <button type="button" onClick={() => setPlay(true)} className="group absolute inset-0 size-full" aria-label={`Смотреть: ${v.title}`} data-testid="competition-video-play">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`} alt="" className="absolute inset-0 size-full object-cover opacity-90 group-hover:opacity-100" />
-            <span className="absolute top-1/2 left-1/2 flex size-14 -translate-1/2 items-center justify-center rounded-full bg-red-600 text-white shadow-lg">
+            <img
+              ref={thumb}
+              src={broken ? hallPhoto(v.id) : `https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`}
+              alt=""
+              onLoad={(e) => !broken && e.currentTarget.naturalWidth <= 120 && setBroken(true)}
+              onError={() => setBroken(true)}
+              className="absolute inset-0 size-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-[1.03] group-hover:opacity-100"
+            />
+            <span className="absolute top-1/2 left-1/2 flex size-14 -translate-1/2 items-center justify-center rounded-full bg-yellow-400 text-sky-950 shadow-lg">
               <Play className="size-6 fill-current" aria-hidden />
             </span>
-            {v.isLive && <span className="absolute top-3 left-3 bg-red-600 px-2 py-0.5 text-[11px] font-bold tracking-widest text-white uppercase">Трансляция</span>}
+            {v.isLive && <span className={`${CONDENSED} absolute top-3 left-3 rounded bg-rose-600 px-2 py-1 text-[11px] leading-none text-white`}>В эфире</span>}
           </button>
         )}
       </div>
-      <span className="text-[15px] font-semibold leading-snug text-neutral-900">{v.title}</span>
+      <span className={`${CONDENSED} text-lg leading-tight text-white`}>{v.title}</span>
     </li>
   );
 }
@@ -193,20 +214,20 @@ function Groups({ c }: { c: Competition }) {
   return (
     <div className="grid gap-6 md:grid-cols-2" data-testid="competition-groups">
       {c.groups.map((g) => (
-        <table key={g.name} className="w-full border-collapse overflow-hidden rounded-2xl text-sm ring-1 ring-neutral-200" data-testid="competition-group">
+        <table key={g.name} className="w-full border-collapse overflow-hidden rounded-2xl text-sm ring-1 ring-white/10" data-testid="competition-group">
           <thead>
-            <tr className="bg-neutral-50 text-left text-neutral-900">
+            <tr className="bg-white/5 text-left text-white">
               <th className="px-3 py-2.5 font-semibold">Группа {g.name}</th>
-              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-500" title="Победы">В</th>
-              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-500" title="Поражения">П</th>
-              <th className="w-12 px-2 py-2.5 text-center font-medium text-neutral-500" title="Очки">О</th>
+              <th className="w-10 px-1 py-2.5 text-center font-medium text-white/55" title="Победы">В</th>
+              <th className="w-10 px-1 py-2.5 text-center font-medium text-white/55" title="Поражения">П</th>
+              <th className="w-12 px-2 py-2.5 text-center font-medium text-white/55" title="Очки">О</th>
             </tr>
           </thead>
-          <tbody className="text-neutral-900">
+          <tbody className="text-white">
             {g.rows.map((r, i) => (
-              <tr key={r.id} className="border-t border-neutral-100">
+              <tr key={r.id} className="border-t border-white/10">
                 <td className="truncate px-3 py-2.5">
-                  <span className="mr-3 inline-block w-4 text-neutral-400 tabular-nums">{i + 1}</span>
+                  <span className="mr-3 inline-block w-4 text-white/40 tabular-nums">{i + 1}</span>
                   {r.name}
                 </td>
                 <td className="px-1 py-2.5 text-center tabular-nums">{r.wins}</td>
@@ -231,13 +252,13 @@ function Participants({ c }: { c: Competition }) {
           name={p.name}
           sub={[p.region, p.birthYear].filter(Boolean).join(' · ')}
           testId="competition-participant"
-          tone="bg-brand-50/70"
-          badge={<span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-brand-700 ring-1 ring-brand-100">{initials(p.name)}</span>}
+          tone="bg-white/5 ring-1 ring-white/10"
+          badge={<span className={`${CONDENSED} flex size-11 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-sm text-sky-950`}>{initials(p.name)}</span>}
           side={
             p.rating !== null && (
               <span className="shrink-0 text-right">
-                <span className="block text-[11px] text-neutral-500">рейтинг</span>
-                <span className="font-semibold text-brand-700 tabular-nums">{num2(p.rating)}</span>
+                <span className="block text-[11px] text-white/55">рейтинг</span>
+                <span className="font-semibold text-yellow-400 tabular-nums">{num2(p.rating)}</span>
               </span>
             )
           }
@@ -301,14 +322,8 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
         aria-selected={on}
         onClick={() => open(t)}
         className={
-          'shrink-0 cursor-pointer rounded-full border-0 px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 ' +
-          (light
-            ? on
-              ? 'bg-brand-950 text-white focus-visible:ring-brand-300'
-              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 focus-visible:ring-brand-300'
-            : on
-              ? 'bg-white text-brand-950 backdrop-blur-md focus-visible:ring-white'
-              : 'bg-white/20 text-white backdrop-blur-md hover:bg-white/30 focus-visible:ring-white')
+          `${CONDENSED} shrink-0 cursor-pointer rounded-full border-0 px-4 py-2 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 ` +
+          (on ? 'bg-yellow-400 text-sky-950' : light ? 'bg-white/10 text-white/80 hover:bg-white/20' : 'bg-white/15 text-white backdrop-blur-md hover:bg-white/25')
         }
         data-testid={testId}
         data-tab={t}
@@ -320,21 +335,21 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
   const glass = 'flex size-11 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/25';
 
   return (
-    <SiteFrame testId="site-competition">
+    <SiteFrame testId="site-competition" dark>
       {/* Шапка по образцу «Football reservation»: снимок во всю ширину, по центру три строки — категория и состояние,
           название крупно, даты; по углам стеклянные кружки; вкладки — таблетками поверх низа снимка. */}
       {/* Шапка стоит под шапкой сайта (`sticky`), белый лист прокруткой заполняет её; по мере заполнения снимок уезжает
           вверх медленнее листа (на 38 %), приближается (до ×1,4) и темнеет, а надписи и вкладки уезжают быстрее и гаснут (`--p` —
           доля, 0…1) ✳ 11.12.2026, просьба владельца продукта «больше движения снимка». */}
-      <header ref={hero} className="sticky top-16 isolate overflow-hidden text-white md:top-[4.8rem]" style={{ '--p': p } as CSSProperties}>
+      <header ref={hero} className="sticky top-0 isolate mx-2 overflow-hidden rounded-[28px] text-white md:mx-6 md:rounded-[40px]" style={{ '--p': p } as CSSProperties}>
         {/* eslint-disable-next-line @next/next/no-img-element -- снимок зала, один на турнир */}
         <img src={tournamentPhoto(c.id)} alt="" className="absolute inset-0 -z-20 size-full origin-top object-cover will-change-transform [transform:translateY(calc(var(--p)*-38%))_scale(calc(1+var(--p)*0.4))]" />
-        <span className="absolute inset-0 -z-10 bg-brand-950 [opacity:calc(var(--p)*0.6)]" aria-hidden />
+        <span className="absolute inset-0 -z-10 bg-sky-950 [opacity:calc(var(--p)*0.6)]" aria-hidden />
         <span
-          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_45%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_55%,transparent)_55%,color-mix(in_srgb,var(--color-brand-950)_80%,transparent)_100%)]"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-sky-950)_45%,transparent)_0%,color-mix(in_srgb,var(--color-sky-950)_55%,transparent)_55%,color-mix(in_srgb,var(--color-sky-950)_85%,transparent)_100%)]"
           aria-hidden
         />
-        <div className="mx-auto flex min-h-[24rem] max-w-5xl flex-col px-4 pt-4 pb-12 will-change-transform [opacity:calc(1-var(--p)*1.1)] [transform:translateY(calc(var(--p)*-4.5rem))] md:min-h-[28rem] md:px-8 md:pt-6 md:pb-14">
+        <div className="mx-auto flex min-h-[26rem] max-w-5xl flex-col px-4 pt-20 pb-12 will-change-transform [opacity:calc(1-var(--p)*1.1)] [transform:translateY(calc(var(--p)*-4.5rem))] md:min-h-[32rem] md:px-8 md:pt-28 md:pb-14">
           <div className="flex items-center justify-between">
             <Link href="/competitions" aria-label="Все соревнования" className={glass}>
               <ArrowLeft className="size-5" aria-hidden />
@@ -347,17 +362,17 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
           </div>
 
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
-            <p className="m-0 flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-white/85 uppercase">
+            <p className={`${CONDENSED} m-0 flex items-center gap-2 text-sm tracking-[0.12em] text-yellow-400`}>
               {category}
-              {category && <span className="size-1 rounded-full bg-white/60" aria-hidden />}
+              {category && <span className="size-1 rounded-full bg-yellow-400/70" aria-hidden />}
               <span className={status.tone} data-testid="competition-status" data-status={c.status}>
                 {status.label}
               </span>
             </p>
-            <h1 className={`${TITLE} m-0 max-w-4xl uppercase`} data-testid="site-page-title">
+            <h1 className={`${CONDENSED} m-0 max-w-5xl text-[clamp(36px,6vw,88px)] leading-[0.92]`} data-testid="site-page-title">
               {c.name}
             </h1>
-            <p className="m-0 text-xs font-semibold tracking-[0.18em] text-white/85 uppercase" data-testid="competition-dates">
+            <p className={`${CONDENSED} m-0 text-base tracking-[0.12em] text-white/85`} data-testid="competition-dates">
               {dateRange(c.startsOn, c.endsOn)}
             </p>
             {c.cancelReason !== null && (
@@ -376,12 +391,12 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
         </div>
       </header>
 
-      <main className="relative z-10 -mt-7 rounded-t-[2rem] bg-white">
+      <main className="relative z-10 -mt-7 rounded-t-[2rem] bg-sky-950">
         {/* Лист закрыл снимок — вкладки снимка под ним: их копия прилипает к верху листа (нулевой высоты — без сдвига). */}
         {tabs.length > 1 && (
           <div className="sticky top-16 z-20 h-0 md:top-[4.8rem]">
             <div
-              className={`border-b border-neutral-100 bg-white/95 backdrop-blur-md transition-opacity duration-200 ${covered ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+              className={`border-b border-white/10 bg-sky-950/90 backdrop-blur-md transition-opacity duration-200 ${covered ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
               aria-hidden={!covered}
             >
               <div className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] md:justify-center md:px-8" role="tablist" aria-label="Разделы соревнования">
@@ -395,17 +410,17 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
           {tab === 'about' && (
             <div className="flex flex-col gap-8">
               {c.description.trim() !== '' && (
-                <p className="m-0 text-[16px] leading-relaxed whitespace-pre-line text-neutral-800" data-testid="competition-description">
+                <p className="m-0 text-[16px] leading-relaxed whitespace-pre-line text-white/90" data-testid="competition-description">
                   {c.description}
                 </p>
               )}
               <section className="flex flex-col gap-4" data-testid="competition-conditions">
-                <h2 className={`${SUBHEADING} m-0 text-neutral-900`}>Условия</h2>
+                <h2 className={`${CONDENSED} m-0 text-3xl text-yellow-400`}>Условия</h2>
                 <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-3">
                   {facts.map(([k, v]) => (
-                    <div key={k} className="flex flex-col gap-1 rounded-2xl bg-neutral-50 px-4 py-3" data-testid="competition-fact" data-field={k}>
-                      <dt className="text-sm text-neutral-500">{k}</dt>
-                      <dd className="m-0 font-semibold text-neutral-900">{v}</dd>
+                    <div key={k} className="flex flex-col gap-1 rounded-2xl bg-white/5 px-4 py-3 ring-1 ring-white/10" data-testid="competition-fact" data-field={k}>
+                      <dt className="text-sm text-white/55">{k}</dt>
+                      <dd className="m-0 font-semibold text-white">{v}</dd>
                     </div>
                   ))}
                 </dl>

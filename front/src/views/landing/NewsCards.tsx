@@ -5,16 +5,18 @@ import type { NewsCard } from '@/server/site/news';
 
 import { newsDate } from './format';
 import { Pic } from './shot';
-import { HEADING } from './SiteFrame';
+import { CONDENSED } from './landingStyles';
 
 /* Карточки новостей ✳ (11.12.2026, образец — «Inkbyte — News Portal Website», dribbble.com/shots/25970635;
    SITE.md «Новости»). Обложка со скруглёнными углами, правый нижний угол вырезан, в вырезе — квадратная кнопка
    со стрелкой. Вырез — квадрат цвета подложки (`--notch`) со скруглённым левым верхним углом и два «обратных»
    уголка из радиального градиента, чтобы край обложки огибал кнопку. Одна разметка на ленту `/news`, «Ещё новости»
    под новостью, первый экран главной и «В центре внимания» ✳ (11.12.2026, просьба владельца продукта: «главная —
-   как новости»). */
+   как новости»).
 
-type Tone = 'light' | 'dark';
+   ✳ 16.12.2026 (рамка сайта — по образцу toulousefc.com, как календарь): карточки ленты тёмные — обложка со скруглением
+   образца, стрелка — жёлтым кругом в углу (вырез `Notch` остался «Соревнованиям»), заголовок узкой гарнитурой
+   прописными, анонс и дата — полупрозрачным белым. */
 
 /** Вырез с кнопкой. Родитель задаёт `--notch` (цвет подложки), `--s` (сторона выреза) и `--r` (радиус). `inset` —
     кнопка с полем и снизу-справа: вырез стоит в скруглённом углу внешней карточки (`/competitions`), и без поля
@@ -60,34 +62,41 @@ export function TopNotch({ button }: { button: string }) {
   );
 }
 
-const NOTCH_TONE: Record<Tone, string> = {
-  light: '[--notch:var(--color-white)]',
-  dark: '[--notch:var(--color-brand-950)]',
-};
+/** Стрелка карточки — жёлтый круг в углу, как у календаря и главной. */
+function Arrow({ big = false }: { big?: boolean }) {
+  return (
+    <span
+      className={`absolute right-3 bottom-3 flex items-center justify-center rounded-full bg-yellow-400 text-sky-950 transition group-hover:scale-110 ${big ? 'size-14 md:right-6 md:bottom-6 md:size-16' : 'size-10'}`}
+      aria-hidden
+    >
+      <ArrowUpRight className="size-1/2" strokeWidth={2} />
+    </span>
+  );
+}
 
-export function NewsCardItem({ n, tone = 'light' }: { n: NewsCard; tone?: Tone }) {
-  const dark = tone === 'dark';
+function When({ iso, className = '' }: { iso: string; className?: string }) {
+  return (
+    <time dateTime={iso} className={`inline-flex items-center gap-1.5 text-xs text-white/60 ${className}`}>
+      <Clock className="size-3.5" aria-hidden />
+      {newsDate(iso)}
+    </time>
+  );
+}
+
+export function NewsCardItem({ n }: { n: NewsCard }) {
   return (
     <li className="flex" data-testid="news-card">
       <Link href={`/news/${n.slug}`} className="group flex w-full flex-col gap-4">
-        <div className={`relative aspect-[4/3] ${NOTCH_TONE[tone]} [--r:1rem] [--s:3.75rem]`}>
-          <div className="absolute inset-0 overflow-hidden rounded-2xl">
-            <Pic src={n.cover} className="size-full transition-transform duration-500 group-hover:scale-[1.04]" />
-          </div>
-          <Notch button={dark ? 'bg-white text-brand-950' : 'bg-neutral-900 text-white'} />
+        <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-sky-900">
+          <Pic src={n.cover} className="size-full transition-transform duration-500 group-hover:scale-[1.04]" />
+          <Arrow />
         </div>
         <div className="flex flex-1 flex-col gap-2">
-          <p
-            className={`m-0 line-clamp-3 text-lg leading-snug font-semibold tracking-tight ${dark ? 'text-white group-hover:text-brand-300' : 'text-neutral-900 group-hover:text-brand-600'}`}
-            data-testid="news-card-title"
-          >
+          <p className={`${CONDENSED} m-0 line-clamp-3 text-2xl leading-[1.05] text-white group-hover:text-yellow-400`} data-testid="news-card-title">
             {n.title}
           </p>
-          {n.lead && <p className={`m-0 line-clamp-3 text-sm leading-relaxed ${dark ? 'text-white/55' : 'text-neutral-500'}`}>{n.lead}</p>}
-          <time dateTime={n.publishedOn} className={`mt-auto inline-flex items-center gap-1.5 pt-1 text-xs ${dark ? 'text-white/60' : 'text-neutral-500'}`}>
-            <Clock className="size-3.5" aria-hidden />
-            {newsDate(n.publishedOn)}
-          </time>
+          {n.lead && <p className="m-0 line-clamp-3 text-sm leading-relaxed text-white/60">{n.lead}</p>}
+          <When iso={n.publishedOn} className="mt-auto pt-1" />
         </div>
       </Link>
     </li>
@@ -104,54 +113,42 @@ export function GridBackdrop() {
   );
 }
 
-/** Крупная новость: обложка во весь блок, дата, заголовок и анонс на шторке, в вырезе — коралловая кнопка. */
+/** Крупная новость: обложка во весь блок, дата, заголовок и анонс на шторке, стрелка — жёлтым кругом. */
 export function LeadCard({ n, testId = 'news-card', titleTestId = 'news-card-title' }: { n: NewsCard; testId?: string; titleTestId?: string }) {
   return (
     <li className="flex" data-testid={testId}>
-      <Link
-        href={`/news/${n.slug}`}
-        className="group relative block aspect-[4/5] w-full [--notch:var(--color-white)] [--r:1.5rem] [--s:5rem] sm:aspect-[16/11] md:[--s:6.5rem] lg:aspect-auto lg:min-h-[34rem]"
-      >
-        <div className="absolute inset-0 isolate overflow-hidden rounded-3xl bg-brand-950 text-white">
+      <Link href={`/news/${n.slug}`} className="group relative block aspect-[4/5] w-full sm:aspect-[16/11] lg:aspect-auto lg:min-h-[34rem]">
+        <div className="absolute inset-0 isolate overflow-hidden rounded-3xl bg-sky-900 text-white">
           <Pic src={n.cover} className="absolute inset-0 -z-20 size-full transition-transform duration-500 group-hover:scale-[1.03]" icon="size-24" />
-          <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-brand-950)_92%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_45%,transparent)_45%,transparent_75%)]" />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-6 pr-[calc(var(--s)+0.5rem)] md:p-10 md:pr-[calc(var(--s)+1rem)]">
-            <time dateTime={n.publishedOn} className="inline-flex items-center gap-1.5 text-sm text-white/80">
-              <Clock className="size-4" aria-hidden />
-              {newsDate(n.publishedOn)}
-            </time>
-            <p className={`${HEADING} m-0 line-clamp-4`} data-testid={titleTestId}>
+          <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-sky-950)_94%,transparent)_0%,color-mix(in_srgb,var(--color-sky-950)_50%,transparent)_45%,transparent_75%)]" />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-6 pr-24 md:p-10 md:pr-32">
+            <When iso={n.publishedOn} className="text-sm text-white/80" />
+            <p className={`${CONDENSED} m-0 line-clamp-4 text-3xl leading-[1.02] md:text-5xl`} data-testid={titleTestId}>
               {n.title}
             </p>
             {n.lead && <p className="m-0 line-clamp-2 max-w-2xl text-sm leading-relaxed text-white/75 md:text-base">{n.lead}</p>}
           </div>
+          <Arrow big />
         </div>
-        <Notch button="bg-qtt-coral text-white shadow-[0_0_0_5px_color-mix(in_srgb,var(--color-qtt-coral)_22%,transparent)]" />
       </Link>
     </li>
   );
 }
 
-/** Новость сбоку от крупной: миниатюра с вырезом слева, справа заголовок, анонс и дата. */
+/** Новость сбоку от крупной: миниатюра слева, справа заголовок, анонс и дата. */
 export function SideCard({ n, testId = 'news-card', titleTestId = 'news-card-title' }: { n: NewsCard; testId?: string; titleTestId?: string }) {
   return (
     <li className="flex" data-testid={testId}>
-      <Link href={`/news/${n.slug}`} className="group grid w-full grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[13rem_minmax(0,1fr)] md:gap-6">
-        <div className="relative aspect-square [--notch:var(--color-white)] [--r:0.875rem] [--s:2.75rem] sm:aspect-[4/3] sm:[--s:3.5rem]">
-          <div className="absolute inset-0 overflow-hidden rounded-2xl">
-            <Pic src={n.cover} className="size-full transition-transform duration-500 group-hover:scale-[1.05]" />
-          </div>
-          <Notch button="bg-neutral-900 text-white" />
+      <Link href={`/news/${n.slug}`} className="group grid w-full grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-4 rounded-3xl bg-white/[0.06] p-3 transition-colors hover:bg-white/10 sm:grid-cols-[13rem_minmax(0,1fr)] md:gap-6">
+        <div className="relative aspect-square overflow-hidden rounded-2xl bg-sky-900 sm:aspect-[4/3]">
+          <Pic src={n.cover} className="size-full transition-transform duration-500 group-hover:scale-[1.05]" />
         </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <p className="m-0 line-clamp-3 text-base leading-snug font-semibold tracking-tight text-neutral-900 group-hover:text-brand-600 md:text-lg" data-testid={titleTestId}>
+        <div className="flex min-w-0 flex-col gap-2 py-1 pr-2">
+          <p className={`${CONDENSED} m-0 line-clamp-3 text-xl leading-[1.05] text-white group-hover:text-yellow-400 md:text-2xl`} data-testid={titleTestId}>
             {n.title}
           </p>
-          {n.lead && <p className="m-0 line-clamp-4 text-sm leading-relaxed text-neutral-500 max-sm:hidden">{n.lead}</p>}
-          <time dateTime={n.publishedOn} className="inline-flex items-center gap-1.5 text-xs text-neutral-500">
-            <Clock className="size-3.5" aria-hidden />
-            {newsDate(n.publishedOn)}
-          </time>
+          {n.lead && <p className="m-0 line-clamp-3 text-sm leading-relaxed text-white/60 max-sm:hidden">{n.lead}</p>}
+          <When iso={n.publishedOn} />
         </div>
       </Link>
     </li>

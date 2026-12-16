@@ -9,9 +9,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-import { PILL_OFF } from './SiteFrame';
-
-const ARROW = `absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 p-0 md:flex ${PILL_OFF}`;
+/** Стрелка поверх полосы ✳ 16.12.2026 — тёмная (страницы с полосой — календарь и документы — тёмные): непрозрачная,
+    чтобы пункты под ней не просвечивали. */
+const ARROW = 'absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-sky-900 p-0 text-white ring-1 ring-white/15 hover:bg-sky-800 md:flex';
 
 export function CenterStrip({ label, first, current, testId, children }: {
   label: string;
