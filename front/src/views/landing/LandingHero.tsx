@@ -10,22 +10,24 @@
 
    Игроки — Кирилл Герасименко и Санжар Жубанов лицом к зрителю (✳ 16.12.2026, прежние снимки в ударе владельцу продукта
    не понравились), WTT Contender Almaty 2026 (Flickr WTT, `wttglobal`, 1024 px), фон убран `rembg`; низ выреза закрыт
-   заголовком, как у образца. Файлы — `public/landing/hero/*-figure.webp`; права —
+   заголовком, как у образца. Файлы — `public/landing/hero/*-studio.webp`; права —
    SITE.md. */
 
 
 import { CONDENSED } from './landingStyles';
 
-/** Кто на первом экране и где: центр по ширине карточки и высота — доля её высоты; все стоят на нижнем крае карточки
- *  ✳ 16.12.2026 (не «висят» посреди) (значения наши, подобраны на
- *  глаз под снимки). Снимки — WTT Contender Almaty 2026, вырезаны `rembg`; Герасименко и Жубанов — с оригиналов. */
-const GROUP: { src: string; name: string; row: 'back' | 'front'; x: number; height: number; className: string }[] = [
-  { src: 'akasheva', name: 'Зауреш Акашева', row: 'back', x: 17, height: 66, className: 'z-0 max-md:hidden' },
-  { src: 'gerassimenko', name: 'Кирилл Герасименко', row: 'back', x: 50, height: 88, className: 'z-0' },
-  { src: 'zhubanov', name: 'Санжар Жубанов', row: 'back', x: 82, height: 76, className: 'z-0 max-md:hidden' },
-  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', row: 'front', x: 28, height: 50, className: 'z-[5] max-md:left-[26%]!' },
-  { src: 'torshayeva', name: 'Гузель Торшаева', row: 'front', x: 52, height: 44, className: 'z-[6] max-md:hidden' },
-  { src: 'kurmangaliyev', name: 'Алан Курмангалиев', row: 'front', x: 74, height: 46, className: 'z-[5] max-md:left-[74%]!' },
+/** Кто на первом экране и где ✳ 16.12.2026: шесть игроков сборной одной студийной серией (просьба владельца продукта:
+ *  «перегенерировать снимки игроков»): портреты сделаны fal (`google/nano-banana-2.1/edit`) из настоящих снимков каждого —
+ *  то же лицо и форма, стоят прямо, руки скрещены, серый студийный фон; фон убран `rembg`, все срезаны по бёдра. Стоят на
+ *  нижнем крае карточки одним рядом: двое в середине ближе и выше, к краям — дальше; внахлёст только плечи, лица — выше
+ *  заголовка. Центр по ширине и высота — доли карточки (значения наши). На телефоне — трое. */
+const GROUP: { src: string; name: string; x: number; height: number; className: string }[] = [
+  { src: 'romanovskaya', name: 'Ангелина Романовская', x: 11, height: 70, className: 'z-[1] max-md:hidden' },
+  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', x: 26, height: 78, className: 'z-[2] max-md:left-[20%]! max-md:h-[58%]!' },
+  { src: 'gerassimenko', name: 'Кирилл Герасименко', x: 42, height: 88, className: 'z-[3] max-md:left-[50%]! max-md:h-[68%]! max-md:z-[3]' },
+  { src: 'zhubanov', name: 'Санжар Жубанов', x: 58.5, height: 88, className: 'z-[3] max-md:hidden' },
+  { src: 'kharki', name: 'Искендер Харки', x: 74, height: 78, className: 'z-[2] max-md:left-[80%]! max-md:h-[58%]!' },
+  { src: 'torshayeva', name: 'Гузель Торшаева', x: 89, height: 70, className: 'z-[1] max-md:hidden' },
 ];
 
 export function LandingHero() {
@@ -43,9 +45,9 @@ export function LandingHero() {
         {GROUP.map((p) => (
           <img
             key={p.src}
-            src={`/landing/hero/${p.src}-figure.webp`}
+            src={`/landing/hero/${p.src}-studio.webp`}
             alt={p.name}
-            fetchPriority={p.row === 'back' ? 'high' : 'auto'}
+            fetchPriority={p.src === 'gerassimenko' ? 'high' : 'auto'}
             className={`absolute bottom-0 w-auto max-w-none -translate-x-1/2 object-contain object-bottom ${p.className}`}
             style={{ left: `${p.x}%`, height: `${p.height}%` }}
           />

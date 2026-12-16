@@ -33,8 +33,8 @@ const MORE: { href: string; label: string; photo: string; figure?: boolean }[] =
   { href: '/federation', label: 'Федерация', photo: '/site/contacts.webp' },
   { href: '/news', label: 'Новости', photo: '/tournament/arena.webp' },
   { href: '/competitions', label: 'Турниры', photo: '/tournament/hall.webp' },
-  { href: '/teams', label: 'Сборные', photo: '/landing/hero/gerassimenko-figure.webp', figure: true },
-  { href: '/rating', label: 'Рейтинг', photo: '/landing/hero/zhubanov-figure.webp', figure: true },
+  { href: '/teams', label: 'Сборные', photo: '/landing/hero/gerassimenko-studio.webp', figure: true },
+  { href: '/rating', label: 'Рейтинг', photo: '/landing/hero/zhubanov-studio.webp', figure: true },
   { href: '/gallery', label: 'Галерея', photo: '/tournament/court.webp' },
 ];
 /** Красные кнопки под карточками — разделы без снимка. */
