@@ -28,14 +28,15 @@ const TAB = 'flex w-14 flex-col items-center gap-1 rounded-xl py-1.5 font-[famil
 
 const day = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 
-/** Карточки «Ещё»: раздел, снимок (зал — во всю карточку, фигура игрока — по низу на синем) ✳ 16.12.2026. */
-const MORE: { href: string; label: string; photo: string; figure?: boolean }[] = [
-  { href: '/federation', label: 'Федерация', photo: '/site/contacts.webp' },
-  { href: '/news', label: 'Новости', photo: '/tournament/arena.webp' },
-  { href: '/competitions', label: 'Турниры', photo: '/tournament/hall.webp' },
-  { href: '/teams', label: 'Сборные', photo: '/landing/hero/gerassimenko-studio.webp', figure: true },
-  { href: '/rating', label: 'Рейтинг', photo: '/landing/hero/zhubanov-studio.webp', figure: true },
-  { href: '/gallery', label: 'Галерея', photo: '/tournament/court.webp' },
+/** Карточки «Ещё»: раздел и снимок ✳ 16.12.2026 — все шесть одним видом: настоящие снимки WTT Contender Almaty 2026 во всю
+ *  карточку (`public/landing/more`), `at` — какой частью снимка карточка смотрит (на человека, а не на пустую стену). */
+const MORE: { href: string; label: string; photo: string; at: string }[] = [
+  { href: '/federation', label: 'Федерация', photo: '/landing/more/federation.webp', at: '72% 30%' },
+  { href: '/news', label: 'Новости', photo: '/landing/more/news.webp', at: '82% 30%' },
+  { href: '/competitions', label: 'Турниры', photo: '/landing/more/competitions.webp', at: '64% 40%' },
+  { href: '/teams', label: 'Сборные', photo: '/landing/more/teams.webp', at: '45% 30%' },
+  { href: '/rating', label: 'Рейтинг', photo: '/landing/more/rating.webp', at: '64% 40%' },
+  { href: '/gallery', label: 'Галерея', photo: '/landing/more/gallery.webp', at: '50% 50%' },
 ];
 /** Красные кнопки под карточками — разделы без снимка. */
 const BUTTONS: [string, string][] = [
@@ -75,10 +76,11 @@ export function LandingDock({ next, partners = [], social }: { next: LandingTour
                   <p className={`${CONDENSED} m-0 mb-4 text-lg text-yellow-400 md:text-xl`}>Ещё о федерации</p>
                   <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6 md:gap-3">
                     {MORE.map((c) => (
-                      <Link key={c.href} href={c.href} className="group relative isolate flex h-36 items-center justify-center overflow-hidden rounded-3xl bg-[linear-gradient(160deg,var(--color-sky-600),var(--color-sky-900))] md:h-72">
+                      <Link key={c.href} href={c.href} className="group relative isolate flex h-36 items-end justify-center overflow-hidden rounded-3xl bg-sky-900 pb-4 md:h-72 md:pb-6">
                         {/* eslint-disable-next-line @next/next/no-img-element -- снимок из public */}
-                        <img src={c.photo} alt="" className={`absolute inset-0 -z-10 size-full transition duration-500 group-hover:scale-105 ${c.figure ? 'object-contain object-bottom pt-6' : 'object-cover'}`} />
-                        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--color-sky-950)_25%,transparent),color-mix(in_srgb,var(--color-sky-950)_70%,transparent))]" />
+                        <img src={c.photo} alt="" style={{ objectPosition: c.at }} className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
+                        {/* Подпись — по низу на шторке: лица на снимках не закрывает. */}
+                        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,transparent_40%,color-mix(in_srgb,var(--color-sky-950)_88%,transparent)_100%)]" />
                         <span className={`${CONDENSED} px-2 text-center text-base leading-[0.95] text-white drop-shadow-[0_2px_8px_color-mix(in_srgb,black_60%,transparent)] md:text-[26px]`}>{c.label}</span>
                       </Link>
                     ))}
