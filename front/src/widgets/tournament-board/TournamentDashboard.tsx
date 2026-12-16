@@ -333,117 +333,6 @@ function RatingInput({ label, value, onChange, isDisabled, testId }: {
   );
 }
 
-/** Условия участия окном ✳ (07.12.2026, просьба владельца продукта): пол, ценз по рейтингу, кто подаёт заявку,
-    предел и квота — условия допуска (после первой заявки неактивны, ADMISSION.md); начало и окончание — даты.
-    Своё «Сохранить», черновик панели параметров не трогает. */
-function ConditionsDialog({ t, isOpen, onOpenChange, onSaved }: { t: TournamentSummary; isOpen: boolean; onOpenChange: (open: boolean) => void; onSaved: () => void }) {
-  const kinds = useApplicantKinds();
-  const savedAdm = admissionOf(t);
-  const info = infoOf(t);
-  const [adm, setAdm] = useState<Admission>(savedAdm);
-  const [startsOn, setStartsOn] = useState(info.startsOn);
-  const [endsAt, setEndsAt] = useState(info.endsAt ?? info.startsOn);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const locked = t.admissionLocked;
-  const setA = <K extends keyof Admission>(k: K, v: Admission[K]) => setAdm((a) => ({ ...a, [k]: v }));
-  const admDirty = JSON.stringify(adm) !== JSON.stringify(savedAdm);
-  const datesDirty = startsOn !== info.startsOn || endsAt !== (info.endsAt ?? info.startsOn);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      if (admDirty) await updateAdmission(t.id, adm);
-      if (datesDirty) await updateTournament(t.id, { ...info, startsOn, endsAt });
-      onSaved();
-      onOpenChange(false);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const row = (label: string, field: ReactNode) => (
-    <div className="flex min-h-11 items-center justify-between gap-3 border-b border-neutral-100 py-1.5 text-[14px] last:border-b-0">
-      <span className="shrink-0 text-neutral-600">{label}</span>
-      <span className="flex min-w-0 justify-end">{field}</span>
-    </div>
-  );
-  return (
-    <ModalSheet isOpen={isOpen} onOpenChange={onOpenChange} size="sm" testId="conditions-dialog">
-      <Modal.CloseTrigger aria-label="Закрыть" />
-      <Modal.Header>
-        <Modal.Heading className="text-lg font-semibold">Условия участия</Modal.Heading>
-      </Modal.Header>
-      <form onSubmit={(e) => void submit(e)}>
-        <Modal.Body className="flex flex-col">
-          {row('Пол', (
-            <Picker
-              label="Пол"
-              value={SEX_KEYS.find((k) => k.sex === adm.sex)!.id}
-              options={SEX_KEYS.map((k) => ({ id: k.id, label: SEX_LABEL[k.sex] }))}
-              onChange={(k) => setA('sex', SEX_KEYS.find((x) => x.id === k)!.sex)}
-              isDisabled={locked}
-              testId="conditions-sex"
-            />
-          ))}
-          {row('Рейтинг', (
-            <div className="flex items-center gap-1.5">
-              <RatingInput label="Рейтинг от" value={adm.ratingMin} onChange={(v) => setA('ratingMin', v)} isDisabled={locked} testId="conditions-rating-min" />
-              <span className="text-neutral-400">—</span>
-              <RatingInput label="Рейтинг до" value={adm.ratingMax} onChange={(v) => setA('ratingMax', v)} isDisabled={locked} testId="conditions-rating-max" />
-            </div>
-          ))}
-          {row('Заявку подают', (
-            <Dropdown>
-              <Dropdown.Trigger
-                aria-label="Заявку подают"
-                isDisabled={locked}
-                className="flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-[13px] font-medium disabled:opacity-50"
-                data-testid="conditions-applicants"
-              >
-                <span className="truncate">{adm.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—'}</span>
-                <ChevronDown size={14} className="shrink-0 text-neutral-500" />
-              </Dropdown.Trigger>
-              <Dropdown.Popover placement="bottom end">
-                <Dropdown.Menu
-                  aria-label="Заявку подают"
-                  selectionMode="multiple"
-                  selectedKeys={adm.applicantKinds}
-                  onSelectionChange={(keys) => setA('applicantKinds', keys === 'all' ? (kinds.data ?? []).map((k) => k.key) : ([...keys] as string[]))}
-                >
-                  {(kinds.data ?? []).map((k) => (
-                    <Dropdown.Item key={k.key} id={k.key} textValue={k.label}>
-                      <Dropdown.ItemIndicator />
-                      <Label>{k.label}</Label>
-                    </Dropdown.Item>
-                  ))}
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
-          ))}
-          {row('Предел участников', <LimitInput label="Предел участников" value={adm.participantLimit} onChange={(v) => setA('participantLimit', v)} isDisabled={locked} testId="conditions-limit" />)}
-          {row('Квота региона', <LimitInput label="Квота региона" value={adm.regionQuota} onChange={(v) => setA('regionQuota', v)} isDisabled={locked} testId="conditions-quota" />)}
-          {row('Годовой взнос', <FlagSwitch label="Годовой взнос" value={!!adm.annualFeeRequired} onChange={(v) => setA('annualFeeRequired', v)} isDisabled={locked} testId="conditions-annual-fee" />)}
-          {row('Документы к заявке', <FlagSwitch label="Документы к заявке" value={!!adm.documentsRequired} onChange={(v) => setA('documentsRequired', v)} isDisabled={locked} testId="conditions-documents" />)}
-          {row('Начало', <DateInput label="Начало" hideLabel value={startsOn} onChange={setStartsOn} testId="conditions-starts" />)}
-          {row('Окончание', <DateInput label="Окончание" hideLabel value={endsAt} onChange={setEndsAt} testId="conditions-ends" />)}
-          {error && <p className="m-0 mt-2 text-[13px] text-red-600" role="alert" data-testid="conditions-error">{error}</p>}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="tertiary" className="rounded-xl" onPress={() => onOpenChange(false)}>
-            Отмена
-          </Button>
-          <Button type="submit" variant="primary" className="rounded-xl" isPending={busy} isDisabled={!admDirty && !datesDirty} data-testid="conditions-save">
-            Сохранить
-          </Button>
-        </Modal.Footer>
-      </form>
-    </ModalSheet>
-  );
-}
-
 /** Разделы параметров ✳ 17.12.2026 (просьба владельца продукта: «показать лучше»; образец — «Event settings — Untitled
     UI», Jordan Hughes, dribbble.com/shots/26468149): слева списком — значок, название и коротко выбранное (данные, не
     пояснения), справа — поля раздела строками «подпись слева, поле справа». Прежде — две страницы точками в углу. */
@@ -472,9 +361,11 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   const saved = useMemo(() => infoOf(t), [t]);
   const [draft, setDraft] = useState<TournamentInfo>(saved);
   const [base, setBase] = useState(saved);
-  // Условия участия — окном ✳ (07.12.2026); `cond` — счётчик открытий: окно начинается с сохранённого.
-  const [cond, setCond] = useState(0);
-  const [condOpen, setCondOpen] = useState(false);
+  // Условия участия — на месте ✳ 17.12.2026 (просьба владельца продукта: «менять прямо в строке»; окно 07.12.2026 снято):
+  // черновик допуска рядом с черновиком сведений, сохраняются одной кнопкой.
+  const savedAdm = useMemo(() => admissionOf(t), [t]);
+  const [adm, setAdm] = useState<Admission>(savedAdm);
+  const [baseAdm, setBaseAdm] = useState(savedAdm);
   const [page, setPage] = useState<ParamsPage>('general');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -483,14 +374,23 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     setBase(saved);
     setDraft(saved);
   }
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  if (baseAdm !== savedAdm) {
+    setBaseAdm(savedAdm);
+    setAdm(savedAdm);
+  }
+  const infoDirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const admDirty = JSON.stringify(adm) !== JSON.stringify(savedAdm);
+  const dirty = infoDirty || admDirty;
+  const locked = t.admissionLocked;
+  const setA = <K extends keyof Admission>(k: K, v: Admission[K]) => setAdm((a) => ({ ...a, [k]: v }));
   const set = <K extends keyof TournamentInfo>(k: K, v: TournamentInfo[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const manual = t.format === 'manual';
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      await updateTournament(t.id, { ...draft, name: draft.name.trim(), venue: draft.venue.trim() });
+      if (infoDirty) await updateTournament(t.id, { ...draft, name: draft.name.trim(), venue: draft.venue.trim() });
+      if (admDirty) await updateAdmission(t.id, adm);
       onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -505,20 +405,6 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   );
   const limit = (n: number | null) => (n === null ? 'Без ограничения' : String(n));
   const applicants = t.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—';
-  const opener = (v: ReactNode, testId: string) => (
-    <button
-      type="button"
-      onClick={() => {
-        setCond((n) => n + 1);
-        setCondOpen(true);
-      }}
-      className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 font-medium hover:text-brand-600"
-      data-testid={testId}
-    >
-      <span className="truncate">{v}</span>
-      <Pencil size={13} className="shrink-0 text-neutral-400" />
-    </button>
-  );
   const editRows: Record<'general' | 'format' | 'players' | 'place', [string, ReactNode][]> = {
     general: [
       ['Название', (
@@ -595,12 +481,55 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     players: [
       ['Возраст от', <Stepper key="age-min" label="Возраст от" value={draft.ageMin} onChange={(v) => set('ageMin', v)} min={5} max={90} testId="params-age-min" />],
       ['Возраст до', <Stepper key="age-max" label="Возраст до" value={draft.ageMax} onChange={(v) => set('ageMax', v)} min={5} max={90} testId="params-age-max" />],
-      // Условия участия — значениями; щелчок открывает окно ✳ (07.12.2026, просьба владельца продукта: «окном, а не на месте»).
-      ['Пол', opener(SEX_LABEL[t.sex], 'params-sex')],
-      ['Рейтинг', opener(t.ratingMin === null && t.ratingMax === null ? 'Без ценза' : (t.ratingMin ?? '—') + ' — ' + (t.ratingMax ?? '—'), 'params-rating')],
-      ['Заявку подают', opener(applicants, 'params-applicants')],
-      ['Предел участников', opener(limit(t.participantLimit), 'params-limit')],
-      ['Квота региона', opener(limit(t.regionQuota), 'params-quota')],
+      ['Пол', (
+        <Picker key="sex"
+          label="Пол"
+          value={SEX_KEYS.find((k) => k.sex === adm.sex)!.id}
+          options={SEX_KEYS.map((k) => ({ id: k.id, label: SEX_LABEL[k.sex] }))}
+          onChange={(k) => setA('sex', SEX_KEYS.find((x) => x.id === k)!.sex)}
+          isDisabled={locked}
+          testId="params-sex"
+        />
+      )],
+      ['Рейтинг', (
+        <div key="rating" className="flex items-center gap-1.5">
+          <RatingInput label="Рейтинг от" value={adm.ratingMin} onChange={(v) => setA('ratingMin', v)} isDisabled={locked} testId="params-rating-min" />
+          <span className="text-neutral-400">—</span>
+          <RatingInput label="Рейтинг до" value={adm.ratingMax} onChange={(v) => setA('ratingMax', v)} isDisabled={locked} testId="params-rating-max" />
+        </div>
+      )],
+      ['Заявку подают', (
+        <Dropdown key="applicants">
+          <Dropdown.Trigger
+            aria-label="Заявку подают"
+            isDisabled={locked}
+            className="flex h-10 max-w-full min-w-0 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-[13px] font-medium disabled:opacity-50"
+            data-testid="params-applicants"
+          >
+            <span className="truncate">{adm.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—'}</span>
+            <ChevronDown size={14} className="shrink-0 text-neutral-500" />
+          </Dropdown.Trigger>
+          <Dropdown.Popover placement="bottom start">
+            <Dropdown.Menu
+              aria-label="Заявку подают"
+              selectionMode="multiple"
+              selectedKeys={adm.applicantKinds}
+              onSelectionChange={(keys) => setA('applicantKinds', keys === 'all' ? (kinds.data ?? []).map((k) => k.key) : ([...keys] as string[]))}
+            >
+              {(kinds.data ?? []).map((k) => (
+                <Dropdown.Item key={k.key} id={k.key} textValue={k.label}>
+                  <Dropdown.ItemIndicator />
+                  <Label>{k.label}</Label>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      )],
+      ['Предел участников', <LimitInput key="limit" label="Предел участников" value={adm.participantLimit} onChange={(v) => setA('participantLimit', v)} isDisabled={locked} testId="params-limit" />],
+      ['Квота региона', <LimitInput key="quota" label="Квота региона" value={adm.regionQuota} onChange={(v) => setA('regionQuota', v)} isDisabled={locked} testId="params-quota" />],
+      ['Годовой взнос', <FlagSwitch key="fee" label="Годовой взнос" value={!!adm.annualFeeRequired} onChange={(v) => setA('annualFeeRequired', v)} isDisabled={locked} testId="params-annual-fee" />],
+      ['Документы к заявке', <FlagSwitch key="docs" label="Документы к заявке" value={!!adm.documentsRequired} onChange={(v) => setA('documentsRequired', v)} isDisabled={locked} testId="params-documents" />],
     ],
     place: [
       ['Город', <div key="city" className="w-full"><PlaceSelect region={draft.region} city={draft.city} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} /></div>],
@@ -609,8 +538,8 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           <Input className="h-8 w-full rounded-xl text-[13px]" placeholder="Улица, дом, спорткомплекс" data-testid="params-venue" />
         </TextField>
       )],
-      ['Начало', opener(ruDate(saved.startsOn), 'params-starts')],
-      ['Окончание', opener(ruDate(saved.endsAt ?? saved.startsOn), 'params-ends')],
+      ['Начало', <DateInput key="starts" label="Начало" hideLabel value={draft.startsOn} onChange={(v) => set('startsOn', v)} testId="params-starts" />],
+      ['Окончание', <DateInput key="ends" label="Окончание" hideLabel value={draft.endsAt ?? draft.startsOn} onChange={(v) => set('endsAt', v)} testId="params-ends" />],
     ],
   };
   // Только видно (бригада турнира) ✳ (24.11.2026, решение владельца продукта:
@@ -648,16 +577,9 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     ],
   };
   const rows = readOnly ? viewRows : editRows;
-  const summary: Record<ParamsPage, string> = {
-    general: [t.kind?.name ?? 'Без вида', LEVEL_LABEL[t.level], t.isRating ? 'рейтинговый' : 'нерейтинговый'].filter(Boolean).join(' · '),
-    format: (FORMAT_LABEL[t.format] ?? t.format) + ' · до ' + t.gamesToWin + ' побед',
-    players: t.participants + (t.participantLimit ? ' из ' + t.participantLimit : '') + ' · ' + SEX_LABEL[t.sex],
-    place: [placeLabel(t), ruDate(saved.startsOn)].filter(Boolean).join(' · '),
-  };
   const shown = page === 'players' ? [...rows.players, ...extra] : rows[page];
   return (
     <section className="flex min-h-0 flex-col gap-3" data-testid="overview-params">
-      {!readOnly && <ConditionsDialog key={cond} t={t} isOpen={condOpen} onOpenChange={setCondOpen} onSaved={onSaved} />}
       <div className="grid min-h-0 gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
         <nav className="flex flex-col gap-1.5 self-start rounded-3xl glass p-3" role="tablist" aria-label="Разделы параметров">
           {PARAM_PAGES.map((pg) => (
@@ -668,17 +590,14 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
               aria-selected={page === pg.id}
               onClick={() => setPage(pg.id)}
               className={
-                'flex w-full cursor-pointer items-start gap-3 rounded-2xl border px-3 py-2.5 text-left transition ' +
+                'flex w-full cursor-pointer items-center gap-3 rounded-2xl border px-3 py-3 text-left transition ' +
                 (page === pg.id ? 'border-white/25 bg-white/15' : 'border-transparent hover:bg-white/[0.07]')
               }
               data-testid="params-page"
               data-page={pg.id}
             >
-              <span className={'mt-0.5 shrink-0 ' + (page === pg.id ? 'text-yellow-400' : 'text-white/60')}>{pg.icon}</span>
-              <span className="flex min-w-0 flex-col">
-                <span className={'text-[14px] font-semibold ' + (page === pg.id ? 'text-white' : 'text-white/85')}>{pg.label}</span>
-                <span className="truncate text-[12.5px] text-white/60">{summary[pg.id]}</span>
-              </span>
+              <span className={'shrink-0 ' + (page === pg.id ? 'text-yellow-400' : 'text-white/60')}>{pg.icon}</span>
+              <span className={'text-[14px] font-semibold ' + (page === pg.id ? 'text-white' : 'text-white/85')}>{pg.label}</span>
             </button>
           ))}
         </nav>
@@ -702,18 +621,27 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
               {error}
             </p>
           )}
-          {dirty && !readOnly && (
-            <div className="mt-4 flex justify-end gap-2" data-testid="params-actions">
-              <Button size="sm" variant="secondary" onPress={() => setDraft(saved)} isDisabled={busy} data-testid="params-cancel">
-                Отменить
-              </Button>
-              <Button size="sm" variant="primary" onPress={() => void save()} isPending={busy} data-testid="params-save">
-                Сохранить
-              </Button>
-            </div>
-          )}
         </div>
       </div>
+      {/* «Отменить» и «Сохранить» — полосой внизу страницы, пока есть правки ✳ 17.12.2026 (просьба владельца продукта). */}
+      {dirty && !readOnly && (
+        <div className="sticky bottom-3 z-20 flex justify-end gap-2 rounded-2xl glass p-2" data-testid="params-actions">
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setDraft(saved);
+              setAdm(savedAdm);
+            }}
+            isDisabled={busy}
+            data-testid="params-cancel"
+          >
+            Отменить
+          </Button>
+          <Button variant="primary" onPress={() => void save()} isPending={busy} data-testid="params-save">
+            Сохранить
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

@@ -159,7 +159,7 @@ function TableCard({ table, m, s, onCall }: { table: number; m: ScheduledMatch |
 
 function Panel({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden bg-white" data-testid={testId}>
+    <section className="flex min-h-0 flex-col overflow-hidden rounded-3xl glass" data-testid={testId}>
       {/* Высота — как у полосы поиска слева (61 px с чертой): черты под заголовками сходятся в одну линию. */}
       <h2 className="m-0 flex h-[61px] shrink-0 items-center border-b border-neutral-200 px-4 text-[14px] font-semibold">{title}</h2>
       <div className="min-h-0 flex-1 md:overflow-y-auto">{children}</div>
@@ -314,7 +314,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
           }
         />
       </div>
-      <aside className="flex min-h-0 flex-col gap-2 pt-[var(--page-top,0px)] md:grid md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside className="flex min-h-0 flex-col gap-3 p-3 md:pt-[calc(var(--page-top,0px)+12px)] md:grid md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
         <Panel title="Ближайшие матчи" testId="tables-upcoming">
           {upcoming.length ? (
             <ul className="m-0 list-none p-0">

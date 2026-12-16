@@ -113,7 +113,7 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
 
   return (
     // Прокручивается страница целиком, с пьедесталом ✳ (07.12.2026); дети не ужимаются (правило 7 в front/CLAUDE.md).
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white [&>*]:shrink-0" data-testid="protocol-view" data-state={p.state}>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [&>*]:shrink-0" data-testid="protocol-view" data-state={p.state}>
       {p.placings.length > 0 ? (
         <>
           <div className="mx-auto grid w-full max-w-3xl grid-cols-3 items-end gap-3 px-6 pt-8 pb-6 max-md:px-4" data-testid="results-podium-row">

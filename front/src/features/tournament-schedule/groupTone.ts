@@ -20,8 +20,9 @@ export type GroupTone = { block: string; chip: string; bar: string; head: string
 /** Плей-офф ✳ (30.11.2026) — свой цвет, серый бренда: у матча сетки группы нет (`group` = 0). */
 const PLAYOFF: GroupTone = {
   block: 'border-neutral-400 bg-neutral-100 text-neutral-900',
-  chip: 'bg-neutral-800 text-white',
-  bar: 'bg-neutral-800',
+  // ✳ 17.12.2026: в тёмной шкала `neutral` перевёрнута — `bg-neutral-800` выходил светлым под белым текстом.
+  chip: 'bg-white/15 text-white ring-1 ring-inset ring-white/25',
+  bar: 'bg-white/60',
   head: 'bg-neutral-100',
 };
 

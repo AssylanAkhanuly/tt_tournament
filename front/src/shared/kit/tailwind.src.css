@@ -798,3 +798,9 @@
   background-color: color-mix(in srgb, white 10%, transparent);
   color: var(--color-yellow-400);
 }
+
+/* Круглые кнопки остаются круглыми ✳ 17.12.2026: правила выше дают кнопкам скругление 12 px, а колонка видов страницы
+   (`view-rail`), «+» и значки на фото — круги (`rounded-full`). */
+[data-app].dark :is(.button, .toggle-button).rounded-full {
+  border-radius: 9999px;
+}

@@ -4,9 +4,8 @@
    «NBA Player Profile — Stats Dashboard UI», Nixtio, dribbble.com/shots/27056095, шрифт кабинета без прописных; общей
    карточки с градиентом нет ✳ 17.12.2026 (просьба владельца продукта: «убрать внешнюю обёртку») — части стоят на узоре:
    - сверху слева — фигура спортсмена крупно, в пределах страницы;
-   - посередине — шкала рейтинга (`RatingGauge`, образец — виджет «Risk score» ISMS Studios, dribbble.com/shots/27973475):
-     до рейтинга лидера, метка соседа выше, сколько не хватает до следующего места, изменение за три месяца (у образца
-     Nixtio здесь «звезда» показателей — снята ✳ 17.12.2026 по просьбе владельца продукта);
+   - средней колонки нет ✳ 17.12.2026 (решение владельца продукта): «звезда», шкала, лестница и сетка активности
+     перепробованы и сняты; сцена — фигура и плитки;
    - справа — имя двумя строками, регион, плитки «Победы» (красная), «Поражения» (стекло), «Доля побед» (белая) со
      значками и четыре плитки сведений (возраст, регион, место, рейтинг);
    - снизу — стеклянная панель: слева «Матчи» строками-полосами (дата, оба лица, счёт, итог, было, изменение, стало),
@@ -14,11 +13,12 @@
      белым под счётом).
    Отдельного графика у образца нет — изменение рейтинга видно в строках. Телефон — прежний столбец (`PlayerProfileView`). */
 
-import { Gauge, Star, Trophy, Volleyball } from 'lucide-react';
+import { Star, Trophy, Volleyball } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-import { num2, signed2, useRatingList, type useRatingCard } from '@/entities/rating';
+import { num2, signed2, type useRatingCard } from '@/entities/rating';
 import { placeholderFigure } from '@/shared/lib/figure';
+import { CONDENSED } from '@/shared/ui/SiteKit';
 
 import { RatingBlock } from './RatingBlock';
 
@@ -46,89 +46,31 @@ const short = (n: string) => {
   return f + (g ? ' ' + g[0] + '.' : '');
 };
 
-/** Шкала рейтинга ✳ 17.12.2026 (просьба владельца продукта: «показатель — шкалой, по образцам»; образец — виджет
-    «Risk score», «Ferrow: Investing App Widgets», ISMS Studios, dribbble.com/shots/27973475): золотая карточка,
-    полукруг из частых делений от 0 до рейтинга лидера листа, закрашено до рейтинга спортсмена, красная точка — он сам,
-    метка «до N-го» — рейтинг соседа выше; внизу — сколько не хватает до следующего места и изменение за три месяца.
-    Лидер — первая строка листа, сосед — строка с местом на одно выше (лист тот же, по которому считается место:
-    `all`, по убыванию рейтинга). */
-function RatingGauge({ place, value, change }: { place: number; value: number; change: number }) {
-  const leader = useRatingList({ all: true, sort: '-value', page: 1, pageSize: 1 });
-  const next = useRatingList({ all: true, sort: '-value', page: Math.max(1, place - 1), pageSize: 1 });
-  const top = leader.data?.results[0]?.value ?? value;
-  const above = place > 1 ? (next.data?.results[0] ?? null) : null;
-  const max = Math.max(top, value, 1);
-  const C = 160;
-  const R = 118;
-  const N = 46;
-  const pos = (v: number) => Math.PI + Math.PI * Math.max(0, Math.min(1, v / max));
-  const pt = (a: number, r: number) => [C + r * Math.cos(a), 150 + r * Math.sin(a)] as const;
-  const me = pt(pos(value), R + 10);
-  const target = above ? pos(above.value) : null;
+/** Плитка со значком — «Победы · Поражения · Доля побед» образца, в стиле платформы ✳ 17.12.2026 (решение владельца
+    продукта: «по стилю платформы»): стекло, число узкой прописной гарнитурой главной, цвет смысла — золото у побед, красный
+    у поражений; у доли — полоса. */
+function IconTile({ icon, label, value, tone, share, testId }: { icon: ReactNode; label: string; value: ReactNode; tone: 'gold' | 'red' | 'white'; share?: number | null; testId: string }) {
+  const ink = tone === 'gold' ? 'text-yellow-400' : tone === 'red' ? 'text-rose-400' : 'text-white';
   return (
-    <div className="flex w-full max-w-[380px] flex-col gap-2 rounded-3xl bg-yellow-400 p-5 text-sky-950 shadow-[0_24px_50px_color-mix(in_srgb,var(--color-yellow-400)_25%,transparent)]" data-testid="profile-gauge">
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[14px] font-semibold">
-          <Gauge size={16} /> Рейтинг
+    <span className="flex flex-col items-center gap-1 rounded-2xl glass px-2 py-4" data-testid={testId}>
+      <span className={ink}>{icon}</span>
+      <span className={`${CONDENSED} mt-1 text-[12px] text-white/70`}>{label}</span>
+      <span className={`${CONDENSED} text-[34px] leading-none tabular-nums ${ink}`}>{value}</span>
+      {share !== undefined && (
+        <span className="mt-1.5 h-1 w-3/4 overflow-hidden rounded-full bg-white/15">
+          <span className="block h-full rounded-full bg-yellow-400" style={{ width: Math.round((share ?? 0) * 100) + '%' }} />
         </span>
-        <span className="rounded-full border border-sky-950/25 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
-          Место {place}
-        </span>
-      </span>
-      <div className="relative">
-        <svg viewBox="0 0 320 168" className="w-full" aria-hidden>
-          {Array.from({ length: N }, (_, k) => {
-            const a = Math.PI + (Math.PI * k) / (N - 1);
-            const on = a <= pos(value) + 0.0001;
-            const [x1, y1] = pt(a, R - (k % 5 === 0 ? 26 : 18));
-            const [x2, y2] = pt(a, R);
-            return <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--color-sky-950)" strokeOpacity={on ? 1 : 0.22} strokeWidth={k % 5 === 0 ? 3 : 2} strokeLinecap="round" />;
-          })}
-          {target !== null && (
-            <path d={`M ${pt(target, R + 6)[0]} ${pt(target, R + 6)[1]} l -6 -10 l 12 0 Z`} transform={`rotate(${(target * 180) / Math.PI + 90} ${pt(target, R + 6)[0]} ${pt(target, R + 6)[1]})`} fill="var(--color-sky-950)" />
-          )}
-          <circle cx={me[0]} cy={me[1]} r="7" fill="var(--color-rose-600)" stroke="var(--color-yellow-400)" strokeWidth="3" />
-        </svg>
-        {target !== null && above && (
-          <span className="absolute -top-1 left-1/2 -translate-x-1/2 text-[11px] font-bold tracking-wide uppercase">до {place - 1}-го · {num2(above.value)}</span>
-        )}
-        <span className="absolute inset-x-0 -bottom-1 flex flex-col items-center">
-          <span className="text-[42px] leading-none font-bold tabular-nums" data-testid="kpi-rating">{num2(value)}</span>
-          <span className="text-[12px] font-medium opacity-75">из {num2(max)} у лидера</span>
-        </span>
-        <span className="absolute bottom-0 left-2 text-[10px] font-semibold tracking-wide uppercase opacity-60">0</span>
-        <span className="absolute right-2 bottom-0 text-[10px] font-semibold tracking-wide uppercase opacity-60">лидер</span>
-      </div>
-      <span className="mt-1 flex items-center justify-between gap-2 border-t border-sky-950/15 pt-3 text-[13px]">
-        <span className="font-medium" data-testid="profile-ladder-next">
-          {above ? 'До ' + (place - 1) + '-го места' : 'Вы лидер листа'}
-          <span className="ml-2 font-semibold text-sky-950/70 tabular-nums">{signed2(change)} за 3 мес</span>
-        </span>
-        {above && <span className="rounded-full bg-sky-950 px-3 py-1 text-[12px] font-bold text-yellow-400 tabular-nums">+{num2(Math.max(0.01, above.value - value))}</span>}
-      </span>
-    </div>
-  );
-}
-
-/** Плитка со значком — «Победы · Поражения · Доля побед» образца. */
-function IconTile({ icon, label, value, tone, testId }: { icon: ReactNode; label: string; value: ReactNode; tone: 'red' | 'glass' | 'light'; testId: string }) {
-  const look =
-    tone === 'red' ? 'bg-rose-500 text-white' : tone === 'light' ? 'bg-[var(--color-white)] text-violet-950' : 'border border-white/20 bg-white/15 text-white backdrop-blur-md';
-  return (
-    <span className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-4 ${look}`} data-testid={testId}>
-      {icon}
-      <span className="mt-1 text-[12px] opacity-80">{label}</span>
-      <span className="text-[26px] leading-none font-bold tabular-nums">{value}</span>
+      )}
     </span>
   );
 }
 
-/** Плитка сведений — «Рост · Вес · Возраст · Страна» образца. */
+/** Плитка сведений — «Рост · Вес · Возраст · Страна» образца, стеклом и узкой гарнитурой. */
 function InfoTile({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <span className="flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-white/15 bg-white/10 px-3 py-3.5 backdrop-blur-md">
-      <span className="text-[12px] text-white/70">{label}</span>
-      <span className="max-w-full truncate text-[16px] font-semibold text-white tabular-nums">{value}</span>
+    <span className="flex min-w-0 flex-col items-center gap-1 rounded-2xl glass px-3 py-3.5">
+      <span className={`${CONDENSED} text-[12px] text-white/60`}>{label}</span>
+      <span className={`${CONDENSED} max-w-full truncate text-[20px] text-white tabular-nums`}>{value}</span>
     </span>
   );
 }
@@ -138,7 +80,7 @@ function Face({ name, src, mine = false, size = 'size-8' }: { name: string; src?
     // eslint-disable-next-line @next/next/no-img-element -- фото учётки
     <img src={src} alt="" className={`${size} rounded-full object-cover object-top ring-2 ring-white/50`} />
   ) : (
-    <span className={`${size} grid place-items-center rounded-full text-[11px] font-bold ring-2 ring-white/40 ${mine ? 'bg-rose-500 text-white' : 'bg-white/20 text-white'}`}>{initials(name)}</span>
+    <span className={`${size} grid place-items-center rounded-full text-[11px] font-bold ring-2 ring-white/40 ${mine ? 'bg-yellow-400 text-sky-950' : 'bg-white/20 text-white'}`}>{initials(name)}</span>
   );
 }
 
@@ -175,14 +117,6 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
   // Сервер отдаёт историю новыми вперёд.
   const history = data.history.filter((h) => !h.isReverted);
   const matches = history.filter((h) => h.kind === 'match');
-  const from3 = (() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 3);
-    return d.toISOString().slice(0, 10);
-  })();
-  const before3 = history.find((h) => h.occurredAt.slice(0, 10) < from3);
-  const oldest = history.at(-1);
-  const change3 = history.length ? r.value - (before3 ? before3.after : oldest?.kind === 'start' ? oldest.after : (oldest?.before ?? r.value)) : 0;
   const wins = r.wins ?? 0;
   const losses = r.losses ?? 0;
   const played = wins + losses;
@@ -193,7 +127,7 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
   const sharePct = share === null ? '—' : Math.round(share * 100) + '%';
 
   const top = (
-    <div className="relative grid min-h-[430px] grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_minmax(0,0.95fr)] gap-4">
+    <div className="relative grid min-h-[430px] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
       {/* Фигура — голова выходит за верхний край карточки, как у образца. */}
       <div className="relative -mb-8 min-h-[430px]">
         {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
@@ -206,26 +140,18 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
           data-photo={figure ? 'yes' : 'no'}
         />
       </div>
-      {/* Посередине — шкала рейтинга: до лидера, метка соседа выше. */}
-      <div className="relative flex flex-col items-center justify-center">
-        {removed ? (
-          <span className="text-[15px] text-white/70">Вне листа</span>
-        ) : (
-          <RatingGauge place={data.place} value={r.value} change={change3} />
-        )}
-      </div>
       {/* Справа — имя и плитки. */}
       <div className="flex min-w-0 flex-col items-center justify-center gap-4 pt-2 text-center">
         {badge}
-        <h1 data-plain="" className="m-0 text-[42px] leading-[1.08] font-semibold tracking-tight text-white [overflow-wrap:anywhere]" data-testid="member-name">
+        <h1 data-plain="" className={`${CONDENSED} m-0 text-[52px] leading-[0.95] text-white [overflow-wrap:anywhere]`} data-testid="member-name">
           {rest.join(' ')}
           <br />
           {surname}
         </h1>
         <span className="grid w-full grid-cols-3 gap-2.5">
-          <IconTile icon={<Trophy size={22} />} label="Победы" value={wins} tone="red" testId="kpi-wins" />
-          <IconTile icon={<Volleyball size={22} />} label="Поражения" value={losses} tone="glass" testId="kpi-losses" />
-          <IconTile icon={<Star size={22} />} label="Доля побед" value={sharePct} tone="light" testId="kpi-share" />
+          <IconTile icon={<Trophy size={22} />} label="Победы" value={wins} tone="gold" testId="kpi-wins" />
+          <IconTile icon={<Volleyball size={22} />} label="Поражения" value={losses} tone="red" testId="kpi-losses" />
+          <IconTile icon={<Star size={22} />} label="Доля побед" value={sharePct} tone="white" share={share} testId="kpi-share" />
         </span>
         <span className="grid w-full grid-cols-2 gap-2.5">
           <InfoTile label="Возраст" value={years === null ? '—' : years + ' ' + yearsWord(years)} />
@@ -280,8 +206,8 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
                       {a} - {b}
                     </span>
                     <span className="flex gap-7">
-                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-rose-500 text-white' : 'bg-[var(--color-white)] text-violet-950'}`}>{m.won ? 'В' : 'П'}</span>
-                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-[var(--color-white)] text-violet-950' : 'bg-rose-500 text-white'}`}>{m.won ? 'П' : 'В'}</span>
+                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-yellow-400 text-sky-950' : 'bg-rose-600 text-white'}`}>{m.won ? 'В' : 'П'}</span>
+                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-rose-600 text-white' : 'bg-yellow-400 text-sky-950'}`}>{m.won ? 'П' : 'В'}</span>
                     </span>
                   </span>
                   <span className="flex min-w-0 flex-col items-center gap-1">

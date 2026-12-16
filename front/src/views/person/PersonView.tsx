@@ -85,7 +85,7 @@ export function PersonView({ id }: { id: string }) {
             tournamentHref(isFederationAdmin ? "dashboard" : "gsk", tid)
           }
           fallback={
-            <div className="flex min-h-0 flex-1 flex-col bg-white">
+            <div className="flex min-h-0 flex-1 flex-col">
               <div
                 className="flex shrink-0 items-center gap-4 border-b border-neutral-200 px-6 py-5"
                 data-testid="person-header"

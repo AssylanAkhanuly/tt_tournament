@@ -398,7 +398,7 @@ export function ManualResults({
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status="none" data-mode="manual">
+    <div className="flex min-h-0 flex-1 flex-col" data-testid="schedule" data-status="none" data-mode="manual">
       {finished && (
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 px-6 py-3 max-md:px-4">
           <Chip size="sm" variant="soft" color="success" data-testid="manual-finished">

@@ -171,7 +171,7 @@ export function TournamentInfoForm({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white font-sans" data-testid="tournament-info">
+    <div className="flex min-h-0 flex-1 flex-col font-sans" data-testid="tournament-info">
       {withPreview && (
       <Tabs
         selectedKey={mobilePanel}

@@ -475,7 +475,7 @@ export function ScheduleSection({
   if (s.status === 'none') {
     if (!s.canBuild && !s.canManual) {
       return (
-        <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status="none">
+        <div className="flex min-h-0 flex-1 flex-col" data-testid="schedule" data-status="none">
           <p className="p-6 text-center text-[13px] text-neutral-500" data-testid="schedule-empty">
             Расписания пока нет
           </p>
@@ -507,7 +507,7 @@ export function ScheduleSection({
     const slots = settings.days.reduce((n, d) => n + perDay(d), 0);
     const dayName = (v: string) => new Date(v + 'T00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', weekday: 'short' });
     return (
-      <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status="none">
+      <div className="flex min-h-0 flex-1 flex-col" data-testid="schedule" data-status="none">
         <div className="min-h-0 flex-1 overflow-y-auto">
           {/* Шаг «Система» — во всю ширину и высоту области ✳ (07.12.2026, просьба владельца продукта). */}
           <div className={'mx-auto flex w-full flex-col gap-8 p-6 max-md:gap-6 max-md:p-4 ' + (at === 1 ? 'box-border min-h-full' : 'max-w-5xl')}>
@@ -702,7 +702,7 @@ export function ScheduleSection({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white" data-testid="schedule" data-status={s.status} data-submitted={s.submittedAt ? 'yes' : undefined}>
+    <div className="flex min-h-0 flex-1 flex-col" data-testid="schedule" data-status={s.status} data-submitted={s.submittedAt ? 'yes' : undefined}>
       {/* Решения по расписанию — в нижней полосе действий ✳ (01.12.2026, решение владельца продукта): собравшему —
           «На согласование», председателю ГСК — «Вернуть» и «Утвердить». Значка «На согласовании» нет: кому нужно
           действовать, тому жёлтая точка на вкладке «Расписание». */}

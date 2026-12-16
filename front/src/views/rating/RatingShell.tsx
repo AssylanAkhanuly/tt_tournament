@@ -187,7 +187,7 @@ export function RatingShell({
       {/* На всю ширину без полей ✳ (03.11.2026) — как у председателя: лист и
           карточка спортсмена у гостя тоже без обёрток. */}
       {bleed ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {title && <h1 className="px-6 pb-4 pt-5 text-xl font-semibold tracking-tight">{title}</h1>}
           {children}
         </div>
