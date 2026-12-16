@@ -39,7 +39,7 @@ import {
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 import { MENU_PATH } from '@/views/workspace';
 
-import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks, playerMenuShell } from './playerAccount';
+import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks, PlayerProfileTiles, playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import {
   HistoryTable,
@@ -256,6 +256,7 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
           // Свой профиль в кабинете спортсмена — «Изменить данные» (Э14.9) ✳ 30.11.2026.
           heroActions={key === 'player' ? <EditDataLink /> : undefined}
           phoneHeroOnly={key === 'player'}
+          below={key === 'player' ? <PlayerProfileTiles /> : undefined}
         />
       ) : (
         <div className="flex h-full min-h-0 flex-col overflow-y-auto">

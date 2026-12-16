@@ -95,7 +95,8 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
         </div>
       </div>
     );
-  const rest = phoneHeroOnly ? 'max-md:hidden' : '';
+  // Каждый блок — своей страницей и на компьютере ✳ 16.12.2026 (просьба владельца продукта: «как на телефоне»).
+  const rest = phoneHeroOnly ? 'hidden' : '';
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="player-profile">
       <div className="flex flex-col gap-4 p-4">

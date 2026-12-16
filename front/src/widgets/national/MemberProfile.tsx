@@ -49,12 +49,15 @@ export function MemberProfile({
   heroActions,
   part,
   phoneHeroOnly = false,
+  below,
 }: {
   member: NationalMember;
   /** Только этот блок — страница блока. */
   part?: ProfilePart;
-  /** На телефоне — только шапка: блоки открываются с «Меню». */
+  /** Только шапка: блоки — своими страницами (на телефоне — с «Меню», на компьютере — с `below`) ✳ 16.12.2026. */
   phoneHeroOnly?: boolean;
+  /** Под шапкой на компьютере — разделы профиля ссылками (свой кабинет спортсмена). */
+  below?: ReactNode;
   /** Кнопки на шапке — своему профилю в кабинете спортсмена «Изменить данные» ✳ (30.11.2026). */
   heroActions?: ReactNode;
   onOpenPlan: () => void;
@@ -120,12 +123,14 @@ export function MemberProfile({
       </div>
     );
   // Блоки, которые на телефоне своего кабинета уходят на отдельные страницы.
-  const rest = phoneHeroOnly ? 'max-md:hidden' : '';
+  // Каждый блок — своей страницей и на компьютере ✳ 16.12.2026 (просьба владельца продукта: «как на телефоне»).
+  const rest = phoneHeroOnly ? 'hidden' : '';
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas md:bg-transparent" data-testid="member-profile">
-      <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+      <div className={'grid gap-4 p-4 ' + (phoneHeroOnly ? '' : 'xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start')}>
         <div className="flex min-w-0 flex-col gap-4">
           <Hero member={member} card={card} onChanged={onChanged} actions={heroActions} />
+          {below && <div className="max-md:hidden">{below}</div>}
           <div className={'flex flex-col gap-4 ' + rest}>
             {kpis}
             {ratingBlock}

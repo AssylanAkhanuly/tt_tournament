@@ -40,7 +40,7 @@ import { PlayerTournament } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
 import { NationalMemberView } from './NationalViews';
-import { playerMenuShell } from './playerAccount';
+import { PlayerProfileTiles, playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_PROFILE } from './playerNav';
 import { MyFeesBoard } from '@/widgets/fees';
 
@@ -86,7 +86,11 @@ export function PlayerView() {
       {!me.data && !me.error ? (
         <Spinner className="m-auto" />
       ) : user ? (
-        <PlayerProfile userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} actions={<EditDataLink />} phoneHeroOnly />
+        <PlayerProfile userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} actions={<EditDataLink />} phoneHeroOnly>
+          <div className="max-md:hidden">
+            <PlayerProfileTiles />
+          </div>
+        </PlayerProfile>
       ) : null}
     </PlayerShell>
   );

@@ -206,3 +206,16 @@ export const playerMenuShell = (): ShellMemory => ({
   accountAvatar: <PlayerAvatarEdit />,
   accountLinks: <PlayerProfileLinks />,
 });
+
+/** Разделы профиля на компьютере ✳ 16.12.2026 (просьба владельца продукта: «каждый блок отдельно, как на телефоне»): те же
+ *  группы, что на «Меню» телефона, — каждая своим контейнером под шапкой профиля; строка открывает блок своей страницей. */
+export function PlayerProfileTiles() {
+  return (
+    <div
+      className="grid grid-cols-2 gap-3 xl:grid-cols-4 [&>section]:rounded-3xl [&>section]:border [&>section]:border-white/10 [&>section]:bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)] [&>section]:py-4 [&>section>div]:border-y-0"
+      data-testid="profile-tiles"
+    >
+      <PlayerProfileLinks />
+    </div>
+  );
+}
