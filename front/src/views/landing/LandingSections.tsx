@@ -438,7 +438,8 @@ const FOOTER_LINKS = [
   { href: '/rating', label: 'Рейтинг' },
 ];
 
-export function LandingFooter() {
+export function LandingFooter({ social }: { social?: SiteSettings['social'] }) {
+  const links = social ? socialsOf(social) : [];
   return (
     <footer className={`${COLUMN} flex flex-col items-center gap-8 pt-20 pb-32 text-white`} data-testid="landing-footer">
       <div className="flex items-center gap-5">
@@ -449,6 +450,15 @@ export function LandingFooter() {
           теннис РК
         </span>
       </div>
+      {links.length > 0 && (
+        <div className="flex gap-4 text-yellow-400">
+          {links.map((k) => (
+            <a key={k} href={social![k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} className="transition hover:text-white">
+              <SocialIcon name={k} className="size-6" />
+            </a>
+          ))}
+        </div>
+      )}
       <div className="flex w-full flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 md:flex-row">
         <nav aria-label="Подвал" className={`${CONDENSED} flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm`}>
           {FOOTER_LINKS.map((l) => (

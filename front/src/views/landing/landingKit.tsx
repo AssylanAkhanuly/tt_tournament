@@ -8,10 +8,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
    главная): узкая плакатная гарнитура прописными, огромные заголовки блоков по центру, жёлтые кнопки со стрелкой,
    карусель карточек со стрелками, обратный отсчёт до начала. Цвета — голубой и золотой флага (палитра Tailwind). */
 
-export const CONDENSED = 'font-[family-name:var(--font-poster)] font-bold uppercase';
+import { CONDENSED } from './landingStyles';
 
-/** Колонка блоков — у образца 1220 px по центру. */
-export const COLUMN = 'mx-auto w-full max-w-[1220px] px-4 md:px-8';
+export { COLUMN, CONDENSED, TUCK } from './landingStyles';
 
 /** Сдвиг заголовка при прокрутке — доля его расстояния до середины экрана и предел, px (значения наши). */
 const PARALLAX = 0.22;
@@ -50,9 +49,6 @@ export function BigTitle({ children, gold = false, className = '' }: { children:
     </h2>
   );
 }
-
-/** Карточки под огромным заголовком наезжают на его низ — заголовок «уходит» за них, как у образца. */
-export const TUCK = 'relative z-10 -mt-[clamp(14px,1.9vw,30px)]';
 
 /** Подзаголовок внутри панели — золотой, слева, со ссылкой «Все» рамкой справа (как «Nos joueurs · Tout voir»). */
 export function PanelHead({ title, href, testId }: { title: string; href?: string; testId?: string }) {

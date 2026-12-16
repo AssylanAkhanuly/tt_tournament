@@ -37,7 +37,7 @@ async function карточка(page: Page, имя: string, list = '/rating') {
 
 test('гость видит шапку сайта с «Войти» и не видит правок на карточке', async ({ page }) => {
   await карточка(page, 'Ким Виктор');
-  await expect(page.getByTestId('site-login')).toBeVisible();
+  await expect(page.getByTestId('landing-login')).toBeVisible();
   await expect(page.getByTestId('side-person')).toHaveCount(0);
   await expect(page.getByTestId('correction-open')).toHaveCount(0);
 });
@@ -56,7 +56,7 @@ test('у председателя на карточке одна кнопка �
   await войти(page);
   // Сайт и вошедшему — сайт ✳ 04.12.2026: публичная карточка без правки и без оболочки кабинета.
   await карточка(page, 'Оралбек Дана');
-  await expect(page.getByTestId('site-header')).toBeVisible();
+  await expect(page.getByTestId('site-top-strip')).toBeVisible();
   await expect(page.getByTestId('correction-open')).toHaveCount(0);
   await expect(page.getByTestId('side-person')).toHaveCount(0);
   await карточка(page, 'Оралбек Дана', '/gsk');
@@ -132,5 +132,5 @@ test('выход из карточки человека возвращает г�
   await expect(page.getByTestId('side-person')).toHaveCount(0);
   // Публичный лист гостю открыт — шапка сайта с «Войти».
   await page.goto('/rating');
-  await expect(page.getByTestId('site-login')).toBeVisible();
+  await expect(page.getByTestId('landing-login')).toBeVisible();
 });

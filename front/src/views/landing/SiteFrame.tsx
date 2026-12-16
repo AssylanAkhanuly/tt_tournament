@@ -3,6 +3,8 @@
 
 import type { ReactNode } from 'react';
 
+import { CONDENSED } from './landingStyles';
+
 /* Гарнитура сайта — Inter, как в брендбуке QTT (стр. 6) ✳ 04.12.2026, решение владельца продукта: «цвета, шрифт и
    скругления — из брендбука». До того заголовки шли плакатной узкой гарнитурой прописными, числа — «табличной»;
    владелец продукта счёл это видом шаблона. Заголовки — полужирный Inter строчными, числа — тот же Inter. */
@@ -17,9 +19,16 @@ export const SUBHEADING = `${DISPLAY} text-lg leading-snug md:text-xl`;
 
 export const NUM = 'font-semibold tabular-nums leading-none tracking-tight';
 
-export function SiteFrame({ testId, children }: { testId: string; children: ReactNode }) {
-  return (
-    <div className="bg-white text-neutral-900" data-testid={testId}>
+/** Тело страницы. ✳ 16.12.2026 (рамка сайта — по образцу toulousefc.com, тёмная): `dark` — страница переведена на тёмный
+ *  вид образца (текст белый, отступ под закреплённую полосу); без него — прежняя светлая страница белой скруглённой
+ *  панелью под полосой, пока её не перевели. */
+export function SiteFrame({ testId, children, dark = false }: { testId: string; children: ReactNode; dark?: boolean }) {
+  return dark ? (
+    <div className="pt-20 pb-28 text-white md:pt-28" data-testid={testId}>
+      {children}
+    </div>
+  ) : (
+    <div className="mx-2 mt-20 mb-28 overflow-hidden rounded-[28px] bg-white text-neutral-900 md:mx-6 md:mt-28 md:rounded-[40px]" data-testid={testId}>
       {children}
     </div>
   );
@@ -29,6 +38,9 @@ export function SiteFrame({ testId, children }: { testId: string; children: Reac
 export const PILL = 'inline-flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors md:h-11 md:px-5';
 export const PILL_ON = 'bg-neutral-900 text-white';
 export const PILL_OFF = 'bg-white text-neutral-900 ring-1 ring-neutral-200 ring-inset hover:bg-neutral-50';
+/** Таблетки тёмных страниц — как вкладки команд образца: выбранная красная, остальные полупрозрачные. */
+export const PILL_ON_DARK = `${CONDENSED} bg-rose-600 text-white`;
+export const PILL_OFF_DARK = `${CONDENSED} bg-white/10 text-white/85 hover:bg-white/20`;
 
 /** Подложка бренда: градиент тёмно-синий → голубой (брендбук, стр. 6). */
 export const BRAND_GRADIENT = 'bg-[linear-gradient(125deg,var(--color-brand-950)_0%,var(--color-brand-600)_55%,color-mix(in_srgb,var(--color-brand-500)_75%,var(--color-brand-600))_100%)]';

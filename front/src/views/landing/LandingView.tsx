@@ -2,20 +2,18 @@
    сайта»; ТЗ — docs/refs/tz-novyy-sayt-2026-11-29.docx, разбор и границы — SITE.md).
 
    ✳ 16.12.2026 (решение владельца продукта: «скопировать образец — всю главную», toulousefc.com) — вся главная по
-   сайту «Тулузы», блок в блок: тёмная страница с узором, первый экран (`LandingHero`), закреплённые сверху партнёры,
-   знак и вход (`LandingTopBar`), плавающая навигация снизу (`LandingDock`), ниже — новости, ближайший матч, другие
-   турниры, сборные с игроками и рейтингом, видео, галерея, жёлтая полоса с соцсетями, партнёры и подвал
-   (`LandingSections`). Обычных шапки и подвала сайта на главной нет. Прежняя раскладка «Shot News» (10.12.2026) снята
+   сайту «Тулузы», блок в блок: первый экран (`LandingHero`), ниже — новости, ближайший матч, другие турниры, сборные с
+   игроками и рейтингом, видео, галерея, жёлтая полоса с соцсетями и партнёры (`LandingSections`). Тёмную страницу с
+   узором, тонкую полосу, закреплённые партнёры и знак, плавающую навигацию и подвал кладёт рамка сайта (`SiteChrome`)
+   — с 16.12.2026 одна на все страницы. Прежняя раскладка «Shot News» (10.12.2026) снята
    целиком. Цвета — голубой и золотой флага (палитра Tailwind), не брендбук. Разбор — SITE.md «Главная». */
 
 import type { LandingData } from '@/server/site/landing';
 import type { PartnerGroup } from '@/server/site/partners';
 import type { SiteSettings } from '@/server/site/settings';
 
-import { LandingDock } from './LandingDock';
 import { LandingHero } from './LandingHero';
-import { LandingFollow, LandingFooter, LandingGallery, LandingNews, LandingNextMatch, LandingPartners, LandingTeams, LandingUpcoming, LandingVideos } from './LandingSections';
-import { LandingTopBar } from './LandingTopBar';
+import { LandingFollow, LandingGallery, LandingNews, LandingNextMatch, LandingPartners, LandingTeams, LandingUpcoming, LandingVideos } from './LandingSections';
 
 /** Сколько в блоках: новостей в карусели, турниров в «Других», видео. */
 const NEWS = 12;
@@ -30,12 +28,7 @@ export function LandingView({ data, partners, settings }: { data: LandingData; p
   // «Другие турниры»: следующие после ближайшего (если ближайший показан матчем — с него самого).
   const others = (nextMatch ? open.filter((t) => t.id !== nextMatch.tournamentId) : open.slice(1)).slice(0, OTHER);
   return (
-    <div className="relative isolate overflow-x-clip bg-sky-950 text-white" data-testid="site-landing">
-      {/* Узор страницы, как у образца: осколки (`public/landing/pattern.svg`) закреплены за содержимым, плиткой в 70 %
-          ширины, бледно; сверху страница темнее — узор проступает ниже первого экрана. */}
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" aria-hidden />
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[150svh] bg-[linear-gradient(to_bottom,var(--color-sky-950)_0%,var(--color-sky-950)_20%,color-mix(in_srgb,var(--color-sky-950)_40%,transparent)_40%,transparent_60%)]" aria-hidden />
-      <LandingTopBar partners={partners} />
+    <div className="relative isolate text-white" data-testid="site-landing">
       <LandingHero />
       <LandingNews news={news.slice(0, NEWS)} />
       <LandingNextMatch match={nextMatch} tournament={featured} />
@@ -45,8 +38,6 @@ export function LandingView({ data, partners, settings }: { data: LandingData; p
       <LandingGallery album={media.albums[0] ?? null} />
       <LandingFollow social={settings.social} />
       <LandingPartners groups={partners} />
-      <LandingFooter />
-      <LandingDock next={featured} />
     </div>
   );
 }

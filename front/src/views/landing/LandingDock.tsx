@@ -3,6 +3,7 @@
 import { Popover } from '@heroui/react';
 import { House, LayoutGrid, Trophy, TrendingUp, UsersRound } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 import type { LandingTournament } from '@/server/site/landing';
 
@@ -24,12 +25,15 @@ const TAB = 'flex w-14 flex-col items-center gap-1 rounded-xl py-1.5 font-[famil
 const day = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 
 export function LandingDock({ next }: { next: LandingTournament | null }) {
+  // Текущий раздел подчёркнут — на всех страницах сайта ✳ 16.12.2026 (рамка сайта по образцу).
+  const path = usePathname() ?? '/';
+  const current = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
   return (
     <nav aria-label="Разделы" className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-2 md:bottom-5" data-testid="landing-dock">
       <div className="flex items-stretch overflow-hidden rounded-2xl shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_70%,transparent)]">
         <div className="flex items-center gap-0.5 bg-yellow-400 px-1.5 py-1 text-sky-950">
           {TABS.map(({ href, label, Icon }) => (
-            <Link key={href} href={href} className={`${TAB} ${href === '/' ? 'after:mt-0.5 after:h-0.5 after:w-4 after:rounded-full after:bg-sky-950' : ''}`} aria-current={href === '/' ? 'page' : undefined} data-testid="dock-tab">
+            <Link key={href} href={href} className={`${TAB} ${current(href) ? 'after:mt-0.5 after:h-0.5 after:w-4 after:rounded-full after:bg-sky-950' : ''}`} aria-current={current(href) ? 'page' : undefined} data-testid="dock-tab">
               <Icon className="size-5" strokeWidth={1.75} aria-hidden />
               {label}
             </Link>

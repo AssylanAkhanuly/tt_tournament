@@ -7,15 +7,15 @@
 
 import type { ReactNode } from 'react';
 
-import type { SiteSettings } from '@/server/site/settings';
+import type { SiteChromeData } from '@/server/site/chrome';
 import { SiteFrameContext } from '@/shared/lib/siteFrame';
 
 import { SiteChrome } from './SiteChrome';
 
-export function GuestSiteFrame({ settings, children }: { settings: SiteSettings; children: ReactNode }) {
+export function GuestSiteFrame({ chrome, children }: { chrome: SiteChromeData; children: ReactNode }) {
   return (
     <SiteFrameContext.Provider value>
-      <SiteChrome settings={settings}>{children}</SiteChrome>
+      <SiteChrome chrome={chrome}>{children}</SiteChrome>
     </SiteFrameContext.Provider>
   );
 }

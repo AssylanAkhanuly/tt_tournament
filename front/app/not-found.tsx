@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { siteSettings } from '@/server/site/settings';
+import { siteChromeData } from '@/server/site/chrome';
 import { NotFoundView } from '@/views/landing/NotFoundView';
 import { SiteChrome } from '@/views/landing/SiteChrome';
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Страница не найдена
 
 export default async function NotFound() {
   return (
-    <SiteChrome settings={await siteSettings()}>
+    <SiteChrome chrome={await siteChromeData()}>
       <NotFoundView />
     </SiteChrome>
   );

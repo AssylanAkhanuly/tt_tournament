@@ -13,13 +13,13 @@ import { useState, type ReactNode } from 'react';
 import { DateInput } from '@/shared/ui/DateInput';
 
 import { hrefWith, type Params } from './calendarParts';
-import { PILL, PILL_OFF, PILL_ON } from './SiteFrame';
+import { PILL, PILL_OFF, PILL_OFF_DARK, PILL_ON, PILL_ON_DARK } from './SiteFrame';
 
 /** Кнопка отбора с окошком (`/calendar`, `/documents`): внутри — чипы-ссылки (`FilterChips`), отбор считает сервер. */
-export function FilterPopover({ label, on, testId, children }: { label: string; on: boolean; testId: string; children: ReactNode }) {
+export function FilterPopover({ label, on, testId, children, dark = false }: { label: string; on: boolean; testId: string; children: ReactNode; dark?: boolean }) {
   return (
     <Popover>
-      <Popover.Trigger className={`${PILL} cursor-pointer gap-2 ${on ? PILL_ON : PILL_OFF}`} data-testid={testId} data-active={String(on)}>
+      <Popover.Trigger className={`${PILL} cursor-pointer gap-2 ${dark ? (on ? PILL_ON_DARK : PILL_OFF_DARK) : on ? PILL_ON : PILL_OFF}`} data-testid={testId} data-active={String(on)}>
         <SlidersHorizontal className="size-4" aria-hidden />
         <span className="max-md:sr-only">{label}</span>
       </Popover.Trigger>

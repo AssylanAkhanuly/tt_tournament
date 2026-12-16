@@ -79,7 +79,7 @@ function squadTile(list: TeamAthlete[]): SquadTile {
 /** Строка листа так же, как у `/api/rating/`: не удалённые, без «неактивных» и «аннулированных». */
 const listed = () => and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
 
-const tournamentWire = (t: typeof tournaments.$inferSelect): LandingTournament => ({
+export const tournamentWire = (t: typeof tournaments.$inferSelect): LandingTournament => ({
   id: t.id,
   name: t.name,
   description: t.description ?? '',
@@ -99,6 +99,21 @@ async function leadersOf(sex: 'm' | 'f'): Promise<LandingLeader[]> {
   const rows = await db().select({ p: profiles, name: users.name, avatar: users.avatar }).from(profiles).innerJoin(users, eq(users.id, profiles.userId))
     .where(and(listed(), eq(profiles.sex, sex))).orderBy(desc(profiles.value), asc(users.name), asc(profiles.id)).limit(LEADERS);
   return rows.map(({ p, name, avatar }) => ({ id: p.userId, name: fio(name), value: num(p.value), birthYear: p.birthYear, region: p.region, photo: fileUrl(avatar) }));
+}
+
+/** Ближайший неотменённый опубликованный турнир — для «Ближайшего турнира» в плавающей навигации на всех страницах
+ *  сайта ✳ (16.12.2026, по образцу toulousefc.com). Без обложек и мест: им нужна только дата и город. */
+export async function nextTournament(today = localToday()): Promise<LandingTournament | null> {
+  const x = db();
+  const all = await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
+  const published = await latestOf(x, all.map((t) => t.id));
+  for (const t of all) {
+    const p = published.get(t.id);
+    if (!p) continue;
+    const w = tournamentWire(overlay(t, p.data as Snapshot));
+    if (w.status !== 'finished' && w.status !== 'cancelled' && (w.endsOn ?? w.startsOn ?? today) >= today) return w;
+  }
+  return null;
 }
 
 export async function sportBlock(today = localToday()): Promise<SportBlock> {

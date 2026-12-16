@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { FilterChips, type Params } from './calendarParts';
 import { CenterStrip } from './CenterStrip';
 import { FilterPopover } from './SiteFilters';
-import { PILL, PILL_OFF, PILL_ON } from './SiteFrame';
+import { PILL, PILL_OFF_DARK, PILL_ON_DARK } from './SiteFrame';
 
 export type MonthLink = { ym: string; label: string; href: string };
 
@@ -20,7 +20,7 @@ export function MonthStrip({ first, months, current, today }: { first: MonthLink
         key={m.ym || 'all'}
         href={m.href}
         scroll={false}
-        className={`${PILL} ${on ? PILL_ON : PILL_OFF}`}
+        className={`${PILL} ${on ? PILL_ON_DARK : PILL_OFF_DARK}`}
         aria-current={on ? 'true' : undefined}
         data-near={m.ym && m.ym === near ? '' : undefined}
         data-testid="calendar-month-tab"
@@ -41,7 +41,7 @@ export function MonthStrip({ first, months, current, today }: { first: MonthLink
 export function CalendarFilter({ base, params, categories, regions }: { base: string; params: Params; categories: [string, string][]; regions: string[] }) {
   const count = [params.category, params.region].filter(Boolean).length;
   return (
-    <FilterPopover label={count ? `Фильтр · ${count}` : 'Фильтр'} on={count > 0} testId="calendar-filter">
+    <FilterPopover label={count ? `Фильтр · ${count}` : 'Фильтр'} on={count > 0} testId="calendar-filter" dark>
       <FilterChips label="Категория" name="category" options={categories} base={base} params={params} testId="filter-category" />
       {regions.length > 0 && <FilterChips label="Регион" name="region" options={regions.map((r) => [r, r])} base={base} params={params} testId="filter-region" />}
     </FilterPopover>
