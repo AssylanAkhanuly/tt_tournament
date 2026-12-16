@@ -552,7 +552,7 @@
 [data-app].dark :is(.input, .textarea, .search-field__group, .select__trigger) {
   border-radius: 0.75rem;
 }
-[data-app].dark main :is(h1, h2, h3) {
+[data-app].dark main :is(h1, h2, h3):not([data-plain]) {
   font-family: var(--font-poster), var(--font);
   font-weight: 700;
   text-transform: uppercase;

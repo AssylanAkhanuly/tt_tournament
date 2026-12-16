@@ -1,28 +1,29 @@
 'use client';
 
-/* Профиль спортсмена на широком экране ✳ 17.12.2026 (просьба владельца продукта: «страницу — заново, по образцу»;
-   образец — «NBA Player Profile — Stats Dashboard UI», Nixtio, dribbble.com/shots/27056095), языком главной сайта
-   (`shared/ui/SiteKit`):
-   - сцена во всю ширину: слева фигура (снимок «в рост» или контур своего пола), посередине место в листе крупной
-     контурной цифрой — как номер на майке у образца — в кольце доли побед, вокруг подписи «рейтинг, матчей, побед,
-     изменение»; справа имя узкой прописными, три плитки «Победы · Поражения · Доля побед» (первая золотая, последняя
-     светлая, как у образца) и четыре плитки сведений (возраст, место, регион, форма) — без повторов чисел у кольца;
-   - ниже слева — динамика рейтинга (`RatingBlock`), справа — последние встречи карточками счёта, как у образца: обе
-     стороны, крупный счёт, «В» и «П» под ним, турнир и изменение рейтинга.
-   Прежний вид (шапка «Наши игроки», «Форма» и «Матчи» отдельными плитками) снят тем же днём. Телефон — прежний столбец
-   (`PlayerProfileView`). Данные — та же рейтинговая карточка; три месяца — окно наше, как у `Kpis`. */
+/* Профиль спортсмена на широком экране ✳ 17.12.2026 (решение владельца продукта: «образец — как есть»): точь-в-точь
+   «NBA Player Profile — Stats Dashboard UI», Nixtio, dribbble.com/shots/27056095 — одна большая карточка с градиентом
+   образца (малиновый → фиолетовый → синий), шрифт кабинета без прописных:
+   - сверху слева — фигура спортсмена крупно, голова выходит за верхний край карточки;
+   - посередине — «звезда» показателей (шесть лучей по кругу, сглаженная линия) поверх тонких колец, в центре место в
+     листе крупной бледной цифрой (у образца — номер на майке); подписи лучей — рейтинг, матчей, побед, поражений,
+     доля побед, изменение за три месяца. Длина луча — доля от предела: рейтинг из 100, матчи из 50, победы и поражения
+     из числа матчей, доля побед — как есть, изменение — ±2 вокруг середины; пределы наши (у образца — свои шкалы
+     баскетбола), подлежат утверждению;
+   - справа — имя двумя строками, регион, плитки «Победы» (красная), «Поражения» (стекло), «Доля побед» (белая) со
+     значками и четыре плитки сведений (возраст, регион, место, рейтинг);
+   - снизу — стеклянная панель: слева «Матчи» строками-полосами (дата, оба лица, счёт, итог, было, изменение, стало),
+     справа вкладки «Все · Победы · Поражения» и карточки счёта (обе стороны, дата, крупный счёт, «В» красным и «П»
+     белым под счётом).
+   Отдельного графика у образца нет — изменение рейтинга видно в строках. Телефон — прежний столбец (`PlayerProfileView`). */
 
-import type { ReactNode } from 'react';
+import { Star, Trophy, Volleyball } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
-import { num2, signed2, type RatingEntry, type useRatingCard } from '@/entities/rating';
+import { num2, signed2, type useRatingCard } from '@/entities/rating';
 import { placeholderFigure } from '@/shared/lib/figure';
-import { CONDENSED, Tag } from '@/shared/ui/SiteKit';
 
-import { RatingBlock } from './RatingBlock';
-
-const BOX = 'rounded-3xl glass';
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '') + ' ' + iso.slice(0, 4);
+const dmy = (iso: string) => iso.slice(8, 10) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '') + ' ' + iso.slice(0, 4);
 
 function ageOf(birthDate: string | null, birthYear: number | null): number | null {
   if (birthDate) {
@@ -32,33 +33,7 @@ function ageOf(birthDate: string | null, birthYear: number | null): number | nul
   }
   return birthYear ? new Date().getFullYear() - birthYear : null;
 }
-
 const yearsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'год' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'года' : 'лет');
-
-/** Подпись блока — золотой узкой прописными, как заголовки главной. */
-const Title = ({ children }: { children: ReactNode }) => <h2 className={`${CONDENSED} m-0 text-[20px] leading-none text-yellow-400`}>{children}</h2>;
-
-/** Подпись вокруг кольца: число и что это. */
-function Orbit({ value, label, className, testId }: { value: ReactNode; label: string; className: string; testId?: string }) {
-  return (
-    <span className={`absolute flex flex-col items-center text-center ${className}`} data-testid={testId}>
-      <span className={`${CONDENSED} text-[12px] text-white/60`}>{label}</span>
-      <span className={`${CONDENSED} text-[22px] leading-none text-white tabular-nums`}>{value}</span>
-    </span>
-  );
-}
-
-/** Плитка сцены: подпись, число; `tone` — золотая, светлая или стекло. */
-function Tile({ label, value, tone = 'glass', testId }: { label: string; value: ReactNode; tone?: 'gold' | 'light' | 'glass'; testId?: string }) {
-  const look = tone === 'gold' ? 'bg-yellow-400 text-sky-950' : tone === 'light' ? 'bg-[var(--color-white)] text-sky-950' : 'border border-white/20 bg-white/10 text-white backdrop-blur-md';
-  return (
-    <span className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-3 py-3 ${look}`} data-testid={testId}>
-      <span className={`${CONDENSED} text-[12px] opacity-75`}>{label}</span>
-      <span className={`${CONDENSED} truncate text-[24px] leading-none tabular-nums`}>{value}</span>
-    </span>
-  );
-}
-
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -66,62 +41,117 @@ const initials = (name: string) =>
     .map((w) => w[0] ?? '')
     .join('')
     .toUpperCase();
+const short = (n: string) => {
+  const [f = '', g = ''] = n.split(/\s+/);
+  return f + (g ? ' ' + g[0] + '.' : '');
+};
 
-/** Лицо стороны: снимок или буквы в круге. */
-function Face({ name, src, mine = false }: { name: string; src?: string | null; mine?: boolean }) {
+/** Сглаженная замкнутая линия через точки (Катмулл — Ром → кубические кривые). */
+function smoothPath(pts: [number, number][]): string {
+  const n = pts.length;
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${p2[0]} ${p2[1]}`;
+  }
+  return d + ' Z';
+}
+
+/** «Звезда» образца: луч на показатель (доля 0…1), между лучами — впадина. */
+function StarRadar({ values, center }: { values: number[]; center: ReactNode }) {
+  const C = 160;
+  const R = 150;
+  const pts: [number, number][] = [];
+  values.forEach((v, i) => {
+    const a = ((i * 360) / values.length - 90) * (Math.PI / 180);
+    const b = (((i + 0.5) * 360) / values.length - 90) * (Math.PI / 180);
+    const r = R * (0.66 + 0.3 * Math.max(0, Math.min(1, v)));
+    pts.push([C + r * Math.cos(a), C + r * Math.sin(a)]);
+    pts.push([C + R * 0.6 * Math.cos(b), C + R * 0.6 * Math.sin(b)]);
+  });
+  return (
+    <div className="relative size-[320px]">
+      <svg viewBox="0 0 320 320" className="absolute inset-0 size-full" aria-hidden>
+        {[0.35, 0.65, 0.95].map((k) => (
+          <circle key={k} cx={C} cy={C} r={R * k} fill="none" stroke="color-mix(in srgb, white 12%, transparent)" strokeWidth="1" />
+        ))}
+        <path d={smoothPath(pts)} fill="none" stroke="var(--color-rose-500)" strokeWidth="2.5" strokeLinejoin="round" />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center">{center}</span>
+    </div>
+  );
+}
+
+/** Подпись луча — как у образца: мелкая подпись, под ней число. */
+function RayLabel({ label, value, className, testId }: { label: string; value: ReactNode; className: string; testId?: string }) {
+  return (
+    <span className={`absolute flex flex-col items-center text-center ${className}`} data-testid={testId}>
+      <span className="text-[12px] text-white/70">{label}</span>
+      <span className="text-[17px] leading-tight font-semibold text-white tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+/** Плитка со значком — «Победы · Поражения · Доля побед» образца. */
+function IconTile({ icon, label, value, tone, testId }: { icon: ReactNode; label: string; value: ReactNode; tone: 'red' | 'glass' | 'light'; testId: string }) {
+  const look =
+    tone === 'red' ? 'bg-rose-500 text-white' : tone === 'light' ? 'bg-[var(--color-white)] text-violet-950' : 'border border-white/20 bg-white/15 text-white backdrop-blur-md';
+  return (
+    <span className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-4 ${look}`} data-testid={testId}>
+      {icon}
+      <span className="mt-1 text-[12px] opacity-80">{label}</span>
+      <span className="text-[26px] leading-none font-bold tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+/** Плитка сведений — «Рост · Вес · Возраст · Страна» образца. */
+function InfoTile({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <span className="flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-white/15 bg-white/10 px-3 py-3.5 backdrop-blur-md">
+      <span className="text-[12px] text-white/70">{label}</span>
+      <span className="max-w-full truncate text-[16px] font-semibold text-white tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+function Face({ name, src, mine = false, size = 'size-8' }: { name: string; src?: string | null; mine?: boolean; size?: string }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element -- фото учётки
-    <img src={src} alt="" className="size-14 rounded-full object-cover object-top ring-2 ring-white/60" />
+    <img src={src} alt="" className={`${size} rounded-full object-cover object-top ring-2 ring-white/50`} />
   ) : (
-    <span className={`${CONDENSED} grid size-14 place-items-center rounded-full text-[18px] ring-2 ring-white/40 ${mine ? 'bg-yellow-400 text-sky-950' : 'bg-white/15 text-white'}`}>{initials(name)}</span>
+    <span className={`${size} grid place-items-center rounded-full text-[11px] font-bold ring-2 ring-white/40 ${mine ? 'bg-rose-500 text-white' : 'bg-white/20 text-white'}`}>{initials(name)}</span>
   );
 }
 
-/** Карточка встречи — как карточки счёта образца: обе стороны, крупный счёт, метки «В» и «П» под ним. */
-function MatchCard({ m, me, avatar }: { m: RatingEntry; me: string; avatar: string | null }) {
-  const [a, b] = m.score.split(':');
-  const short = (n: string) => {
-    const [f = '', g = ''] = n.split(/\s+/);
-    return f + (g ? ' ' + g[0] + '.' : '');
-  };
-  return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-4" data-testid="profile-match">
-      <span className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-        <Face name={me} src={avatar} mine />
-        <span className={`${CONDENSED} max-w-full truncate text-[14px] text-white`}>{short(me)}</span>
-      </span>
-      <span className="flex flex-col items-center gap-1.5">
-        <span className="text-[11.5px] text-white/60 tabular-nums">{dayMonth(m.occurredAt)}</span>
-        <span className={`${CONDENSED} text-[40px] leading-none text-white tabular-nums`}>
-          {a} <span className="text-white/40">–</span> {b}
-        </span>
-        <span className="flex gap-6">
-          <span className={`${CONDENSED} rounded px-2 text-[12px] ${m.won ? 'bg-yellow-400 text-sky-950' : 'bg-rose-600 text-white'}`}>{m.won ? 'В' : 'П'}</span>
-          <span className={`${CONDENSED} rounded px-2 text-[12px] ${m.won ? 'bg-rose-600 text-white' : 'bg-yellow-400 text-sky-950'}`}>{m.won ? 'П' : 'В'}</span>
-        </span>
-        <span className={'text-[12px] tabular-nums ' + (m.delta >= 0 ? 'text-emerald-300' : 'text-rose-300')}>рейтинг {signed2(m.delta)}</span>
-      </span>
-      <span className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-        <Face name={m.opponentName ?? '—'} />
-        <span className={`${CONDENSED} max-w-full truncate text-[14px] text-white`}>{short(m.opponentName ?? '—')}</span>
-      </span>
-      <span className="col-span-3 truncate text-center text-[12px] text-white/55">{m.tournamentName ?? m.kindLabel}</span>
-    </li>
-  );
-}
+type Filter = 'all' | 'won' | 'lost';
+const FILTERS: [Filter, string][] = [
+  ['all', 'Все'],
+  ['won', 'Победы'],
+  ['lost', 'Поражения'],
+];
+const ROW = 'grid grid-cols-[1.1fr_0.9fr_0.8fr_0.9fr_0.7fr_0.7fr_0.7fr] gap-2';
 
-export function ProfileBoard({ userId, card, avatar, ownPage, actions, badge, heroOnly = false }: {
+export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = false }: {
   userId: string;
   card: ReturnType<typeof useRatingCard>;
   avatar: string | null;
-  ownPage: boolean;
-  /** Кнопки на сцене («Изменить данные» своего профиля, действия тренера клуба). */
+  /** Своя страница карточки — у образца ссылки «вся история» нет, проп оставлен вызывающим. */
+  ownPage?: boolean;
+  /** Кнопки под плитками («Изменить данные» своего профиля, действия тренера клуба). */
   actions?: ReactNode;
   /** Пометка над именем («Удалён из рейтинга …»). */
   badge?: ReactNode;
-  /** Только сцена — блоки открываются своими страницами из меню. */
+  /** Только верх карточки — блоки открываются своими страницами из меню. */
   heroOnly?: boolean;
 }) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [newest, setNewest] = useState(true);
   const data = card.data;
   if (!data) return null;
   const r = data.profile;
@@ -133,7 +163,6 @@ export function ProfileBoard({ userId, card, avatar, ownPage, actions, badge, he
   // Сервер отдаёт историю новыми вперёд.
   const history = data.history.filter((h) => !h.isReverted);
   const matches = history.filter((h) => h.kind === 'match');
-  const last5 = matches.slice(0, 5);
   const from3 = (() => {
     const d = new Date();
     d.setMonth(d.getMonth() - 3);
@@ -144,113 +173,181 @@ export function ProfileBoard({ userId, card, avatar, ownPage, actions, badge, he
   const change3 = history.length ? r.value - (before3 ? before3.after : oldest?.kind === 'start' ? oldest.after : (oldest?.before ?? r.value)) : 0;
   const wins = r.wins ?? 0;
   const losses = r.losses ?? 0;
-  const share = wins + losses ? wins / (wins + losses) : null;
-  const RING = 2 * Math.PI * 118;
+  const played = wins + losses;
+  const share = played ? wins / played : null;
+  const rows = newest ? matches : matches.slice().reverse();
+  const cards = matches.filter((m) => (filter === 'all' ? true : filter === 'won' ? m.won : !m.won)).slice(0, 6);
+  const sharePct = share === null ? '—' : Math.round(share * 100) + '%';
 
-  const stage = (
-    <section
-      className={
-        'relative isolate grid min-h-[470px] grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)] items-stretch overflow-hidden rounded-3xl border border-white/20 ' +
-        (removed
-          ? 'bg-[linear-gradient(120deg,var(--color-rose-800),var(--color-sky-900)_55%,var(--color-sky-950))]'
-          : 'bg-[linear-gradient(120deg,var(--color-sky-500),var(--color-sky-800)_50%,var(--color-sky-950))]')
-      }
-      data-testid="member-hero"
-      data-danger={removed ? 'yes' : undefined}
-    >
-      <span aria-hidden className="pointer-events-none absolute -top-32 left-1/3 -z-10 size-[520px] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-yellow-400)_22%,transparent),transparent_65%)]" />
-      {/* Фигура — слева, низом на край сцены. */}
-      <div className="relative min-h-0">
+  const top = (
+    <div className="relative grid min-h-[430px] grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_minmax(0,0.95fr)] gap-4">
+      {/* Фигура — голова выходит за верхний край карточки, как у образца. */}
+      <div className="relative -mt-16">
         {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
         <img
           src={figure ?? placeholderFigure(userId, sex)}
           alt=""
           aria-hidden
-          className={`absolute bottom-0 left-[56%] h-[104%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom ${figure ? 'drop-shadow-[0_20px_40px_rgb(0_0_0_/_.35)]' : 'opacity-35 brightness-0 invert'}`}
+          className={`absolute bottom-0 left-[46%] h-[112%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom ${figure ? 'drop-shadow-[0_24px_40px_rgb(0_0_0_/_.35)]' : 'opacity-40 brightness-0 invert'}`}
           data-testid="member-figure"
           data-photo={figure ? 'yes' : 'no'}
         />
       </div>
-      {/* Посередине — место в листе контурной цифрой в кольце доли побед. */}
+      {/* Посередине — звезда показателей и место в листе бледной цифрой. */}
       <div className="relative grid place-items-center">
-        <svg viewBox="0 0 260 260" className="absolute size-[230px] -rotate-90" aria-hidden>
-          <circle cx="130" cy="130" r="118" fill="none" stroke="color-mix(in srgb, white 14%, transparent)" strokeWidth="4" />
-          {share !== null && (
-            <circle cx="130" cy="130" r="118" fill="none" stroke="var(--color-yellow-400)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${share * RING} ${RING}`} />
-          )}
-        </svg>
-        <span className="relative flex flex-col items-center" data-testid="member-place">
-          <span className={`${CONDENSED} text-[120px] leading-none text-transparent tabular-nums [-webkit-text-stroke:2px_color-mix(in_srgb,white_55%,transparent)]`}>
-            {removed ? '—' : data.place}
-          </span>
-          <span className={`${CONDENSED} -mt-2 text-[13px] text-white/70`}>{removed ? 'вне листа' : 'место из ' + data.of}</span>
-        </span>
-        <Orbit value={num2(r.value)} label="Рейтинг" className="top-5" testId="kpi-rating" />
-        <Orbit testId="kpi-matches" value={r.matchesPlayed} label="Матчей" className="top-1/2 left-0 -translate-y-1/2" />
-        <Orbit value={share === null ? '—' : Math.round(share * 100) + '%'} label="Побед" className="top-1/2 right-0 -translate-y-1/2" />
-        <Orbit value={signed2(change3)} label="За 3 мес" className="bottom-5" />
+        <StarRadar
+          values={[(r.value ?? 0) / 100, Math.min(1, r.matchesPlayed / 50), played ? wins / played : 0, played ? losses / played : 0, share ?? 0, 0.5 + Math.max(-1, Math.min(1, change3 / 2)) / 2]}
+          center={
+            <span className="text-[130px] leading-none font-bold text-white/15 tabular-nums" data-testid="member-place">
+              {removed ? '—' : data.place}
+            </span>
+          }
+        />
+        <RayLabel label="Рейтинг" value={num2(r.value)} className="top-0 left-1/2 -translate-x-1/2" testId="kpi-rating" />
+        <RayLabel label="Матчей" value={r.matchesPlayed} className="top-[18%] right-[2%]" testId="kpi-matches" />
+        <RayLabel label="Побед" value={wins} className="right-[2%] bottom-[22%]" />
+        <RayLabel label="Поражений" value={losses} className="bottom-0 left-1/2 -translate-x-1/2" />
+        <RayLabel label="Доля побед" value={sharePct} className="bottom-[22%] left-[2%]" />
+        <RayLabel label="За 3 мес" value={signed2(change3)} className="top-[18%] left-[2%]" />
       </div>
       {/* Справа — имя и плитки. */}
-      <div className="flex min-w-0 flex-col justify-center gap-4 py-8 pr-8">
-        <span className="flex flex-wrap items-center gap-2">
-          {badge ?? <Tag tone={r.status === 'active' ? 'gold' : 'red'}>{r.statusLabel}</Tag>}
-        </span>
-        <h1 className="m-0 flex flex-col" data-testid="member-name">
-          <span className={`${CONDENSED} text-[20px] leading-none text-white/80`}>{rest.join(' ')}</span>
-          <span className={`${CONDENSED} text-[56px] leading-[0.92] text-white [overflow-wrap:anywhere]`}>{surname}</span>
+      <div className="flex min-w-0 flex-col items-center justify-center gap-4 pt-2 text-center">
+        {badge}
+        <h1 data-plain="" className="m-0 text-[42px] leading-[1.08] font-semibold tracking-tight text-white [overflow-wrap:anywhere]" data-testid="member-name">
+          {rest.join(' ')}
+          <br />
+          {surname}
         </h1>
-        <span className="grid grid-cols-3 gap-2">
-          <Tile label="Победы" value={wins} tone="gold" testId="kpi-wins" />
-          <Tile label="Поражения" value={losses} testId="kpi-losses" />
-          <Tile label="Доля побед" value={share === null ? '—' : Math.round(share * 100) + '%'} tone="light" testId="kpi-share" />
+        <span className="flex items-center gap-2 text-[15px] text-white/90">
+          {/* eslint-disable-next-line @next/next/no-img-element -- знак QTT */}
+          <img src="/icon.svg" alt="" className="size-6 rounded-md" />
+          {r.region || 'Регион не указан'} · {r.statusLabel}
         </span>
-        <span className="grid grid-cols-2 gap-2">
-          <Tile label="Возраст" value={years === null ? '—' : years + ' ' + yearsWord(years)} />
-          <Tile label="Место" value={removed ? '—' : data.place + ' из ' + data.of} />
-          <Tile label="Регион" value={r.region || '—'} />
-          <span className="flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3 py-3 backdrop-blur-md" data-testid="kpi-form">
-            <span className={`${CONDENSED} text-[12px] text-white/75`}>Форма</span>
-            <span className="flex gap-1">
-              {last5.length ? (
-                last5
-                  .slice()
-                  .reverse()
-                  .map((h) => (
-                    <span key={h.id} title={(h.opponentName ?? '') + ' ' + h.score} className={`${CONDENSED} grid size-6 place-items-center rounded text-[12px] ${h.won ? 'bg-yellow-400 text-sky-950' : 'bg-rose-600 text-white'}`}>
-                      {h.won ? 'В' : 'П'}
-                    </span>
-                  ))
-              ) : (
-                <span className="text-[13px] text-white/60">—</span>
-              )}
-            </span>
-          </span>
+        <span className="grid w-full grid-cols-3 gap-2.5">
+          <IconTile icon={<Trophy size={22} />} label="Победы" value={wins} tone="red" testId="kpi-wins" />
+          <IconTile icon={<Volleyball size={22} />} label="Поражения" value={losses} tone="glass" testId="kpi-losses" />
+          <IconTile icon={<Star size={22} />} label="Доля побед" value={sharePct} tone="light" testId="kpi-share" />
         </span>
-        {actions && <span className="flex flex-wrap items-center gap-2">{actions}</span>}
+        <span className="grid w-full grid-cols-2 gap-2.5">
+          <InfoTile label="Возраст" value={years === null ? '—' : years + ' ' + yearsWord(years)} />
+          <InfoTile label="Регион" value={r.region || '—'} />
+          <InfoTile label="Место в листе" value={removed ? '—' : data.place + ' из ' + data.of} />
+          <InfoTile label="Рейтинг" value={num2(r.value)} />
+        </span>
+        {actions && <span className="flex flex-wrap items-center justify-center gap-2">{actions}</span>}
       </div>
-    </section>
+    </div>
   );
 
-  if (heroOnly) return <div className="hidden flex-col gap-3 p-3 md:flex" data-testid="profile-board">{stage}</div>;
+  const bottom = (
+    <div className="relative z-10 grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-4 rounded-3xl border border-white/20 bg-white/10 p-5 backdrop-blur-xl" data-testid="profile-matches">
+      <div className="flex min-w-0 flex-col gap-2">
+        <span className="flex items-center justify-between px-2">
+          <span className="text-[14px] font-medium text-white">Матчи</span>
+          <button type="button" onClick={() => setNewest((v) => !v)} className="cursor-pointer border-0 bg-transparent text-[13px] text-white/90">
+            {newest ? 'Сначала новые' : 'Сначала старые'} ▾
+          </button>
+        </span>
+        <span className={`${ROW} px-5 text-[12px] text-white/70`}>
+          <span>Дата</span>
+          <span>Матч</span>
+          <span>Счёт</span>
+          <span>Итог</span>
+          <span className="text-right">Было</span>
+          <span className="text-right">Изм.</span>
+          <span className="text-right">Стало</span>
+        </span>
+        <ul className="m-0 flex max-h-[268px] list-none flex-col gap-1.5 overflow-y-auto p-0 [scrollbar-width:none]">
+          {rows.length ? (
+            rows.map((m) => (
+              <li
+                key={m.id}
+                className={`${ROW} items-center rounded-2xl bg-white/[0.12] px-5 py-2.5 text-[14px] text-white transition hover:bg-white/25`}
+                title={(m.tournamentName ?? '') + (m.opponentName ? ' · ' + m.opponentName : '')}
+                data-testid="profile-match-row"
+              >
+                <span className="tabular-nums">{dmy(m.occurredAt)}</span>
+                <span className="flex items-center gap-1.5">
+                  <Face name={r.name} src={avatar} mine size="size-7" />
+                  <Face name={m.opponentName ?? '—'} size="size-7" />
+                </span>
+                <span className="tabular-nums">{m.score}</span>
+                <span>{m.won ? 'Победа' : 'Поражение'}</span>
+                <span className="text-right tabular-nums">{num2(m.before)}</span>
+                <span className={'text-right tabular-nums ' + (m.delta >= 0 ? 'text-emerald-300' : 'text-rose-300')}>{signed2(m.delta)}</span>
+                <span className="text-right tabular-nums">{num2(m.after)}</span>
+              </li>
+            ))
+          ) : (
+            <li className="px-5 py-4 text-[13px] text-white/70">Матчей ещё не было</li>
+          )}
+        </ul>
+      </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <span className="flex items-center gap-4 px-1 text-[13px]" role="tablist">
+          {FILTERS.map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={filter === k}
+              onClick={() => setFilter(k)}
+              className={'cursor-pointer border-0 bg-transparent p-0 ' + (filter === k ? 'font-semibold text-white' : 'text-white/65 hover:text-white')}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
+        <ul className="m-0 flex max-h-[300px] list-none flex-col gap-2 overflow-y-auto p-0 [scrollbar-width:none]">
+          {cards.length ? (
+            cards.map((m) => {
+              const [a, b] = m.score.split(':');
+              return (
+                <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl bg-white/[0.12] px-3 py-3" data-testid="profile-match">
+                  <span className="flex min-w-0 flex-col items-center gap-1">
+                    <Face name={r.name} src={avatar} mine size="size-10" />
+                    <span className="max-w-full truncate text-[12px] text-white">{short(r.name)}</span>
+                  </span>
+                  <span className="flex flex-col items-center gap-1">
+                    <span className="text-[11px] text-white/65 tabular-nums">{dmy(m.occurredAt)}</span>
+                    <span className="text-[28px] leading-none font-bold text-white tabular-nums">
+                      {a} - {b}
+                    </span>
+                    <span className="flex gap-7">
+                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-rose-500 text-white' : 'bg-[var(--color-white)] text-violet-950'}`}>{m.won ? 'В' : 'П'}</span>
+                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-[var(--color-white)] text-violet-950' : 'bg-rose-500 text-white'}`}>{m.won ? 'П' : 'В'}</span>
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 flex-col items-center gap-1">
+                    <Face name={m.opponentName ?? '—'} size="size-10" />
+                    <span className="max-w-full truncate text-[12px] text-white">{short(m.opponentName ?? '—')}</span>
+                  </span>
+                </li>
+              );
+            })
+          ) : (
+            <li className="px-1 py-4 text-[13px] text-white/70">Нет таких матчей</li>
+          )}
+        </ul>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="hidden flex-col gap-3 p-3 md:flex" data-testid="profile-board">
-      {stage}
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <RatingBlock userId={userId} card={card} historyLink={!ownPage} />
-        <section className={`flex flex-col gap-3 p-6 ${BOX}`} data-testid="profile-matches">
-          <Title>Последние встречи</Title>
-          {matches.length ? (
-            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {matches.slice(0, 4).map((m) => (
-                <MatchCard key={m.id} m={m} me={r.name} avatar={avatar} />
-              ))}
-            </ul>
-          ) : (
-            <p className="m-0 py-4 text-[13px] text-white/60">Матчей ещё не было</p>
-          )}
-        </section>
-      </div>
+    <div className="hidden p-3 pt-16 md:block" data-testid="profile-board">
+      <section
+        className={
+          'relative isolate flex flex-col gap-4 rounded-[28px] p-5 shadow-[0_30px_60px_color-mix(in_srgb,black_35%,transparent)] ' +
+          (removed
+            ? 'bg-[linear-gradient(135deg,var(--color-rose-700),var(--color-violet-800)_55%,var(--color-sky-900))]'
+            : 'bg-[radial-gradient(120%_90%_at_10%_10%,var(--color-fuchsia-500),transparent_55%),radial-gradient(90%_80%_at_95%_0%,var(--color-blue-500),transparent_60%),linear-gradient(135deg,var(--color-violet-600),var(--color-indigo-700))]')
+        }
+        data-testid="member-hero"
+        data-danger={removed ? 'yes' : undefined}
+      >
+        {top}
+        {!heroOnly && bottom}
+      </section>
     </div>
   );
 }

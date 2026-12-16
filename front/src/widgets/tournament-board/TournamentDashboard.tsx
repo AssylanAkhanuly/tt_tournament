@@ -55,7 +55,6 @@ import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
 import { RatingPlayerCard, type RatingCardData } from '@/widgets/rating';
 
 import { KzMap } from './KzMap';
-import { DatesTile, OverviewHero, RegionRing, StatTile, TopBars } from './OverviewBento';
 
 const CARD = 'rounded-2xl border border-neutral-200 bg-white';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -1014,32 +1013,11 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
           publication={publication}
         />
       ) : (
-      // Широкий экран — плитками по образцу Juice Lab ✳ 17.12.2026 (`OverviewBento.tsx`): слева снимок турнира, рядом
-      // сетка, регионы, лучшие по рейтингу и четыре числа; ниже — карта, даты и параметры (правка на месте — прежняя).
+      // Широкий экран — только «Параметры» ✳ 17.12.2026 (решение владельца продукта: «на странице — только параметры»);
+      // плитки обзора (снимок, сетка, регионы, лучшие, числа, даты, карта) сняты. Даты и место правятся в «Параметрах».
       <div className="flex flex-col gap-3 p-3">
         {publication}
-        <div className="grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <OverviewHero t={t} />
-          <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            <BracketPreview s={s} href={base + '/schedule?view=bracket'} />
-            <RegionRing regions={(participants.data ?? []).map((p) => p.region)} />
-            <TopBars rows={top.map((p) => ({ userId: p.userId, name: p.name, value: p.value ?? null, region: p.region ?? '' }))} allHref={base + '/players'} />
-            <div className="grid grid-cols-2 gap-3">
-              <StatTile label="Участников" value={t.participants} note={t.participantLimit ? 'из ' + t.participantLimit : undefined} share={t.participantLimit ? t.participants / t.participantLimit : undefined} testId="kpi-players" />
-              <StatTile label="Сыграно матчей" value={total ? done + '/' + total : '—'} note={total ? Math.round((done / total) * 100) + '%' : undefined} share={total ? done / total : undefined} testId="kpi-done" />
-              <StatTile label="Идут сейчас" value={live} live={live > 0} testId="kpi-live" />
-              <StatTile label="Столов" value={tables || '—'} note={s ? s.groups.length + ' групп' : undefined} testId="kpi-tables" />
-            </div>
-          </div>
-        </div>
-        {/* Ниже: слева «Когда и где» и карта стопкой, справа «Параметры» той же высоты ✳ 17.12.2026. */}
-        <div className="grid items-stretch gap-3 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div className="flex min-w-0 flex-col gap-3 [&>*:last-child]:min-h-[360px] [&>*:last-child]:flex-1">
-            <DatesTile t={t} editor={dates} readOnly={readOnly} />
-            {mapCard}
-          </div>
-          {params}
-        </div>
+        {params}
       </div>
       )}
 
