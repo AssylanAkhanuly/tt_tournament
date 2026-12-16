@@ -106,6 +106,33 @@
     from { transform: translateX(0); }
     to { transform: translateX(calc(-100% - var(--gap))); }
   }
+  /* Первый экран главной ✳ (16.12.2026, `PlayerHero`): буквы слова поднимаются по одной, рукописное слово
+     выкатывается с поворотом, снимок медленно наезжает («камера»), полоска внизу заполняется до смены игрока. */
+  --animate-hero-letter: hero-letter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-hero-accent: hero-accent 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-hero-name: hero-name 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-hero-push: hero-push var(--hero-seconds) linear both;
+  --animate-hero-progress: hero-progress var(--hero-seconds) linear both;
+  @keyframes hero-letter {
+    from { opacity: 0; transform: translateY(45%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes hero-accent {
+    from { opacity: 0; transform: translateX(-12%) rotate(-14deg) scale(0.9); }
+    to { opacity: 1; transform: translateX(0) rotate(-6deg) scale(1); }
+  }
+  @keyframes hero-name {
+    from { opacity: 0; transform: translateY(120%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes hero-push {
+    from { transform: scale(1); }
+    to { transform: scale(1.07); }
+  }
+  @keyframes hero-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
 }
 
 /* Палитра главной сайта ✳ (16.12.2026, решение владельца продукта: «брендбуку не следовать, цвета — подходящие»):
