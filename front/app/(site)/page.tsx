@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { db } from '@/server/db/client';
 import { landingData } from '@/server/site/landing';
 import { publishedPartners } from '@/server/site/partners';
+import { siteSettings } from '@/server/site/settings';
 import { LandingView } from '@/views/landing/LandingView';
 
 /* Корень — главная сайта федерации ✳ (30.11.2026; до того перенаправлял на /login). Данные — прямо из базы,
@@ -16,6 +17,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [data, partners] = await Promise.all([landingData(), publishedPartners(db())]);
-  return <LandingView data={data} partners={partners} />;
+  const [data, partners, settings] = await Promise.all([landingData(), publishedPartners(db()), siteSettings()]);
+  return <LandingView data={data} partners={partners} settings={settings} />;
 }

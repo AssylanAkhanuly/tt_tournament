@@ -11,7 +11,8 @@ import { galleryAlbums, galleryVideos, type AlbumCard, type VideoCard } from './
 export type MediaBlock = { albums: AlbumCard[]; videos: VideoCard[] };
 
 const ALBUMS = 6;
-const VIDEOS = 4;
+/** Видео в карусели главной ✳ 16.12.2026 (было четыре — блок «Видео» прежней раскладки). */
+const VIDEOS = 8;
 
 export async function mediaBlock(x: Exec = db()): Promise<MediaBlock> {
   const [albums, videos] = await Promise.all([galleryAlbums(x, { page: 1, pageSize: ALBUMS }), galleryVideos(x, VIDEOS)]);

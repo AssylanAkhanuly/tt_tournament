@@ -48,7 +48,13 @@ export type SquadTile = { count: number; cover: { name: string; photo: string; c
 /** `photo` — снимок профиля спортсмена (✳ 04.12.2026, для таблицы лидеров на главной); нет — инициалы. */
 export type LandingLeader = { id: string; name: string; value: number; birthYear: number | null; region: string; photo: string | null };
 
+/** Игрок сборной на главной ✳ (16.12.2026, блок «Наши сборные» по образцу toulousefc.com — карточки игроков). */
+export type LandingAthlete = Pick<TeamAthlete, 'id' | 'name' | 'sex' | 'age' | 'region' | 'rating' | 'listPlace' | 'photo' | 'figure'>;
+/** Сборная на главной — основной состав, сначала мужчины, потом женщины. */
+export type LandingTeam = { key: string; title: string; athletes: LandingAthlete[] };
+
 export type SportBlock = {
+  teams: LandingTeam[];
   upcoming: LandingTournament[];
   recent: LandingTournament[];
   squads: { men: SquadTile; women: SquadTile; year: number };
@@ -121,5 +127,9 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
     }),
   );
   const [men, women] = await Promise.all([leadersOf('m'), leadersOf('f')]);
-  return { upcoming, recent, squads, leaders: { men, women } };
+  const athlete = ({ id, name, sex, age, region, rating, listPlace, photo, figure }: TeamAthlete): LandingAthlete => ({ id, name, sex, age, region, rating, listPlace, photo, figure });
+  const landingTeams: LandingTeam[] = teams
+    .map((t) => ({ key: t.key, title: t.title, athletes: [...t.men, ...t.women].filter((a) => a.squad === 'main').map(athlete) }))
+    .filter((t) => t.athletes.length > 0);
+  return { teams: landingTeams, upcoming, recent, squads, leaders: { men, women } };
 }

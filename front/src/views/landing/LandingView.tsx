@@ -1,57 +1,51 @@
-'use client';
-
 /* Главная страница сайта федерации ✳ (30.11.2026, решение владельца продукта: «корень — лендинг по ТЗ нового
-   сайта»; ТЗ — docs/refs/tz-novyy-sayt-2026-11-29.docx, разбор и границы — SITE.md). Клиентский компонент: вкладки
-   рейтинга живут в браузере; данные приходят с сервера готовыми.
+   сайта»; ТЗ — docs/refs/tz-novyy-sayt-2026-11-29.docx, разбор и границы — SITE.md).
 
-   ✳ 10.12.2026 (решение владельца продукта: «шаблон — на 100 %, даже если часть содержимого уйдёт») — раскладка
-   образца «Shot News — Sport News Web Design» (dribbble.com/shots/24020923) блок в блок; под шапкой — полоса ближайших
-   матчей (`MatchStrip`, ✳ 10.12.2026, образец — строка счёта «Sport88»); первый экран —
-   крупная новость и три строками (`NewsLead`); «В центре внимания»; «Соревнования» (на месте «Latest news» образца —
-   ближайший турнир крупно и три строками); «Ближайший матч»; «Видео» и
-   «Рейтинг» рядом; «Галерея»; ✳ 11.12.2026 «Партнёры» бегущей строкой (`PartnersRun`, как у лендинга Astana 2027). Белая страница, колонка образца 1320 px. Чего в образце нет, с главной снято: баннеры
-   администратора, полоса видов соревнований и «Календарь», «Последние результаты», международные, сборные,
-   партнёры, контакты (у каждого — свой раздел сайта). Список и причины — SITE.md «Главная по образцу Shot News».
-   Шапку и подвал кладёт макет сайта (`app/(site)/layout.tsx`).
-
-   ✳ 16.12.2026 (просьба владельца продукта: «первый экран — снимки игроков, сейчас скучно») — над полосой матчей
-   первый экран с игроками сборной (`PlayerHero`, тот же день — образец «Athletic Website Design for Sports Clubs»,
-   dribbble.com/shots/27602704). Цвета главной — не брендбук: `landing-palette` во входе Tailwind. */
+   ✳ 16.12.2026 (решение владельца продукта: «скопировать образец — всю главную», toulousefc.com) — вся главная по
+   сайту «Тулузы», блок в блок: тёмная страница с узором, первый экран (`LandingHero`), закреплённые сверху партнёры,
+   знак и вход (`LandingTopBar`), плавающая навигация снизу (`LandingDock`), ниже — новости, ближайший матч, другие
+   турниры, сборные с игроками и рейтингом, видео, галерея, жёлтая полоса с соцсетями, партнёры и подвал
+   (`LandingSections`). Обычных шапки и подвала сайта на главной нет. Прежняя раскладка «Shot News» (10.12.2026) снята
+   целиком. Цвета — голубой и золотой флага (палитра Tailwind), не брендбук. Разбор — SITE.md «Главная». */
 
 import type { LandingData } from '@/server/site/landing';
 import type { PartnerGroup } from '@/server/site/partners';
+import type { SiteSettings } from '@/server/site/settings';
 
-import { NewsLead } from './NewsLead';
-import { PlayerHero } from './PlayerHero';
-import { PartnersRun } from './PartnersRun';
-import { MatchStrip } from './MatchStrip';
-import { GalleryCards, NextMatch, Tournaments, TrendingNews, VideosAndRating } from './ShotSections';
+import { LandingDock } from './LandingDock';
+import { LandingHero } from './LandingHero';
+import { LandingFollow, LandingFooter, LandingGallery, LandingNews, LandingNextMatch, LandingPartners, LandingTeams, LandingUpcoming, LandingVideos } from './LandingSections';
+import { LandingTopBar } from './LandingTopBar';
 
-/** Сколько в каждом блоке образца: новостей в первом экране и «В центре внимания», турниров в «Соревнованиях». */
-const LEAD = 4;
-const TRENDING = 4;
-const TOURNAMENTS = 4;
-const VIDEOS = 4;
-const ALBUMS = 4;
+/** Сколько в блоках: новостей в карусели, турниров в «Других», видео. */
+const NEWS = 12;
+const OTHER = 2;
+const VIDEOS = 8;
 
-export function LandingView({ data, partners }: { data: LandingData; partners: PartnerGroup[] }) {
-  const { sport, media, news, matches, nextMatch } = data;
+export function LandingView({ data, partners, settings }: { data: LandingData; partners: PartnerGroup[]; settings: SiteSettings }) {
+  const { sport, media, news, nextMatch } = data;
   // Отменённый на место ближайшего не встаёт ✳ 30.11.2026 — в календаре он остаётся с отметкой.
-  const featured = sport.upcoming.find((t) => t.status !== 'cancelled') ?? null;
-  const trending = news.slice(LEAD, LEAD + TRENDING);
-  // «Соревнования»: ближайшие по дате начала, не хватает — последние завершённые.
-  const tournaments = [...sport.upcoming, ...sport.recent].slice(0, TOURNAMENTS);
+  const open = sport.upcoming.filter((t) => t.status !== 'cancelled');
+  const featured = open[0] ?? null;
+  // «Другие турниры»: следующие после ближайшего (если ближайший показан матчем — с него самого).
+  const others = (nextMatch ? open.filter((t) => t.id !== nextMatch.tournamentId) : open.slice(1)).slice(0, OTHER);
   return (
-    <div className="landing-palette bg-white text-neutral-900" data-testid="site-landing">
-      <PlayerHero />
-      <MatchStrip matches={matches} />
-      <NewsLead news={news.slice(0, LEAD)} />
-      <TrendingNews news={trending} />
-      <Tournaments list={tournaments} />
-      <NextMatch match={nextMatch} tournament={featured} />
-      <VideosAndRating videos={media.videos.slice(0, VIDEOS)} leaders={sport.leaders} />
-      <GalleryCards albums={media.albums.slice(0, ALBUMS)} />
-      <PartnersRun groups={partners} />
+    <div className="relative isolate overflow-x-clip bg-sky-950 text-white" data-testid="site-landing">
+      {/* Узор страницы, как у образца: полосы по краям и светлые клинья. */}
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[repeating-linear-gradient(90deg,color-mix(in_srgb,var(--color-white)_4%,transparent)_0_2px,transparent_2px_16px)] [mask-image:linear-gradient(to_right,black,transparent_22%,transparent_78%,black)]" aria-hidden />
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[conic-gradient(from_210deg_at_30%_120%,transparent_0deg,color-mix(in_srgb,var(--color-white)_4%,transparent)_25deg,transparent_50deg,transparent_100deg,color-mix(in_srgb,var(--color-white)_3%,transparent)_130deg,transparent_160deg)]" aria-hidden />
+      <LandingTopBar partners={partners} />
+      <LandingHero />
+      <LandingNews news={news.slice(0, NEWS)} />
+      <LandingNextMatch match={nextMatch} tournament={featured} />
+      <LandingUpcoming list={others} />
+      <LandingTeams teams={sport.teams} leaders={sport.leaders} />
+      <LandingVideos videos={media.videos.slice(0, VIDEOS)} />
+      <LandingGallery album={media.albums[0] ?? null} />
+      <LandingFollow social={settings.social} />
+      <LandingPartners groups={partners} />
+      <LandingFooter />
+      <LandingDock next={featured} />
     </div>
   );
 }
