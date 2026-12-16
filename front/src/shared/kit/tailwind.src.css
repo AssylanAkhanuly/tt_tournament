@@ -451,6 +451,14 @@
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
+/* Заголовок титульных страниц (вход, регистрация, приглашение) — узкой золотой прописными, как блоки главной. */
+[data-app].dark [data-testid='auth-form'] .text-2xl {
+  font-family: var(--font-poster), var(--font);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-yellow-400);
+  font-size: 2rem;
+}
 [data-app].dark .card {
   border-radius: 1.5rem;
 }

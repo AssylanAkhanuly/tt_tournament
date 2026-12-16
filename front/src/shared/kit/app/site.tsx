@@ -11,9 +11,7 @@ import type { ReactNode } from 'react';
 
 import { Brand } from '../brand';
 
-/* Фон титульных страниц ✳ (19.11.2026, решение владельца продукта): только
-   фирменный синий, без орнамента и узоров. Перепробованные варианты (орнамент
-   по краям и на шве, линии, круговой узор, картинки fal.ai) сняты. */
+/* Фон титульных страниц ✳ (19.11.2026): был только фирменный синий; ✳ 16.12.2026 — узор и сборная главной сайта. */
 
 /** Подпись в подвале титульных страниц — одна на оба формата; две строки
     друг под другом, а не одна через точку ✳ (22.11.2026, решение владельца
@@ -43,50 +41,49 @@ export function AuthScreen({
   children: ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white md:flex-row">
-      {/* Половины поровну ✳ (19.11.2026, решение владельца продукта). */}
-      {/* На телефоне — синяя шапка со скруглённым низом, как на главных страницах кабинета ✳ (14.12.2026, просьба
-          владельца продукта; `shared/ui/BrandBand`). */}
-      <div
-        className="relative flex shrink-0 flex-col overflow-hidden bg-linear-to-br from-brand-800 via-brand-900 to-brand-950 max-md:h-[150px] max-md:rounded-b-[50%_56px] max-md:bg-none max-md:bg-qtt-blue md:w-1/2"
-        data-testid="auth-brand"
-      >
-        {/* На телефоне знак — сверху, как в шапке `BrandBand` главных страниц (высота 150 px, та же дуга). */}
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-6 py-10 pl-10 pr-10 max-md:justify-start max-md:gap-1.5 max-md:px-6 max-md:pt-7 max-md:pb-0">
+    // ✳ 16.12.2026 (просьба владельца продукта: «поправить страницу входа» — в языке главной): тёмный фон с узором главной,
+    // слева знак QTT и сборная студийной серией главной по низу, справа — форма плавающим контейнером.
+    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-sky-950 text-white md:flex-row">
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" />
+      <div className="relative flex shrink-0 flex-col overflow-hidden md:w-1/2" data-testid="auth-brand">
+        <div className="relative z-10 flex flex-col items-center justify-center gap-5 px-10 pt-10 pb-4 max-md:gap-1.5 max-md:px-6 max-md:pt-8 md:pt-[12vh]">
           <Brand size="xl" inverse className="max-md:hidden" />
-          {/* Телефон — знак крупнее, чем в шапке главных страниц ✳ (14.12.2026, просьба владельца продукта). */}
           <Brand size="lg" inverse className="md:hidden" />
-          {/* Подпись федерации — под знаком, мелко ✳ (19.11.2026, решение владельца
-              продукта); на телефоне — внизу экрана, под формой. */}
-          <p className="m-0 max-w-[30rem] text-center text-[13px] leading-snug text-brand-200 max-md:hidden" data-testid="auth-caption">
+          <p className="m-0 max-w-[30rem] text-center font-[family-name:var(--font-poster)] text-[15px] leading-snug font-bold tracking-wide text-yellow-400 uppercase max-md:hidden" data-testid="auth-caption">
             {AUTH_FOOT}
           </p>
         </div>
+        {/* Сборная по низу половины — те же студийные снимки, что на первом экране главной. */}
+        <div aria-hidden className="pointer-events-none relative flex flex-1 items-end justify-center max-md:hidden">
+          {AUTH_TEAM.map((src, k) => (
+            // eslint-disable-next-line @next/next/no-img-element -- снимок из public
+            <img key={src} src={`/landing/hero/${src}-studio.webp`} alt="" className={'w-auto max-w-none object-contain object-bottom ' + (k === 1 ? 'relative z-10 -mx-10 h-[52vh]' : 'h-[44vh]')} />
+          ))}
+        </div>
       </div>
-      {/* Форма на десктопе — по центру половины ✳ (19.11.2026, решение владельца
-          продукта); на телефоне — сразу под полосой: так она не прыгает, когда
-          выезжает клавиатура. */}
       <div
-        className="relative flex min-h-0 flex-1 flex-col items-center overflow-auto justify-center px-8 py-8 max-md:justify-start max-md:px-6 max-md:pb-[max(16px,env(safe-area-inset-bottom))] max-md:pt-8"
+        className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-auto px-8 py-8 max-md:justify-start max-md:px-4 max-md:pt-6 max-md:pb-[max(16px,env(safe-area-inset-bottom))]"
         data-testid="auth-form"
       >
         <div
           className={
-            'w-full ' +
-            (wide ? 'max-w-[560px]' : 'max-w-[400px]') +
-            (judge ? ' border-t-4 border-t-amber-500 pt-6' : '')
+            'w-full rounded-[28px] border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)] p-8 shadow-[0_24px_60px_-20px_color-mix(in_srgb,black_60%,transparent)] backdrop-blur-md max-md:p-5 ' +
+            (wide ? 'max-w-[600px]' : 'max-w-[460px]') +
+            (judge ? ' ring-2 ring-amber-400' : '')
           }
         >
           {children}
         </div>
-        {/* Отступ снизу — с запасом на полоску «домой» у iPhone (safe-area). */}
-        <p className="m-0 mt-6 shrink-0 text-center text-[11px] max-md:mt-auto max-md:pt-6 leading-snug text-neutral-500 md:hidden" data-testid="auth-caption-bottom">
+        <p className="m-0 mt-6 shrink-0 text-center text-[11px] leading-snug text-white/50 max-md:mt-auto max-md:pt-6 md:hidden" data-testid="auth-caption-bottom">
           {AUTH_FOOT}
         </p>
       </div>
     </div>
   );
 }
+
+/** Сборная на титульной странице — трое из студийной серии главной, средний ближе. */
+const AUTH_TEAM = ['kenzhigulov', 'gerassimenko', 'kharki'];
 
 /** Раздел публичного сайта. `onPick` — переход в приложении; в макетах его
     нет, переходы там ловит карта флоу. */
