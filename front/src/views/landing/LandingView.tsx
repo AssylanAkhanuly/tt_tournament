@@ -35,7 +35,7 @@ export function LandingView({ data, partners, settings }: { data: LandingData; p
       <LandingUpcoming list={others} />
       <LandingTeams teams={sport.teams} leaders={sport.leaders} />
       <LandingVideos videos={media.videos.slice(0, VIDEOS)} />
-      <LandingGallery album={media.albums[0] ?? null} />
+      <LandingGallery album={media.albums[0] ?? null} mosaic={media.mosaic} />
       <LandingFollow social={settings.social} />
       <LandingPartners groups={partners} />
     </div>

@@ -12,9 +12,11 @@ import { CONDENSED } from './landingStyles';
 
 export { COLUMN, CONDENSED, TUCK } from './landingStyles';
 
-/** Сдвиг заголовка при прокрутке — доля его расстояния до середины экрана и предел, px (значения наши). */
-const PARALLAX = 0.22;
-const PARALLAX_MAX = 70;
+/** Сдвиг заголовка при прокрутке — доля его расстояния до середины экрана и пределы, px (значения наши). ✳ 16.12.2026
+ *  ослаблено (просьба владельца продукта: «чуть-чуть»): вниз, под карточки, — не больше 12 px, вверх — 24 px. */
+const PARALLAX = 0.08;
+const PARALLAX_UP = 24;
+const PARALLAX_DOWN = 12;
 
 /** Огромный заголовок блока по центру — белый или золотой, как у образца. С параллаксом ✳ (16.12.2026, просьба
  *  владельца продукта): заголовок движется медленнее страницы — внизу экрана он глубже под карточками, к середине
@@ -29,7 +31,7 @@ export function BigTitle({ children, gold = false, className = '' }: { children:
       frame = 0;
       const r = el.parentElement!.getBoundingClientRect();
       const off = (r.top + r.height / 2 - window.innerHeight / 2) * PARALLAX;
-      el.style.transform = `translate3d(0, ${Math.max(-PARALLAX_MAX, Math.min(PARALLAX_MAX, off)).toFixed(1)}px, 0)`;
+      el.style.transform = `translate3d(0, ${Math.max(-PARALLAX_UP, Math.min(PARALLAX_DOWN, off)).toFixed(1)}px, 0)`;
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(place);

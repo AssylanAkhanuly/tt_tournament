@@ -293,6 +293,25 @@ export function LandingTeams({ teams, leaders }: { teams: LandingTeam[]; leaders
 
 /* ——— Видео ——— */
 
+/** Обложка ролика YouTube. У ролика без обложки (несуществующий или закрытый — YouTube отдаёт серую заглушку 120×90)
+ *  и при ошибке загрузки — снимок зала (`hallPhoto`) ✳ 16.12.2026: серых карточек на главной нет. */
+function VideoThumb({ video }: { video: VideoCard }) {
+  const [fallback, setFallback] = useState(false);
+  const cls = 'absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105';
+  return fallback ? (
+    <img src={hallPhoto(video.id)} alt="" loading="lazy" className={cls} />
+  ) : (
+    <img
+      src={youtubeThumbUrl(video.youtubeId)}
+      alt=""
+      loading="lazy"
+      className={cls}
+      onLoad={(e) => e.currentTarget.naturalWidth <= 120 && setFallback(true)}
+      onError={() => setFallback(true)}
+    />
+  );
+}
+
 export function LandingVideos({ videos }: { videos: VideoCard[] }) {
   if (!videos.length) return null;
   return (
@@ -302,7 +321,7 @@ export function LandingVideos({ videos }: { videos: VideoCard[] }) {
       <Carousel testId="landing-videos-row">
         {videos.map((v) => (
           <a key={v.id} href={`https://www.youtube.com/watch?v=${v.youtubeId}`} target="_blank" rel="noopener noreferrer" className="group relative flex h-[460px] w-[78vw] max-w-[340px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-sky-900 p-4 text-white">
-            <img src={youtubeThumbUrl(v.youtubeId)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105" />
+            <VideoThumb video={v} />
             <span className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-sky-950)_10%,transparent_70%)]" aria-hidden />
             <span className="relative flex flex-col gap-2">
               <Tag>{v.isLive ? 'Прямой эфир' : 'Видео'}</Tag>
@@ -317,19 +336,40 @@ export function LandingVideos({ videos }: { videos: VideoCard[] }) {
   );
 }
 
-/* ——— Галерея: большой снимок с призывом ——— */
+/* ——— Галерея: мозаика снимков с призывом ——— */
 
-export function LandingGallery({ album }: { album: AlbumCard | null }) {
-  if (!album?.cover) return null;
+/** Раскладка мозаики на широком экране — сетка 6×3, девять плиток разного размера (крупные по краям, мелкие в середине);
+ *  на телефоне — 3×3 поровну. */
+const MOSAIC_TILES = [
+  'md:col-[1/3] md:row-[1/3]',
+  'md:col-[3/5] md:row-[1/2]',
+  'md:col-[5/7] md:row-[1/3]',
+  'md:col-[3/4] md:row-[2/3]',
+  'md:col-[4/5] md:row-[2/3]',
+  'md:col-[1/2] md:row-[3/4]',
+  'md:col-[2/4] md:row-[3/4]',
+  'md:col-[4/5] md:row-[3/4]',
+  'md:col-[5/7] md:row-[3/4]',
+];
+
+export function LandingGallery({ album, mosaic }: { album: AlbumCard | null; mosaic: string[] }) {
+  if (!album || !mosaic.length) return null;
   return (
     <section className="px-2 pt-24 md:px-6 md:pt-32" data-testid="landing-gallery">
-      <div className="relative flex min-h-[560px] flex-col items-center justify-center gap-5 overflow-hidden rounded-[32px] px-6 py-20 text-center text-white md:min-h-[720px] md:rounded-[40px]">
-        <img src={album.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-        <span className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-sky-950)_45%,transparent)]" aria-hidden />
-        <span className={`${CONDENSED} relative text-sm tracking-wide`}>Галерея</span>
-        <h2 className={`${CONDENSED} relative m-0 line-clamp-3 max-w-4xl text-[clamp(34px,4.6vw,68px)] leading-[0.95]`}>{album.title}</h2>
-        <span className="relative text-sm text-white/85">{newsDate(album.eventOn)} · {album.photos} фото</span>
-        <span className="relative">
+      <div className="relative isolate flex min-h-[560px] flex-col items-center justify-center gap-5 overflow-hidden rounded-[32px] px-6 py-20 text-center text-white md:min-h-[720px] md:rounded-[40px]">
+        {/* Мозаика снимков последнего альбома ✳ 16.12.2026 (до того — одна обложка во всю ширину). */}
+        <div className="absolute inset-0 -z-10 grid grid-cols-3 grid-rows-3 gap-1.5 md:grid-cols-6 md:gap-2" aria-hidden data-testid="landing-gallery-mosaic">
+          {MOSAIC_TILES.map((place, i) => (
+            <span key={i} className={`relative overflow-hidden bg-sky-900 ${place}`}>
+              {mosaic[i % mosaic.length] && <img src={mosaic[i % mosaic.length]} alt="" loading="lazy" className="size-full object-cover transition duration-700 hover:scale-105" />}
+            </span>
+          ))}
+        </div>
+        <span className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-sky-950)_82%,transparent)_0%,color-mix(in_srgb,var(--color-sky-950)_45%,transparent)_55%,color-mix(in_srgb,var(--color-sky-950)_25%,transparent)_100%)]" aria-hidden />
+        <span className={`${CONDENSED} text-sm tracking-wide`}>Галерея</span>
+        <h2 className={`${CONDENSED} m-0 line-clamp-3 max-w-4xl text-[clamp(34px,4.6vw,68px)] leading-[0.95]`}>{album.title}</h2>
+        <span className="text-sm text-white/85">{newsDate(album.eventOn)} · {album.photos} фото</span>
+        <span>
           <GoldButton href={`/gallery/${album.slug}`}>Смотреть альбом</GoldButton>
         </span>
       </div>
@@ -413,8 +453,9 @@ export function LandingPartners({ groups }: { groups: PartnerGroup[] }) {
   const general = groups.find((g) => g.category === 'general');
   const rows = groups.filter((g) => g.category !== 'general');
   return (
-    <section className="mx-auto mt-16 w-full max-w-[1220px] md:px-8" data-testid="landing-partners">
-      <div className="flex flex-col gap-9 rounded-[32px] bg-sky-900/70 py-10 md:py-12">
+    // Без панели-обёртки, ряды во всю ширину страницы ✳ 16.12.2026 (просьба владельца продукта).
+    <section className="mt-24 w-full md:mt-32" data-testid="landing-partners">
+      <div className="flex flex-col gap-9">
         {general && (
           <div className="flex flex-col items-center gap-3 px-4">
             <span className={`${CONDENSED} text-sm text-yellow-400`}>{general.label}</span>
