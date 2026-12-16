@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Trophy } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -75,7 +75,7 @@ export function LandingNews({ news }: { news: NewsCard[] }) {
 /* ——— Ближайший матч ——— */
 
 /** «Эмблема» встречи — как гербы клубов у образца: снимок игрока или обложка турнира; без снимка — инициалы игрока
- *  или кубок турнира. */
+ *  или белый знак QTT у турнира (✳ 16.12.2026: значков lucide здесь нет — просьба владельца продукта). */
 function Face({ name, photo, cup = false }: { name: string; photo: string | null; cup?: boolean }) {
   const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
   return (
@@ -83,7 +83,7 @@ function Face({ name, photo, cup = false }: { name: string; photo: string | null
       {photo ? (
         <img src={photo} alt="" className="size-full object-cover" />
       ) : cup ? (
-        <Trophy className="size-10 text-yellow-400" strokeWidth={1.5} aria-hidden />
+        <img src={LOGO_INVERSE} alt="" className="w-[70%]" />
       ) : (
         <span className={`${CONDENSED} text-3xl text-white/80`}>{initials}</span>
       )}

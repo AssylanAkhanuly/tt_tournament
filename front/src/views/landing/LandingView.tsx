@@ -31,9 +31,10 @@ export function LandingView({ data, partners, settings }: { data: LandingData; p
   const others = (nextMatch ? open.filter((t) => t.id !== nextMatch.tournamentId) : open.slice(1)).slice(0, OTHER);
   return (
     <div className="relative isolate overflow-x-clip bg-sky-950 text-white" data-testid="site-landing">
-      {/* Узор страницы, как у образца: полосы по краям и светлые клинья. */}
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[repeating-linear-gradient(90deg,color-mix(in_srgb,var(--color-white)_4%,transparent)_0_2px,transparent_2px_16px)] [mask-image:linear-gradient(to_right,black,transparent_22%,transparent_78%,black)]" aria-hidden />
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[conic-gradient(from_210deg_at_30%_120%,transparent_0deg,color-mix(in_srgb,var(--color-white)_4%,transparent)_25deg,transparent_50deg,transparent_100deg,color-mix(in_srgb,var(--color-white)_3%,transparent)_130deg,transparent_160deg)]" aria-hidden />
+      {/* Узор страницы, как у образца: осколки (`public/landing/pattern.svg`) закреплены за содержимым, плиткой в 70 %
+          ширины, бледно; сверху страница темнее — узор проступает ниже первого экрана. */}
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[150svh] bg-[linear-gradient(to_bottom,var(--color-sky-950)_0%,var(--color-sky-950)_20%,color-mix(in_srgb,var(--color-sky-950)_40%,transparent)_40%,transparent_60%)]" aria-hidden />
       <LandingTopBar partners={partners} />
       <LandingHero />
       <LandingNews news={news.slice(0, NEWS)} />

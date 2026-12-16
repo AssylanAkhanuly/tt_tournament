@@ -44,10 +44,8 @@ export function LandingHero() {
 
       {/* Карточка первого экрана. */}
       <div className="relative h-[calc(100svh-3rem)] min-h-[560px] overflow-hidden rounded-[28px] bg-[radial-gradient(ellipse_at_50%_35%,var(--color-sky-600)_0%,var(--color-sky-800)_45%,var(--color-sky-950)_100%)] md:h-[calc(100svh-4.5rem)] md:rounded-[40px]">
-        {/* Узор фона: вертикальные полосы по краям и широкие светлые клинья, как у образца. */}
-        <div className="absolute inset-y-0 left-0 w-1/4 bg-[repeating-linear-gradient(90deg,color-mix(in_srgb,var(--color-white)_7%,transparent)_0_2px,transparent_2px_14px)] [mask-image:linear-gradient(to_right,black,transparent)]" aria-hidden />
-        <div className="absolute inset-y-0 right-0 w-1/4 bg-[repeating-linear-gradient(90deg,color-mix(in_srgb,var(--color-white)_7%,transparent)_0_2px,transparent_2px_14px)] [mask-image:linear-gradient(to_left,black,transparent)]" aria-hidden />
-        <div className="absolute inset-0 bg-[conic-gradient(from_200deg_at_50%_110%,transparent_0deg,color-mix(in_srgb,var(--color-white)_6%,transparent)_20deg,transparent_45deg,transparent_95deg,color-mix(in_srgb,var(--color-white)_5%,transparent)_120deg,transparent_150deg)]" aria-hidden />
+        {/* Узор карточки — те же осколки, что у страницы, чуть заметнее. */}
+        <div className="absolute inset-0 bg-[url('/landing/pattern.svg')] bg-[length:120%_auto] bg-center bg-no-repeat opacity-[0.09] md:bg-cover" aria-hidden />
 
         {/* Двое игроков по центру, низом к краю карточки, лицом к зрителю — как двое в студии у образца. На телефоне —
             один: вдвоём они шире экрана. */}
