@@ -42,23 +42,16 @@ export function AuthScreen({
 }) {
   return (
     // ✳ 16.12.2026 (просьба владельца продукта: «поправить страницу входа» — в языке главной): тёмный фон с узором главной,
-    // слева знак QTT и сборная студийной серией главной по низу, справа — форма плавающим контейнером.
+    // слева знак QTT (игроков по низу сняли — просьба владельца продукта), справа — форма плавающим контейнером.
     <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-sky-950 text-white md:flex-row">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" />
       <div className="relative flex shrink-0 flex-col overflow-hidden md:w-1/2" data-testid="auth-brand">
-        <div className="relative z-10 flex flex-col items-center justify-center gap-5 px-10 pt-10 pb-4 max-md:gap-1.5 max-md:px-6 max-md:pt-8 md:pt-[12vh]">
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 px-10 py-10 max-md:gap-1.5 max-md:px-6 max-md:pt-8 max-md:pb-2">
           <Brand size="xl" inverse className="max-md:hidden" />
           <Brand size="lg" inverse className="md:hidden" />
           <p className="m-0 max-w-[30rem] text-center font-[family-name:var(--font-poster)] text-[15px] leading-snug font-bold tracking-wide text-yellow-400 uppercase max-md:hidden" data-testid="auth-caption">
             {AUTH_FOOT}
           </p>
-        </div>
-        {/* Сборная по низу половины — те же студийные снимки, что на первом экране главной. */}
-        <div aria-hidden className="pointer-events-none relative flex flex-1 items-end justify-center max-md:hidden">
-          {AUTH_TEAM.map((src, k) => (
-            // eslint-disable-next-line @next/next/no-img-element -- снимок из public
-            <img key={src} src={`/landing/hero/${src}-studio.webp`} alt="" className={'w-auto max-w-none object-contain object-bottom ' + (k === 1 ? 'relative z-10 -mx-10 h-[52vh]' : 'h-[44vh]')} />
-          ))}
         </div>
       </div>
       <div
@@ -81,9 +74,6 @@ export function AuthScreen({
     </div>
   );
 }
-
-/** Сборная на титульной странице — трое из студийной серии главной, средний ближе. */
-const AUTH_TEAM = ['kenzhigulov', 'gerassimenko', 'kharki'];
 
 /** Раздел публичного сайта. `onPick` — переход в приложении; в макетах его
     нет, переходы там ловит карта флоу. */
