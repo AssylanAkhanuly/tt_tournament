@@ -15,7 +15,7 @@ export function RefereeView() {
   const mine = useMyProfile();
   return (
     <RefereeShell active="Главная" bleed>
-      <div className="h-full overflow-y-auto bg-neutral-100">
+      <div className="h-full overflow-y-auto bg-neutral-100 md:bg-transparent">
         {user && <RefereeHome userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} tournamentHref={(id) => refereeTournamentHref(user.roles, id)} />}
       </div>
     </RefereeShell>

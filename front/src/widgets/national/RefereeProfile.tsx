@@ -198,7 +198,7 @@ export function RefereeProfile({ userId, tournamentHref, actions, side, dialogs,
     months.map((m) => counted.filter((h) => (h.tournament.startsAt ?? '').slice(0, 7) === m).reduce((s, h) => s + value(h), 0));
   const earned = r ? [r.s1, r.s2, r.s3, r.s4].filter((x) => x >= 1).length : 0;
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="referee-profile">
+    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="referee-profile">
       <div className={side ? 'grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start' : 'flex flex-col gap-4 p-4'}>
         <div className="flex min-w-0 flex-col gap-4">
           <ProfileHero

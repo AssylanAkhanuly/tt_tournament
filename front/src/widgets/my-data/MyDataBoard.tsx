@@ -39,7 +39,7 @@ export function MyDataBoard() {
     );
   }
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="my-data">
+    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="my-data">
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Section title="Фото" testId="my-data-photo">
           <div className="flex items-center gap-5">

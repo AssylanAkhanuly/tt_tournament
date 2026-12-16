@@ -224,7 +224,7 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
   return (
     <div className="hidden min-h-full grid-cols-[340px_minmax(0,1fr)] items-start gap-3 p-3 md:grid" data-testid="played-desktop">
       {/* Список матчей — своим контейнером над узором ✳ 16.12.2026 («всё — в контейнерах, без общей обёртки»). */}
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]">
+      <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]">
         <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">{t('latest_matches')}</h2>
         {seasonSwitch}
         <div className="flex flex-col pb-4">

@@ -29,7 +29,7 @@ export function AttestationOverview({ onStart }: { onStart: () => void }) {
   if (me.error) return <Failed text={me.error} />;
   if (!me.data) return <Spinner className="m-auto" />;
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-neutral-100" data-testid="attestation">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="attestation">
       <Overview d={me.data} onStart={onStart} />
     </div>
   );
@@ -65,7 +65,7 @@ export function AttestationResult({ onBack }: { onBack: () => void }) {
   if (!me.data) return <Spinner className="m-auto" />;
   const last = me.data.last;
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-neutral-100" data-testid="attestation">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="attestation">
       {last ? <Review r={last} d={me.data} onBack={onBack} /> : <p className="m-0 p-6 text-[13px] text-neutral-500">Попыток ещё не было</p>}
     </div>
   );

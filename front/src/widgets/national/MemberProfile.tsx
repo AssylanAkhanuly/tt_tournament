@@ -107,7 +107,7 @@ export function MemberProfile({
     );
   if (part)
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas" data-testid="member-profile-part" data-part={part}>
+      <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas md:bg-transparent" data-testid="member-profile-part" data-part={part}>
         <div className="flex flex-col gap-4 p-4">
           {part === 'rating' && (
             <>
@@ -122,7 +122,7 @@ export function MemberProfile({
   // Блоки, которые на телефоне своего кабинета уходят на отдельные страницы.
   const rest = phoneHeroOnly ? 'max-md:hidden' : '';
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas" data-testid="member-profile">
+    <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas md:bg-transparent" data-testid="member-profile">
       <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <Hero member={member} card={card} onChanged={onChanged} actions={heroActions} />

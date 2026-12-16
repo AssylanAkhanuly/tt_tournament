@@ -123,7 +123,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
             продукта: «всё — в контейнерах с фоном»; было: без подложки, от края до края, 14.12.2026). */}
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-3" data-testid="home-panel">
           {matches.length > 0 && (
-            <div className="grid shrink-0 grid-cols-4 divide-x divide-shell-line overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]">
+            <div className="grid shrink-0 grid-cols-4 divide-x divide-shell-line overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]">
               {matches.slice(0, 4).map((m) => (
                 <MatchColumn
                   key={m.id}
@@ -179,7 +179,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
             </div>
           )}
 
-          <div className="grid shrink-0 grid-cols-[minmax(0,0.8fr)_repeat(4,minmax(0,1fr))] items-center divide-x divide-shell-line py-4 overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]" data-testid="home-panel-season">
+          <div className="grid shrink-0 grid-cols-[minmax(0,0.8fr)_repeat(4,minmax(0,1fr))] items-center divide-x divide-shell-line py-4 overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]" data-testid="home-panel-season">
             <span className="flex flex-col px-5">
               <span className="text-[16px] font-bold">{t('my_season')}</span>
               <Link href="/player/profile/rating" className="text-[12px] text-brand-600 hover:underline dark:text-brand-400">
@@ -198,9 +198,10 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
             ))}
           </div>
 
-          {/* Ближайшие турниры карточками на снимке, лентой вбок с полями ✳ (14.12.2026, просьба владельца продукта). */}
+          {/* Ближайшие турниры карточками на снимке, лентой вбок ✳ (14.12.2026, просьба владельца продукта); без обёртки вокруг —
+              карточки сами контейнеры ✳ 16.12.2026. */}
           {upcoming.length > 0 && (
-            <div className="flex shrink-0 snap-x scroll-px-4 gap-4 overflow-x-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]" data-testid="home-panel-tournaments">
+            <div className="flex shrink-0 snap-x gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="home-panel-tournaments">
               {upcoming.map((x) => (
                 <Link
                   key={x.id}

@@ -168,7 +168,7 @@ export function MyDocumentsBoard({ embedded = false }: { embedded?: boolean } = 
       </>
     );
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="my-documents">
+    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="my-documents">
       <div className="flex flex-col gap-4 p-4 max-md:pb-24">
         <RegistryCard row={me.data} action={uploadCertificate} />
         {panel}

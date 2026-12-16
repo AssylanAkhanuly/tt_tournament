@@ -321,8 +321,9 @@
 
   --bg: #06263b;
   --surface: #082f49;
-  --card: #0c3b5c;
-  --elevated: #114a70;
+  /* Карточки и контейнеры светлее фона ✳ 16.12.2026 («контейнеры светлее, иначе тускло»). */
+  --card: #0e4f7a;
+  --elevated: #135d8c;
   --success: #22c55e;
   --danger: #f87171;
 
@@ -330,6 +331,9 @@
   --shell-side-hover: var(--elevated);
   --shell-active: var(--card);
   --shell-active-ink: var(--color-yellow-400);
+  /* Выбранная вкладка страницы — красной таблеткой, как вкладки сайта (`PILL_ON_DARK`) ✳ 16.12.2026. */
+  --shell-pick: var(--color-rose-600);
+  --shell-pick-ink: #ffffff;
 
   --accent: var(--color-yellow-400);
   --accent-foreground: var(--color-sky-950);
@@ -356,6 +360,33 @@
 [data-app].dark .bg-white,
 [data-app] [data-theme-scope='dark'] .bg-white {
   background-color: var(--card);
+}
+
+/* Акценты главной в кабинетах ✳ 16.12.2026 (просьба владельца продукта: «акцентные цвета главной — и в платформе»):
+   кнопки, ссылки и метки синего бренда (`brand-500/600`, `qtt-blue`) — золотые, как кнопки сайта; синие подписи-ссылки —
+   золотом; заголовок страницы и разделов — узкой Oswald прописными, как заголовки сайта. Только у кнопок, ссылок и
+   таблеток-меток: крупные синие плашки (шапки, карточки сезона) остаются синими. */
+[data-app].dark :is(a, button, [role='button']):is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue),
+[data-app].dark span.rounded-full:is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue) {
+  background-color: var(--color-yellow-400);
+  color: var(--color-sky-950);
+}
+[data-app].dark :is(a, button, [role='button']):is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue):hover {
+  background-color: var(--color-yellow-300);
+}
+[data-app].dark :is(.text-brand-400, .text-brand-500, .text-brand-600, .text-brand-700, .text-qtt-blue) {
+  color: var(--color-yellow-400);
+}
+[data-app].dark :is(.ring-qtt-blue, .ring-brand-500, .ring-brand-600) {
+  --tw-ring-color: var(--color-yellow-400);
+}
+[data-app].dark [data-testid='page-title'],
+[data-app].dark main h2.font-bold,
+[data-app].dark main h2.font-semibold {
+  font-family: var(--font-poster), var(--font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 /* Тёмные кнопки светлой темы в тёмной ✳ 16.12.2026: `bg-neutral-900 text-white` (кнопки сайта и кабинетов) при

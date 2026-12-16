@@ -70,7 +70,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
     // Свой профиль без карточки ✳ (30.11.2026): зарегистрировался, в рейтинге ещё не играл — шапка с именем и
     // «Изменить данные» всё равно нужны, иначе контакты и фото не поменять.
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="player-profile">
+      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="player-profile">
         <div className="flex flex-col gap-4 p-4">
           <ProfileHero who={{ id: userId, name, region: '', birthYear: null, birthDate: null, sex: '', avatar, figure: null }} contacts={actions} />
           {noCard}
@@ -83,7 +83,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
   const h2h = <HeadToHead me={{ name: r.name, avatar: avatar ?? r.photo ?? null }} history={history} />;
   if (part)
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="player-profile-part" data-part={part}>
+      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="player-profile-part" data-part={part}>
         <div className="flex flex-col gap-4 p-4">
           {part === 'rating' && (
             <>
@@ -97,7 +97,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
     );
   const rest = phoneHeroOnly ? 'max-md:hidden' : '';
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100" data-testid="player-profile">
+    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="player-profile">
       <div className="flex flex-col gap-4 p-4">
         <ProfileHero
           who={{

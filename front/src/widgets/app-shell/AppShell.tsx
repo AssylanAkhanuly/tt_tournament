@@ -268,7 +268,7 @@ export function AppShell({
             и человек в плавающей панели вкладок внизу. */}
         {/* Сайдбар — плавающей панелью над узором ✳ 16.12.2026: отступ от краёв, скругление, полупрозрачная заливка с
             размытием (образец владельца продукта — панель чатов Telegram Web). */}
-        <aside className="flex w-full shrink-0 flex-col border-b border-shell-line bg-shell-side px-3 py-2 max-md:hidden md:m-3 md:mr-0 md:w-60 md:rounded-3xl md:border md:border-white/10 md:bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)] md:py-3 md:shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] md:backdrop-blur-md">
+        <aside className="flex w-full shrink-0 flex-col border-b border-shell-line bg-shell-side px-3 py-2 max-md:hidden md:m-3 md:mr-0 md:w-60 md:rounded-3xl md:border md:border-white/10 md:bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)] md:py-3 md:shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] md:backdrop-blur-md">
           {/* Верх сайдбара ✳ (21.11.2026, образец Visitly): карточка рабочего
               места — знак, «ФНТ РК», роль; ⇅ — смена роли. Карточка ведёт на
               уровень выше (`home`). Поиска нет ✳ (21.11.2026, решение владельца продукта). */}

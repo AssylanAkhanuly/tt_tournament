@@ -28,6 +28,8 @@
   "losses_label": "Поражения",
   "no_tournaments": "Турниров нет",
   "streams": "Трансляции",
+  "latest_news": "Последние",
+  "read_min": "{{n}} мин",
   "fresh_news": "Свежие новости",
   "no_news": "Новостей нет",
   "season_progress": "Прогресс сезона",

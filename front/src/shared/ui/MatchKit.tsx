@@ -56,7 +56,7 @@ export function Countdown({ to, testId }: { to: string | Date; testId?: string }
 /** Плитка цифры: подпись сверху, число крупно. */
 export function StatTile({ label, value, tone = '', testId }: { label: string; value: string | number; tone?: string; testId?: string }) {
   return (
-    <span className="flex flex-col gap-1 rounded-2xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)] px-4 py-3" data-testid={testId}>
+    <span className="flex flex-col gap-1 rounded-2xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)] px-4 py-3" data-testid={testId}>
       <span className="text-[12px] text-neutral-500">{label}</span>
       <span className={'text-[22px] leading-none font-bold tabular-nums ' + tone}>{value}</span>
     </span>

@@ -21,7 +21,7 @@
 import { Spinner } from '@heroui/react';
 import { ChevronRight, Newspaper, Play } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fetchNewsFeed, fetchStreams, type FeedNews, type LiveStream, type StreamPlayer } from '@/entities/news';
@@ -182,6 +182,103 @@ function StreamCard({ s }: { s: LiveStream }) {
   );
 }
 
+/* Компьютер ✳ 16.12.2026 (просьба владельца продукта: «поправить новости для компьютера, по образцам»; образец — «A Sports
+   News Aggregator Web», Purrweb, dribbble.com/shots/22408380): вместо телефонной ленты в узкой колонке — главная новость
+   крупно и рядом «Последние» списком, трансляции сеткой в две колонки, «Свежие новости» сеткой в три. Части — своими
+   контейнерами на узоре оболочки. Телефон — как был (образец «Fantasy Sports App»). */
+const BOX = 'rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]';
+
+function LeadStory({ n }: { n: FeedNews }) {
+  const { t } = useTranslation();
+  return (
+    <Link href={`/news/${n.slug}`} className="group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl border border-white/10 p-8 text-white" data-testid="news-lead" data-slug={n.slug}>
+      <Cover n={n} className="absolute inset-0 -z-10 size-full transition-transform duration-500 group-hover:scale-105" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--color-sky-950)_92%,transparent)_100%)]" />
+      <span className="mb-3 flex items-center gap-2 text-[12px] font-semibold">
+        <span className="rounded-full bg-yellow-400 px-3 py-1 text-sky-950 tabular-nums">{dayMonth(n.publishedOn)}</span>
+        {n.readMin > 0 && <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur">{t('read_min', { n: n.readMin })}</span>}
+      </span>
+      <span className="line-clamp-2 max-w-3xl text-[32px] leading-tight font-bold">{n.title}</span>
+      {n.lead && <span className="mt-2 line-clamp-2 max-w-2xl text-[14px] leading-snug text-white/75">{n.lead}</span>}
+    </Link>
+  );
+}
+
+function LatestRow({ n }: { n: FeedNews }) {
+  return (
+    <Link href={`/news/${n.slug}`} className="group flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-white/10" data-testid="news-latest" data-slug={n.slug}>
+      <Cover n={n} className="h-16 w-24 shrink-0 rounded-xl" />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="line-clamp-2 text-[13px] leading-snug font-semibold text-white group-hover:text-yellow-300">{n.title}</span>
+        <span className="text-[11px] text-white/60 tabular-nums">{dayMonth(n.publishedOn)}</span>
+      </span>
+    </Link>
+  );
+}
+
+function GridCard({ n }: { n: FeedNews }) {
+  const { t } = useTranslation();
+  return (
+    <Link href={`/news/${n.slug}`} className={`group flex flex-col overflow-hidden ${BOX} transition-colors hover:border-yellow-400/50`} data-testid="news-feed-card" data-slug={n.slug}>
+      <span className="relative block h-44 overflow-hidden">
+        <Cover n={n} className="size-full transition-transform duration-500 group-hover:scale-105" />
+        <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-sky-950 tabular-nums">{dayMonth(n.publishedOn)}</span>
+      </span>
+      <span className="flex flex-1 flex-col gap-1.5 p-4">
+        <span className="line-clamp-2 text-[15px] leading-snug font-semibold text-white">{n.title}</span>
+        {n.lead && <span className="line-clamp-2 text-[12.5px] leading-snug text-white/65">{n.lead}</span>}
+        <span className="mt-auto flex items-center justify-between pt-2 text-[11px] text-white/55">
+          {n.readMin > 0 ? t('read_min', { n: n.readMin }) : <span />}
+          <span className="grid size-7 place-items-center rounded-full bg-white/10 text-white group-hover:bg-yellow-400 group-hover:text-sky-950">
+            <ChevronRight size={14} />
+          </span>
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function DesktopFeed({ items, streams, tail }: { items: FeedNews[]; streams: LiveStream[]; tail: ReactNode }) {
+  const { t } = useTranslation();
+  const [lead, ...others] = items;
+  const latest = others.slice(0, 4);
+  const grid = others.slice(4);
+  return (
+    <div className="hidden flex-col gap-3 p-3 md:flex" data-testid="news-desktop">
+      {lead && (
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
+          <LeadStory n={lead} />
+          {latest.length > 0 && (
+            <section className={`flex flex-col gap-1 p-3 ${BOX}`}>
+              <h2 className="m-0 px-2 pt-1 pb-2 text-[16px] font-bold text-white">{t('latest_news')}</h2>
+              {latest.map((n) => (
+                <LatestRow key={n.slug} n={n} />
+              ))}
+            </section>
+          )}
+        </div>
+      )}
+      {streams.length > 0 && (
+        <section data-testid="news-streams-desktop">
+          <h2 className="m-0 px-1 pt-3 text-[18px] font-bold text-white">{t('streams')}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {streams.map((st) => (
+              <StreamCard key={st.id} s={st} />
+            ))}
+          </div>
+        </section>
+      )}
+      {grid.length > 0 && <h2 className="m-0 px-1 pt-3 text-[18px] font-bold text-white">{t('fresh_news')}</h2>}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+        {grid.map((n) => (
+          <GridCard key={n.slug} n={n} />
+        ))}
+      </div>
+      {tail}
+    </div>
+  );
+}
+
 export function NewsFeed() {
   const { t } = useTranslation();
   const [items, setItems] = useState<FeedNews[]>([]);
@@ -227,9 +324,34 @@ export function NewsFeed() {
   const featured = items.slice(0, FEATURED);
   const rest = items.slice(FEATURED);
   const streams = useStreams();
+  // Метка подгрузки — одна, в видимой раскладке: телефонная лента и компьютерная сетка рисуются обе (CSS прячет лишнюю).
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const on = () => setDesktop(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 pb-28 md:pb-6" data-testid="news-feed">
+    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 pb-28 md:pb-6 md:bg-transparent" data-testid="news-feed">
+      <DesktopFeed
+        items={items}
+        streams={streams}
+        tail={
+          <>
+            {failed && <p className="m-0 py-6 text-center text-[13px] text-white/60">{failed}</p>}
+            {count === 0 && <p className="m-0 py-16 text-center text-[14px] text-white/60">{t('no_news')}</p>}
+            {more && !failed && desktop && (
+              <div ref={sentinel} className="grid place-items-center py-6">
+                <Spinner size="sm" />
+              </div>
+            )}
+          </>
+        }
+      />
+      <div className="md:hidden">
       {/* Синяя шапка уходит под половину главной карточки. */}
       <div className="relative">
         <BrandBand />
@@ -288,11 +410,12 @@ export function NewsFeed() {
         ))}
         {failed && <p className="m-0 py-6 text-center text-[13px] text-neutral-500">{failed}</p>}
         {count === 0 && <p className="m-0 py-16 text-center text-[14px] text-neutral-500">{t('no_news')}</p>}
-        {more && !failed && (
+        {more && !failed && !desktop && (
           <div ref={sentinel} className="grid place-items-center py-6">
             <Spinner size="sm" />
           </div>
         )}
+      </div>
       </div>
     </div>
   );

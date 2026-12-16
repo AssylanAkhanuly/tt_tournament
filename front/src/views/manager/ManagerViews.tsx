@@ -111,7 +111,7 @@ export function ManagerOverviewView() {
       ) : !all.data ? (
         <Spinner className="m-auto" />
       ) : (
-        <div className="h-full overflow-y-auto bg-neutral-100" data-testid="manager-overview">
+        <div className="h-full overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="manager-overview">
           <div className="flex flex-col gap-4 p-4">
             <StatTiles>
               <StatTile label={'Турниров в ' + year} value={season.length} testId="overview-season" />
