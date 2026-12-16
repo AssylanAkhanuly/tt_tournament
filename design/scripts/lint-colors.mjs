@@ -74,6 +74,10 @@ const known = new Set(['--font']);
 for (const m of read(join(ROOT, TOKENS_FILE)).matchAll(VAR_DEF)) known.add(m[1]);
 for (const m of read(join(ROOT, '../front/src/shared/kit/theme/themes.ts')).matchAll(/'(--[\w-]+)'/g)) known.add(m[1]);
 for (const f of files) for (const m of read(f).matchAll(VAR_DEF)) known.add(m[1]);
+/* Палитра самого Tailwind ✳ (16.12.2026): у главной сайта цвета не из брендбука (решение владельца продукта) —
+   `sky`, `zinc`, `orange` и т. п. Переменные Tailwind объявлены в его теме, а не в наших файлах, поэтому имя
+   проверяется по шкале: известный цвет и ступень 50–950, плюс белый и чёрный. */
+const TAILWIND_PALETTE = /^--color-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)|white|black)$/;
 
 const rawHits = [];
 const unknownHits = [];
@@ -98,7 +102,7 @@ for (const file of files) {
         }
       }
       for (const m of line.matchAll(VAR_USE)) {
-        if (!known.has(m[1])) unknownHits.push(`${where}  ${m[1]}  →  ${line.trim().slice(0, 90)}`);
+        if (!known.has(m[1]) && !TAILWIND_PALETTE.test(m[1])) unknownHits.push(`${where}  ${m[1]}  →  ${line.trim().slice(0, 90)}`);
       }
     });
 }

@@ -15,7 +15,8 @@
    Шапку и подвал кладёт макет сайта (`app/(site)/layout.tsx`).
 
    ✳ 16.12.2026 (просьба владельца продукта: «первый экран — снимки игроков, сейчас скучно») — над полосой матчей
-   первый экран с игроками сборной (`PlayerHero`, образец «Athlete Web Experience Design», dribbble.com/shots/26808185). */
+   первый экран с игроками сборной (`PlayerHero`, тот же день — образец «Athletic Website Design for Sports Clubs»,
+   dribbble.com/shots/27602704). Цвета главной — не брендбук: `landing-palette` во входе Tailwind. */
 
 import type { LandingData } from '@/server/site/landing';
 import type { PartnerGroup } from '@/server/site/partners';
@@ -41,8 +42,8 @@ export function LandingView({ data, partners }: { data: LandingData; partners: P
   // «Соревнования»: ближайшие по дате начала, не хватает — последние завершённые.
   const tournaments = [...sport.upcoming, ...sport.recent].slice(0, TOURNAMENTS);
   return (
-    <div className="bg-white text-neutral-900" data-testid="site-landing">
-      <PlayerHero totals={sport.totals} upcoming={sport.upcoming} />
+    <div className="landing-palette bg-white text-neutral-900" data-testid="site-landing">
+      <PlayerHero />
       <MatchStrip matches={matches} />
       <NewsLead news={news.slice(0, LEAD)} />
       <TrendingNews news={trending} />

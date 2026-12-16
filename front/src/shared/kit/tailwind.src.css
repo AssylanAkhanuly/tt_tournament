@@ -106,12 +106,36 @@
     from { transform: translateX(0); }
     to { transform: translateX(calc(-100% - var(--gap))); }
   }
-  /* Смена игрока на первом экране главной ✳ (16.12.2026, `PlayerHero`): снимок и имя поднимаются и проявляются. */
-  --animate-hero-in: hero-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  @keyframes hero-in {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+}
+
+/* Палитра главной сайта ✳ (16.12.2026, решение владельца продукта: «брендбуку не следовать, цвета — подходящие»):
+   на корне главной (`LandingView`) цвета бренда переназначены — тёмно-синий и холодные серые становятся настоящими
+   серыми (`zinc`), голубой бренда — небесным (`sky`), коралловый — оранжевым мяча (`orange`). Компоненты главной и
+   общие с сайтом карточки красятся сами через переменные; шапка, подвал и остальные страницы — по-прежнему брендбук. */
+@utility landing-palette {
+  --color-qtt-coral: var(--color-orange-500);
+  --color-brand-50: var(--color-sky-50);
+  --color-brand-100: var(--color-sky-100);
+  --color-brand-200: var(--color-sky-200);
+  --color-brand-300: var(--color-sky-300);
+  --color-brand-400: var(--color-sky-400);
+  --color-brand-500: var(--color-sky-500);
+  --color-brand-600: var(--color-zinc-900);
+  --color-brand-700: var(--color-zinc-900);
+  --color-brand-800: var(--color-zinc-950);
+  --color-brand-900: var(--color-zinc-950);
+  --color-brand-950: var(--color-zinc-950);
+  --color-neutral-50: var(--color-zinc-50);
+  --color-neutral-100: var(--color-zinc-100);
+  --color-neutral-200: var(--color-zinc-200);
+  --color-neutral-300: var(--color-zinc-300);
+  --color-neutral-400: var(--color-zinc-400);
+  --color-neutral-500: var(--color-zinc-500);
+  --color-neutral-600: var(--color-zinc-600);
+  --color-neutral-700: var(--color-zinc-700);
+  --color-neutral-800: var(--color-zinc-800);
+  --color-neutral-900: var(--color-zinc-900);
+  --color-neutral-950: var(--color-zinc-950);
 }
 
 /* Контейнер бегущей строки: скорость и зазор по умолчанию (как у Marquee Magic UI); экран переопределяет их у себя. */

@@ -15,7 +15,7 @@ import { sportBlock, type SportBlock } from './sportBlock';
    матч» (`nextMatch.ts`). Новый блок — поле здесь и свой модуль. Баннеры, партнёры и контакты (`federationBlock.ts`) с
    главной сняты 10.12.2026 вместе с раскладкой «Shot News» — модуль остался, его читают свои страницы. */
 
-export type { LandingLeader, LandingTournament, SportBlock, SportTotals } from './sportBlock';
+export type { LandingLeader, LandingTournament, SportBlock } from './sportBlock';
 
 export type { LandingMatch } from './nextMatch';
 

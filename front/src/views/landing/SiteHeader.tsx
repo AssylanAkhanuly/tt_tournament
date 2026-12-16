@@ -19,7 +19,12 @@ import { isActive, SITE_NAV, type SiteNavItem } from './siteNav';
    ✳ 10.12.2026 — по образцу «Sport88» (решение владельца продукта; до того в тот же день — тёмная полоса «Shot
    News»): белая полоса, знак слева, разделы по центру — «Главная» первой, серым, без стрелок у групп (подменю — по
    наведению), выбранный — тёмным с коралловой чертой прямо под словом; справа
-   «Регистрация» рамкой (у образца — «Subscribe») и «Войти»; колонка — та же, что у главной (`CONTAINER`). */
+   «Регистрация» рамкой (у образца — «Subscribe») и «Войти»; колонка — та же, что у главной (`CONTAINER`).
+
+   ✳ 16.12.2026 (просьба владельца продукта: «шапку — под новый первый экран»): на главной шапка — белая плашка со
+   скруглением поверх снимка во весь экран, как у образца «Athletic Website Design for Sports Clubs»: знак, разделы,
+   тёмная кнопка «Войти»; плашка висит над страницей и при прокрутке. Цвета — палитра главной (оранжевый, `zinc`), не
+   брендбук. На остальных страницах — прежняя белая полоса. */
 
 /** «Главная» первым пунктом — как «Home» у образца «Sport88» ✳ 10.12.2026; только в шапке (подвал и меню телефона —
  *  из `SITE_NAV`). */
@@ -28,9 +33,15 @@ const HOME = { href: '/', label: 'Главная' } as SiteNavItem;
 export function SiteHeader() {
   const path = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
+  // Главная — плашка поверх первого экрана; её цвета — палитра главной (`landing-palette`).
+  const landing = path === '/';
   return (
-    <header className="sticky top-0 z-40 border-b border-neutral-100 bg-white text-neutral-900" data-testid="site-header">
-      <div className={`${CONTAINER} flex h-16 items-center gap-6 lg:h-[76px]`}>
+    <header
+      className={landing ? 'landing-palette fixed inset-x-0 top-0 z-40 px-3 pt-3 text-neutral-900 md:px-6 md:pt-5' : 'sticky top-0 z-40 border-b border-neutral-100 bg-white text-neutral-900'}
+      data-testid="site-header"
+      data-variant={landing ? 'float' : 'bar'}
+    >
+      <div className={landing ? 'mx-auto flex h-14 max-w-[1180px] items-center gap-4 rounded-2xl bg-white/95 pr-2 pl-4 shadow-[0_10px_40px_-12px_color-mix(in_srgb,var(--color-neutral-950)_45%,transparent)] backdrop-blur md:h-16 md:pl-5' : `${CONTAINER} flex h-16 items-center gap-6 lg:h-[76px]`}>
         <Link href="/" aria-label="На главную" className="shrink-0" onClick={() => setOpen(false)}>
           <Brand size="md" />
         </Link>
@@ -65,10 +76,16 @@ export function SiteHeader() {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-4 lg:ml-0">
-          <Link href="/register" className="hidden h-10 items-center rounded-lg border border-neutral-200 px-4 text-xs font-bold tracking-wider text-qtt-coral uppercase shadow-sm hover:border-qtt-coral sm:inline-flex" data-testid="site-register">
-            Регистрация
-          </Link>
-          <Link href="/login" className="hidden text-sm font-medium text-neutral-900 hover:text-brand-600 lg:inline" data-testid="site-login">
+          {!landing && (
+            <Link href="/register" className="hidden h-10 items-center rounded-lg border border-neutral-200 px-4 text-xs font-bold tracking-wider text-qtt-coral uppercase shadow-sm hover:border-qtt-coral sm:inline-flex" data-testid="site-register">
+              Регистрация
+            </Link>
+          )}
+          <Link
+            href="/login"
+            className={landing ? 'hidden h-10 items-center rounded-xl bg-neutral-950 px-5 text-sm font-medium text-white hover:bg-neutral-800 lg:inline-flex' : 'hidden text-sm font-medium text-neutral-900 hover:text-brand-600 lg:inline'}
+            data-testid="site-login"
+          >
             Войти
           </Link>
           <button
@@ -84,7 +101,7 @@ export function SiteHeader() {
         </div>
       </div>
       {open && (
-        <nav aria-label="Разделы сайта" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-neutral-100 bg-white lg:hidden" data-testid="site-menu">
+        <nav aria-label="Разделы сайта" className={`max-h-[calc(100dvh-5rem)] overflow-y-auto bg-white lg:hidden ${landing ? 'mx-auto mt-2 max-w-[1180px] rounded-2xl shadow-lg' : 'border-t border-neutral-100'}`} data-testid="site-menu">
           <ul className="m-0 list-none px-4 py-2">
             {SITE_NAV.map((item) => (
               <li key={item.href} className="border-b border-neutral-100 py-2 last:border-0">
