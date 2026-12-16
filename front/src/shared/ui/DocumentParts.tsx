@@ -9,11 +9,11 @@ import { DOCUMENT_CATEGORY_LABEL, fileSizeLabel, type DocumentCategory } from '@
 
 /** Круг значка: подложка — светлая доля цвета шкалы `qtt-*`, знак — сам цвет. */
 const TONE = {
-  coral: 'text-qtt-coral bg-[color-mix(in_srgb,var(--color-qtt-coral)_12%,var(--color-white))]',
-  blue: 'text-brand-600 bg-[color-mix(in_srgb,var(--color-brand-600)_9%,var(--color-white))]',
-  teal: 'text-qtt-teal bg-[color-mix(in_srgb,var(--color-qtt-teal)_14%,var(--color-white))]',
-  violet: 'text-qtt-violet bg-[color-mix(in_srgb,var(--color-qtt-violet)_12%,var(--color-white))]',
-  sky: 'text-brand-500 bg-[color-mix(in_srgb,var(--color-brand-500)_14%,var(--color-white))]',
+  coral: 'text-qtt-coral bg-[color-mix(in_srgb,var(--color-qtt-coral)_24%,transparent)]',
+  blue: 'text-brand-600 bg-[color-mix(in_srgb,var(--color-brand-600)_18%,transparent)]',
+  teal: 'text-qtt-teal bg-[color-mix(in_srgb,var(--color-qtt-teal)_28%,transparent)]',
+  violet: 'text-qtt-violet bg-[color-mix(in_srgb,var(--color-qtt-violet)_24%,transparent)]',
+  sky: 'text-brand-500 bg-[color-mix(in_srgb,var(--color-brand-500)_28%,transparent)]',
   grey: 'text-neutral-500 bg-neutral-100',
 } as const;
 type Tone = keyof typeof TONE;

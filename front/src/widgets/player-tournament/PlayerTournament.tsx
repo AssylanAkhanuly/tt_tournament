@@ -300,7 +300,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
 
           {/* Вкладки страницы — «пилюлями» над верхним краем листа, поверх фото ✳ (30.11.2026, решение владельца
               продукта); при прокрутке лист с ними уходит вверх и они остаются у верха экрана. */}
-          <nav className="absolute inset-x-4 bottom-12 z-10 mx-auto flex max-w-[560px] gap-1.5 overflow-x-auto rounded-full bg-white/80 p-1 shadow-lg backdrop-blur-xl [scrollbar-width:none] max-md:inset-x-3" aria-label="Разделы турнира">
+          <nav className="absolute inset-x-4 bottom-12 z-10 mx-auto flex max-w-[560px] gap-1.5 overflow-x-auto rounded-full glass p-1 [scrollbar-width:none] max-md:inset-x-3" aria-label="Разделы турнира">
             {tabs.map(([id, label, n]) => (
               <button
                 key={id}
@@ -309,12 +309,12 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
                 aria-current={tab === id || undefined}
                 className={
                   'flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium whitespace-nowrap transition-colors max-sm:px-2 max-sm:text-[13px] ' +
-                  (tab === id ? 'bg-brand-600 text-white shadow-sm' : 'text-neutral-700 hover:text-neutral-900')
+                  (tab === id ? 'bg-yellow-400 text-sky-950 shadow-sm' : 'text-white/85 hover:text-yellow-300')
                 }
                 data-testid={'player-tab-' + id}
               >
                 {label}
-                {n !== null && n > 0 && <span className={'text-[11px] max-sm:hidden ' + (tab === id ? 'text-white/75' : 'text-neutral-400')}>{n}</span>}
+                {n !== null && n > 0 && <span className={'text-[11px] max-sm:hidden ' + (tab === id ? 'text-sky-950/70' : 'text-white/60')}>{n}</span>}
               </button>
             ))}
           </nav>

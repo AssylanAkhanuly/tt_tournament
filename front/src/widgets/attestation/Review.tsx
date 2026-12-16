@@ -42,7 +42,7 @@ function ReviewNav({ items, i, onGo, row }: { items: ReviewItem[]; i: number; on
                   : 'bg-qtt-coral text-white'
                 : right
                   ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                  : 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_10%,white)] text-qtt-coral ring-1 ring-[color-mix(in_srgb,var(--color-qtt-coral)_35%,white)]')
+                  : 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_20%,transparent)] text-qtt-coral ring-1 ring-[color-mix(in_srgb,var(--color-qtt-coral)_35%,white)]')
             }
           >
             {k + 1}

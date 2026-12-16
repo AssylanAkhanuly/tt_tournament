@@ -309,7 +309,8 @@
   /* Черты и рамки заметнее ✳ 16.12.2026 («рамки почти не видно»). */
   --color-neutral-200: #2a6690;
   --color-neutral-300: #3a77a3;
-  --color-neutral-400: #3f6f92;
+  /* Подписи `neutral-400` светлее ✳ 16.12.2026 (обход по ролям: ~2:1 к фону, не читались). */
+  --color-neutral-400: #7fa1bc;
   --color-neutral-500: #86a6bf;
   --color-neutral-600: #a3bdd1;
   --color-neutral-700: #bfd2e1;
@@ -471,7 +472,7 @@
   color: #ffffff;
 }
 /* Даты таблеткой на снимках (`bg-white/90 rounded-full`) — красной плашкой главной («НОВОСТЬ · 21 ИЮЛЯ»). */
-[data-app].dark span.rounded-full.bg-white\/90 {
+[data-app].dark :is(span.rounded-full.bg-white\/80, span.rounded-full.bg-white\/85, span.rounded-full.bg-white\/90) {
   background-color: var(--color-rose-600);
   color: #ffffff;
   border-radius: 0.25rem;
@@ -529,6 +530,18 @@
 [data-app].dark :is(.text-green-600, .text-green-700, .text-green-800, .text-green-900, .text-emerald-600, .text-emerald-700, .text-emerald-900) { color: var(--color-emerald-300); }
 [data-app].dark :is(.text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-600, .text-orange-700) { color: var(--color-amber-300); }
 [data-app].dark :is(.text-sky-600, .text-sky-700, .text-sky-800, .text-blue-600, .text-blue-700) { color: var(--color-sky-300); }
+/* Пастельные подложки светлой темы (`-50`, `-100`) — полупрозрачным оттенком в тёмной ✳ 16.12.2026 (обход по ролям: светлые
+   плашки событий календаря, ответы аттестации). */
+[data-app].dark :is(.bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100) { background-color: color-mix(in srgb, var(--color-emerald-400) 20%, transparent); }
+[data-app].dark :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-orange-50) { background-color: color-mix(in srgb, var(--color-amber-400) 20%, transparent); }
+[data-app].dark :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100) { background-color: color-mix(in srgb, var(--color-rose-500) 22%, transparent); }
+[data-app].dark :is(.bg-sky-50, .bg-sky-100, .bg-blue-50, .bg-blue-100, .bg-violet-50, .bg-teal-50) { background-color: color-mix(in srgb, var(--color-sky-400) 18%, transparent); }
+/* Тёмно-синий текст бренда (`brand-800…950`) и светлые подписи бренда (`brand-100…300`, перевёрнутые в тёмные) — читаемыми. */
+[data-app].dark :is(.text-brand-800, .text-brand-900, .text-brand-950) { color: var(--color-neutral-900); }
+[data-app].dark :is(.text-brand-100, .text-brand-200, .text-brand-300) { color: var(--color-sky-200); }
+/* …но на золотых и светлых кнопках-плашках текст остаётся тёмным. */
+[data-app].dark :is(.bg-yellow-400, .bg-qtt-lime, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) :is(.text-brand-800, .text-brand-900, .text-brand-950),
+[data-app].dark :is(.bg-yellow-400, .bg-qtt-lime).text-brand-950 { color: var(--color-sky-950); }
 [data-app].dark .card {
   border-radius: 1.5rem;
 }

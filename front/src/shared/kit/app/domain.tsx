@@ -1193,7 +1193,7 @@ export function InlineDialog({
   children: ReactNode;
 }) {
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-neutral-900/40 p-8">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-sky-950/40 p-8">
       {/* Ширина «не больше N, но и не шире кадра» ✳ (30.08.2026): тот же
           диалог показывается и на ноутбуке, и на телефоне, а прибитые 520 px
           в 392 px вылезали за корпус. Роли заводили под это свои обёртки —

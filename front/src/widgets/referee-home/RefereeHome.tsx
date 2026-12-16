@@ -49,7 +49,7 @@ function TableMatch({ m }: { m: ScoringMatch }) {
         <span className="relative block h-28">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={tournamentPhoto(m.tournament.id)} alt="" className="size-full object-cover" />
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/70 to-transparent" />
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-sky-950/70 to-transparent" />
           <span className="absolute top-2.5 left-2.5 rounded-full bg-brand-600 px-2.5 py-1 text-[12px] font-semibold text-white">Стол {m.table ?? '—'}</span>
           <span className="absolute top-2.5 right-2.5 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-semibold text-neutral-900 backdrop-blur">{when}</span>
           <span className="absolute inset-x-3 bottom-2.5 truncate text-[14px] font-semibold text-white">{m.tournament.name}</span>
@@ -84,10 +84,10 @@ function TableMatch({ m }: { m: ScoringMatch }) {
 function Assignment({ h, href }: { h: RefereeHistoryRow; href: string }) {
   const t = h.tournament;
   return (
-    <Link href={href} className="relative block overflow-hidden rounded-[24px] bg-neutral-200" data-testid="home-assignment">
+    <Link href={href} className="relative block overflow-hidden rounded-[24px] bg-sky-900" data-testid="home-assignment">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={tournamentPhoto(t.id)} alt="" className="aspect-[16/10] w-full object-cover" />
-      <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-neutral-950/80 via-neutral-950/15 to-transparent" />
+      <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-sky-950/80 via-sky-950/15 to-transparent" />
       <span className="absolute top-3 left-3 rounded-full bg-white/85 px-2.5 py-1 text-[11.5px] font-medium text-neutral-800 backdrop-blur">{h.positionLabel}</span>
       <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white">
         <span className="min-w-0">

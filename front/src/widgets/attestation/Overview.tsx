@@ -91,23 +91,23 @@ function TickRing({ share, tone }: { share: number; tone: 'ok' | 'soon' | 'expir
 /** Цвет и значок темы по порядку — как у образца: у каждой карточки своя шапка. */
 const TOPIC_LOOK: { bg: string; ink: string; icon: ReactNode }[] = [
   {
-    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-lilac)_18%,white)]',
+    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-lilac)_36%,transparent)]',
     ink: 'text-qtt-lilac',
     icon: <BookOpen size={34} />,
   },
   { bg: 'bg-brand-900', ink: 'text-white', icon: <Target size={34} /> },
   {
-    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_22%,white)]',
+    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_40%,transparent)]',
     ink: 'text-qtt-coral',
     icon: <Flag size={34} />,
   },
   {
-    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-teal)_18%,white)]',
+    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-teal)_36%,transparent)]',
     ink: 'text-qtt-teal',
     icon: <Ruler size={34} />,
   },
   {
-    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-peach)_25%,white)]',
+    bg: 'bg-[color-mix(in_srgb,var(--color-qtt-peach)_40%,transparent)]',
     ink: 'text-qtt-peach',
     icon: <GitFork size={34} />,
   },

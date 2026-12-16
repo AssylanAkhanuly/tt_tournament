@@ -91,9 +91,9 @@ function lanes(items: BoardItem[]) {
 /* Цвет вида — доп. цвета брендбука (`qtt-*` во входе Tailwind). Классы
    записаны целиком: Tailwind собирает только то, что видит в тексте. */
 const PLANNED: Record<PlanItemKind, string> = {
-  work: 'border-l-qtt-blue bg-[color-mix(in_srgb,var(--color-qtt-blue)_10%,white)] text-neutral-900',
-  camp: 'border-l-qtt-teal bg-[color-mix(in_srgb,var(--color-qtt-teal)_10%,white)] text-neutral-900',
-  start: 'border-l-qtt-violet bg-[color-mix(in_srgb,var(--color-qtt-violet)_10%,white)] text-neutral-900',
+  work: 'border-l-qtt-blue bg-[color-mix(in_srgb,var(--color-qtt-blue)_20%,transparent)] text-neutral-900',
+  camp: 'border-l-qtt-teal bg-[color-mix(in_srgb,var(--color-qtt-teal)_20%,transparent)] text-neutral-900',
+  start: 'border-l-qtt-violet bg-[color-mix(in_srgb,var(--color-qtt-violet)_20%,transparent)] text-neutral-900',
 };
 const LIVE: Record<PlanItemKind, string> = {
   work: 'border-l-qtt-blue bg-qtt-blue text-white',
@@ -108,7 +108,7 @@ function blockClass(item: BoardItem) {
     item.state === 'done'
       ? 'border-l-neutral-300 bg-neutral-100 text-neutral-500'
       : item.state === 'overdue'
-        ? 'border border-dashed border-qtt-coral bg-[color-mix(in_srgb,var(--color-qtt-coral)_10%,white)] text-[color-mix(in_srgb,var(--color-qtt-coral)_70%,black)]'
+        ? 'border border-dashed border-qtt-coral bg-[color-mix(in_srgb,var(--color-qtt-coral)_24%,transparent)] text-rose-200'
         : item.state === 'live'
           ? LIVE[item.kind]
           : PLANNED[item.kind];

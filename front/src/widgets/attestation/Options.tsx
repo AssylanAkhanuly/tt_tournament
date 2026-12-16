@@ -18,7 +18,7 @@ type Mark = 'picked' | 'right' | 'wrong' | 'idle';
 const TONE: Record<Mark, string> = {
   picked: 'border-brand-600 bg-brand-50',
   right: 'border-emerald-500 bg-emerald-50',
-  wrong: 'border-qtt-coral bg-[color-mix(in_srgb,var(--color-qtt-coral)_10%,white)]',
+  wrong: 'border-qtt-coral bg-[color-mix(in_srgb,var(--color-qtt-coral)_20%,transparent)]',
   idle: 'border-neutral-200 bg-white',
 };
 const BADGE: Record<Mark, string> = {

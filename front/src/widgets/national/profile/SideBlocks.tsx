@@ -98,7 +98,7 @@ export function HeadToHead({ me, history }: { me: { name: string; avatar: string
                     <span className="truncate text-right text-[13px] font-medium" title={me.name}>
                       {shortName(me.name)}
                     </span>
-                    <Face name={me.name} src={me.avatar} tone="bg-[color-mix(in_srgb,var(--color-qtt-violet)_12%,white)] text-qtt-violet" />
+                    <Face name={me.name} src={me.avatar} tone="bg-[color-mix(in_srgb,var(--color-qtt-violet)_24%,transparent)] text-qtt-violet" />
                   </span>
                   <span className={'px-1 text-[18px] font-semibold tabular-nums ' + lead} data-testid="h2h-score">
                     {r.wins}:{r.losses}
@@ -117,7 +117,7 @@ export function HeadToHead({ me, history }: { me: { name: string; avatar: string
                       title={dmy(m.at.slice(0, 10))}
                       className={
                         'rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ' +
-                        (m.won ? 'bg-green-50 text-green-700' : 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_10%,white)] text-[color-mix(in_srgb,var(--color-qtt-coral)_75%,black)]')
+                        (m.won ? 'bg-green-50 text-green-700' : 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_20%,transparent)] text-[color-mix(in_srgb,var(--color-qtt-coral)_75%,black)]')
                       }
                       data-testid="h2h-game"
                       data-won={m.won ? 'yes' : 'no'}
