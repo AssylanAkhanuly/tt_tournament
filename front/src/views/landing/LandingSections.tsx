@@ -2,7 +2,7 @@
 
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { NewsCard } from '@/server/site/news';
 import type { AlbumCard, VideoCard } from '@/server/site/gallery';
@@ -293,22 +293,71 @@ export function LandingTeams({ teams, leaders }: { teams: LandingTeam[]; leaders
 
 /* ——— Видео ——— */
 
-/** Обложка ролика YouTube. У ролика без обложки (несуществующий или закрытый — YouTube отдаёт серую заглушку 120×90)
- *  и при ошибке загрузки — снимок зала (`hallPhoto`) ✳ 16.12.2026: серых карточек на главной нет. */
-function VideoThumb({ video }: { video: VideoCard }) {
-  const [fallback, setFallback] = useState(false);
-  const cls = 'absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105';
-  return fallback ? (
-    <img src={hallPhoto(video.id)} alt="" loading="lazy" className={cls} />
-  ) : (
-    <img
-      src={youtubeThumbUrl(video.youtubeId)}
-      alt=""
-      loading="lazy"
-      className={cls}
-      onLoad={(e) => e.currentTarget.naturalWidth <= 120 && setFallback(true)}
-      onError={() => setFallback(true)}
-    />
+/** Через сколько миллисекунд наведения карточка начинает показывать ролик (значение наше: чтобы не грузить YouTube,
+ *  пока курсор просто пролетает над лентой). */
+const PREVIEW_DELAY = 350;
+
+/** Карточка ролика ✳ 16.12.2026 (просьба владельца продукта: «живее — как будто там идёт видео»): обложка, жёлтая
+ *  кнопка «плей» по центру, у трансляции — мигающая метка «В эфире». При наведении (на широком экране) через
+ *  `PREVIEW_DELAY` поверх обложки без звука и без кнопок идёт сам ролик (YouTube без куки,
+ *  youtube-nocookie.com) — превью, как у стриминговых сервисов; увёл курсор — плеер выгружается. У ролика без обложки
+ *  (несуществующий или закрытый — YouTube отдаёт серую заглушку 120×90) превью нет, вместо обложки — снимок зала. */
+function VideoCardItem({ v }: { v: VideoCard }) {
+  const [broken, setBroken] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const timer = useRef<number | null>(null);
+  const start = () => {
+    if (broken || !window.matchMedia('(hover: hover)').matches) return;
+    timer.current = window.setTimeout(() => setPreview(true), PREVIEW_DELAY);
+  };
+  const stop = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    setPreview(false);
+  };
+  const cover = 'absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-110';
+  const id = v.youtubeId;
+  return (
+    <a
+      href={`https://www.youtube.com/watch?v=${id}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      onMouseEnter={start}
+      onMouseLeave={stop}
+      className="group relative flex h-[460px] w-[78vw] max-w-[340px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-sky-900 p-4 text-white"
+      data-testid="landing-video"
+    >
+      {broken ? (
+        <img src={hallPhoto(v.id)} alt="" loading="lazy" className={cover} />
+      ) : (
+        <img src={youtubeThumbUrl(id)} alt="" loading="lazy" className={cover} onLoad={(e) => e.currentTarget.naturalWidth <= 120 && setBroken(true)} onError={() => setBroken(true)} />
+      )}
+      {preview && (
+        // Кадр 16:9 растянут до высоты карточки и обрезан по бокам — как обложка «cover».
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${id}&rel=0&modestbranding=1&disablekb=1`}
+          title={v.title}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          tabIndex={-1}
+          className="pointer-events-none absolute top-0 left-1/2 h-full w-[calc(100%*16/9*460/340)] max-w-none -translate-x-1/2 border-0"
+          data-testid="landing-video-preview"
+        />
+      )}
+      <span className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-sky-950)_10%,transparent_70%)]" aria-hidden />
+      {/* «Плей» по центру: при показе ролика уходит, чтобы не закрывать кадр. */}
+      <span className={`absolute top-1/2 left-1/2 flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-yellow-400 text-sky-950 shadow-[0_0_0_10px_color-mix(in_srgb,var(--color-yellow-400)_25%,transparent)] transition duration-300 group-hover:scale-110 ${preview ? 'scale-75 opacity-0' : ''}`} aria-hidden>
+        <svg viewBox="0 0 24 24" className="ml-1 size-7" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
+      </span>
+      {v.isLive && (
+        <span className={`${CONDENSED} absolute top-4 left-4 inline-flex items-center gap-1.5 rounded bg-rose-600 px-2 py-1 text-[11px]`}>
+          <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden />В эфире
+        </span>
+      )}
+      <span className="relative flex flex-col gap-2">
+        <Tag>{v.isLive ? 'Прямой эфир' : 'Видео'}</Tag>
+        <span className={`${CONDENSED} line-clamp-3 text-2xl leading-[1.02]`}>{v.title}</span>
+        <CardFoot label="Смотреть" />
+      </span>
+    </a>
   );
 }
 
@@ -318,19 +367,9 @@ export function LandingVideos({ videos }: { videos: VideoCard[] }) {
     <section className="flex flex-col gap-8 pt-24 md:pt-32" data-testid="landing-videos">
       <BigTitle>Видео</BigTitle>
       <div className={TUCK}>
-      <Carousel testId="landing-videos-row">
-        {videos.map((v) => (
-          <a key={v.id} href={`https://www.youtube.com/watch?v=${v.youtubeId}`} target="_blank" rel="noopener noreferrer" className="group relative flex h-[460px] w-[78vw] max-w-[340px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-sky-900 p-4 text-white">
-            <VideoThumb video={v} />
-            <span className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-sky-950)_10%,transparent_70%)]" aria-hidden />
-            <span className="relative flex flex-col gap-2">
-              <Tag>{v.isLive ? 'Прямой эфир' : 'Видео'}</Tag>
-              <span className={`${CONDENSED} line-clamp-3 text-2xl leading-[1.02]`}>{v.title}</span>
-              <CardFoot label="Смотреть" />
-            </span>
-          </a>
-        ))}
-      </Carousel>
+        <Carousel testId="landing-videos-row">
+          {videos.map((v) => <VideoCardItem key={v.id} v={v} />)}
+        </Carousel>
       </div>
     </section>
   );

@@ -94,6 +94,9 @@ export function Tag({ children, tone = 'gold' }: { children: ReactNode; tone?: '
   );
 }
 
+/** Насколько панель шириной 1220 px с полями 2rem отстоит от края экрана — на столько лента выносится наружу. */
+const BLEED = 'max(0px, calc((100vw - 1220px) / 2 + 2rem))';
+
 /** Карусель карточек: лента с прокруткой и привязкой, стрелки справа снизу листают на ширину ленты. `bleed` — лента
  *  уходит за правый край панели до края экрана, как «Nos joueurs» у образца. */
 export function Carousel({ children, testId, bleed = false }: { children: ReactNode; testId?: string; bleed?: boolean }) {
@@ -107,7 +110,15 @@ export function Carousel({ children, testId, bleed = false }: { children: ReactN
   const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: 'smooth' });
   return (
     <div className="flex flex-col gap-4">
-      <div ref={ref} onScroll={update} className={`flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:scroll-px-8 md:gap-4 md:px-8 [&::-webkit-scrollbar]:hidden ${bleed ? 'mr-[min(0px,calc((1220px-100vw)/2-2rem))]' : ''}`} data-testid={testId}>
+      <div
+        ref={ref}
+        onScroll={update}
+        className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:scroll-px-8 md:gap-4 md:px-8 [&::-webkit-scrollbar]:hidden"
+        // Лента в панели уходит за оба её края до краёв экрана ✳ 16.12.2026: прокрученные карточки не обрезаются по
+        // краю панели; первая карточка в покое стоит там же, где стояла (отступ = вынос + поле панели).
+        style={bleed ? { marginInline: `calc(-1 * ${BLEED})`, paddingInline: `calc(${BLEED} + 2rem)`, scrollPaddingInline: `calc(${BLEED} + 2rem)` } : undefined}
+        data-testid={testId}
+      >
         {children}
       </div>
       <div className="flex justify-end gap-3 px-4 md:px-8">
