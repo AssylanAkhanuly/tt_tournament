@@ -452,7 +452,7 @@ export function TournamentInfoForm({
         </div>
         )}
       </div>
-      <div className="shrink-0 border-t border-neutral-200 bg-white px-4 py-3 sm:px-6">
+      <div className="shrink-0 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center justify-end gap-3">
           {error && (
             <p

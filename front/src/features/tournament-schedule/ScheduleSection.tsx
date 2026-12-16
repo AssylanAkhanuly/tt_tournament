@@ -613,7 +613,7 @@ export function ScheduleSection({
         </div>
 
         {/* Кнопки шагов — внизу ✳ (01.12.2026). */}
-        <footer className="flex items-center justify-between gap-3 border-t border-neutral-200 bg-white px-6 py-3 max-md:px-4">
+        <footer className="flex items-center justify-between gap-3 px-6 py-3 max-md:px-4">
           {at > first ? (
             <Button variant="tertiary" className="rounded-xl" onPress={() => setStep(at - 1)} data-testid={at === 1 ? 'results-way-back' : 'schedule-back'}>
               <ArrowLeft size={15} /> Назад

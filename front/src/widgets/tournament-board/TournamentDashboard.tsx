@@ -11,9 +11,9 @@
    расписания здесь нет (снята) — оно в разделе «Расписание». Данные —
    сведения, состав и снимок расписания; считает сервер. */
 
-import { Button, Chip, Dropdown, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField } from '@heroui/react';
+import { Button, Chip, Dropdown, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField, Tooltip } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
-import { ChevronDown, ChevronRight, MapPin, Network, Pencil, Trophy, Users } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, MapPin, Network, Trophy, Users } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pagination } from 'swiper/modules';
@@ -603,7 +603,18 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
         </nav>
         <div className="flex min-w-0 flex-col rounded-3xl glass px-6 py-5" role="tabpanel" data-testid="params-fields">
           <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-            <h2 data-plain="" className="m-0 text-[18px] font-semibold text-white">{PARAM_PAGES.find((x) => x.id === page)?.label}</h2>
+            <span className="flex items-center gap-2">
+              <h2 data-plain="" className="m-0 text-[18px] font-semibold text-white">{PARAM_PAGES.find((x) => x.id === page)?.label}</h2>
+              {/* Условия участия после первой заявки не меняются (ADMISSION.md) — замок с подсказкой, как у прежнего «Допуска». */}
+              {page === 'players' && locked && !readOnly && (
+                <Tooltip>
+                  <Tooltip.Trigger aria-label="Условия участия закрыты" className="grid size-7 place-items-center rounded-full text-yellow-400" data-testid="params-locked">
+                    <Lock size={16} />
+                  </Tooltip.Trigger>
+                  <Tooltip.Content>Есть заявки — условия участия не меняются</Tooltip.Content>
+                </Tooltip>
+              )}
+            </span>
             <Chip size="sm" variant="soft" color={t.status === 'in_progress' ? 'success' : 'default'} data-testid="params-status">
               {STATUS_LABEL[t.status]}
             </Chip>
