@@ -591,7 +591,7 @@ export function ScheduleSection({
                       ['Слотов на матчи', String(slots)],
                     ] as const
                   ).map(([k, v]) => (
-                    <div key={k} className="rounded-2xl bg-neutral-50 p-4">
+                    <div key={k} className="rounded-2xl bg-white/5 p-4">
                       <p className="m-0 text-[12.5px] text-neutral-500">{k}</p>
                       <p className="m-0 mt-1 text-[22px] font-semibold tabular-nums text-neutral-900">{v}</p>
                     </div>

@@ -135,7 +135,7 @@ export function LeagueSummary({
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="season-leagues">
       <div className="flex shrink-0 items-center justify-end gap-2 px-6 py-3 max-md:px-4">{actions}</div>
-      <div className="grid grid-cols-[minmax(10rem,1fr)_minmax(8rem,0.4fr)] gap-4 border-y border-neutral-200 bg-neutral-100 px-6 py-2 text-[12px] font-medium text-neutral-500 max-md:hidden">
+      <div className="grid grid-cols-[minmax(10rem,1fr)_minmax(8rem,0.4fr)] gap-4 border-y border-neutral-200 bg-white/5 px-6 py-2 text-[12px] font-medium text-neutral-500 max-md:hidden">
         <span>Лига</span>
         <span>Ближайший</span>
       </div>

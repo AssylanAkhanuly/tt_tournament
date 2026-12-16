@@ -251,7 +251,7 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
           asTable
             ? undefined
             : (shown) => (
-                <div className="grid grid-cols-1 gap-4 bg-neutral-50 p-5 max-md:p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-testid="participant-cards">
+                <div className="grid grid-cols-1 gap-4 p-5 max-md:p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-testid="participant-cards">
                   {shown.map((p) => (
                     <RatingPlayerCard
                       key={p.id}

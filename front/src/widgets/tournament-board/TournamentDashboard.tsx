@@ -55,36 +55,12 @@ import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
 import { RatingPlayerCard, type RatingCardData } from '@/widgets/rating';
 
 import { KzMap } from './KzMap';
+import { DatesTile, OverviewHero, RegionRing, StatTile, TopBars } from './OverviewBento';
 
 const CARD = 'rounded-2xl border border-neutral-200 bg-white';
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayKey = (d: Date) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const ruDate = (iso: string | null) => (iso ? new Date(iso + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '—');
-
-// ── показатели ───────────────────────────────────────────────────────────────
-
-function Kpi({ label, value, chip, testId }: { label: string; value: ReactNode; chip?: ReactNode; testId: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 @[640px]:px-5 @[640px]:first:pl-0" data-testid={testId}>
-      <span className="text-[13px] text-neutral-500">{label}</span>
-      <span className="flex items-center gap-2">
-        <span className="text-[26px] leading-none font-semibold whitespace-nowrap tabular-nums">{value}</span>
-        {chip}
-      </span>
-    </div>
-  );
-}
-
-const pill = (text: string, tone: 'brand' | 'green' | 'neutral' = 'brand') => (
-  <span
-    className={
-      'rounded-full px-2 py-0.5 text-[11px] font-semibold ' +
-      (tone === 'green' ? 'bg-qtt-lime/50 text-green-900' : tone === 'neutral' ? 'bg-neutral-100 text-neutral-600' : 'bg-brand-100 text-brand-700')
-    }
-  >
-    {text}
-  </span>
-);
 
 // ── сетка плей-офф: только картинка ─────────────────────────────────────────
 
@@ -127,7 +103,7 @@ function BracketPreview({ s, href }: { s: Schedule | null; href: string }) {
     <section
       className={
         'relative flex h-[360px] flex-col overflow-hidden rounded-2xl border max-md:h-[260px] ' +
-        (has ? 'border-transparent bg-brand-950' : 'border-neutral-200 bg-white')
+        (has ? 'border-white/20 bg-sky-950/70 pt-14' : 'border-neutral-200 bg-white')
       }
       data-testid="overview-bracket"
       data-empty={!has || undefined}
@@ -1038,31 +1014,32 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
           publication={publication}
         />
       ) : (
-      <div className="flex flex-col gap-5 p-6 max-md:p-4">
+      // Широкий экран — плитками по образцу Juice Lab ✳ 17.12.2026 (`OverviewBento.tsx`): слева снимок турнира, рядом
+      // сетка, регионы, лучшие по рейтингу и четыре числа; ниже — карта, даты и параметры (правка на месте — прежняя).
+      <div className="flex flex-col gap-3 p-3">
         {publication}
-        {/* Показатели — во всю ширину; ниже карта широко, справа стопкой даты и параметры ✳ (23.11.2026). */}
-        <div className="@container">
-          <div className="grid grid-cols-2 gap-4 @[640px]:grid-cols-4 @[640px]:gap-0 @[640px]:divide-x @[640px]:divide-neutral-200">
-            <Kpi label="Участников" value={t.participants} chip={t.participantLimit ? pill('из ' + t.participantLimit, 'neutral') : undefined} testId="kpi-players" />
-            <Kpi label="Сыграно матчей" value={total ? done + ' / ' + total : '—'} chip={total ? pill(Math.round((done / total) * 100) + '%', 'green') : undefined} testId="kpi-done" />
-            <Kpi label="Идут сейчас" value={live} chip={live ? pill('live') : undefined} testId="kpi-live" />
-            <Kpi label="Столов" value={tables || '—'} chip={s ? pill(s.groups.length + ' групп', 'neutral') : undefined} testId="kpi-tables" />
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <OverviewHero t={t} />
+          <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <BracketPreview s={s} href={base + '/schedule?view=bracket'} />
+            <RegionRing regions={(participants.data ?? []).map((p) => p.region)} />
+            <TopBars rows={top.map((p) => ({ userId: p.userId, name: p.name, value: p.value ?? null, region: p.region ?? '' }))} allHref={base + '/players'} />
+            <div className="grid grid-cols-2 gap-3">
+              <StatTile label="Участников" value={t.participants} note={t.participantLimit ? 'из ' + t.participantLimit : undefined} share={t.participantLimit ? t.participants / t.participantLimit : undefined} testId="kpi-players" />
+              <StatTile label="Сыграно матчей" value={total ? done + '/' + total : '—'} note={total ? Math.round((done / total) * 100) + '%' : undefined} share={total ? done / total : undefined} testId="kpi-done" />
+              <StatTile label="Идут сейчас" value={live} live={live > 0} testId="kpi-live" />
+              <StatTile label="Столов" value={tables || '—'} note={s ? s.groups.length + ' групп' : undefined} testId="kpi-tables" />
+            </div>
           </div>
         </div>
-        {/* Слева: сетка, под ней карта и даты; справа — параметры. Участники и
-            расписание — во всю ширину ✳ (23.11.2026). */}
-        <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="flex min-w-0 flex-col gap-5">
-            <BracketPreview s={s} href={base + '/schedule?view=bracket'} />
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-              {mapCard}
-              {dates}
-            </div>
+        {/* Ниже: слева «Когда и где» и карта стопкой, справа «Параметры» той же высоты ✳ 17.12.2026. */}
+        <div className="grid items-stretch gap-3 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="flex min-w-0 flex-col gap-3 [&>*:last-child]:min-h-[360px] [&>*:last-child]:flex-1">
+            <DatesTile t={t} editor={dates} readOnly={readOnly} />
+            {mapCard}
           </div>
           {params}
         </div>
-
-        {players}
       </div>
       )}
 
