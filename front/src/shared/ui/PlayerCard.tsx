@@ -22,6 +22,10 @@ const BASE = 'group relative flex h-36 min-w-0 overflow-hidden rounded-2xl borde
 // продукта: «голубой градиент по умолчанию, как раньше»); наведение — рамка и тень.
 const IDLE = 'border-brand-100 bg-[linear-gradient(120deg,var(--color-brand-100),white_75%)] hover:border-brand-200 hover:shadow-md';
 const ON = 'border-brand-300 bg-[linear-gradient(120deg,var(--color-brand-200),white_75%)] shadow-md shadow-brand-500/10';
+/** Тёмная — для страниц сайта ✳ 16.12.2026 (рамка по образцу toulousefc.com, как «Наши игроки» главной): синий
+ *  градиент, скругление образца, фамилия узкой гарнитурой прописными, показатели золотом. */
+const DARK = 'h-44 rounded-3xl border-white/10 bg-[linear-gradient(160deg,var(--color-sky-700),var(--color-sky-900))] text-white hover:border-yellow-400/60';
+const POSTER = 'font-[family-name:var(--font-poster)] font-bold uppercase';
 
 export function PlayerCard({
   figure,
@@ -37,6 +41,7 @@ export function PlayerCard({
   testId,
   data,
   placeTestId,
+  dark = false,
 }: {
   /** Фигура — `<img>` или своя разметка; кладётся в левую колонку целиком. */
   figure: ReactNode;
@@ -57,6 +62,8 @@ export function PlayerCard({
   /** `data-*` для проверок: `{ player: 'Иванов Иван' }` → `data-player`. */
   data?: Record<string, string>;
   placeTestId?: string;
+  /** Страница сайта — тёмная карточка. */
+  dark?: boolean;
 }) {
   const dataAttrs = Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => ['data-' + k, v]));
   const Tag = onPress ? 'button' : 'div';
@@ -66,18 +73,20 @@ export function PlayerCard({
       onClick={onPress}
       onDoubleClick={onDoubleClick}
       aria-pressed={selected}
-      className={BASE + (selected ? ON : IDLE)}
+      className={BASE + (dark ? DARK : selected ? ON : IDLE)}
       data-testid={testId}
       {...dataAttrs}
     >
-      <span className="relative w-28 shrink-0 overflow-hidden">{figure}</span>
+      <span className={`relative shrink-0 overflow-hidden ${dark ? 'w-32' : 'w-28'}`}>{figure}</span>
       {corner && <span className="absolute top-2.5 left-2.5">{corner}</span>}
       {place ? (
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-28 flex items-center justify-end overflow-hidden pr-3">
           <span
             className={
               'font-[family-name:var(--font-jersey)] text-[180px] leading-[0.72] tracking-tight text-transparent tabular-nums select-none ' +
-              (selected
+              (dark
+                ? '[-webkit-text-stroke:1.5px_color-mix(in_srgb,white_14%,transparent)]'
+                : selected
                 ? '[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-brand-300)_60%,transparent)]'
                 : '[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-neutral-200)_80%,transparent)]')
             }
@@ -88,14 +97,14 @@ export function PlayerCard({
         </span>
       ) : null}
       <span className="relative flex min-w-0 flex-1 flex-col justify-center px-4 py-3">
-        <span className="truncate text-[16px] leading-tight font-bold">{surname}</span>
-        <span className="truncate text-[13px] text-neutral-500">{rest}</span>
-        <span className="truncate text-[12px] text-neutral-400">{region || 'Регион не указан'}</span>
-        <span className="mt-2.5 flex gap-x-4">
+        <span className={dark ? `${POSTER} truncate text-[28px] leading-none` : 'truncate text-[16px] leading-tight font-bold'}>{surname}</span>
+        <span className={dark ? `${POSTER} mt-1 truncate text-[14px] leading-tight text-white/80` : 'truncate text-[13px] text-neutral-500'}>{rest}</span>
+        <span className={dark ? 'mt-1 truncate text-[12.5px] text-white/55' : 'truncate text-[12px] text-neutral-400'}>{region || 'Регион не указан'}</span>
+        <span className={dark ? 'mt-3 flex gap-x-5' : 'mt-2.5 flex gap-x-4'}>
           {facts.map((f) => (
             <span key={f.label} className="flex min-w-0 flex-col">
-              <span className="text-[10px] font-semibold tracking-wide text-neutral-400 uppercase">{f.label}</span>
-              <span className="truncate text-[12.5px] font-medium tabular-nums" data-testid={f.testId}>
+              <span className={dark ? `${POSTER} text-[11px] tracking-wide text-white/55` : 'text-[10px] font-semibold tracking-wide text-neutral-400 uppercase'}>{f.label}</span>
+              <span className={dark ? `${POSTER} truncate text-[22px] leading-none text-yellow-400 tabular-nums` : 'truncate text-[12.5px] font-medium tabular-nums'} data-testid={f.testId}>
                 {f.value}
               </span>
             </span>

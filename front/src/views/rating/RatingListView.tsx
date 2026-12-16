@@ -167,4 +167,4 @@ export function RatingListView({ shell, regions: own }: { shell?: (children: Rea
 }
 
 const Shell = ({ shell, children }: { shell?: (children: ReactNode) => ReactNode; children: ReactNode }) =>
-  shell ? <>{shell(children)}</> : <RatingShell bleed>{children}</RatingShell>;
+  shell ? <>{shell(children)}</> : <RatingShell bleed dark>{children}</RatingShell>;

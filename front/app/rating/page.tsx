@@ -5,6 +5,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { RatingHero } from '@/views/landing/RatingHero';
+import { SiteFrame } from '@/views/landing/SiteFrame';
 import { RatingListView } from '@/views/rating';
 
 export const metadata: Metadata = {
@@ -15,11 +16,11 @@ export const metadata: Metadata = {
 
 export default function RatingPage() {
   return (
-    <>
+    <SiteFrame testId="site-rating" dark>
       <RatingHero active="players" />
       <Suspense>
         <RatingListView />
       </Suspense>
-    </>
+    </SiteFrame>
   );
 }

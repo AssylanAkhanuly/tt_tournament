@@ -4,6 +4,7 @@ import { db } from '@/server/db/client';
 import { localToday } from '@/server/http/drf';
 import { ratingList } from '@/server/referees/ratingData';
 import { RatingHero } from '@/views/landing/RatingHero';
+import { SiteFrame } from '@/views/landing/SiteFrame';
 import { RefereeRatingView } from '@/views/landing/RefereeRatingView';
 
 /* Рейтинг судей на сайте ✳ (12.12.2026, просьба владельца продукта; REFEREES.md «Рейтинг судей»). Наружу — только поля
@@ -23,9 +24,9 @@ export default async function RefereeRatingPage({ searchParams }: { searchParams
   const years = [current, current - 1, current - 2].filter((y) => y >= SINCE);
   const rows = (await ratingList(db(), year)).map(({ id, name, avatar, region, category, total, place }) => ({ id, name, avatar, region, category, total, place }));
   return (
-    <>
+    <SiteFrame testId="site-referee-rating" dark>
       <RatingHero active="referees" />
       <RefereeRatingView rows={rows} year={year} years={years} />
-    </>
+    </SiteFrame>
   );
 }

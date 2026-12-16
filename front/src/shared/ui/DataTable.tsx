@@ -165,29 +165,30 @@ export function DataTable<T>({
     '[&_th]:rounded-none [&_th:first-child]:pl-6 [&_td:first-child]:pl-6 [&_th:last-child]:pr-6 [&_td:last-child]:pr-6';
 
   return (
-    <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare ? '' : 'bg-white')} data-testid={testId}>
+    <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare || site ? '' : 'bg-white')} data-testid={testId}>
       {site && (search || filters || actions) ? (
-        <div className="-mt-4 flex shrink-0 items-center justify-center gap-2 px-5 pb-8 md:gap-3 md:pb-10 [&>:not(form)_button]:h-11 [&>:not(form)_button]:rounded-full [&>button]:h-11 [&>button]:rounded-full" data-testid="table-site-bar">
+        // ✳ 16.12.2026 — тёмная, как поиск календаря (`HeroSearch dark`): кнопки отбора и выгрузки полупрозрачные.
+        <div className="flex shrink-0 items-center justify-center gap-2 px-5 pb-10 md:gap-3 md:pb-12 [&>:not(form)_button]:h-12 [&>:not(form)_button]:rounded-2xl [&>:not(form)_button]:border-0 [&>:not(form)_button]:bg-white/10 [&>:not(form)_button]:text-white [&>:not(form)_button]:hover:bg-white/20 [&>button]:h-12 [&>button]:rounded-2xl [&>button]:border-0 [&>button]:bg-white/10 [&>button]:text-white [&>button]:hover:bg-white/20" data-testid="table-site-bar">
           {search && (
             <form
               role="search"
-              className="flex w-full max-w-2xl min-w-0 items-center gap-2 rounded-full bg-neutral-100 p-1.5 pl-5 focus-within:ring-2 focus-within:ring-brand-300"
+              className="flex w-full max-w-2xl min-w-0 items-center gap-2 rounded-2xl bg-sky-900/80 p-1.5 pl-5 ring-1 ring-white/10 focus-within:ring-yellow-400"
               onSubmit={(e) => {
                 e.preventDefault();
                 // Отбор уже применён — на телефоне убираем клавиатуру, чтобы показать строки.
                 (document.activeElement as HTMLElement | null)?.blur();
               }}
             >
-              <Search className="size-5 shrink-0 text-qtt-coral" aria-hidden />
+              <Search className="size-5 shrink-0 text-yellow-400" aria-hidden />
               <input
                 value={query}
                 onChange={(e) => onQuery(e.target.value)}
                 placeholder={search.placeholder}
                 aria-label="Поиск"
-                className="h-11 min-w-0 flex-1 border-0 bg-transparent text-base text-ellipsis text-neutral-900 outline-none placeholder:text-neutral-400"
+                className="h-11 min-w-0 flex-1 border-0 bg-transparent text-base text-ellipsis text-white outline-none placeholder:text-white/50"
                 data-testid={search.testId}
               />
-              <button type="submit" className="h-11 shrink-0 cursor-pointer rounded-full border-0 bg-qtt-coral px-5 text-sm font-semibold text-white shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-qtt-coral)_22%,transparent)] hover:brightness-95 md:px-7">
+              <button type="submit" className="h-11 shrink-0 cursor-pointer rounded-xl border-0 bg-yellow-400 px-5 font-[family-name:var(--font-poster)] text-sm font-bold text-sky-950 uppercase hover:bg-yellow-300 md:px-7">
                 Найти
               </button>
             </form>
@@ -306,7 +307,7 @@ export function DataTable<T>({
         )}
         {/* Страницы — в самом конце списка, после последней строки, а не
             прибиты к низу области ✳ (03.11.2026, решение владельца продукта). */}
-        <TablePagination page={view.page} pages={view.pages} onPage={onPage} />
+        <TablePagination page={view.page} pages={view.pages} onPage={onPage} dark={site} />
       </div>
     </div>
   );

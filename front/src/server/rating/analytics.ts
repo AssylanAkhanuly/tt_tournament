@@ -9,7 +9,7 @@ import {
   usersUser as users,
 } from '../db/schema';
 import { fileUrl } from '../files/storage';
-import { hasRole, withUser } from '../auth/session';
+import { hasRole, notAuthenticated, withUser } from '../auth/session';
 import { isUuid, json } from '../http/drf';
 import { fromCents, toCents } from './decimal';
 
@@ -203,6 +203,8 @@ async function fieldsOf(x: Exec, ids: string[], me: string, request: Request) {
 
 /** GET /api/rating/<user_id>/analytics/?season= — открыта, как и карточка (те же данные, сводками). */
 export const analyticsRoute = withUser<{ params: Promise<{ userId: string }> }>(async (request, { params }, user) => {
+  // Только вошедшим, как карточка ✳ 16.12.2026.
+  if (!user) return notAuthenticated();
   const { userId } = await params;
   const x = db();
   const [row] = isUuid(userId)

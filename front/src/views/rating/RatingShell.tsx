@@ -73,6 +73,7 @@ export function RatingShell({
   home = '/gsk/calendar',
   sections,
   section,
+  dark = false,
   children,
 }: {
   /** Заголовок — только когда он и есть содержание (имя спортсмена). */
@@ -96,6 +97,8 @@ export function RatingShell({
    *  `sections` у `RoleShell`); `sub` тогда — виды выбранной вкладки. */
   sections?: { label: string; href: string; dot?: boolean; disabled?: boolean }[];
   section?: string;
+  /** На сайте — тёмная страница (лист рейтинга). */
+  dark?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -108,7 +111,10 @@ export function RatingShell({
   // «гость платформы не видит, в неё — только через вход»); тело — на всю ширину, без своей шапки; страница прокручивается целиком, как остальные страницы сайта.
   if (inSite) {
     return (
-      <div className="flex flex-col bg-white" data-testid="rating-site-body">
+      // ✳ 16.12.2026 (рамка сайта — по образцу toulousefc.com): лист — тёмная страница, как календарь (`dark`; отступы и
+      // белый текст — у `SiteFrame dark` страницы, вместе с шапкой раздела); карточка
+      // спортсмена пока светлая — белой скруглённой панелью под закреплённой полосой, как непереведённые страницы.
+      <div className={dark ? 'flex flex-col' : 'mx-2 mt-20 mb-28 flex flex-col overflow-hidden rounded-[28px] bg-white text-neutral-900 md:mx-6 md:mt-28 md:rounded-[40px]'} data-testid="rating-site-body">
         {title && <h1 className="mx-auto w-full max-w-7xl px-4 pt-6 pb-4 text-xl font-semibold tracking-tight md:px-8">{title}</h1>}
         {children}
       </div>

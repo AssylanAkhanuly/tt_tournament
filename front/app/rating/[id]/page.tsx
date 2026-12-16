@@ -1,6 +1,10 @@
-/* Карточка спортсмена — публичная страница (ТЗ §3, экран Э0.4). */
+/* Карточка спортсмена (ТЗ §3, экран Э0.4). ✳ 16.12.2026 (решение владельца продукта): только вошедшим — гостя уводит
+   на вход и после него возвращает сюда; лист `/rating` открыт всем. */
 
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+
+import { signedIn } from '@/server/auth/signedIn';
 import { PlayerCardView } from '@/views/rating';
 
 export const metadata: Metadata = {
@@ -10,5 +14,6 @@ export const metadata: Metadata = {
 
 export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!(await signedIn())) redirect('/login?next=' + encodeURIComponent('/rating/' + id));
   return <PlayerCardView userId={id} />;
 }

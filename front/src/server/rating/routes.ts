@@ -8,7 +8,7 @@ import {
   nationalNationalteammember as members, ratingRatingentry as entries, ratingRatingparams, ratingRatingprofile as profiles, tournamentsTournament as tournaments,
   tournamentsTournamentparticipant as participants, usersUser as users,
 } from '../db/schema';
-import { denied, GSK_MESSAGE, hasRole, isGskChairman, withUser, type User } from '../auth/session';
+import { denied, GSK_MESSAGE, hasRole, isGskChairman, notAuthenticated, withUser, type User } from '../auth/session';
 import { fileUrl } from '../files/storage';
 import { workbook, XLSX_TYPE } from '../files/xlsx';
 import { actingRole, audit } from '../audit/log';
@@ -168,6 +168,9 @@ const historyOf = (profileId: number, withReverted = false) =>
     .orderBy(desc(entries.occurredAt), desc(entries.createdAt), desc(entries.id));
 
 export const cardRoute = withUser<{ params: Promise<{ userId: string }> }>(async (request, { params }, user) => {
+  // Карточка спортсмена — только вошедшим ✳ 16.12.2026 (решение владельца продукта: «гость не смотрит профиль
+  // игрока»); лист рейтинга остаётся открытым. Так же — выгрузка карточки и её аналитика.
+  if (!user) return notAuthenticated();
   const { userId } = await params;
   const x = db();
   const row = await visibleCard(userId, user);
@@ -188,6 +191,7 @@ export const cardRoute = withUser<{ params: Promise<{ userId: string }> }>(async
 /** GET <user_id>/export/ — история карточки файлом Excel ✳ (30.11.2026): колонки таблицы «История изменения
  *  рейтинга» и основание отдельной колонкой; отменённых строк нет, как на карточке. Видимость — как у карточки. */
 export const cardExportRoute = withUser<{ params: Promise<{ userId: string }> }>(async (_request, { params }, user) => {
+  if (!user) return notAuthenticated();
   const row = await visibleCard((await params).userId, user);
   if (!row) return json({ detail: 'Рейтинговой карточки нет' }, { status: 404 });
   const history = await historyOf(row.p.id);

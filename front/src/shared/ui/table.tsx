@@ -37,14 +37,23 @@ export function TablePagination({
   page,
   pages,
   onPage,
+  dark = false,
 }: {
   page: number;
   pages: number;
   onPage: (page: number) => void;
+  /** Тёмная страница сайта ✳ 16.12.2026: без черты, номера белые, текущий — золотой. */
+  dark?: boolean;
 }) {
   if (pages <= 1) return null;
   return (
-    <div className="flex shrink-0 justify-center border-t border-neutral-200 px-6 py-2">
+    <div
+      className={
+        dark
+          ? 'flex shrink-0 justify-center px-6 pt-2 pb-6 [&_button]:text-white [&_button:hover]:bg-white/10 [&_[aria-current=page]]:bg-yellow-400! [&_[aria-current=page]]:text-sky-950! [&_[data-active=true]]:bg-yellow-400! [&_[data-active=true]]:text-sky-950!'
+          : 'flex shrink-0 justify-center border-t border-neutral-200 px-6 py-2'
+      }
+    >
       {/* У HeroUI пагинация растянута на всю ширину и прижата влево — сужаем. */}
       <Pagination aria-label="Страницы" data-testid="pagination" className="w-auto justify-center">
         <Pagination.Content className="self-center">
