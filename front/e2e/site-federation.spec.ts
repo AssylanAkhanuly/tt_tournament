@@ -284,46 +284,10 @@ test('обратная связь: сообщение доходит до «Об
   await expect(mine).toHaveCount(0);
 });
 
-test('поиск: находит новость, спортсмена и соревнование; строка ведёт на свою страницу', async ({ page, request }) => {
-  // Спортсмен — первый в публичном листе.
-  const list = (await (await request.get('/api/rating/?page_size=1')).json()) as { results: { user_id: string; name: string }[] };
-  const athlete = list.results[0];
-  const surname = athlete.name.split(' ')[0];
-  await page.goto('/search?q=' + encodeURIComponent(surname));
-  const athletes = page.locator('[data-testid="search-group"][data-group="athletes"]');
-  await expect(athletes.locator(`a[href="/rating/${athlete.user_id}"]`)).toHaveCount(1);
-
-  // Новость — первая в ленте сайта.
-  await page.goto('/news');
-  const newsTitle = (await page.getByTestId('news-card-title').first().textContent())!.trim();
-  await page.goto('/search');
-  await page.getByTestId('search-input').fill(newsTitle);
-  await page.getByTestId('search-submit').click();
-  await page.waitForURL((url) => url.pathname === '/search' && url.searchParams.get('q') === newsTitle);
-  const news = page.locator('[data-testid="search-group"][data-group="news"]');
-  await expect(news.getByTestId('search-hit-title').filter({ hasText: newsTitle }).first()).toBeVisible();
-
-  // Соревнование — показательный турнир засева (опубликован).
-  await page.goto('/search?q=' + encodeURIComponent('Костанайской'));
-  const comps = page.locator('[data-testid="search-group"][data-group="competitions"]');
-  const hit = comps.getByTestId('search-hit').filter({ hasText: '[demo] Кубок Костанайской области' });
-  await expect(hit).toHaveCount(1);
-  await page.screenshot({ path: SHOTS + 'search-1440.png', fullPage: true });
-  await hit.locator('a').click();
-  await page.waitForURL(/\/competitions\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId('site-page-title')).toContainText('Кубок Костанайской области');
-
-  // Короткий запрос и пустой результат.
-  await page.goto('/search?q=' + encodeURIComponent('я'));
-  await expect(page.getByTestId('search-short')).toBeVisible();
-  await page.goto('/search?q=' + encodeURIComponent('zzqqxxnothing'));
-  await expect(page.getByTestId('search-empty')).toBeVisible();
-});
-
 test.describe('телефон', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const path of ['/federation', '/partners', '/contacts', '/search?q=%D0%BA%D1%83%D0%B1%D0%BE%D0%BA', '/']) {
+  for (const path of ['/federation', '/partners', '/contacts', '/']) {
     test(`${path} не шире экрана`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState('networkidle');

@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, UserRound } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -37,9 +37,6 @@ export function LandingTopBar({ partners }: { partners: PartnerGroup[] }) {
         <QttLogoAnimated className={`w-auto transition-[height] duration-300 ${scrolled ? 'h-10' : 'h-12 md:h-16'}`} />
       </Link>
       <div className="pointer-events-auto ml-auto flex gap-1.5">
-        <Link href="/search" aria-label="Поиск" className="flex size-10 items-center justify-center rounded-xl bg-white text-sky-950 transition hover:bg-yellow-400">
-          <Search className="size-4" aria-hidden />
-        </Link>
         <Link href="/login" aria-label="Войти" className="flex size-10 items-center justify-center rounded-xl bg-white text-sky-950 transition hover:bg-yellow-400" data-testid="landing-login">
           <UserRound className="size-4" aria-hidden />
         </Link>
