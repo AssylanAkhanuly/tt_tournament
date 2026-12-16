@@ -136,7 +136,7 @@ export function MyMatchBoard({ userId }: { userId: string }) {
   const loaded = useMyMatches();
   const d = loaded.data;
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="my-matches">
+    <div className="h-full min-h-0 overflow-y-auto " data-testid="my-matches">
       <div className="grid gap-4 p-4 lg:grid-cols-2">
         {!d ? (
           loaded.error ? (

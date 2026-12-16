@@ -18,6 +18,7 @@ import { useRatingCard } from '@/entities/rating';
 import type { ProfilePart } from './MemberProfile';
 import { STATUS_DOT } from '@/widgets/rating';
 
+import { ProfileBoard } from './profile/ProfileBoard';
 import { ProfileHero } from './profile/Hero';
 import { Kpis } from './profile/Kpis';
 import { RatingBlock } from './profile/RatingBlock';
@@ -70,7 +71,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
     // Свой профиль без карточки ✳ (30.11.2026): зарегистрировался, в рейтинге ещё не играл — шапка с именем и
     // «Изменить данные» всё равно нужны, иначе контакты и фото не поменять.
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="player-profile">
+      <div className="h-full min-h-0 overflow-y-auto " data-testid="player-profile">
         <div className="flex flex-col gap-4 p-4">
           <ProfileHero who={{ id: userId, name, region: '', birthYear: null, birthDate: null, sex: '', avatar, figure: null }} contacts={actions} />
           {noCard}
@@ -83,7 +84,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
   const h2h = <HeadToHead me={{ name: r.name, avatar: avatar ?? r.photo ?? null }} history={history} />;
   if (part)
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="player-profile-part" data-part={part}>
+      <div className="h-full min-h-0 overflow-y-auto " data-testid="player-profile-part" data-part={part}>
         <div className="flex flex-col gap-4 p-4">
           {part === 'rating' && (
             <>
@@ -97,9 +98,24 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
     );
   // Каждый блок — своей страницей и на компьютере ✳ 16.12.2026 (просьба владельца продукта: «как на телефоне»).
   const rest = phoneHeroOnly ? 'hidden' : '';
+  // Раскладка ✳ 17.12.2026 (просьба владельца продукта: «раскладка профиля не нравится»): отдельными контейнерами в два
+  // ряда — шапка и рядом показатели два на два; ниже динамика рейтинга и рядом личные встречи; кнопки — в шапке.
+  // Прежде всё шло столбцом: шапка во всю ширину почти пустая, а история уходила под край экрана.
+  const ROW = 'grid gap-3 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]';
+  const removedNote = r.removedAt ? (
+    // Текстом в голове шапки, без плашки ✳ (27.11.2026, решение владельца продукта).
+    <span className="flex items-center gap-2 text-[13px] font-semibold text-white/85" data-testid="card-removed">
+      <span aria-hidden className="size-2 rounded-full bg-white" />
+      Удалён из рейтинга {new Date(r.removedAt).toLocaleDateString('ru-RU')}
+    </span>
+  ) : undefined;
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="player-profile">
-      <div className="flex flex-col gap-4 p-4">
+    <div className="h-full min-h-0 overflow-y-auto " data-testid="player-profile">
+      {/* Широкий экран — `ProfileBoard` ✳ 17.12.2026; телефон — прежний столбец ниже. */}
+      <ProfileBoard userId={userId} card={card} avatar={avatar ?? r.photo ?? null} ownPage={ownPage} actions={actions} badge={removedNote} heroOnly={phoneHeroOnly} />
+      {children && <div className="hidden px-3 pb-3 md:block">{children}</div>}
+      <div className="flex flex-col gap-3 p-3 md:hidden">
+        <div className={ROW}>
         <ProfileHero
           who={{
             id: userId,
@@ -138,8 +154,11 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
             />
           }
         />
-        <div className={'flex flex-col gap-4 ' + rest}>
-          <Kpis rating={r.value} card={card} />
+          <div className={rest}>
+            <Kpis rating={r.value} card={card} className="h-full grid-cols-1 sm:grid-cols-2 [&>*]:min-h-0" />
+          </div>
+        </div>
+        <div className={ROW + ' items-start ' + rest}>
           <RatingBlock userId={userId} card={card} historyLink={!ownPage} />
           {h2h}
         </div>

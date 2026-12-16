@@ -26,7 +26,7 @@ import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { MatchCallBanner } from '@/features/match-call';
 import { tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
-const CARD = 'rounded-[18px] bg-neutral-50';
+const CARD = 'rounded-[18px] glass';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -276,7 +276,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
   const tabs: [Tab, string, number | null][] = [['overview', 'О турнире', null], ['schedule', 'Расписание', matches.length], ['players', 'Участники', people.length]];
 
   return (
-    <div ref={root} className="min-h-full bg-shell-page md:bg-transparent" data-testid="player-tournament">
+    <div ref={root} className="min-h-full " data-testid="player-tournament">
       {/* Фото зала во всю ширину. */}
       <div className="sticky top-0 z-0 h-[clamp(220px,40vh,400px)] overflow-hidden bg-neutral-200" data-testid="player-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}

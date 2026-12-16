@@ -95,7 +95,7 @@ const TOPIC_LOOK: { bg: string; ink: string; icon: ReactNode }[] = [
     ink: 'text-qtt-lilac',
     icon: <BookOpen size={34} />,
   },
-  { bg: 'bg-brand-900', ink: 'text-white', icon: <Target size={34} /> },
+  { bg: 'bg-white/10', ink: 'text-white', icon: <Target size={34} /> },
   {
     bg: 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_40%,transparent)]',
     ink: 'text-qtt-coral',

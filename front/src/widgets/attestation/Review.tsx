@@ -121,7 +121,7 @@ export function Review({ r, d, onBack }: { r: Attempt & { review: ReviewItem[] }
                 {q.image && <img src={q.image} alt="" className="max-h-80 w-full rounded-xl border border-neutral-100 bg-neutral-50 object-contain" />}
                 <Options q={q} picked={q.answer} correct={q.correct} />
                 {q.explanation && (
-                  <div className="flex gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4" data-testid="review-explanation">
+                  <div className="flex gap-3 rounded-xl border border-neutral-200 bg-white/5 p-4" data-testid="review-explanation">
                     <Lightbulb size={18} className="mt-0.5 shrink-0 text-amber-500" />
                     <p className="m-0 text-[14px] leading-relaxed text-neutral-700">{q.explanation}</p>
                   </div>

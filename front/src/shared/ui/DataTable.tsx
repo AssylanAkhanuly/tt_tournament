@@ -165,8 +165,9 @@ export function DataTable<T>({
     '[&_th]:rounded-none [&_th:first-child]:pl-6 [&_td:first-child]:pl-6 [&_th:last-child]:pr-6 [&_td:last-child]:pr-6';
 
   return (
-    // Таблица кабинета — своим контейнером над узором оболочки ✳ 16.12.2026 («всё — в контейнерах, без общей обёртки»).
-    <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare || site ? '' : cards ? 'max-md:bg-shell-page md:m-3' : 'max-md:bg-shell-page md:m-3 md:flex-initial md:overflow-hidden md:rounded-3xl md:glass')} data-testid={testId}>
+    // Таблица кабинета — своим контейнером над узором оболочки ✳ 16.12.2026 («всё — в контейнерах, без общей обёртки»):
+    // поиск, отбор и кнопки — отдельными элементами над узором, стеклом обёрнута только сама таблица.
+    <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare || site ? '' : 'gap-3 md:m-3')} data-testid={testId}>
       {site && (search || filters || actions) ? (
         // ✳ 16.12.2026 — тёмная, как поиск календаря (`HeroSearch dark`): кнопки отбора и выгрузки полупрозрачные.
         <div className="flex shrink-0 items-center justify-center gap-2 px-5 pb-10 md:gap-3 md:pb-12 [&>:not(form)_button]:h-12 [&>:not(form)_button]:rounded-2xl [&>:not(form)_button]:border-0 [&>:not(form)_button]:bg-white/10 [&>:not(form)_button]:text-white [&>:not(form)_button]:hover:bg-white/20 [&>button]:h-12 [&>button]:rounded-2xl [&>button]:border-0 [&>button]:bg-white/10 [&>button]:text-white [&>button]:hover:bg-white/20" data-testid="table-site-bar">
@@ -198,7 +199,7 @@ export function DataTable<T>({
           {actions}
         </div>
       ) : (search || filters || count || actions) && (
-        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-neutral-200 px-6 py-3 max-md:flex-nowrap max-md:px-4">
+        <div className={'flex shrink-0 flex-wrap items-center gap-3 max-md:flex-nowrap ' + (bare ? 'border-b border-neutral-200 px-6 py-3 max-md:px-4' : 'max-md:px-4 max-md:pt-3')}>
           {search && (
             // На телефоне поиск — на всю строку, значок настроек рядом.
             <SearchField aria-label="Поиск" value={query} onChange={onQuery} className="min-w-0 max-md:flex-1 md:w-72">
@@ -221,7 +222,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className={'min-h-0 flex-1 overflow-auto ' + (bare || site || cards ? '' : 'glass md:flex-initial md:rounded-3xl')}>
         {error ? (
           <p className="px-6 py-4 text-[13px] text-red-600" data-testid="table-error">
             {error}

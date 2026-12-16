@@ -22,7 +22,7 @@
    тренер (`Picker`; виден, если хоть у кого-то в строках тренер есть).
    HeroUI + Tailwind. */
 
-import { Button, Popover, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
+import { Button, ButtonGroup, Popover, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { Check, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -289,15 +289,17 @@ export function PlansTimeline({ onOpenPlan }: { onOpenPlan: (memberId: string) =
           раздел назван в меню; период — у стрелок. Переключатели — HeroUI. */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4">
         <div className="flex items-center gap-1">
-          <Button isIconOnly size="sm" variant="tertiary" aria-label="Назад" onPress={() => setShift((s) => s - 1)}>
-            <ChevronLeft size={16} />
-          </Button>
-          <Button size="sm" variant="tertiary" onPress={() => setShift(0)} data-testid="plan-board-today">
-            Сегодня
-          </Button>
-          <Button isIconOnly size="sm" variant="tertiary" aria-label="Вперёд" onPress={() => setShift((s) => s + 1)}>
-            <ChevronRight size={16} />
-          </Button>
+          <ButtonGroup variant="outline" size="sm">
+            <Button isIconOnly aria-label="Назад" onPress={() => setShift((s) => s - 1)}>
+              <ChevronLeft size={16} />
+            </Button>
+            <Button onPress={() => setShift(0)} data-testid="plan-board-today">
+              Сегодня
+            </Button>
+            <Button isIconOnly aria-label="Вперёд" onPress={() => setShift((s) => s + 1)}>
+              <ChevronRight size={16} />
+            </Button>
+          </ButtonGroup>
           <span className="ml-2 text-[15px] font-semibold tabular-nums" data-testid="plan-board-period">
             {title}
           </span>

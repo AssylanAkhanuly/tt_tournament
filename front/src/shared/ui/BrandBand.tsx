@@ -12,7 +12,7 @@ import { Brand } from '@/shared/kit/brand';
 export function BrandBand({ className = 'h-[150px]' }: { className?: string }) {
   return (
     <>
-      <div aria-hidden className={'absolute inset-x-0 top-0 rounded-b-[50%_56px] bg-qtt-blue md:hidden ' + className} data-testid="brand-band" />
+      <div aria-hidden className={'absolute inset-x-0 top-0 rounded-b-[50%_56px] glass md:hidden ' + className} data-testid="brand-band" />
       <div className="relative flex justify-center pt-4 pb-4 md:hidden">
         <Brand inverse size="sm" />
       </div>

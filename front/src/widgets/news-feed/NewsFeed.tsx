@@ -337,7 +337,7 @@ export function NewsFeed() {
   }, []);
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 pb-28 md:pb-6 md:bg-transparent" data-testid="news-feed">
+    <div className="h-full min-h-0 overflow-y-auto pb-28 md:pb-6 " data-testid="news-feed">
       <DesktopFeed
         items={items}
         streams={streams}

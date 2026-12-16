@@ -34,7 +34,6 @@ import { downloadFile } from '@/shared/lib/download';
 import { useInSiteFrame } from '@/shared/lib/siteFrame';
 import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { PlayerProfileView } from '@/widgets/national';
-import { CardHistory } from '@/widgets/rating';
 import { RatingShell } from './RatingShell';
 
 export function PlayerCardView({ userId }: { userId: string }) {
@@ -88,6 +87,8 @@ export function PlayerCardView({ userId }: { userId: string }) {
       ]}
     />
   );
+  // Кнопки председателя — плавающей стеклянной панелью внизу справа ✳ 17.12.2026 (просьба владельца продукта), над
+  // содержимым, а не полосой подвала: та отрезала низ страницы. Под последней строкой — запас, чтобы её не закрыть.
   const actions =
     data && editor ? (
       removed ? (
@@ -105,7 +106,7 @@ export function PlayerCardView({ userId }: { userId: string }) {
     ) : undefined;
 
   return (
-    <RatingShell actions={actions} bleed>
+    <RatingShell bleed>
       {done && (
         <p
           data-testid="chairman-result"
@@ -129,11 +130,15 @@ export function PlayerCardView({ userId }: { userId: string }) {
       {!error && loading && !data && <p className="px-6 py-6 text-[13px] text-neutral-500">Карточка загружается…</p>}
       {!error && data && (
         <PlayerProfileView userId={userId} card={card} ownPage>
-          <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white" data-testid="player-card">
-            <h2 className="m-0 px-5 pt-5 pb-3 text-[15px] font-semibold">История изменения рейтинга</h2>
-            <CardHistory history={data.history} />
-          </section>
+          {/* Истории изменений на странице нет ✳ 17.12.2026 (решение владельца продукта: «убрать таблицу целиком»);
+              под плавающими кнопками — запас, чтобы они не закрывали последний блок. */}
+          {actions && <div aria-hidden className="h-16 max-md:h-32" />}
         </PlayerProfileView>
+      )}
+      {actions && (
+        <div className="fixed right-6 bottom-6 z-30 rounded-2xl glass p-2 shadow-[0_20px_50px_color-mix(in_srgb,black_45%,transparent)] max-md:right-3 max-md:bottom-24" data-testid="card-actions">
+          {actions}
+        </div>
       )}
       {data && editor && (
         <AthleteEditDialog

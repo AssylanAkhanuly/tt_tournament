@@ -339,6 +339,9 @@
 
   --accent: var(--color-yellow-400);
   --accent-foreground: var(--color-sky-950);
+  /* Линии графиков кита (`Line`, `--primary`) — золотом главной ✳ 17.12.2026: тёмно-синий бренда пропадал на синем. */
+  --primary: var(--color-yellow-400);
+  --success: #34d399;
   --foreground: var(--color-neutral-900);
   --field-foreground: var(--color-neutral-900);
   --default-foreground: var(--color-neutral-900);
@@ -357,9 +360,10 @@
 
 /* Белые подложки кабинетов в тёмной ✳ 16.12.2026: экранов, свёрстанных до тёмной темы, — под три сотни мест с
    `bg-white` (панели, карточки, поля), а шкала `neutral` у них уже перевёрнута — текст светлый. Чтобы не править каждое,
-   белая подложка в тёмной — цвет карточки. Белый текст (`text-white` на синих блоках) не трогается. Вне слоёв —
+   белая подложка в тёмной — цвет карточки. То же у поверхностей оболочки (`bg-shell-page/side/canvas` — карточки,
+   панели, подвал действий): сплошными они закрывали узор фона. Белый текст (`text-white` на синих блоках) не трогается. Вне слоёв —
    перебивает утилиты Tailwind. */
-[data-app].dark :is(.bg-white, .bg-white\/40, .bg-white\/45, .bg-white\/50, .bg-white\/55, .bg-white\/60, .bg-white\/65, .bg-white\/70, .bg-white\/75),
+[data-app].dark :is(.bg-shell-page, .bg-shell-side, .bg-shell-canvas, .bg-white, .bg-white\/40, .bg-white\/45, .bg-white\/50, .bg-white\/55, .bg-white\/60, .bg-white\/65, .bg-white\/70, .bg-white\/75),
 [data-app] [data-theme-scope='dark'] .bg-white {
   /* ✳ 16.12.2026 («прозрачные, жидким стеклом»): не сплошная карточка, а стекло — полупрозрачно, с размытием, светлой
      кромкой (кольцом внутрь — размеры не меняются) и бликом по верху. */
@@ -725,4 +729,72 @@
   margin-bottom: calc(var(--kit-gutb, 0px) * -1);
   padding-left: var(--kit-gut, 0px);
   padding-right: var(--kit-gut, 0px);
+}
+
+/* Шапка таблиц в тёмной ✳ 16.12.2026: сплошная полоса HeroUI закрывала стекло таблицы — полупрозрачная. */
+[data-app].dark .table__column {
+  background-color: color-mix(in srgb, white 6%, transparent);
+}
+
+/* Поля и кнопки — одного вида ✳ 17.12.2026 (просьба владельца продукта: «кнопки и поля — одинаковыми»): поле ввода,
+   поиск, выпадающий список, число, дата, вторичные кнопки и переключатели вида — одной высоты (40 px у обычного
+   размера), с одной тёмной полупрозрачной заливкой, светлой кромкой и скруглением 12 px; фокус — золотой кромкой.
+   Главная кнопка — золотая (правило выше), выбранный вариант переключателя — тоже золотой. Маленькие (`--sm`) и
+   прозрачные (`--ghost`) кнопки в строках таблиц не трогаются. */
+[data-app].dark :is(.input, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group, .button:not(.button--sm, .button--ghost), .toggle-button:not(.button--sm)) {
+  min-height: 2.5rem;
+}
+[data-app].dark :is(.input, .textarea, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group,
+  .button--secondary, .button--tertiary, .button--outline, .toggle-button) {
+  background-color: color-mix(in srgb, var(--color-sky-950) 55%, transparent);
+  border: 1px solid color-mix(in srgb, white 24%, transparent);
+  border-radius: 0.75rem;
+  box-shadow: none;
+  color: #ffffff;
+}
+[data-app].dark :is(.input, .textarea, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group):is(:focus, :focus-within, [data-focus-within='true'], [data-focused='true']) {
+  border-color: var(--color-yellow-400);
+}
+[data-app].dark :is(.number-field__group, .input-group, .date-input-group) .input {
+  background: transparent;
+  border: 0;
+  min-height: 0;
+}
+/* Группа кнопок и переключатель вида — одним блоком ✳ 17.12.2026 (просьба владельца продукта: «кнопки группой»): кнопки
+   стык в стык, скруглены только внешние углы, соседние кромки сливаются в одну черту. */
+[data-app].dark :is(.button-group, .toggle-button-group) {
+  gap: 0;
+}
+[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button) {
+  border-radius: 0;
+}
+[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):not(:first-child) {
+  margin-left: -1px;
+}
+[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):first-child {
+  border-top-left-radius: 0.75rem;
+  border-bottom-left-radius: 0.75rem;
+}
+[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):last-child {
+  border-top-right-radius: 0.75rem;
+  border-bottom-right-radius: 0.75rem;
+}
+[data-app].dark :is(.button-group, .toggle-button-group) > :is(.toggle-button[data-selected='true'], .toggle-button[aria-pressed='true']) {
+  position: relative;
+  z-index: 1;
+}
+[data-app].dark .toggle-button:is([data-selected='true'], [aria-pressed='true']) {
+  background-color: var(--color-yellow-400);
+  border-color: var(--color-yellow-400);
+  color: var(--color-sky-950);
+}
+[data-app].dark .button--icon-only:not(.button--sm, .button--ghost) {
+  min-width: 2.5rem;
+}
+
+/* Выбранный пункт меню и списка в тёмной ✳ 17.12.2026: кит и диалоги красят его `data-[selected]:text-brand-700/900`
+   по светлой шкале — на тёмном это тёмно-синий текст на тёмном. Выбранный — золотым на лёгкой подсветке. */
+[data-app].dark :is(.menu-item, .list-box-item):is([data-selected='true'], [aria-checked='true']) {
+  background-color: color-mix(in srgb, white 10%, transparent);
+  color: var(--color-yellow-400);
 }

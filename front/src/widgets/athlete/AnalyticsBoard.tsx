@@ -98,7 +98,7 @@ export function AnalyticsBoard({ userId, tournamentHref }: { userId: string; tou
   const t = a.totals;
   const share = t.matches ? Math.round((t.wins / t.matches) * 100) : null;
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="analytics">
+    <div className="h-full min-h-0 overflow-y-auto " data-testid="analytics">
       <div className="flex flex-col gap-4 p-4">
         {a.seasons.length > 0 && (
           <ToggleButtonGroup

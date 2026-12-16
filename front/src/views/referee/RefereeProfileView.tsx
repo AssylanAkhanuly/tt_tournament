@@ -146,7 +146,7 @@ export function RefereeJournalView() {
   const card = useRefereeRatingCard(user?.id ?? '', year);
   return (
     <RefereeShell active="Журнал начислений" bleed>
-      <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto bg-neutral-100 p-4 md:bg-transparent">
+      <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4 ">
         {years.length > 1 && (
           <ToggleButtonGroup
             size="sm"
@@ -181,7 +181,7 @@ export function RefereeHistoryView() {
   const profile = useRefereeProfile(user?.id ?? '');
   return (
     <RefereeShell active="История судейства" bleed>
-      <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 p-4 md:bg-transparent">
+      <div className="h-full min-h-0 overflow-y-auto p-4 ">
         {profile.data ? <RefereeHistory profile={profile.data} tournamentHref={(id) => tournamentHref('referee', id)} /> : <Spinner className="m-6" />}
       </div>
     </RefereeShell>

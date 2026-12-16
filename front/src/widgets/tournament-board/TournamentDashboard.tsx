@@ -1020,7 +1020,7 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
 
   return (
     <div
-      className={'h-full overflow-y-auto ' + (narrow ? 'bg-white' : 'bg-neutral-50')}
+      className="h-full overflow-y-auto"
       // Доля прокрутки для шапки телефона: лист наезжает, шапка темнеет.
       onScroll={narrow ? (e) => e.currentTarget.style.setProperty('--hero-p', String(Math.min(1, e.currentTarget.scrollTop / 320))) : undefined}
       data-testid="tournament-overview"

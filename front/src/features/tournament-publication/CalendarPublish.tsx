@@ -93,7 +93,7 @@ export function CalendarPublish({ count, onPublished }: { count: number; onPubli
     <Drawer state={state}>
       <Button size="sm" variant={count ? 'primary' : 'outline'} className="rounded-xl" isDisabled={!count} data-testid="calendar-publish-open" data-count={count}>
         <Send size={15} /> Опубликовать
-        {count > 0 && <span className="ml-0.5 rounded-full bg-amber-400 px-1.5 text-[11px] font-semibold leading-4 text-amber-950">{count}</span>}
+        {count > 0 && <span className="ml-0.5 rounded-full bg-rose-600 px-1.5 text-[11px] font-semibold leading-4 text-white">{count}</span>}
       </Button>
       <Drawer.Backdrop>
         <SideContent>

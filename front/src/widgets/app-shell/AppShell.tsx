@@ -269,13 +269,13 @@ export function AppShell({
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* Телефон: шапки нет ✳ (23.11.2026, решение владельца продукта) — разделы
             и человек в плавающей панели вкладок внизу. */}
-        {/* Сайдбар — плавающей панелью над узором ✳ 16.12.2026: отступ от краёв, скругление, полупрозрачная заливка с
-            размытием (образец владельца продукта — панель чатов Telegram Web). */}
-        <aside className="flex w-full shrink-0 flex-col border-b border-shell-line bg-shell-side px-3 py-2 max-md:hidden md:m-3 md:mr-0 md:w-60 md:rounded-3xl md:glass md:py-3 md:shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] md:backdrop-blur-md">
+        {/* Сайдбар — плавающими панелями над узором ✳ 16.12.2026 (образец владельца продукта — панель чатов Telegram Web):
+            три отдельных стеклянных блока с зазором — карточка рабочего места, меню, карточка человека. */}
+        <aside className="flex w-60 shrink-0 flex-col gap-3 max-md:hidden md:m-3 md:mr-0">
           {/* Верх сайдбара ✳ (21.11.2026, образец Visitly): карточка рабочего
               места — знак, «ФНТ РК», роль; ⇅ — смена роли. Карточка ведёт на
               уровень выше (`home`). Поиска нет ✳ (21.11.2026, решение владельца продукта). */}
-          <div className="flex shrink-0 items-center gap-1 rounded-lg border border-shell-line bg-shell-active p-1 max-md:mr-12 md:mb-4">
+          <div className="flex shrink-0 items-center gap-1 rounded-3xl glass p-2.5 shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)]">
             <a
               href={home ?? '#'}
               onClick={(e) => {
@@ -320,15 +320,15 @@ export function AppShell({
             )}
           </div>
           {context && (
-            <div className="mb-2 md:mb-3 md:border-b md:border-shell-line md:pb-3 max-md:[&_[data-testid=tournament-context]]:hidden">
+            <div className="shrink-0 rounded-3xl glass p-3 shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] max-md:[&_[data-testid=tournament-context]]:hidden">
               {context}
             </div>
           )}
-          {nav.length > 0 && !nav.some((n) => n.group) && (
-            <p className="px-2 pb-1 text-[10px] font-semibold tracking-wider text-shell-faint uppercase max-md:hidden">Главное меню</p>
-          )}
           {nav.length > 0 && (narrow ? nav.some((n) => n.label === active && n.children?.length) : true) && (
-            <nav className="flex gap-0.5 overflow-x-auto md:flex-col" aria-label="Разделы">
+            <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto rounded-3xl glass px-3 py-3 [scrollbar-width:none] shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)]" aria-label="Разделы">
+              {!nav.some((n) => n.group) && (
+                <p className="px-2 pb-1 text-[10px] font-semibold tracking-wider text-shell-faint uppercase max-md:hidden">Главное меню</p>
+              )}
               {nav.map((item, k) => {
                 const on = item.label === active;
                 const heading = item.group && item.group !== nav[k - 1]?.group ? item.group : null;
@@ -413,7 +413,7 @@ export function AppShell({
             </nav>
           )}
 
-          <div className="max-md:absolute max-md:right-4 max-md:top-2 max-md:w-10 md:mt-auto md:pt-3">
+          <div className="mt-auto">
             {/* Телефон ✳ (03.11.2026, решение владельца продукта): меню человека —
                 панелью снизу, а не выпадающим списком. */}
             {narrow ? (
@@ -423,7 +423,7 @@ export function AppShell({
             <Dropdown>
               <Dropdown.Trigger
                 data-testid="side-person"
-                className="flex w-full items-center gap-2.5 rounded-xl border border-shell-line bg-shell-active px-2.5 py-2 text-left hover:bg-shell-side-hover max-md:size-10 max-md:justify-center max-md:p-0"
+                className="flex w-full items-center gap-2.5 rounded-3xl glass px-3 py-3 text-left shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] hover:bg-shell-side-hover"
                 aria-label={person.name}
               >
                 <Avatar size="sm">
@@ -495,7 +495,7 @@ export function AppShell({
 
         {/* Тело — без общей обёртки, прямо на узоре ✳ 16.12.2026 (просьба владельца продукта: «не оборачивать всё одной
             обёрткой»): части страниц стоят своими контейнерами с фоном, между ними виден узор. */}
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative max-md:bg-shell-canvas ' : floating || railViews ? 'relative bg-transparent ' : 'bg-transparent ') }>
+        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative ' : floating || railViews ? 'relative bg-transparent ' : 'bg-transparent ') }>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳
@@ -688,7 +688,7 @@ export function AppShell({
             )}
           </div>
           {/* Полоса действий внизу: кнопки кабинета (`actions`) и экрана (`PageFooter`, порталом) ✳ (01.12.2026). */}
-          <div ref={setFooter} className="flex shrink-0 items-center justify-end gap-2 border-t border-shell-line bg-shell-page px-6 py-3 empty:hidden max-md:px-4" data-testid="page-footer">
+          <div ref={setFooter} className="flex shrink-0 items-center justify-end gap-2 px-6 py-3 empty:hidden max-md:px-4" data-testid="page-footer">
             {actions}
           </div>
         </main>

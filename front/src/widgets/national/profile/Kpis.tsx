@@ -56,7 +56,12 @@ const Up = ({ v }: { v: number }) => (
 );
 
 /** `rating` — текущее значение (у члена сборной — из строки состава, у спортсмена — из карточки). */
-export function Kpis({ rating, card }: { rating: number | null; card: ReturnType<typeof useRatingCard> }) {
+export function Kpis({ rating, card, className = 'grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4' }: {
+  rating: number | null;
+  card: ReturnType<typeof useRatingCard>;
+  /** Сетка карточек: по умолчанию — в ряд на широком экране; рядом с шапкой — два на два. */
+  className?: string;
+}) {
   // Сервер отдаёт историю новыми вперёд; здесь — от старых к новым.
   const history: RatingEntry[] = (card.data?.history ?? [])
     .filter((h) => !h.isReverted)
@@ -77,7 +82,7 @@ export function Kpis({ rating, card }: { rating: number | null; card: ReturnType
   const shareLine = matches.map((_, i) => (matches.slice(0, i + 1).filter((m) => m.won).length / (i + 1)) * 100);
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4" data-testid="profile-kpis">
+    <div className={'grid gap-3 ' + className} data-testid="profile-kpis">
       <Kpi
         label="Рейтинг"
         value={rating !== null ? num2(rating) : '—'}

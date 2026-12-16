@@ -51,7 +51,7 @@ export function TablePagination({
       className={
         dark
           ? 'flex shrink-0 justify-center px-6 pt-2 pb-6 [&_button]:text-white [&_button:hover]:bg-white/10 [&_[aria-current=page]]:bg-yellow-400! [&_[aria-current=page]]:text-sky-950! [&_[data-active=true]]:bg-yellow-400! [&_[data-active=true]]:text-sky-950!'
-          : 'flex shrink-0 justify-center border-t border-neutral-200 px-6 py-2'
+          : 'flex shrink-0 justify-center px-6 py-2'
       }
     >
       {/* У HeroUI пагинация растянута на всю ширину и прижата влево — сужаем. */}

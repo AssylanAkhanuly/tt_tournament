@@ -115,7 +115,7 @@ export function PlayerHomeView() {
   const mine = useMyProfile();
   return (
     <PlayerShell active="Главная">
-      <div className="h-full overflow-y-auto bg-neutral-100 md:bg-transparent">
+      <div className="h-full overflow-y-auto ">
         {user && <PlayerHome userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} tournamentHref={tournamentPath} />}
       </div>
     </PlayerShell>
@@ -146,7 +146,7 @@ export function PlayerTournamentView({ id }: { id: string }) {
       ) : !t ? (
         <Spinner className="m-auto self-center" />
       ) : (
-        <div className="h-full overflow-y-auto bg-white md:bg-transparent">
+        <div className="h-full overflow-y-auto ">
           {user && <PlayerTournament t={t} me={user.id} onBack={() => (history.length > 1 ? router.back() : router.push('/player/calendar'))} />}
         </div>
       )}

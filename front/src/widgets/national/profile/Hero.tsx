@@ -138,16 +138,16 @@ export function ProfileHero({ who, place, tag, tags, badge, danger = false, join
           src={who.figure ?? placeholderOf(face)}
           alt=""
           // Контур-заглушка на тёмной шапке — белым ✳ (27.11.2026).
-          className={'absolute right-10 bottom-0 h-[94%] w-auto max-w-none object-contain object-bottom max-md:hidden ' + (who.figure ? '' : 'opacity-70 brightness-0 invert')}
+          className={'absolute right-6 bottom-0 h-[94%] w-auto max-w-[32%] object-contain object-bottom max-md:hidden ' + (who.figure ? '' : 'opacity-70 brightness-0 invert')}
           data-testid="member-figure"
           data-photo={who.figure ? 'yes' : 'no'}
         />
       </div>
       {figureSlot && <span className="absolute top-3 right-3 z-10">{figureSlot}</span>}
-      <div className="relative flex min-h-72 flex-wrap items-center gap-x-8 gap-y-5 p-6 md:pr-80">
+      <div className="relative flex min-h-72 flex-wrap items-center gap-x-8 gap-y-5 p-6 md:pr-[34%]">
         <div className="relative shrink-0">
           <div
-            className={'grid size-36 place-items-center overflow-hidden rounded-full border-4 border-white max-md:size-24 bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ' + (ring ? 'ring-4 ' + RING[ring] : '')}
+            className={'grid size-32 place-items-center overflow-hidden rounded-full border-4 border-white max-md:size-24 2xl:size-36 bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ' + (ring ? 'ring-4 ' + RING[ring] : '')}
             data-testid="member-photo-ring"
             data-status={ring ?? ''}
           >

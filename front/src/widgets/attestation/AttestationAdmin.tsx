@@ -541,7 +541,7 @@ export function AttestationSettingsForm() {
     }
   }
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-100 p-4 md:bg-transparent">
+    <div className="h-full min-h-0 overflow-y-auto p-4 ">
       <section className={CARD + ' max-w-xl gap-4 p-5'} data-testid="attestation-settings">
         {FIELDS.map((f) => (
           <TextField

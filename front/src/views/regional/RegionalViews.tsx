@@ -220,7 +220,7 @@ export function RegionBrigadesView() {
       ) : !d ? (
         <Spinner className="m-auto self-center" />
       ) : (
-        <div className="h-full overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="region-brigades">
+        <div className="h-full overflow-y-auto " data-testid="region-brigades">
           <div className="flex flex-col gap-4 p-4">
             {d.regions.length > 1 && <RegionPicker regions={d.regions} region={d.region} onPick={pick} />}
             {!d.tournaments.length && <EmptyBox title="Турниров в регионе нет" text={d.region} />}

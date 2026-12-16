@@ -98,7 +98,7 @@ export function HeadToHead({ me, history }: { me: { name: string; avatar: string
                     <span className="truncate text-right text-[13px] font-medium" title={me.name}>
                       {shortName(me.name)}
                     </span>
-                    <Face name={me.name} src={me.avatar} tone="bg-[color-mix(in_srgb,var(--color-qtt-violet)_24%,transparent)] text-qtt-violet" />
+                    <Face name={me.name} src={me.avatar} tone="bg-yellow-400 text-sky-950" />
                   </span>
                   <span className={'px-1 text-[18px] font-semibold tabular-nums ' + lead} data-testid="h2h-score">
                     {r.wins}:{r.losses}

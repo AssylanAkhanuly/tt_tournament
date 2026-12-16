@@ -192,7 +192,7 @@ export function RatingShell({
           {children}
         </div>
       ) : (
-      <div className="min-h-0 flex-1 overflow-auto bg-neutral-50 px-4 pb-6 md:px-6 [&>*]:shrink-0">
+      <div className="min-h-0 flex-1 overflow-auto px-4 pb-6 md:px-6 [&>*]:shrink-0">
         {title ? (
           <h1 className="pb-4 pt-5 text-xl font-semibold tracking-tight">{title}</h1>
         ) : (

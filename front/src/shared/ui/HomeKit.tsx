@@ -59,7 +59,7 @@ export function Fig({ icon, value, label }: { icon: ReactNode; value: ReactNode;
 /** Тёмная карточка сезона: кольцо с подписью слева, цифры справа. */
 export function SeasonCard({ title, share, shareLabel, children, testId }: { title: string; share: number | null; shareLabel: string; children: ReactNode; testId?: string }) {
   return (
-    <section className="flex items-center gap-5 rounded-[24px] bg-brand-600 p-5 max-sm:gap-4 max-sm:p-4" data-testid={testId}>
+    <section className="flex items-center gap-5 rounded-[24px] glass p-5 max-sm:gap-4 max-sm:p-4" data-testid={testId}>
       <div className="flex flex-col items-center gap-2">
         <span className="self-start text-[13px] font-medium text-white/80">{title}</span>
         <Ring share={share} />

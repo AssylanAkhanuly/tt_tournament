@@ -142,7 +142,7 @@ export function BracketPoster({ bracket, lastRounds, fit = 'contain' }: {
   const rounds = Array.from({ length: last - min + 1 }, (_, i) => min + i);
 
   return (
-    <div ref={box} className={'relative h-full w-full select-none bg-neutral-100 ' + (fit === 'width' ? 'overflow-y-auto' : 'overflow-hidden')} data-testid="bracket-poster">
+    <div ref={box} className={'relative h-full w-full select-none ' + (fit === 'width' ? 'overflow-y-auto' : 'overflow-hidden')} data-testid="bracket-poster">
       <div className="relative" style={{ height: fit === 'width' ? height + 48 : '100%' }}>
         <div
           ref={poster}

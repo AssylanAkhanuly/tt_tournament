@@ -93,7 +93,7 @@ export function MemberProfile({
   // Пункты подготовки и сведения своей страницей — без серого поля и обёртки ✳ (13–14.12.2026, просьбы владельца продукта).
   if (part === 'facts')
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-shell-page md:bg-transparent" data-testid="member-profile-part" data-part={part}>
+      <div className="h-full min-h-0 overflow-y-auto " data-testid="member-profile-part" data-part={part}>
         {/* На компьютере — своим контейнером над узором ✳ 16.12.2026. */}
         <div className="md:m-3 md:overflow-hidden md:rounded-3xl md:glass">
           <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} bare />
@@ -102,7 +102,7 @@ export function MemberProfile({
     );
   if (part === 'points')
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:bg-transparent md:pb-0" data-testid="member-profile-part" data-part={part}>
+      <div className="h-full min-h-0 overflow-y-auto pb-28 md:pb-0" data-testid="member-profile-part" data-part={part}>
         {planSteps}
         {/* Весь план — здесь же, вместо кнопки «Весь план» ✳ (13.12.2026, просьба владельца продукта). */}
         <PlanBoard memberId={member.id} canCreate={member.access.planAuthor} onChanged={onChanged} />
@@ -110,7 +110,7 @@ export function MemberProfile({
     );
   if (part)
     return (
-      <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas md:bg-transparent" data-testid="member-profile-part" data-part={part}>
+      <div className="h-full min-h-0 overflow-y-auto " data-testid="member-profile-part" data-part={part}>
         <div className="flex flex-col gap-4 p-4">
           {part === 'rating' && (
             <>
@@ -126,7 +126,7 @@ export function MemberProfile({
   // Каждый блок — своей страницей и на компьютере ✳ 16.12.2026 (просьба владельца продукта: «как на телефоне»).
   const rest = phoneHeroOnly ? 'hidden' : '';
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-shell-canvas md:bg-transparent" data-testid="member-profile">
+    <div className="h-full min-h-0 overflow-y-auto " data-testid="member-profile">
       <div className={'grid gap-4 p-4 ' + (phoneHeroOnly ? '' : 'xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start')}>
         <div className="flex min-w-0 flex-col gap-4">
           <Hero member={member} card={card} onChanged={onChanged} actions={heroActions} />

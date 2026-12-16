@@ -205,7 +205,7 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
   );
 
   return (
-    <div className="relative h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:bg-transparent md:pb-6" data-testid="played">
+    <div className="relative h-full min-h-0 overflow-y-auto pb-28 md:pb-6" data-testid="played">
       {/* Телефон — лентой и списком (образец «Matches»). */}
       <div className="md:hidden">
         {/* Синяя шапка со знаком ✳ (14.12.2026): уходит под ленту последних турниров. */}
@@ -315,7 +315,7 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
               // eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public`
               <img src={tournamentPhoto(featured.tournamentId)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
             )}
-            <span aria-hidden className="absolute inset-0 -z-10 bg-[color-mix(in_srgb,var(--color-brand-950)_82%,transparent)]" />
+            <span aria-hidden className="absolute inset-0 -z-10 bg-[color-mix(in_srgb,var(--color-sky-950)_82%,transparent)]" />
             <div className="flex flex-col items-center gap-1 px-6 pt-5 text-center">
               <span className="rounded-full bg-white/15 px-3 py-0.5 text-[12px]">{dayMonth(featured.date)}</span>
               <span className="text-[14px] text-white/80">{featured.tournamentName}</span>

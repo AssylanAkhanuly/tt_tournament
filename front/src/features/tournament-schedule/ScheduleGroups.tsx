@@ -149,7 +149,7 @@ function GroupTable({
     return map;
   }, [matches, group.id]);
   const ranked = [...pairs.values()].some((m) => m.status === 'finished');
-  const th = 'border-b border-neutral-200 bg-neutral-100 px-3 py-2 text-[12px] font-semibold text-neutral-500';
+  const th = 'border-b border-neutral-200 bg-white/5 px-3 py-2 text-[12px] font-semibold text-neutral-500';
   return (
     <section
       ref={setNodeRef}

@@ -267,7 +267,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
   const results = s.matches.filter(finished).sort(byTime).reverse().slice(0, 12);
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-neutral-50 md:grid md:grid-cols-[4fr_1fr] md:overflow-hidden md:bg-transparent" data-testid="tables-board">
+    <div className="h-full min-h-0 overflow-y-auto md:grid md:grid-cols-[4fr_1fr] md:overflow-hidden md:bg-transparent" data-testid="tables-board">
       {/* Один заголовок на оба вида ✳ (23.11.2026, решение владельца продукта):
           поиск и справа переключатель «Карточки · Таблица»; страницы — те же. */}
       <div className="flex min-h-0 flex-col pt-[var(--page-top,0px)] max-md:min-h-[60vh] [&_[data-testid=tables-table]]:bg-transparent">
@@ -305,7 +305,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
             asTable
               ? undefined
               : (rows) => (
-                  <div className="grid min-h-full grid-cols-2 content-start gap-x-4 gap-y-5 bg-neutral-50 p-5 max-md:p-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 md:bg-transparent">
+                  <div className="grid min-h-full grid-cols-2 content-start gap-x-4 gap-y-5 p-5 max-md:p-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                     {rows.map((r) => (
                       <TableCard key={r.table} table={r.table} m={r.m} s={s} onCall={setCalling} />
                     ))}
@@ -314,7 +314,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
           }
         />
       </div>
-      <aside className="flex min-h-0 flex-col gap-2 border-l border-neutral-200 bg-neutral-100 pt-[var(--page-top,0px)] max-md:border-t max-md:border-l-0 md:grid md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+      <aside className="flex min-h-0 flex-col gap-2 pt-[var(--page-top,0px)] md:grid md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
         <Panel title="Ближайшие матчи" testId="tables-upcoming">
           {upcoming.length ? (
             <ul className="m-0 list-none p-0">
