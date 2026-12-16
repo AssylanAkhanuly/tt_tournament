@@ -405,6 +405,8 @@
    на `<html>` (имя с хэшем), `:where()` — нулевая специфичность, поэтому класс
    next/font всегда сильнее. В Storybook класса нет — остаётся просто Inter. */
 :where(:root) { --font-inter: Inter; }
+/* То же для узкой гарнитуры заголовков (`--font-poster`, Oswald из next/font) ✳ 16.12.2026. */
+:where(:root) { --font-poster: Oswald; }
 
 @layer base {
   :where([data-app]) body {
