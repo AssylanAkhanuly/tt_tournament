@@ -42,8 +42,8 @@ export function CalendarFilter({ base, params, categories, regions }: { base: st
   const count = [params.category, params.region].filter(Boolean).length;
   return (
     <FilterPopover label={count ? `Фильтр · ${count}` : 'Фильтр'} on={count > 0} testId="calendar-filter" dark>
-      <FilterChips label="Категория" name="category" options={categories} base={base} params={params} testId="filter-category" />
-      {regions.length > 0 && <FilterChips label="Регион" name="region" options={regions.map((r) => [r, r])} base={base} params={params} testId="filter-region" />}
+      <FilterChips label="Категория" name="category" options={categories} base={base} params={params} testId="filter-category" dark />
+      {regions.length > 0 && <FilterChips label="Регион" name="region" options={regions.map((r) => [r, r])} base={base} params={params} testId="filter-region" dark />}
     </FilterPopover>
   );
 }

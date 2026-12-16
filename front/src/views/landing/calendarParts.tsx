@@ -19,13 +19,15 @@ export function hrefWith(base: string, params: Params, changes: Params = {}): st
 }
 
 /** Чипы одного отбора с подписью: «Все» и значения; выбранный — залит. Стоят в окошке «Фильтр» календаря. */
-export function FilterChips({ label, name, options, base, params, testId }: {
+export function FilterChips({ label, name, options, base, params, testId, dark = false }: {
   label: string;
   name: string;
   options: [string, string][];
   base: string;
   params: Params;
   testId: string;
+  /** Тёмная страница ✳ 16.12.2026: выбранный — жёлтым, остальные — полупрозрачными. */
+  dark?: boolean;
 }) {
   const current = params[name];
   const chip = (value: string | undefined, text: string) => {
@@ -36,7 +38,11 @@ export function FilterChips({ label, name, options, base, params, testId }: {
         href={hrefWith(base, params, { [name]: value, page: undefined })}
         scroll={false}
         aria-current={on ? 'true' : undefined}
-        className={`rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 ring-inset transition-colors ${on ? 'bg-neutral-900 text-white ring-neutral-900' : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-neutral-50'}`}
+        className={`rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 ring-inset transition-colors ${
+          dark
+            ? on ? 'bg-yellow-400 text-sky-950 ring-yellow-400' : 'bg-white/10 text-white/85 ring-white/10 hover:bg-white/20'
+            : on ? 'bg-neutral-900 text-white ring-neutral-900' : 'bg-white text-neutral-700 ring-neutral-200 hover:bg-neutral-50'
+        }`}
         data-testid={testId}
         data-value={value ?? ''}
       >
@@ -46,7 +52,7 @@ export function FilterChips({ label, name, options, base, params, testId }: {
   };
   return (
     <div className="flex min-w-0 flex-col gap-2.5" aria-label={label} role="group">
-      <span className="text-sm font-semibold text-neutral-900">{label}</span>
+      <span className={`text-sm font-semibold ${dark ? 'text-white' : 'text-neutral-900'}`}>{label}</span>
       <div className="flex flex-wrap gap-1.5">
         {chip(undefined, 'Все')}
         {options.map(([v, t]) => chip(v, t))}
@@ -63,7 +69,7 @@ export function ItemLink({ item, className, children, testId }: { item: Calendar
 /** Снимок зала по id — тот же выбор и порядок, что `tournamentPhoto` (`entities/tournament`) у страницы соревнования:
     сущность клиентская, серверной странице её не импортировать. */
 const PHOTOS = ['hall', 'arena', 'club', 'court'];
-function hallPhoto(id: string): string {
+export function hallPhoto(id: string): string {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `/tournament/${PHOTOS[h % PHOTOS.length]}.webp`;

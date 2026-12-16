@@ -43,21 +43,22 @@ export function LandingDock({ next }: { next: LandingTournament | null }) {
               <LayoutGrid className="size-5" strokeWidth={1.75} aria-hidden />
               Ещё
             </Popover.Trigger>
-            <Popover.Content placement="top" className="rounded-2xl">
-              <Popover.Dialog className="grid w-[min(92vw,520px)] grid-cols-2 gap-x-6 gap-y-4 p-5 text-sky-950 sm:grid-cols-3" aria-label="Все разделы" data-testid="dock-menu">
+            {/* Окно — тёмное, как страница ✳ 16.12.2026: подложка HeroUI перекрыта своей. */}
+            <Popover.Content placement="top" className="rounded-3xl bg-sky-900 text-white shadow-[0_24px_60px_-20px_color-mix(in_srgb,var(--color-sky-950)_90%,transparent)] ring-1 ring-white/10">
+              <Popover.Dialog className="grid w-[min(92vw,540px)] grid-cols-2 gap-x-6 gap-y-5 p-6 sm:grid-cols-3" aria-label="Все разделы" data-testid="dock-menu">
                 {SITE_NAV.map((item) => (
                   <div key={item.href} className="flex flex-col gap-1.5">
-                    <Link href={item.href} className="font-[family-name:var(--font-poster)] text-base font-bold uppercase hover:text-sky-600">
+                    <Link href={item.href} className="font-[family-name:var(--font-poster)] text-lg font-bold text-white uppercase transition-colors hover:text-yellow-400">
                       {item.label}
                     </Link>
                     {item.items?.map((i) => (
-                      <Link key={i.href} href={i.href} className="text-sm text-sky-950/70 hover:text-sky-600">
+                      <Link key={i.href} href={i.href} className="text-sm text-white/70 transition-colors hover:text-yellow-400">
                         {i.label}
                       </Link>
                     ))}
                   </div>
                 ))}
-                <Link href="/login" className="col-span-full flex h-10 items-center justify-center rounded-xl bg-sky-950 text-sm font-semibold text-white">
+                <Link href="/login" className="col-span-full flex h-11 items-center justify-center rounded-xl bg-yellow-400 font-[family-name:var(--font-poster)] text-sm font-bold text-sky-950 uppercase transition-colors hover:bg-yellow-300">
                   Войти
                 </Link>
               </Popover.Dialog>

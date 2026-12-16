@@ -23,7 +23,7 @@ export function FilterPopover({ label, on, testId, children, dark = false }: { l
         <SlidersHorizontal className="size-4" aria-hidden />
         <span className="max-md:sr-only">{label}</span>
       </Popover.Trigger>
-      <Popover.Content placement="bottom end" className="w-[min(26rem,calc(100vw-2rem))] rounded-3xl">
+      <Popover.Content placement="bottom end" className={`w-[min(26rem,calc(100vw-2rem))] rounded-3xl ${dark ? 'bg-sky-900 text-white ring-1 ring-white/10' : ''}`}>
         <Popover.Dialog className="flex flex-col gap-5 p-5" aria-label={label} data-testid={testId + '-panel'}>
           {children}
         </Popover.Dialog>

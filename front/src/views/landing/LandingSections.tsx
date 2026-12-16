@@ -13,7 +13,9 @@ import type { SiteSettings } from '@/server/site/settings';
 import logoInverse from '@/shared/kit/brand/qtt-logo-inverse.svg';
 import { assetUrl } from '@/shared/kit/asset';
 import { youtubeThumbUrl } from '@/shared/lib/siteMedia';
+import { placeholderFigure } from '@/shared/lib/figure';
 
+import { hallPhoto } from './calendarParts';
 import { dateRange, matchTime, newsDate } from './format';
 import { BigTitle, Carousel, CONDENSED, COLUMN, Countdown, GoldButton, PanelHead, Tag, TUCK } from './landingKit';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
@@ -76,18 +78,18 @@ export function LandingNews({ news }: { news: NewsCard[] }) {
 
 /* ——— Ближайший матч ——— */
 
-/** «Эмблема» встречи — как гербы клубов у образца: снимок игрока или обложка турнира; без снимка — инициалы игрока
- *  или белый знак QTT у турнира (✳ 16.12.2026: значков lucide здесь нет — просьба владельца продукта). */
-function Face({ name, photo, cup = false }: { name: string; photo: string | null; cup?: boolean }) {
-  const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('');
+/** «Эмблема» встречи — как гербы клубов у образца: снимок игрока или обложка турнира. Без снимка у игрока — аватар,
+ *  как везде на сайте (фигура-заглушка его пола, `placeholderFigure`, ✳ 16.12.2026 вместо инициалов — просьба владельца
+ *  продукта), у турнира — снимок зала, как в календаре (`hallPhoto`). */
+function Face({ name, photo, cup = false, id, sex }: { name: string; photo: string | null; cup?: boolean; id?: string; sex?: string | null }) {
   return (
-    <span className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-sky-950/60 ring-4 ring-white/15 md:size-28">
+    <span className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-[linear-gradient(180deg,var(--color-sky-300),var(--color-sky-600))] ring-4 ring-white/15 md:size-28" title={name}>
       {photo ? (
-        <img src={photo} alt="" className="size-full object-cover" />
+        <img src={photo} alt={name} className="size-full object-cover" />
       ) : cup ? (
-        <img src={LOGO_INVERSE} alt="" className="w-[70%]" />
+        <img src={hallPhoto(id ?? name)} alt="" className="size-full object-cover" />
       ) : (
-        <span className={`${CONDENSED} text-3xl text-white/80`}>{initials}</span>
+        <img src={placeholderFigure(id ?? name, sex)} alt={name} className="size-full origin-top scale-[1.2] object-cover object-top" />
       )}
     </span>
   );
@@ -99,7 +101,7 @@ const categoryOf = (t: LandingTournament) => SITE_CATEGORY_LABEL[t.siteCategory]
 
 /** Карточка встречи — шапка с турниром и «Скоро», две «эмблемы», названия, отсчёт и кнопки, как у образца. */
 function EventCard({ head, sub, faces, lines, at, href, light = false, testId }: {
-  head: string; sub: string; faces: { name: string; photo: string | null; cup?: boolean }[]; lines: string[]; at: string | null; href: string; light?: boolean; testId?: string;
+  head: string; sub: string; faces: { name: string; photo: string | null; cup?: boolean; id?: string; sex?: string | null }[]; lines: string[]; at: string | null; href: string; light?: boolean; testId?: string;
 }) {
   return (
     <article className={`flex w-full max-w-[480px] flex-col items-center gap-5 rounded-3xl p-5 text-center text-white md:p-6 ${light ? 'bg-sky-700' : 'bg-sky-800'}`} data-testid={testId}>
@@ -135,7 +137,7 @@ export function LandingNextMatch({ match, tournament }: { match: LandingMatch | 
         <EventCard
           head={match.tournamentName}
           sub={[match.at ? matchTime(match.at) : null, match.label].filter(Boolean).join(' · ')}
-          faces={[match.player1, match.player2].map((p) => ({ name: p.name, photo: p.photo }))}
+          faces={[match.player1, match.player2].map((p) => ({ name: p.name, photo: p.photo, id: p.id, sex: p.sex }))}
           lines={[surname(match.player1.name), surname(match.player2.name)]}
           at={match.at}
           href={`/competitions/${match.tournamentId}`}
@@ -146,7 +148,7 @@ export function LandingNextMatch({ match, tournament }: { match: LandingMatch | 
         <EventCard
           head={categoryOf(tournament!)}
           sub={[dateRange(tournament!.startsOn, tournament!.endsOn), tournament!.city].filter(Boolean).join(' · ')}
-          faces={[{ name: tournament!.name, photo: tournament!.cover, cup: true }]}
+          faces={[{ name: tournament!.name, photo: tournament!.cover, cup: true, id: tournament!.id }]}
           lines={[tournament!.name]}
           at={tournament!.startsAt}
           href={`/competitions/${tournament!.id}`}
@@ -172,7 +174,7 @@ export function LandingUpcoming({ list }: { list: LandingTournament[] }) {
             key={t.id}
             head={categoryOf(t)}
             sub={[dateRange(t.startsOn, t.endsOn), t.city].filter(Boolean).join(' · ')}
-            faces={[{ name: t.name, photo: t.cover, cup: true }]}
+            faces={[{ name: t.name, photo: t.cover, cup: true, id: t.id }]}
             lines={[t.name]}
             at={t.startsAt}
             href={`/competitions/${t.id}`}
@@ -200,13 +202,13 @@ function PlayerCard({ a, big = false }: { a: LandingTeam['athletes'][number]; bi
       <span className={`${CONDENSED} pointer-events-none absolute inset-x-0 top-6 text-center text-[120px] leading-none text-white/[0.06]`} aria-hidden>
         {last}
       </span>
-      {pic ? (
-        <img src={pic} alt="" loading="lazy" className={`absolute inset-x-0 bottom-0 mx-auto transition duration-500 group-hover:scale-105 ${a.figure ? 'h-[82%] w-auto object-contain object-bottom' : 'h-full w-full object-cover'}`} />
-      ) : (
-        <span className={`${CONDENSED} absolute inset-0 flex items-center justify-center text-8xl text-white/15`} aria-hidden>
-          {last[0]}
-        </span>
-      )}
+      {/* Нет снимка — фигура-заглушка его пола, как у аватаров сайта (✳ 16.12.2026, «заполнить все снимки»). */}
+      <img
+        src={pic ?? placeholderFigure(a.id, a.sex)}
+        alt=""
+        loading="lazy"
+        className={`absolute inset-x-0 bottom-0 mx-auto transition duration-500 group-hover:scale-105 ${a.figure || !pic ? 'h-[82%] w-auto object-contain object-bottom' : 'h-full w-full object-cover'}`}
+      />
       <span className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(to_top,var(--color-sky-950),transparent)]" aria-hidden />
       <span className="absolute top-4 left-4 flex gap-1.5">
         <Tag>{a.sex === 'f' ? 'Жен' : 'Муж'}</Tag>
