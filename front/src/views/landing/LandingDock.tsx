@@ -1,17 +1,21 @@
 'use client';
 
 import { Popover } from '@heroui/react';
-import { House, LayoutGrid, Trophy, TrendingUp, UsersRound } from 'lucide-react';
+import { ArrowRight, House, LayoutGrid, Trophy, TrendingUp, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import type { LandingTournament } from '@/server/site/landing';
+import type { PartnerGroup } from '@/server/site/partners';
+import type { SiteSettings } from '@/server/site/settings';
+import { CONDENSED } from '@/shared/ui/SiteKit';
 
-import { SITE_NAV } from './siteNav';
+import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 
 /* Плавающая навигация главной ✳ (16.12.2026, образец — toulousefc.com: жёлтая полоса снизу по центру «Home · Match ·
    Play · Équipes · Plus» и блок «Prochain match» рядом). Висит над страницей при прокрутке, обычной шапки на главной
-   нет. «Ещё» раскрывает все разделы сайта (`SITE_NAV`) окном HeroUI над полосой. Справа — ближайший турнир. */
+   нет. «Ещё» раскрывает разделы сайта окном HeroUI над полосой (✳ 16.12.2026 — как «Plus sur le club» образца, см. ниже).
+   Справа — ближайший турнир. */
 
 const TABS = [
   { href: '/', label: 'Главная', Icon: House },
@@ -24,7 +28,26 @@ const TAB = 'flex w-14 flex-col items-center gap-1 rounded-xl py-1.5 font-[famil
 
 const day = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 
-export function LandingDock({ next }: { next: LandingTournament | null }) {
+/** Карточки «Ещё»: раздел, снимок (зал — во всю карточку, фигура игрока — по низу на синем) ✳ 16.12.2026. */
+const MORE: { href: string; label: string; photo: string; figure?: boolean }[] = [
+  { href: '/federation', label: 'Федерация', photo: '/site/contacts.webp' },
+  { href: '/news', label: 'Новости', photo: '/tournament/arena.webp' },
+  { href: '/competitions', label: 'Турниры', photo: '/tournament/hall.webp' },
+  { href: '/teams', label: 'Сборные', photo: '/landing/hero/gerassimenko-figure.webp', figure: true },
+  { href: '/rating', label: 'Рейтинг', photo: '/landing/hero/zhubanov-figure.webp', figure: true },
+  { href: '/gallery', label: 'Галерея', photo: '/tournament/court.webp' },
+];
+/** Красные кнопки под карточками — разделы без снимка. */
+const BUTTONS: [string, string][] = [
+  ['/calendar', 'Календарь'],
+  ['/documents', 'Документы'],
+  ['/contacts', 'Контакты'],
+];
+const PARTNER_LOGOS = 8;
+
+export function LandingDock({ next, partners = [], social }: { next: LandingTournament | null; partners?: PartnerGroup[]; social?: SiteSettings['social'] }) {
+  const socials = social ? socialsOf(social) : [];
+  const logos = partners.flatMap((g) => g.partners).filter((p) => p.logo).slice(0, PARTNER_LOGOS);
   // Текущий раздел подчёркнут — на всех страницах сайта ✳ 16.12.2026 (рамка сайта по образцу).
   const path = usePathname() ?? '/';
   const current = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
@@ -43,24 +66,54 @@ export function LandingDock({ next }: { next: LandingTournament | null }) {
               <LayoutGrid className="size-5" strokeWidth={1.75} aria-hidden />
               Ещё
             </Popover.Trigger>
-            {/* Окно — тёмное, как страница ✳ 16.12.2026: подложка HeroUI перекрыта своей. */}
-            <Popover.Content placement="top" className="rounded-3xl bg-sky-900 text-white shadow-[0_24px_60px_-20px_color-mix(in_srgb,var(--color-sky-950)_90%,transparent)] ring-1 ring-white/10">
-              <Popover.Dialog className="grid w-[min(92vw,540px)] grid-cols-2 gap-x-6 gap-y-5 p-6 sm:grid-cols-3" aria-label="Все разделы" data-testid="dock-menu">
-                {SITE_NAV.map((item) => (
-                  <div key={item.href} className="flex flex-col gap-1.5">
-                    <Link href={item.href} className="font-[family-name:var(--font-poster)] text-lg font-bold text-white uppercase transition-colors hover:text-yellow-400">
-                      {item.label}
-                    </Link>
-                    {item.items?.map((i) => (
-                      <Link key={i.href} href={i.href} className="text-sm text-white/70 transition-colors hover:text-yellow-400">
-                        {i.label}
+            {/* «Ещё» — как «Plus sur le club» образца ✳ 16.12.2026 (просьба владельца продукта): золотой заголовок, ряд высоких
+                карточек-снимков с крупной подписью узкой прописными, под чертой — красные кнопки со стрелкой и «Следите за
+                нами» золотыми значками, под второй — логотипы партнёров. */}
+            <Popover.Content placement="top" className="rounded-[28px] bg-sky-900 text-white shadow-[0_24px_60px_-20px_color-mix(in_srgb,var(--color-sky-950)_90%,transparent)] ring-1 ring-white/10">
+              <Popover.Dialog className="w-[min(94vw,1080px)] p-0" aria-label="Все разделы" data-testid="dock-menu">
+                <div className="px-5 pt-6 pb-5 md:px-9 md:pt-8">
+                  <p className={`${CONDENSED} m-0 mb-4 text-lg text-yellow-400 md:text-xl`}>Ещё о федерации</p>
+                  <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6 md:gap-3">
+                    {MORE.map((c) => (
+                      <Link key={c.href} href={c.href} className="group relative isolate flex h-36 items-center justify-center overflow-hidden rounded-3xl bg-[linear-gradient(160deg,var(--color-sky-600),var(--color-sky-900))] md:h-72">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- снимок из public */}
+                        <img src={c.photo} alt="" className={`absolute inset-0 -z-10 size-full transition duration-500 group-hover:scale-105 ${c.figure ? 'object-contain object-bottom pt-6' : 'object-cover'}`} />
+                        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--color-sky-950)_25%,transparent),color-mix(in_srgb,var(--color-sky-950)_70%,transparent))]" />
+                        <span className={`${CONDENSED} px-2 text-center text-base leading-[0.95] text-white drop-shadow-[0_2px_8px_color-mix(in_srgb,black_60%,transparent)] md:text-[26px]`}>{c.label}</span>
                       </Link>
                     ))}
                   </div>
-                ))}
-                <Link href="/login" className="col-span-full flex h-11 items-center justify-center rounded-xl bg-yellow-400 font-[family-name:var(--font-poster)] text-sm font-bold text-sky-950 uppercase transition-colors hover:bg-yellow-300">
-                  Войти
-                </Link>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-5 py-5 md:px-9">
+                  {BUTTONS.map(([href, label]) => (
+                    <Link key={href} href={href} className={`${CONDENSED} flex h-12 min-w-40 flex-1 items-center justify-between gap-3 rounded-2xl bg-rose-600 px-5 text-base text-white transition hover:bg-rose-500 md:max-w-xs md:text-lg`}>
+                      {label} <ArrowRight className="size-5" aria-hidden />
+                    </Link>
+                  ))}
+                  <Link href="/login" className={`${CONDENSED} flex h-12 min-w-32 items-center justify-between gap-3 rounded-2xl bg-yellow-400 px-5 text-base text-sky-950 transition hover:bg-yellow-300 md:text-lg`}>
+                    Войти <ArrowRight className="size-5" aria-hidden />
+                  </Link>
+                  {socials.length > 0 && (
+                    <span className="flex items-center gap-4 md:ml-auto">
+                      <span className={`${CONDENSED} text-sm text-white`}>Следите за нами</span>
+                      {socials.map((k) => (
+                        <a key={k} href={social?.[k] ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} className="text-yellow-400 transition hover:text-yellow-300">
+                          <SocialIcon name={k} className="size-6" />
+                        </a>
+                      ))}
+                    </span>
+                  )}
+                </div>
+                {logos.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2 border-t border-white/10 px-5 py-4">
+                    {logos.map((p) => (
+                      <a key={p.id} href={p.url || '/partners'} target={p.url ? '_blank' : undefined} rel="noopener noreferrer" title={p.name} className="flex h-12 w-20 items-center justify-center rounded-xl bg-white p-2 transition hover:scale-105">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- логотип партнёра */}
+                        <img src={p.logo!} alt={p.name} className="max-h-full max-w-full object-contain" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </Popover.Dialog>
             </Popover.Content>
           </Popover>

@@ -23,7 +23,7 @@ export function SiteChrome({ chrome, children }: { chrome: SiteChromeData; child
       <LandingTopBar partners={chrome.partners} />
       <main className="flex-1">{children}</main>
       <LandingFooter social={chrome.settings.social} />
-      <LandingDock next={chrome.next} />
+      <LandingDock next={chrome.next} partners={chrome.partners} social={chrome.settings.social} />
     </div>
   );
 }
