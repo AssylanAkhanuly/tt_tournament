@@ -19,15 +19,16 @@ import { CONDENSED } from './landingStyles';
 /** Кто на первом экране и где ✳ 16.12.2026: шесть игроков сборной одной студийной серией (просьба владельца продукта:
  *  «перегенерировать снимки игроков»): портреты сделаны fal (`google/nano-banana-2.1/edit`) из настоящих снимков каждого —
  *  то же лицо и форма, стоят прямо, руки скрещены, серый студийный фон; фон убран `rembg`, все срезаны по бёдра. Стоят на
- *  нижнем крае карточки одним рядом: двое в середине ближе и выше, к краям — дальше; внахлёст только плечи, лица — выше
+ *  нижнем крае карточки одним рядом: двое в середине — рядом, одного роста и бок о бок, без нахлёста (просьба владельца
+ *  продукта), к краям — дальше; внахлёст только плечи, лица — выше
  *  заголовка. Центр по ширине и высота — доли карточки (значения наши). На телефоне — трое. */
 const GROUP: { src: string; name: string; x: number; height: number; className: string }[] = [
-  { src: 'romanovskaya', name: 'Ангелина Романовская', x: 11, height: 70, className: 'z-[1] max-md:hidden' },
-  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', x: 26, height: 78, className: 'z-[2] max-md:left-[20%]! max-md:h-[58%]!' },
-  { src: 'gerassimenko', name: 'Кирилл Герасименко', x: 42, height: 88, className: 'z-[3] max-md:left-[50%]! max-md:h-[68%]! max-md:z-[3]' },
-  { src: 'zhubanov', name: 'Санжар Жубанов', x: 58.5, height: 88, className: 'z-[3] max-md:hidden' },
-  { src: 'kharki', name: 'Искендер Харки', x: 74, height: 78, className: 'z-[2] max-md:left-[80%]! max-md:h-[58%]!' },
-  { src: 'torshayeva', name: 'Гузель Торшаева', x: 89, height: 70, className: 'z-[1] max-md:hidden' },
+  { src: 'romanovskaya', name: 'Ангелина Романовская', x: 8.5, height: 70, className: 'z-[1] max-md:hidden' },
+  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', x: 24, height: 78, className: 'z-[2] max-md:left-[20%]! max-md:h-[58%]!' },
+  { src: 'gerassimenko', name: 'Кирилл Герасименко', x: 40, height: 84, className: 'z-[3] max-md:left-[50%]! max-md:h-[68%]! max-md:z-[3]' },
+  { src: 'zhubanov', name: 'Санжар Жубанов', x: 61.5, height: 84, className: 'z-[3] max-md:hidden' },
+  { src: 'kharki', name: 'Искендер Харки', x: 78, height: 78, className: 'z-[2] max-md:left-[80%]! max-md:h-[58%]!' },
+  { src: 'torshayeva', name: 'Гузель Торшаева', x: 92, height: 70, className: 'z-[1] max-md:hidden' },
 ];
 
 export function LandingHero() {
