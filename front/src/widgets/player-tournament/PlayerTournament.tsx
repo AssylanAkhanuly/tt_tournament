@@ -372,11 +372,11 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
             </div>
           )}
 
-          {tab === 'schedule' && (!data ? <Spinner className="m-auto" /> : <Schedule matches={matches} me={me} />)}
+          {tab === 'schedule' && (!data ? <Spinner className="m-auto self-center" /> : <Schedule matches={matches} me={me} />)}
 
           {tab === 'players' &&
             (!data ? (
-              <Spinner className="m-auto" />
+              <Spinner className="m-auto self-center" />
             ) : !people.length ? (
               <p className={CARD + ' m-0 py-10 text-center text-[13px] text-neutral-500'}>Участников пока нет</p>
             ) : (

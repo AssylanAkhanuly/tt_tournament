@@ -35,7 +35,7 @@ export function MyDataBoard() {
         {profile.error}
       </p>
     ) : (
-      <Spinner className="m-auto" />
+      <Spinner className="m-auto self-center" />
     );
   }
   return (

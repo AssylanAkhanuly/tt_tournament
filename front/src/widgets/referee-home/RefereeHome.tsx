@@ -136,7 +136,7 @@ export function RefereeHome({ userId, name, avatar, tournamentHref }: { userId: 
 
       {m && <TableMatch m={m} />}
 
-      {!p ? <Spinner className="m-auto" /> : featured ? <Assignment h={featured} href={tournamentHref(featured.tournament.id)} /> : null}
+      {!p ? <Spinner className="m-auto self-center" /> : featured ? <Assignment h={featured} href={tournamentHref(featured.tournament.id)} /> : null}
 
       {intake.length > 0 && (
         <section className="flex flex-col gap-3" data-testid="home-intake">

@@ -73,7 +73,7 @@ export function PersonView({ id }: { id: string }) {
       {person.error}
     </p>
   ) : !p ? (
-    <Spinner className="m-auto" />
+    <Spinner className="m-auto self-center" />
   ) : (
     <PlayerProfile
       userId={id}

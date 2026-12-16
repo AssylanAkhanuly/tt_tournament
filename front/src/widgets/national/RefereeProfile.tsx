@@ -187,7 +187,7 @@ export function RefereeProfile({ userId, tournamentHref, actions, side, dialogs,
   const rating = useRefereeRatingCard(userId, year, rev);
   const [section, setSection] = useState<SectionId | null>(null);
   const router = useRouter();
-  if (loaded.loading && !loaded.data) return <Spinner className="m-auto" />;
+  if (loaded.loading && !loaded.data) return <Spinner className="m-auto self-center" />;
   const p = loaded.data;
   if (!p || !p.isReferee) return <>{fallback ?? null}</>;
   const r = rating.data;

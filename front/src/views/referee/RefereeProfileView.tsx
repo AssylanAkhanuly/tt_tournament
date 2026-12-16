@@ -99,7 +99,7 @@ export function RefereeProfileView() {
   return (
     <RefereeShell active="Профиль" bleed>
       {!user ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <RefereeProfile
           userId={user.id}

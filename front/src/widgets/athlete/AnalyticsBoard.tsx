@@ -92,7 +92,7 @@ export function AnalyticsBoard({ userId, tournamentHref }: { userId: string; tou
         {loaded.error}
       </p>
     ) : (
-      <Spinner className="m-auto" />
+      <Spinner className="m-auto self-center" />
     );
   }
   const t = a.totals;

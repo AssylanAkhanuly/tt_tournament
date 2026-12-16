@@ -1,25 +1,19 @@
 'use client';
 
-/* «Главная» спортсмена на широком экране ✳ (14.12.2026, просьба владельца продукта: «точно как в образце»; образец —
-   «Season Calendar» на Dribbble). Телефон — прежний (`PlayerHome`), этот вид только от `md`.
+/* «Главная» спортсмена на широком экране ✳ 16.12.2026 (просьба владельца продукта: «поменять страницу целиком») — языком
+   главной сайта (`shared/ui/SiteKit`), частями-контейнерами на узоре оболочки:
+   - слева крупно — карточка спортсмена как «Наши игроки» главной: студийная фигура, фамилия фоном по строкам, имя узкой
+     прописными, рейтинг и место золотыми цифрами, «Профиль →» золотой кнопкой и «Все матчи»;
+   - справа — ближайший турнир карточкой-снимком (красная плашка даты, «Турнир →») и последний матч: «Итог», счёт, соперник;
+   - ниже — четыре показателя сезона крупными золотыми цифрами;
+   - «Последние матчи» — карточками лентой вбок (дата, «Итог», оба игрока со счётом, турнир и изменение рейтинга, «Турнир →»);
+   - «Ближайшие турниры» — карточками-снимками лентой вбок.
+   Прежний вид (образец «Season Calendar», 14.12.2026) снят. Данные — от `PlayerHome` (те же хуки, что у телефона). */
 
-   Ни левого списка матчей, ни обратного отсчёта нет ✳ (14.12.2026, просьбы владельца продукта): матчи — в верхнем
-   ряду панели, щелчок — выбранный. Главное — тёмная панель образца, она тёмная при любой
-   теме:
-   - верхний ряд из четырёх колонок → четыре последних матча: дата и турнир с таблеткой «Итог», оба игрока со
-     счётом, две строки сведений (у образца TV / Radio → турнир и изменение рейтинга), внизу — «Турнир»;
-   - крупный матч на снимке → выбранный матч: игроки кругами вместо гербов, «Итог», счёт, турнир и дата; справа
-     внизу — «Турнир» (залитая) и «Все матчи» (контурная);
-   - «Match Leaders» → «Мой сезон»: матчей, побед, рейтинг и (отдельно) место — значками, «Все» ведёт в «Рейтинг»;
-   - ряд видеообзоров → ближайшие турниры карточками на снимке, лентой вбок с полями.
-
-   Данные приходят от `PlayerHome` (те же хуки, что у телефона). */
-
-import { Medal, Swords, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { CardFoot, CONDENSED, GOLD_BUTTON, PHOTO_CARD, PHOTO_SHADE, Tag } from '@/shared/ui/SiteKit';
-import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { num2, signed2, type AnalyticsMatch, type PlayerAnalytics, type RatingCard } from '@/entities/rating';
@@ -32,62 +26,59 @@ const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'и�
 const dayMonth = (iso: string) => Number(iso.slice(8, 10)) + ' ' + (MONTHS[Number(iso.slice(5, 7)) - 1] ?? '');
 
 /** Колонка верхнего ряда панели — матч, как у образца: шапка с таблеткой, две строки игроков, сведения, действие. */
-function MatchColumn({ m, me, href, active, onPick }: { m: AnalyticsMatch; me: MatchPerson; href: string | null; active: boolean; onPick: () => void }) {
-  const { t } = useTranslation();
-  const [a, b] = m.score.split(':');
-  const row = (p: MatchPerson | null, score: string | undefined, win: boolean) => (
-    <span className="flex items-center gap-2">
-      {p ? <Face p={p} className="size-5" /> : <span className="size-5 rounded-full bg-neutral-200" />}
-      <span className={'min-w-0 flex-1 truncate text-[12.5px] ' + (win ? 'font-semibold' : 'text-neutral-500')}>{p ? shortName(p.name) : '—'}</span>
-      <span className={'text-[13px] tabular-nums ' + (win ? 'font-bold' : 'text-neutral-500')}>{score}</span>
-    </span>
-  );
+const BOX = 'rounded-3xl glass';
+
+/** Слово по строкам: поровну, не больше четырёх букв в строке (как фон карточек игроков главной). */
+function chunks(word: string, most = 4): string[] {
+  const lines = Math.max(1, Math.ceil(word.length / most));
+  const size = Math.ceil(word.length / lines);
+  return Array.from({ length: lines }, (_, i) => word.slice(i * size, (i + 1) * size)).filter(Boolean);
+}
+
+/** Заголовок части — золотой узкой прописными, «Все» справа, как у главной. */
+function Head({ title, href, label }: { title: string; href?: string; label?: string }) {
   return (
-    <div className={'flex min-w-0 flex-col ' + (active ? 'bg-brand-50' : '')} data-testid="home-panel-match">
-      <button type="button" onClick={onPick} className="flex flex-col gap-2.5 px-5 pt-4 pb-3 text-left" aria-pressed={active}>
-        <span className="flex items-center justify-between gap-2">
-          <span className={`${CONDENSED} truncate text-[13px]`}>{dayMonth(m.date)}</span>
-          <Tag>{t('final')}</Tag>
-        </span>
-        {row(me, a, m.won)}
-        {row(m.opponent, b, !m.won)}
-        <span className="mt-1 flex flex-col gap-0.5 text-[11px] text-neutral-500">
-          <span className="truncate">
-            <span className="text-neutral-700">{t('tournament')}:</span> {m.tournamentName}
-          </span>
-          <span>
-            <span className="text-neutral-700">{t('rating')}:</span> {signed2(m.delta)}
-          </span>
-        </span>
-      </button>
-      {/* Низ — как у карточек главной: золотая черта и «Турнир →» ✳ 16.12.2026. */}
-      <span className="mt-auto px-5 pb-3">
-        {href ? (
-          <Link href={href} className="block">
-            <CardFoot label={t('tournament')} />
-          </Link>
-        ) : null}
-      </span>
+    <div className="flex items-center justify-between gap-4 px-1">
+      <h2 className={`${CONDENSED} m-0 text-[28px] leading-none text-yellow-400`}>{title}</h2>
+      {href && label && (
+        <Link href={href} className={`${CONDENSED} rounded-md border border-white/30 px-3 py-1.5 text-xs tracking-wide text-white/80 transition hover:border-yellow-400 hover:text-yellow-400`}>
+          {label}
+        </Link>
+      )}
     </div>
   );
 }
 
-/** Сторона игрока в карточке матча: снимок «по пояс» фоном, а круг с фото и имя — внизу по центру снимка ✳ (14.12.2026,
- *  просьбы владельца продукта). Нет снимка — белый контур своего пола. */
-function PlayerSide({ p, figure, side }: { p: MatchPerson; figure: string | null; side: 'left' | 'right' }) {
+/** Карточка матча — дата, «Итог», оба игрока со счётом, турнир и рейтинг, «Турнир →». */
+function MatchCard({ m, me, href }: { m: AnalyticsMatch; me: MatchPerson; href: string | null }) {
+  const { t } = useTranslation();
+  const [a, b] = m.score.split(':');
+  const row = (p: MatchPerson | null, score: string | undefined, win: boolean) => (
+    <span className="flex items-center gap-2.5">
+      {p ? <Face p={p} className="size-8" /> : <span className="size-8 rounded-full bg-white/10" />}
+      <span className={`${CONDENSED} min-w-0 flex-1 truncate text-[17px] ${win ? 'text-white' : 'text-white/55'}`}>{p ? shortName(p.name) : '—'}</span>
+      <span className={`${CONDENSED} text-[26px] leading-none tabular-nums ${win ? 'text-yellow-400' : 'text-white/45'}`}>{score}</span>
+    </span>
+  );
   return (
-    <div className={'pointer-events-none absolute inset-y-0 w-[30%] ' + (side === 'left' ? 'left-[6%]' : 'right-[6%]')} data-testid={'home-featured-side-' + side}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
-      <img
-        src={figure ?? placeholderFigure(p.id, p.sex)}
-        alt=""
-        aria-hidden
-        className={'absolute bottom-0 left-1/2 h-[96%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom ' + (figure ? 'opacity-60' : 'opacity-25 brightness-0 invert')}
-      />
-      <span className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
-        <Face p={p} className="size-24 ring-4 ring-white/90" />
-        <span className="max-w-[14rem] truncate text-[15px] font-semibold text-white drop-shadow">{shortName(p.name)}</span>
+    <div className={`flex w-72 shrink-0 snap-start flex-col gap-3 p-5 ${BOX}`} data-testid="home-panel-match">
+      <span className="flex items-center justify-between">
+        <span className={`${CONDENSED} text-[15px] text-white/80`}>{dayMonth(m.date)}</span>
+        <Tag tone={m.won ? 'gold' : 'red'}>{t('final')}</Tag>
       </span>
+      {row(me, a, m.won)}
+      {row(m.opponent, b, !m.won)}
+      <span className="flex flex-col gap-0.5 text-[12px] text-white/60">
+        <span className="truncate">{m.tournamentName}</span>
+        <span className={m.delta >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+          {t('rating')} {signed2(m.delta)}
+        </span>
+      </span>
+      {href && (
+        <Link href={href} className="mt-auto">
+          <CardFoot label={t('tournament')} />
+        </Link>
+      )}
     </div>
   );
 }
@@ -96,130 +87,150 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
   me: MatchPerson;
   stats: PlayerAnalytics | null;
   card: RatingCard | null;
-  /** Ближайшие турниры — лента внизу. */
+  /** Ближайшие турниры — карточкой справа и лентой внизу. */
   upcoming: TournamentSummary[];
   tournamentHref: (id: string) => string;
 }) {
   const { t } = useTranslation();
-  const matches = (stats?.matches ?? []).slice(0, 30);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const featured: AnalyticsMatch | null = matches.find((m) => m.id === chosen) ?? matches[0] ?? null;
+  const matches = (stats?.matches ?? []).slice(0, 12);
+  const last = matches[0] ?? null;
+  const next = upcoming[0] ?? null;
   const totals = stats?.totals;
-  const myFigure = card?.profile.figure ?? null;
-  const [mine, theirs] = featured ? featured.score.split(':') : ['', ''];
-  const leaders: [ReactNode, string, string][] = [
-    [<Swords key="m" />, `${totals?.matches ?? '—'} ${t('matches').toLowerCase()}`, t('season_progress')],
-    [<Trophy key="w" />, `${totals?.wins ?? '—'} ${t('wins').toLowerCase()}`, totals && totals.matches ? Math.round((totals.wins / totals.matches) * 100) + ' %' : ''],
-    [<TrendingUp key="r" />, card ? num2(card.profile.value) : '—', t('rating')],
-    // Место — отдельной карточкой ✳ (14.12.2026, просьба владельца продукта).
-    [<Medal key="p" />, card ? t('place_n', { place: card.place }) : '—', card ? t('of_n', { of: card.of }) : ''],
+  const figure = card?.profile.figure ?? null;
+  const [surname = '', ...rest] = me.name.split(/\s+/);
+  const winShare = totals && totals.matches ? Math.round((totals.wins / totals.matches) * 100) : null;
+  const kpis: [string, string, string][] = [
+    [String(totals?.matches ?? '—'), t('matches'), t('season_progress')],
+    [winShare !== null ? winShare + '%' : '—', t('wins_label'), totals ? `${totals.wins} / ${totals.matches}` : ''],
+    [card ? num2(card.profile.value) : '—', t('rating'), ''],
+    [card ? '№' + card.place : '—', t('place_n', { place: '' }).trim() || t('rating'), card ? t('of_n', { of: card.of }) : ''],
   ];
-
+  const [mine, theirs] = last ? last.score.split(':') : ['', ''];
   return (
-    <div className="hidden h-full min-h-full flex-col md:flex" data-testid="home-desktop">
-
-      {/* Без полей ✳ (14.12.2026, просьба владельца продукта): части — от края до края. */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Части — каждая в своём контейнере с фоном, с просветами узора между ними ✳ 16.12.2026 (просьба владельца
-            продукта: «всё — в контейнерах с фоном»; было: без подложки, от края до края, 14.12.2026). */}
-        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3" data-testid="home-panel">
-          {matches.length > 0 && (
-            <div className="grid shrink-0 grid-cols-4 divide-x divide-shell-line overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]">
-              {matches.slice(0, 4).map((m) => (
-                <MatchColumn
-                  key={m.id}
-                  m={m}
-                  me={me}
-                  href={m.tournamentId ? tournamentHref(m.tournamentId) : null}
-                  active={featured?.id === m.id}
-                  onPick={() => setChosen(m.id)}
-                />
-              ))}
-            </div>
-          )}
-
-          {featured && (
-            // Снимок турнира фоном, во всю ширину и без скругления ✳ (14.12.2026, просьба владельца продукта).
-            // Растягивается на весь остаток экрана ✳ (14.12.2026, просьба владельца продукта).
-            <div className="relative isolate flex min-h-[380px] flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-white/10 text-white" data-testid="home-desktop-featured">
-              {featured.tournamentId && (
-                // eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public`
-                <img src={tournamentPhoto(featured.tournamentId)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
-              )}
-              <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_68%,transparent),color-mix(in_srgb,var(--color-brand-950)_86%,transparent))]" />
-              {/* Снимок «по пояс» каждого игрока — фоном за его кругом ✳ (14.12.2026, просьба владельца продукта); нет снимка —
-                  белый контур своего пола. */}
-              <PlayerSide p={me} figure={myFigure} side="left" />
-              {featured.opponent && <PlayerSide p={featured.opponent} figure={featured.opponent.figure ?? null} side="right" />}
-              <div className="relative grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-6 px-10 py-10">
-                <span />
-                <span className="flex flex-col items-center gap-2">
-                  <Tag>{t('final')}</Tag>
-                  <span className="font-[family-name:var(--font-jersey)] text-[96px] leading-none tabular-nums">
-                    {mine} - {theirs}
-                  </span>
-                  <span className="max-w-[18rem] text-center text-[11.5px] leading-snug text-white/70">
-                    {featured.tournamentName}
-                    <br />
-                    {dayMonth(featured.date)} · {t('rating')} {signed2(featured.delta)}
-                  </span>
+    <div className="hidden min-h-full flex-col gap-3 p-3 md:flex" data-testid="home-desktop">
+      <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3" data-testid="home-panel">
+        {/* Карточка спортсмена — как «Наши игроки» главной, крупно. */}
+        <section className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl bg-[linear-gradient(160deg,var(--color-sky-600),var(--color-sky-900))] p-8" data-testid="home-hero">
+          <span aria-hidden className={`${CONDENSED} pointer-events-none absolute top-6 right-0 -z-10 flex w-[62%] flex-col items-center gap-3 text-[150px] leading-none text-white/[0.07]`}>
+            {chunks(surname.toUpperCase()).map((c, i) => (
+              <span key={i}>{c}</span>
+            ))}
+          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public` */}
+          <img src={figure ?? placeholderFigure(me.id, me.sex)} alt="" aria-hidden className={`absolute right-[6%] bottom-0 -z-10 h-[96%] w-auto max-w-[55%] object-contain object-bottom ${figure ? '' : 'opacity-30 brightness-0 invert'}`} />
+          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-sky-950)_70%,transparent)_0%,transparent_60%)]" />
+          <span className="flex max-w-[48%] flex-col gap-4">
+            <Tag>{t('my_season')}</Tag>
+            <span className="flex flex-col">
+              <span className={`${CONDENSED} text-[18px] leading-none text-white/80`}>{rest.join(' ')}</span>
+              <span className={`${CONDENSED} text-[64px] leading-[0.9] text-white`}>{surname}</span>
+            </span>
+            <span className="flex gap-8">
+              <span className="flex flex-col">
+                <span className={`${CONDENSED} text-[56px] leading-none text-yellow-400 tabular-nums`}>{card ? num2(card.profile.value) : '—'}</span>
+                <span className={`${CONDENSED} text-[13px] text-white/70`}>{t('rating')}</span>
+              </span>
+              {card && (
+                <span className="flex flex-col">
+                  <span className={`${CONDENSED} text-[56px] leading-none text-yellow-400 tabular-nums`}>№{card.place}</span>
+                  <span className={`${CONDENSED} text-[13px] text-white/70`}>{t('of_n', { of: card.of })}</span>
                 </span>
-                <span />
-              </div>
-              {/* Кнопки — в правом верхнем углу: внизу стоят круги игроков. */}
-              <div className="absolute top-5 right-6 flex gap-2">
-                {featured.tournamentId && (
-                  <Link href={tournamentHref(featured.tournamentId)} className={GOLD_BUTTON + ' h-9 px-4'} data-testid="home-featured-tournament">
-                    {t('tournament')}
-                  </Link>
-                )}
-                <Link href="/player/played" className={`${CONDENSED} inline-flex h-9 items-center rounded-xl border border-white/30 px-4 text-sm hover:border-yellow-400 hover:text-yellow-400`}>
-                  {t('all_matches')}
-                </Link>
-              </div>
-            </div>
-          )}
-
-          <div className="grid shrink-0 grid-cols-[minmax(0,0.8fr)_repeat(4,minmax(0,1fr))] items-center divide-x divide-shell-line py-4 overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]" data-testid="home-panel-season">
-            <span className="flex flex-col px-5">
-              <span className={`${CONDENSED} text-[22px] leading-none text-yellow-400`}>{t('my_season')}</span>
-              <Link href="/player/profile/rating" className="text-[12px] text-brand-600 hover:underline dark:text-brand-400">
-                {t('view_all')}
+              )}
+            </span>
+            <span className="flex gap-3">
+              <Link href="/player" className={GOLD_BUTTON} data-testid="home-profile">
+                {t('tab_profile')} <ArrowRight className="size-4" aria-hidden />
+              </Link>
+              <Link href="/player/played" className={`${CONDENSED} inline-flex h-11 items-center rounded-xl border border-white/30 px-5 text-sm text-white transition hover:border-yellow-400 hover:text-yellow-400`}>
+                {t('all_matches')}
               </Link>
             </span>
-            {leaders.map(([icon, value, sub]) => (
-              <span key={value + sub} className="flex items-center gap-3 px-5">
-                {/* Значок, а не фото ✳ (14.12.2026, просьба владельца продукта). */}
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600 dark:text-brand-400 [&_svg]:size-5">{icon}</span>
-                <span className="flex min-w-0 flex-col">
-                  <span className={`${CONDENSED} truncate text-[20px] leading-none`}>{value}</span>
-                  <span className="truncate text-[11px] text-neutral-500">{sub}</span>
-                </span>
-              </span>
-            ))}
-          </div>
+          </span>
+        </section>
 
-          {/* Ближайшие турниры карточками на снимке, лентой вбок ✳ (14.12.2026, просьба владельца продукта); без обёртки вокруг —
-              карточки сами контейнеры ✳ 16.12.2026. */}
-          {upcoming.length > 0 && (
-            <div className="flex shrink-0 snap-x gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="home-panel-tournaments">
-              {upcoming.map((x) => (
-                <Link key={x.id} href={tournamentHref(x.id)} className={`${PHOTO_CARD} h-72 w-60 shrink-0 snap-start`} data-testid="home-panel-tournament">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
-                  <img src={tournamentPhoto(x.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
-                  <span aria-hidden className={PHOTO_SHADE} />
-                  <span className="flex flex-col gap-2">
-                    <Tag tone="red">{x.startsAt ? x.startsAt.getDate() + ' ' + MONTHS[x.startsAt.getMonth()] : '—'}</Tag>
-                    <span className={`${CONDENSED} line-clamp-2 text-xl leading-[1.05] text-white`}>{x.name}</span>
-                    <span className="truncate text-[12px] text-white/70">{[x.city, t('players_n', { n: x.participants })].filter(Boolean).join(' · ')}</span>
-                    <CardFoot label={t('tournament')} />
-                  </span>
-                </Link>
-              ))}
-            </div>
+        <div className="flex min-w-0 flex-col gap-3">
+          {next && (
+            <Link href={tournamentHref(next.id)} className={`${PHOTO_CARD} min-h-[200px] flex-1`} data-testid="home-next">
+              {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
+              <img src={tournamentPhoto(next.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
+              <span aria-hidden className={PHOTO_SHADE} />
+              <span className="flex flex-col gap-2">
+                <Tag tone="red">{next.startsAt ? next.startsAt.getDate() + ' ' + MONTHS[next.startsAt.getMonth()] : '—'}</Tag>
+                <span className={`${CONDENSED} line-clamp-2 text-2xl leading-[1.05] text-white`}>{next.name}</span>
+                <span className="truncate text-[12px] text-white/70">{[next.city, t('players_n', { n: next.participants })].filter(Boolean).join(' · ')}</span>
+                <CardFoot label={t('tournament')} />
+              </span>
+            </Link>
+          )}
+          {last && (
+            <section className={`flex flex-col gap-3 p-5 ${BOX}`} data-testid="home-desktop-featured">
+              <span className="flex items-center justify-between">
+                <span className={`${CONDENSED} text-[15px] text-white/80`}>{dayMonth(last.date)}</span>
+                <Tag tone={last.won ? 'gold' : 'red'}>{t('final')}</Tag>
+              </span>
+              <span className="flex items-center justify-between gap-3">
+                <Face p={me} className="size-14 ring-2 ring-white/70" />
+                <span className={`${CONDENSED} text-[52px] leading-none tabular-nums`}>
+                  <span className={last.won ? 'text-yellow-400' : 'text-white'}>{mine}</span>
+                  <span className="text-white/40"> : </span>
+                  <span className={last.won ? 'text-white' : 'text-yellow-400'}>{theirs}</span>
+                </span>
+                {last.opponent ? <Face p={last.opponent} className="size-14 ring-2 ring-white/70" /> : <span className="size-14" />}
+              </span>
+              <span className={`${CONDENSED} flex justify-between text-[14px] text-white/80`}>
+                <span className="truncate">{shortName(me.name)}</span>
+                <span className="truncate">{last.opponent ? shortName(last.opponent.name) : '—'}</span>
+              </span>
+              <span className="truncate text-[12px] text-white/60">
+                {last.tournamentName} · {t('rating')} {signed2(last.delta)}
+              </span>
+            </section>
           )}
         </div>
-      </section>
+      </div>
+
+      {/* Показатели сезона — крупными золотыми цифрами. */}
+      <div className="grid grid-cols-4 gap-3" data-testid="home-panel-season">
+        {kpis.map(([value, label, sub]) => (
+          <div key={label} className={`flex flex-col gap-1 p-5 ${BOX}`}>
+            <span className={`${CONDENSED} text-[13px] text-white/70`}>{label}</span>
+            <span className={`${CONDENSED} text-[48px] leading-none text-yellow-400 tabular-nums`}>{value}</span>
+            {sub && <span className="text-[12px] text-white/55">{sub}</span>}
+          </div>
+        ))}
+      </div>
+
+      {matches.length > 1 && (
+        <section className="flex flex-col gap-3">
+          <Head title={t('latest_matches')} href="/player/played" label={t('view_all')} />
+          <div className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {matches.slice(1).map((m) => (
+              <MatchCard key={m.id} m={m} me={me} href={m.tournamentId ? tournamentHref(m.tournamentId) : null} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {upcoming.length > 1 && (
+        <section className="flex flex-col gap-3">
+          <Head title={t('upcoming_tournaments')} />
+          <div className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="home-panel-tournaments">
+            {upcoming.slice(1).map((x) => (
+              <Link key={x.id} href={tournamentHref(x.id)} className={`${PHOTO_CARD} h-72 w-60 shrink-0 snap-start`} data-testid="home-panel-tournament">
+                {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
+                <img src={tournamentPhoto(x.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
+                <span aria-hidden className={PHOTO_SHADE} />
+                <span className="flex flex-col gap-2">
+                  <Tag tone="red">{x.startsAt ? x.startsAt.getDate() + ' ' + MONTHS[x.startsAt.getMonth()] : '—'}</Tag>
+                  <span className={`${CONDENSED} line-clamp-2 text-xl leading-[1.05] text-white`}>{x.name}</span>
+                  <span className="truncate text-[12px] text-white/70">{[x.city, t('players_n', { n: x.participants })].filter(Boolean).join(' · ')}</span>
+                  <CardFoot label={t('tournament')} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

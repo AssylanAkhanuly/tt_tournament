@@ -235,7 +235,7 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
       {member.error ? (
         <p className="p-6 text-[13px] text-red-600">{member.error}</p>
       ) : !m || !current ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : isPart(current.id) ? (
         <MemberProfile
           member={m}

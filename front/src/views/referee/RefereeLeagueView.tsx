@@ -48,7 +48,7 @@ export function RefereeLeagueView() {
       {my.error ? (
         <p className="p-6 text-[13px] text-red-600">{my.error}</p>
       ) : !my.data ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-auto [&>*]:shrink-0">
           {my.data.chiefTours.length > 0 && (

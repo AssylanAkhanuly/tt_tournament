@@ -30,7 +30,7 @@ export function RefereeTournamentView({ id }: { id: string }) {
           {tournament.error}
         </p>
       ) : !t ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         // С `bleed` рабочая область не прокручивается сама — прокрутка здесь.
         <div className="h-full overflow-y-auto">

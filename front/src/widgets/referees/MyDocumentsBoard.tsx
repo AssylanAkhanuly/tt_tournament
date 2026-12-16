@@ -93,7 +93,7 @@ export function MyDocumentsBoard({ embedded = false }: { embedded?: boolean } = 
   }
 
   if (me.error) return <p className="p-6 text-[13px] text-red-600" data-testid="my-documents-error">{me.error}</p>;
-  if (!me.data) return <Spinner className="m-auto" />;
+  if (!me.data) return <Spinner className="m-auto self-center" />;
   const docs = me.data.documents;
   const certificateOnReview = docs.some((d) => d.kind === 'category' && (d.status === 'draft' || d.status === 'submitted'));
 

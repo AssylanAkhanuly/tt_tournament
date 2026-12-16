@@ -302,8 +302,8 @@ export function TournamentCalendar({
   const step = (months: number) => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + months, 1));
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col bg-white md:m-3 md:overflow-hidden md:rounded-3xl md:border md:border-white/10" data-container="calendar">
-      <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-6 py-3 max-md:px-4">
+    <div className="relative flex min-h-0 flex-1 flex-col max-md:bg-shell-page md:m-3" data-container="calendar">
+      <div className="flex shrink-0 items-center justify-between px-6 py-3 max-md:border-b max-md:border-neutral-200 max-md:px-4 md:px-2">
         {/* На телефоне — только месяц, мельче, без года ✳ (03.11.2026): иначе
             заголовок переносился в две строки и теснил кнопки. */}
         <h2 className="text-xl font-semibold tracking-tight max-md:text-base" data-testid="calendar-month">
@@ -323,7 +323,7 @@ export function TournamentCalendar({
         </div>
       </div>
 
-      <div className="grid shrink-0 grid-cols-7 border-b border-neutral-200">
+      <div className="grid shrink-0 grid-cols-7 gap-2 max-md:border-b max-md:border-neutral-200">
         {WEEKDAYS.map((d) => (
           <div key={d} className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
             {d}
@@ -333,7 +333,7 @@ export function TournamentCalendar({
 
       <div
         ref={gridRef}
-        className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6"
+        className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 md:gap-2"
         role="grid"
         aria-label={monthTitle(cursor)}
       >
@@ -351,8 +351,10 @@ export function TournamentCalendar({
               data-today={isToday || undefined}
               aria-current={isToday ? 'date' : undefined}
               className={
-                'relative flex min-h-0 min-w-0 flex-col gap-1 overflow-hidden border-b border-r border-neutral-100 p-1.5 [&:nth-child(7n)]:border-r-0 ' +
-                (isToday ? 'bg-brand-50/40 ring-2 ring-inset ring-brand-500' : inMonth ? 'bg-white' : 'bg-neutral-50')
+                // Каждый день — своей ячейкой-стеклом с зазором ✳ 16.12.2026 (просьба владельца продукта); на телефоне — прежняя
+                // сетка с чертами.
+                'relative flex min-h-0 min-w-0 flex-col gap-1 overflow-hidden p-1.5 max-md:border-b max-md:border-r max-md:border-neutral-100 max-md:[&:nth-child(7n)]:border-r-0 md:rounded-2xl md:glass md:p-2 ' +
+                (isToday ? 'ring-2 ring-inset ring-yellow-400 max-md:bg-brand-50/40' : inMonth ? 'max-md:bg-white' : 'max-md:bg-neutral-50 md:opacity-55')
               }
             >
               {isToday && <NowLine />}

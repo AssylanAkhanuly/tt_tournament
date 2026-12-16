@@ -105,7 +105,7 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
   const loaded = useProtocol(tournamentId);
   const p = loaded.data;
   if (loaded.error) return <p className="p-6 text-[13px] text-red-600">{loaded.error}</p>;
-  if (!p) return <Spinner className="m-auto" />;
+  if (!p) return <Spinner className="m-auto self-center" />;
   const final = p.state === 'final';
   const changes = new Map(p.ratingChanges.map((c) => [c.player.id, c]));
   const rows: Row[] = p.placings.map((x) => ({ ...x, change: changes.get(x.player.id) }));

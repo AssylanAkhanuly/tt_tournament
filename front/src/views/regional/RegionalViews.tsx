@@ -119,7 +119,7 @@ export function RegionRefereesView() {
       {data.error ? (
         <div className="p-6"><EmptyBox title="Судьи не загрузились" text={data.error} /></div>
       ) : !d ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <div className="flex h-full min-h-0 flex-col" data-testid="region-referees" data-region={d.region}>
           <div className="shrink-0 p-4 pb-0">
@@ -218,7 +218,7 @@ export function RegionBrigadesView() {
       {data.error ? (
         <div className="p-6"><EmptyBox title="Наряды не загрузились" text={data.error} /></div>
       ) : !d ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <div className="h-full overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="region-brigades">
           <div className="flex flex-col gap-4 p-4">

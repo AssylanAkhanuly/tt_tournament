@@ -60,7 +60,7 @@ export function PlayerProfileView({ userId, card, children, fallback, ownPage = 
   /** На телефоне — только шапка. */
   phoneHeroOnly?: boolean;
 }) {
-  if (card.loading && !card.data) return <Spinner className="m-auto" />;
+  if (card.loading && !card.data) return <Spinner className="m-auto self-center" />;
   const noCard = (
     <p className="m-0 p-6 text-[13px] text-neutral-500" data-testid="player-no-card">
       Рейтинговой карточки нет

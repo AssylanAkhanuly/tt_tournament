@@ -189,7 +189,7 @@ export function MedicTournamentView({ id }: { id: string }) {
   const tournament = useTournament(id);
   return (
     <MedicShell active="Турниры">
-      {tournament.error ? <p className="p-6 text-[13px] text-red-600">{tournament.error}</p> : !tournament.data ? <Spinner className="m-auto" /> : <Admission tournamentId={id} />}
+      {tournament.error ? <p className="p-6 text-[13px] text-red-600">{tournament.error}</p> : !tournament.data ? <Spinner className="m-auto self-center" /> : <Admission tournamentId={id} />}
     </MedicShell>
   );
 }

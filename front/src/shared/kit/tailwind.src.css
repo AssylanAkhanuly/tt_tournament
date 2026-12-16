@@ -306,8 +306,9 @@
   color-scheme: dark;
   --color-neutral-50: #06263b;
   --color-neutral-100: #0a3350;
-  --color-neutral-200: #124263;
-  --color-neutral-300: #1d5479;
+  /* Черты и рамки заметнее ✳ 16.12.2026 («рамки почти не видно»). */
+  --color-neutral-200: #2a6690;
+  --color-neutral-300: #3a77a3;
   --color-neutral-400: #3f6f92;
   --color-neutral-500: #86a6bf;
   --color-neutral-600: #a3bdd1;
@@ -357,9 +358,15 @@
    `bg-white` (панели, карточки, поля), а шкала `neutral` у них уже перевёрнута — текст светлый. Чтобы не править каждое,
    белая подложка в тёмной — цвет карточки. Белый текст (`text-white` на синих блоках) не трогается. Вне слоёв —
    перебивает утилиты Tailwind. */
-[data-app].dark .bg-white,
+[data-app].dark :is(.bg-white, .bg-white\/40, .bg-white\/45, .bg-white\/50, .bg-white\/55, .bg-white\/60, .bg-white\/65, .bg-white\/70, .bg-white\/75),
 [data-app] [data-theme-scope='dark'] .bg-white {
-  background-color: var(--card);
+  /* ✳ 16.12.2026 («прозрачные, жидким стеклом»): не сплошная карточка, а стекло — полупрозрачно, с размытием, светлой
+     кромкой (кольцом внутрь — размеры не меняются) и бликом по верху. */
+  background-color: color-mix(in srgb, var(--color-sky-700) 40%, transparent);
+  background-image: linear-gradient(140deg, color-mix(in srgb, white 12%, transparent), color-mix(in srgb, white 3%, transparent) 50%, color-mix(in srgb, white 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, white 22%, transparent), inset 0 1px 0 color-mix(in srgb, white 30%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
 }
 
 /* Акценты главной в кабинетах ✳ 16.12.2026 (просьба владельца продукта: «акцентные цвета главной — и в платформе»):
@@ -387,6 +394,28 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.01em;
+}
+
+/* «Жидкое стекло» контейнеров ✳ 16.12.2026 (просьба владельца продукта: «прозрачные контейнеры — эффектом жидкого стекла»,
+   «чёткие границы у обёрток»): полупрозрачная заливка с бликом сверху-слева, размытие и насыщение того, что под ней, светлая
+   кромка в 1 px, внутренний свет по верху и мягкая тень. Один класс `glass` — у всех контейнеров кабинетов. */
+@utility glass {
+  background:
+    linear-gradient(140deg, color-mix(in srgb, white 16%, transparent) 0%, color-mix(in srgb, white 4%, transparent) 45%, color-mix(in srgb, white 8%, transparent) 100%),
+    color-mix(in srgb, var(--color-sky-700) 38%, transparent);
+  border: 1px solid color-mix(in srgb, white 26%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 35%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, white 8%, transparent),
+    0 16px 40px -18px color-mix(in srgb, black 55%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* Окна, меню и поповеры в кабинетах — тем же стеклом, с заметной кромкой ✳ 16.12.2026. */
+[data-app].dark :is(.popover, .dropdown__popover) {
+  border: 1px solid color-mix(in srgb, white 26%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 25%, transparent), 0 24px 60px -20px color-mix(in srgb, black 70%, transparent);
 }
 
 /* ЯЗЫК ГЛАВНОЙ ДЛЯ ВСЕХ ЭЛЕМЕНТОВ КАБИНЕТА ✳ 16.12.2026 (просьба владельца продукта: «формы, красный, жёлтый — как на
@@ -459,6 +488,47 @@
   color: var(--color-yellow-400);
   font-size: 2rem;
 }
+/* Подписи-разделители (дата группы матчей, «Главное меню», группы меню) — золотой узкой прописными, как подписи главной
+   ✳ 16.12.2026 («заголовки везде»): серые прописные на тёмном почти не читались. */
+[data-app].dark .uppercase.text-shell-faint {
+  color: var(--color-yellow-400);
+  font-family: var(--font-poster), var(--font);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+/* Поиск в кабинетах — как поиск сайта (`HeroSearch dark`) ✳ 16.12.2026: тёмное поле со светлой кромкой и золотым значком. */
+[data-app].dark .search-field__group {
+  background-color: color-mix(in srgb, var(--color-sky-950) 55%, transparent);
+  border: 1px solid color-mix(in srgb, white 24%, transparent);
+  border-radius: 1rem;
+  box-shadow: none;
+}
+[data-app].dark .search-field__group:focus-within {
+  border-color: var(--color-yellow-400);
+}
+[data-app].dark .search-field__group svg {
+  color: var(--color-yellow-400);
+}
+[data-app].dark .search-field__group input::placeholder {
+  color: color-mix(in srgb, white 50%, transparent);
+}
+/* Крутилка страницы (`Spinner className="m-auto"`) — посередине экрана ✳ 16.12.2026 («загрузка — по центру»): у части
+   страниц родитель не flex, и `m-auto` ставил её к верху. */
+[data-app] main .spinner.m-auto {
+  display: block;
+  margin: calc(50vh - 3rem) auto 0;
+}
+/* Светлые плашки поверх снимков (`bg-white/80…95`) — с тёмным текстом ✳ 16.12.2026: шкала перевёрнута, и `text-neutral-900`
+   на них становился светлым («Изменить обложку» белым на белом). */
+[data-app].dark :is(.bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) {
+  color: var(--color-sky-950);
+}
+/* Цвета смысла (ошибка, рост, предупреждение) — светлыми оттенками в тёмной ✳ 16.12.2026: тёмные `-600…-900` светлой темы
+   на тёмном фоне почти не читались (изменения рейтинга, причины отказа, ошибки форм). */
+[data-app].dark :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-600, .text-rose-700) { color: var(--color-rose-300); }
+[data-app].dark :is(.text-green-600, .text-green-700, .text-green-800, .text-green-900, .text-emerald-600, .text-emerald-700, .text-emerald-900) { color: var(--color-emerald-300); }
+[data-app].dark :is(.text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-600, .text-orange-700) { color: var(--color-amber-300); }
+[data-app].dark :is(.text-sky-600, .text-sky-700, .text-sky-800, .text-blue-600, .text-blue-700) { color: var(--color-sky-300); }
 [data-app].dark .card {
   border-radius: 1.5rem;
 }

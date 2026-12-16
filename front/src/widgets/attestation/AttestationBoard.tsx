@@ -27,7 +27,7 @@ const Failed = ({ text }: { text: string }) => <p className="p-6 text-[13px] tex
 export function AttestationOverview({ onStart }: { onStart: () => void }) {
   const me = useMyAttestation();
   if (me.error) return <Failed text={me.error} />;
-  if (!me.data) return <Spinner className="m-auto" />;
+  if (!me.data) return <Spinner className="m-auto self-center" />;
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="attestation">
       <Overview d={me.data} onStart={onStart} />
@@ -54,7 +54,7 @@ export function AttestationTest({ onCancel, onFinished }: { onCancel: () => void
   }
 
   if (me.error) return <Failed text={me.error} />;
-  if (!me.data) return <Spinner className="m-auto" />;
+  if (!me.data) return <Spinner className="m-auto self-center" />;
   if (test) return <Exam test={test} minutes={me.data.settings.minutes} onDone={onFinished} onExit={onCancel} />;
   return <PreStart d={me.data} busy={starting} error={error} onCancel={onCancel} onGo={() => void begin()} onRetry={() => setError(null)} />;
 }
@@ -62,7 +62,7 @@ export function AttestationTest({ onCancel, onFinished }: { onCancel: () => void
 export function AttestationResult({ onBack }: { onBack: () => void }) {
   const me = useMyAttestation();
   if (me.error) return <Failed text={me.error} />;
-  if (!me.data) return <Spinner className="m-auto" />;
+  if (!me.data) return <Spinner className="m-auto self-center" />;
   const last = me.data.last;
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="attestation">

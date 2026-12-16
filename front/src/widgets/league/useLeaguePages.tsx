@@ -60,7 +60,7 @@ export function useSeasonPage({ id, section, base }: { id: string; section: Seas
     body: season.error ? (
       <Failed error={season.error} />
     ) : !season.data ? (
-      <Spinner className="m-auto" />
+      <Spinner className="m-auto self-center" />
     ) : (
       <SeasonPage
         season={season.data}
@@ -87,7 +87,7 @@ export function useDivisionPage({ id, section, base }: { id: string; section: Di
     body: division.error ? (
       <Failed error={division.error} />
     ) : !d ? (
-      <Spinner className="m-auto" />
+      <Spinner className="m-auto self-center" />
     ) : (
       <DivisionPage
         division={d}
@@ -143,7 +143,7 @@ export function useTourPage({
     body: tour.error ? (
       <Failed error={tour.error} />
     ) : !t ? (
-      <Spinner className="m-auto" />
+      <Spinner className="m-auto self-center" />
     ) : section === 'schedule' ? (
       <TourSchedule tour={t} view={view} onChanged={tour.reload} />
     ) : section === 'referees' ? (

@@ -171,7 +171,7 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
           {tournament.error}
         </p>
       ) : !t ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : section === 'entries' && applies(t) ? (
         <Entries t={t} rows={mine.data} error={mine.error} />
       ) : (

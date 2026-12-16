@@ -9,7 +9,6 @@ import { FileText, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { STATUS_LABEL, STATUS_TONE, statusOf, tenge, uploadMyReceipt, useMyFees, type MyFee } from '@/entities/fee';
-import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 
 function ReceiptButton({ fee, onDone }: { fee: MyFee; onDone: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -49,63 +48,62 @@ function ReceiptButton({ fee, onDone }: { fee: MyFee; onDone: () => void }) {
   );
 }
 
+/** Взносы списком карточек ✳ 16.12.2026 (просьба владельца продукта: «списком, а не таблицей»): у каждого взноса своя
+ *  карточка-контейнер — название и основание, сумма крупно золотом, состояние плашкой, «Приложить квитанцию». */
+const CARD = 'flex flex-wrap items-center gap-x-8 gap-y-3 rounded-3xl glass p-5 md:p-6';
+const POSTER = 'font-[family-name:var(--font-poster)] font-bold uppercase';
+
 export function MyFeesBoard({ year }: { year: number }) {
   const fees = useMyFees(year);
-  const columns: DataColumn<MyFee>[] = [
-    {
-      id: 'title',
-      label: 'Взнос',
-      rowHeader: true,
-      render: (f) => (
-        <span className="flex min-w-0 flex-col">
-          <span className="font-medium">
-            {f.fee.title} · {f.fee.year}
-          </span>
-          {f.fee.basisFile ? (
-            <a href={f.fee.basisFile} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12px] text-brand-700 hover:underline" data-testid="my-fee-basis">
-              <FileText size={12} /> {[f.fee.basisTitle, f.fee.basisNumber && '№ ' + f.fee.basisNumber].filter(Boolean).join(' ')}
-            </a>
-          ) : (
-            <span className="text-[12px] text-neutral-500" data-testid="my-fee-basis">
-              {[f.fee.basisTitle, f.fee.basisNumber && '№ ' + f.fee.basisNumber].filter(Boolean).join(' ')}
-            </span>
-          )}
-        </span>
-      ),
-    },
-    { id: 'amount', label: 'Сумма', align: 'right', render: (f) => <span className="tabular-nums">{tenge(f.fee.amount)}</span> },
-    {
-      id: 'status',
-      label: 'Состояние',
-      render: (f) => {
-        const s = statusOf(f.payment);
-        return (
-          <span className="flex flex-col">
-            <Chip size="sm" variant="soft" color={STATUS_TONE[s]} data-testid="my-fee-status" data-status={s}>
-              {STATUS_LABEL[s]}
-            </Chip>
-            {s === 'unpaid' && f.payment?.reason && (
-              <span className="mt-1 text-[12px] text-red-600" data-testid="my-fee-reason">
-                {f.payment.reason}
-              </span>
-            )}
-          </span>
-        );
-      },
-    },
-    { id: 'actions', label: '', align: 'right', render: (f) => <ReceiptButton fee={f} onDone={fees.reload} /> },
-  ];
+  const rows = fees.data ?? [];
   return (
-    <DataTable
-      ariaLabel="Взносы"
-      testId="my-fees"
-      rows={fees.data ?? []}
-      columns={columns}
-      getId={(f) => f.fee.id}
-      loading={!fees.data && !fees.error}
-      error={fees.error}
-      empty="Взносов на этот год нет"
-      rowProps={(f) => ({ 'data-testid': 'my-fee-row', 'data-kind': f.fee.title })}
-    />
+    <div className="flex flex-col gap-3 p-3" data-testid="my-fees">
+      {fees.error && (
+        <p className="m-0 px-2 text-[13px] text-red-400" data-testid="table-error">
+          {fees.error}
+        </p>
+      )}
+      {fees.data && !rows.length && (
+        <p className="m-0 py-10 text-center text-[13px] text-neutral-500" data-testid="table-empty">
+          Взносов на этот год нет
+        </p>
+      )}
+      {rows.map((f) => {
+        const s = statusOf(f.payment);
+        const basis = [f.fee.basisTitle, f.fee.basisNumber && '№ ' + f.fee.basisNumber].filter(Boolean).join(' ');
+        return (
+          <article key={f.fee.id} className={CARD} data-testid="my-fee-row" data-kind={f.fee.title}>
+            <span className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
+              <span className={`${POSTER} text-[22px] leading-tight`}>
+                {f.fee.title} · {f.fee.year}
+              </span>
+              {f.fee.basisFile ? (
+                <a href={f.fee.basisFile} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-1 text-[13px] text-brand-700 hover:underline" data-testid="my-fee-basis">
+                  <FileText size={13} /> {basis}
+                </a>
+              ) : (
+                <span className="text-[13px] text-neutral-500" data-testid="my-fee-basis">
+                  {basis}
+                </span>
+              )}
+            </span>
+            <span className={`${POSTER} text-[34px] leading-none text-yellow-400 tabular-nums`}>{tenge(f.fee.amount)}</span>
+            <span className="flex flex-col">
+              <Chip size="sm" variant="soft" color={STATUS_TONE[s]} data-testid="my-fee-status" data-status={s}>
+                {STATUS_LABEL[s]}
+              </Chip>
+              {s === 'unpaid' && f.payment?.reason && (
+                <span className="mt-1 text-[12px] text-red-400" data-testid="my-fee-reason">
+                  {f.payment.reason}
+                </span>
+              )}
+            </span>
+            <span className="ml-auto">
+              <ReceiptButton fee={f} onDone={fees.reload} />
+            </span>
+          </article>
+        );
+      })}
+    </div>
   );
 }

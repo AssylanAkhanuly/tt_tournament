@@ -241,7 +241,7 @@ export function Comments({ news, look, closed = false, back, onCount, className 
 
   if (!site)
     return (
-      <section className={`flex min-h-0 flex-col rounded-3xl bg-[color-mix(in_srgb,var(--color-white)_55%,transparent)] p-2.5 ${className}`} aria-label="Комментарии" data-testid="comments">
+      <section className={`flex min-h-0 flex-col rounded-3xl glass p-2.5 ${className}`} aria-label="Комментарии" data-testid="comments">
         {list}
         {form}
       </section>

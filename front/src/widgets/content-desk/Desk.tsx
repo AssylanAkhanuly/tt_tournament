@@ -60,10 +60,11 @@ export function DeskSearch({ value, onChange, placeholder, testId }: { value: st
 }
 
 const TILE = {
-  blue: 'bg-[color-mix(in_srgb,var(--color-brand-600)_10%,var(--color-white))] text-brand-600',
-  sky: 'bg-[color-mix(in_srgb,var(--color-brand-500)_16%,var(--color-white))] text-brand-700',
-  green: 'bg-[color-mix(in_srgb,var(--color-qtt-teal)_14%,var(--color-white))] text-qtt-teal',
-  peach: 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_14%,var(--color-white))] text-qtt-coral',
+  // ✳ 16.12.2026 — полупрозрачные квадраты на стекле вместо пастельных (светлые пятна на тёмном).
+  blue: 'bg-yellow-400 text-sky-950',
+  sky: 'bg-[color-mix(in_srgb,var(--color-sky-400)_22%,transparent)] text-sky-200',
+  green: 'bg-[color-mix(in_srgb,var(--color-emerald-400)_22%,transparent)] text-emerald-300',
+  peach: 'bg-[color-mix(in_srgb,var(--color-rose-500)_24%,transparent)] text-rose-300',
 } as const;
 
 /** Плитка сверху: действие или отбор. `on` — отбор включён. */
@@ -73,7 +74,7 @@ export function QuickTile({ icon, tone, title, sub, on, onPress, testId, data }:
       type="button"
       aria-pressed={on}
       onClick={onPress}
-      className={`flex min-w-0 cursor-pointer items-center gap-3.5 rounded-2xl border-0 bg-white p-3 text-left font-[inherit] transition-shadow hover:shadow-[0_8px_24px_color-mix(in_srgb,var(--color-brand-950)_9%,transparent)] ${on ? 'ring-2 ring-neutral-900 ring-inset' : ''}`}
+      className={`flex min-w-0 cursor-pointer items-center gap-3.5 rounded-2xl p-3 text-left font-[inherit] transition-shadow glass ${on ? 'ring-2 ring-yellow-400 ring-inset' : ''}`}
       data-testid={testId}
       {...data}
     >
@@ -97,7 +98,8 @@ export function DeskBoard({ title, count, tools, children, testId }: { title: st
         {count !== undefined && <span className="rounded-full bg-white px-2.5 py-0.5 text-[12px] font-semibold text-neutral-500 tabular-nums" data-testid="desk-count">{count.toLocaleString('ru-RU')}</span>}
         <div className="ml-auto flex items-center gap-2">{tools}</div>
       </header>
-      <div className="rounded-3xl bg-[color-mix(in_srgb,var(--color-white)_55%,transparent)] p-4 max-md:-mx-1 max-md:p-3">{children}</div>
+      {/* Без общей обёртки ✳ 16.12.2026 (просьба владельца продукта): карточки сами контейнеры. */}
+      <div>{children}</div>
     </section>
   );
 }
@@ -114,15 +116,17 @@ export function MiniPage({ cover, children }: { cover?: ReactNode; children: Rea
   );
 }
 
+// Плашки — как метки главной (`Tag` в `shared/ui/SiteKit`) ✳ 16.12.2026: узкая прописными, 4 px, насыщенный цвет — золотая,
+// красная или белая полупрозрачная, а не пастельные «таблетки».
 const CHIP = {
-  green: 'bg-[color-mix(in_srgb,var(--color-qtt-teal)_16%,var(--color-white))] text-qtt-teal',
-  peach: 'bg-[color-mix(in_srgb,var(--color-qtt-coral)_18%,var(--color-white))] text-[color-mix(in_srgb,var(--color-qtt-coral)_75%,var(--color-brand-950))]',
-  blue: 'bg-[color-mix(in_srgb,var(--color-brand-500)_18%,var(--color-white))] text-brand-700',
+  green: 'bg-yellow-400 text-sky-950',
+  peach: 'bg-rose-600 text-white',
+  blue: 'bg-white/20 text-white backdrop-blur',
 } as const;
 export type ChipTone = keyof typeof CHIP;
 
 export const DeskChip = ({ tone, children, testId }: { tone: ChipTone; children: ReactNode; testId?: string }) => (
-  <span className={`inline-flex max-w-full items-center truncate rounded-lg px-2 py-1 text-[11.5px] leading-none font-semibold ${CHIP[tone]}`} data-testid={testId}>
+  <span className={`inline-flex max-w-full items-center truncate rounded px-1.5 py-1 font-[family-name:var(--font-poster)] text-[11px] leading-none font-bold uppercase ${CHIP[tone]}`} data-testid={testId}>
     {children}
   </span>
 );
@@ -144,7 +148,7 @@ export function DeskCard({ preview, chips, title, author, icon, when, comments, 
 }) {
   const titleClass = 'line-clamp-1 w-full cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-[14.5px] leading-snug font-semibold text-neutral-900 after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand-700';
   return (
-    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white transition-shadow hover:shadow-[0_10px_30px_color-mix(in_srgb,var(--color-brand-950)_12%,transparent)]" {...data}>
+    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl glass transition-shadow" {...data}>
       <span className="relative block aspect-[16/10] overflow-hidden bg-neutral-100">
         {preview}
         <span className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1">{chips}</span>
@@ -161,8 +165,8 @@ export function DeskCard({ preview, chips, title, author, icon, when, comments, 
         )}
         <span className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 [&_[data-testid=person-avatar]]:size-6">{icon ?? <PersonAvatar name={author} />}</span>
-          <span className="truncate text-[12.5px] font-medium text-neutral-700">{author}</span>
-          <span className="shrink-0 truncate text-[12px] text-neutral-400 max-md:hidden">{when}</span>
+          <span className="truncate text-[12.5px] font-medium text-white/85">{author}</span>
+          <span className="shrink-0 truncate text-[12px] text-white/60 max-md:hidden">{when}</span>
           {comments > 0 && (
             <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-neutral-500 tabular-nums" data-testid="card-comments">
               <MessageSquareText size={13} aria-hidden /> {comments}

@@ -45,7 +45,7 @@ function Panel({ onPublished }: { onPublished: () => void }) {
   return (
     <>
       <Drawer.Body className="flex flex-col gap-4 pt-5">
-        {!pending.data && !pending.error && <Spinner className="m-auto" />}
+        {!pending.data && !pending.error && <Spinner className="m-auto self-center" />}
         {pending.error && <p className="text-[13px] text-red-600">{pending.error}</p>}
         {pending.data && !list.length && <p className="text-[13px] text-neutral-500" data-testid="calendar-publish-empty">Всё опубликовано</p>}
         {list.map((t: PendingPublication) => (

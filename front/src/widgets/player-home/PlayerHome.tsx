@@ -132,7 +132,7 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
       )}
 
       {!all.data ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : featured ? (
         <Featured t={featured} href={tournamentHref(featured.id)} entered={featured.id === enteredId} />
       ) : null}

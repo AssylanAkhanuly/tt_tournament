@@ -1,12 +1,13 @@
 /* Когда это было — коротко ✳ (12.12.2026): «только что», «12 мин назад», «5 ч назад», дальше — датой. По местным часам. */
 
-const dayFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-const fullFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+/** Месяц — три буквы ✳ 16.12.2026 (просьба владельца продукта): «12 дек», «3 мар 2025». */
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const short = (d: Date, year: boolean) => `${d.getDate()} ${MONTHS[d.getMonth()]}` + (year ? ` ${d.getFullYear()}` : '');
 const timeFmt = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
-const dateOf = (d: Date, now: Date) => (d.getFullYear() === now.getFullYear() ? dayFmt : fullFmt).format(d).replace(/\s?г\.$/, '');
+const dateOf = (d: Date, now: Date) => short(d, d.getFullYear() !== now.getFullYear());
 
 export function ago(iso: string, now = new Date()): string {
   const d = new Date(iso);

@@ -76,7 +76,7 @@ export function ClubHeadOverviewView() {
       {error ? (
         <div className="p-6"><EmptyBox title="Организация не загрузилась" text={error} /></div>
       ) : !org ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <div className="h-full overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="club-head-overview" data-club={org.club.name}>
           <div className="flex flex-col gap-4 p-4">
@@ -162,7 +162,7 @@ export function ClubHeadTeamsView() {
       {my.error ? (
         <div className="p-6"><EmptyBox title="Команды не загрузились" text={my.error} /></div>
       ) : !my.data ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <>
           <DataTable
@@ -260,7 +260,7 @@ export function ClubHeadStaffView() {
       {error ? (
         <div className="p-6"><EmptyBox title="Сотрудники не загрузились" text={error} /></div>
       ) : !org ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <DataTable
           ariaLabel="Сотрудники клуба"

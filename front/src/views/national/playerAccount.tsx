@@ -8,10 +8,10 @@
 import { Banknote, Camera, Check, ChevronRight, HeartPulse, Info, Languages, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
 import { Dropdown, Label } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
+import { fetchMember, fetchNationalMe, useLoad, type NationalMember } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { ROLE_PLAYER, setMyAvatar, setMyFigure, useSession } from '@/entities/session';
 import { placeholderFigure } from '@/shared/lib/figure';
@@ -114,15 +114,37 @@ export function PlayerAvatarEdit() {
  *  профиля — своя страница `/player/profile/<блок>`; на телефоне профиль показывает только шапку. */
 type ProfileGroup = { title: string; items: { label: string; href: string; icon: ReactNode }[] };
 
+/** Доступ к разделам сборной — один раз за открытие кабинета ✳ 16.12.2026 (просьба владельца продукта: «загрузить один
+ *  раз, а не при каждом открытии меню»): запрос уходит, как только рисуется оболочка спортсмена (`playerMenuShell`), и
+ *  меню под карточкой открывается уже со всеми строками. */
+type ProfileAccess = { member: string | null; m: NationalMember | null };
+let access: ProfileAccess | null = null;
+let pending: Promise<ProfileAccess> | null = null;
+function loadAccess(): Promise<ProfileAccess> {
+  pending ??= fetchNationalMe()
+    .then(async (me) => (access = { member: me.member ?? null, m: me.member ? await fetchMember(me.member) : null }))
+    .catch((e) => {
+      pending = null;
+      throw e;
+    });
+  return pending;
+}
+function useAccess(): ProfileAccess | null {
+  const [a, set] = useState(access);
+  useEffect(() => {
+    if (!a) loadAccess().then(set, () => set({ member: null, m: null }));
+  }, [a]);
+  return a;
+}
+
 /** Группы разделов профиля — одни для «Меню» телефона и меню под карточкой в сайдбаре ✳ 16.12.2026. */
 function useProfileGroups(): ProfileGroup[] | null {
   const { t } = useTranslation();
-  const me = useLoad(fetchNationalMe, 'me');
-  const id = me.data?.member ?? null;
-  const member = useLoad(() => (id ? fetchMember(id) : Promise.resolve(null)), 'member:' + (id ?? ''));
-  const m = member.data;
+  const a = useAccess();
+  const id = a?.member ?? null;
+  const m = a?.m ?? null;
   const page = (part: string) => `${PLAYER_PROFILE}/profile/${part}`;
-  if (!me.data && !me.error) return null;
+  if (!a) return null;
   return [
     {
       title: t('group_performance'),
@@ -177,7 +199,7 @@ export function PlayerProfileMenu() {
         .map((g) => (
           <Dropdown.Section key={g.title}>
             <Dropdown.Item textValue={g.title} isDisabled className="rounded-xl opacity-100! py-1">
-              <span className="text-[11px] font-semibold tracking-wider text-shell-faint uppercase">{g.title}</span>
+              <span className="font-[family-name:var(--font-poster)] text-[13px] font-bold tracking-wide text-yellow-400 uppercase">{g.title}</span>
             </Dropdown.Item>
             {g.items.map((i) => (
               <Dropdown.Item key={i.href} id={i.href} textValue={i.label} className="rounded-xl [&_svg]:size-4" onAction={() => router.push(i.href)} data-testid="person-menu-link">
@@ -201,7 +223,7 @@ export function PlayerSettings() {
   return (
     <section data-testid="account-settings">
       <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">{t('group_settings')}</p>
-      <div className="divide-y divide-shell-line border-y border-shell-line">
+      <div className="mx-3 overflow-hidden rounded-3xl glass divide-y divide-shell-line">
         <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px]" onClick={() => setLangOpen(true)} data-testid="settings-lang">
           <span className="text-shell-muted [&_svg]:size-[18px]">
             <Languages />
@@ -242,7 +264,10 @@ const TAB_KEY: Record<string, string> = { '/player/home': 'tab_home', '/player/p
 
 /** Оболочка кабинета спортсмена для `/menu` ✳ (13.12.2026): её же надевает `PlayerShell`, и `/menu` после перезагрузки
  *  собирает ту же голову и строки (`views/menu/shells.tsx`). */
-export const playerMenuShell = (): ShellMemory => ({
+export const playerMenuShell = (): ShellMemory => {
+  // Разделы меню под карточкой — грузим сразу с оболочкой, один раз.
+  if (typeof window !== 'undefined') void loadAccess().catch(() => undefined);
+  return {
   kind: ROLE_PLAYER,
   title: 'Спортсмен',
   nav: PLAYER_NAV.map((n) => (TAB_KEY[n.href] ? { ...n, short: i18n.t(TAB_KEY[n.href]) } : n)),
@@ -252,4 +277,5 @@ export const playerMenuShell = (): ShellMemory => ({
   accountAvatar: <PlayerAvatarEdit />,
   accountLinks: <PlayerProfileLinks />,
   accountMenu: <PlayerProfileMenu />,
-});
+  };
+};

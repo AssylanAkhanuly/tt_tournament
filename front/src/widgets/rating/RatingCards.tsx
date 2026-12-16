@@ -48,7 +48,7 @@ export const SITE_CARDS = 'mx-auto grid w-full max-w-[1448px] gap-4 px-5 pb-14 s
 
 export function RatingCards({ rows, first, onOpen, site }: { rows: RatingProfile[]; first: number; onOpen: (userId: string) => void; site?: boolean }) {
   return (
-    <div className={site ? SITE_CARDS : 'grid gap-4 bg-neutral-100 p-4 sm:grid-cols-2 2xl:grid-cols-3'} data-testid="rating-cards">
+    <div className={site ? SITE_CARDS : 'grid gap-4 p-4 max-md:bg-neutral-100 sm:grid-cols-2 2xl:grid-cols-3'} data-testid="rating-cards">
       {rows.map((r, i) => (
         <RatingPlayerCard key={r.userId} r={r} place={first + i + 1} onOpen={() => onOpen(r.userId)} dark={site} />
       ))}

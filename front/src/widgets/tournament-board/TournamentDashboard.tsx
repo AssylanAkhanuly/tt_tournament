@@ -966,7 +966,7 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
   const base = usePathname().replace(/\/info$/, '');
 
   if (tournament.error) return <p className="p-6 text-[13px] text-red-600">{tournament.error}</p>;
-  if (!t) return <Spinner className="m-auto" />;
+  if (!t) return <Spinner className="m-auto self-center" />;
 
   const total = s?.matches.length ?? 0;
   const done = s?.matches.filter((m) => m.status === 'finished').length ?? 0;

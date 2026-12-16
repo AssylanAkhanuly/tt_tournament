@@ -23,7 +23,8 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { num2, signed2, useAnalytics, type AnalyticsMatch, type AnalyticsTournament, type TournamentField } from '@/entities/rating';
-import { tournamentPhoto, useMyMatches } from '@/entities/tournament';
+import { tournamentPhoto, useMyMatches, useTournaments } from '@/entities/tournament';
+import { CardFoot, CONDENSED, PHOTO_CARD, PHOTO_SHADE, Tag } from '@/shared/ui/SiteKit';
 import { shortName } from '@/shared/lib/name';
 import { BrandBand } from '@/shared/ui/BrandBand';
 import { BigFace, Countdown, Face, StatTile, type MatchPerson } from '@/shared/ui/MatchKit';
@@ -128,6 +129,40 @@ function MatchRow({ m, me, href }: { m: AnalyticsMatch; me: Person; href: string
   );
 }
 
+const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+/** Ближайшие турниры — все предстоящие, не только сыгранные ✳ 16.12.2026 (просьба владельца продукта): карточками-снимками
+ *  главной, лентой вбок. */
+function UpcomingStrip({ tournamentHref, className = '' }: { tournamentHref: (id: string) => string; className?: string }) {
+  const { t } = useTranslation();
+  const all = useTournaments();
+  const today = new Date(new Date().toDateString());
+  const upcoming = (all.data ?? [])
+    .filter((x) => x.status !== 'cancelled' && x.status !== 'finished' && (!x.startsAt || x.startsAt >= today))
+    .sort((a, b) => (a.startsAt?.getTime() ?? Infinity) - (b.startsAt?.getTime() ?? Infinity));
+  if (!upcoming.length) return null;
+  return (
+    <section className={`flex flex-col gap-3 ${className}`} data-testid="played-upcoming">
+      <h2 className={`${CONDENSED} m-0 px-1 text-[24px] leading-none text-yellow-400`}>{t('upcoming_tournaments')}</h2>
+      <div className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {upcoming.map((x) => (
+          <Link key={x.id} href={tournamentHref(x.id)} className={`${PHOTO_CARD} h-64 w-56 shrink-0 snap-start`} data-testid="played-upcoming-card">
+            {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
+            <img src={tournamentPhoto(x.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
+            <span aria-hidden className={PHOTO_SHADE} />
+            <span className="flex flex-col gap-2">
+              <Tag tone="red">{x.startsAt ? x.startsAt.getDate() + ' ' + MONTHS_SHORT[x.startsAt.getMonth()] : '—'}</Tag>
+              <span className={`${CONDENSED} line-clamp-2 text-lg leading-[1.05] text-white`}>{x.name}</span>
+              <span className="truncate text-[12px] text-white/70">{[x.city, t('players_n', { n: x.participants })].filter(Boolean).join(' · ')}</span>
+              <CardFoot label={t('tournament')} />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function PlayedTournaments({ me, tournamentHref }: { me: Person; tournamentHref: (id: string) => string }) {
   const { t } = useTranslation();
   const loaded = useAnalytics(me.id, null);
@@ -135,7 +170,7 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
   const [picked, setPicked] = useState<number | null>(null);
 
   if (!a)
-    return loaded.error ? <p className="m-0 p-6 text-[13px] text-neutral-500">{loaded.error}</p> : <Spinner className="m-auto" />;
+    return loaded.error ? <p className="m-0 p-6 text-[13px] text-neutral-500">{loaded.error}</p> : <Spinner className="m-auto self-center" />;
 
   const all = [...a.tournaments].sort((x, y) => y.date.localeCompare(x.date));
   if (all.length === 0)
@@ -188,6 +223,7 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
             <MatchRow key={m.id} m={m} me={me} href={m.tournamentId ? tournamentHref(m.tournamentId) : null} />
           ))}
         </div>
+        <UpcomingStrip tournamentHref={tournamentHref} className="px-4 pt-6" />
       </div>
       {/* Широкий экран — по образцу «Season Calendar» ✳ (14.12.2026). */}
       <DesktopBoard me={me} all={all} matches={matches} seasonSwitch={seasonSwitch} tournamentHref={tournamentHref} />
@@ -224,7 +260,7 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
   return (
     <div className="hidden min-h-full grid-cols-[340px_minmax(0,1fr)] items-start gap-3 p-3 md:grid" data-testid="played-desktop">
       {/* Список матчей — своим контейнером над узором ✳ 16.12.2026 («всё — в контейнерах, без общей обёртки»). */}
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]">
+      <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl glass">
         <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">{t('latest_matches')}</h2>
         {seasonSwitch}
         <div className="flex flex-col pb-4">
@@ -314,6 +350,7 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
             <StatTile label={t('rating')} value={num2(tour.after)} />
           </div>
         )}
+        <UpcomingStrip tournamentHref={tournamentHref} />
       </section>
     </div>
   );

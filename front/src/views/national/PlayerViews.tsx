@@ -84,7 +84,7 @@ export function PlayerView() {
   return (
     <PlayerShell active="Мой профиль">
       {!me.data && !me.error ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : user ? (
         <PlayerProfile userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} actions={<EditDataLink />} phoneHeroOnly />
       ) : null}
@@ -102,7 +102,7 @@ export function PlayerProfilePartView({ part }: { part: ProfilePart }) {
   const label = PART_LABEL[part];
   return (
     <PlayerShell active="" title={label} back={{ label: 'Меню', onPress: () => router.push(MENU_PATH) }}>
-      {!me.data && !me.error ? <Spinner className="m-auto" /> : user ? <PlayerProfile userId={user.id} part={part} /> : null}
+      {!me.data && !me.error ? <Spinner className="m-auto self-center" /> : user ? <PlayerProfile userId={user.id} part={part} /> : null}
     </PlayerShell>
   );
 }
@@ -144,7 +144,7 @@ export function PlayerTournamentView({ id }: { id: string }) {
           {tournament.error}
         </p>
       ) : !t ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <div className="h-full overflow-y-auto bg-white md:bg-transparent">
           {user && <PlayerTournament t={t} me={user.id} onBack={() => (history.length > 1 ? router.back() : router.push('/player/calendar'))} />}

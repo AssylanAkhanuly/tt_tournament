@@ -109,7 +109,7 @@ export function TournamentBoard({
       </p>
     );
   }
-  if (!tournaments.data) return <Spinner className="m-auto" />;
+  if (!tournaments.data) return <Spinner className="m-auto self-center" />;
   const rows = [...shown, ...leagueRows];
   return view === 'table' ? (
     <TournamentTable tournaments={rows} onOpen={open} toolbar={toolbar} />

@@ -249,7 +249,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
 
   const s = loaded.data;
   if (loaded.error && !s) return <p className="p-6 text-[13px] text-red-600">{loaded.error}</p>;
-  if (!s) return <Spinner className="m-auto" />;
+  if (!s) return <Spinner className="m-auto self-center" />;
   // По прямому адресу без расписания — подпись посередине области (вкладка «Столы» тогда неактивна ✳ 09.12.2026).
   if (s.status === 'none')
     return (

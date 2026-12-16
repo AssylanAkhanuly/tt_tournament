@@ -60,7 +60,7 @@ export function AuthScreen({
       >
         <div
           className={
-            'w-full rounded-[28px] border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)] p-8 shadow-[0_24px_60px_-20px_color-mix(in_srgb,black_60%,transparent)] backdrop-blur-md max-md:p-5 ' +
+            'w-full rounded-[28px] glass p-8 shadow-[0_24px_60px_-20px_color-mix(in_srgb,black_60%,transparent)] backdrop-blur-md max-md:p-5 ' +
             (wide ? 'max-w-[600px]' : 'max-w-[460px]') +
             (judge ? ' ring-2 ring-amber-400' : '')
           }

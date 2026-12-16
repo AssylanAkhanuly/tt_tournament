@@ -104,7 +104,7 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
   };
   return (
     <section className="min-h-0 flex-1 overflow-y-auto rounded-3xl bg-white [scrollbar-width:none] max-md:flex-none max-md:overflow-hidden" aria-label="О новости" data-testid="news-about">
-      <div className="relative aspect-[5/2] bg-[linear-gradient(120deg,var(--color-brand-100),color-mix(in_srgb,var(--color-qtt-lilac)_45%,var(--color-white))_55%,color-mix(in_srgb,var(--color-qtt-peach)_70%,var(--color-white)))]">
+      <div className="relative aspect-[5/2] bg-[linear-gradient(120deg,var(--color-sky-800),var(--color-sky-950))]">
         {cover ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
@@ -119,7 +119,7 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
             </button>
           </>
         ) : (
-          <button type="button" onClick={onPickCover} className="flex size-full cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent font-[inherit] text-[13px] font-medium text-neutral-700" data-testid="news-cover-pick">
+          <button type="button" onClick={onPickCover} className="flex size-full cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent font-[inherit] text-[13px] font-medium text-white/75 hover:text-yellow-400" data-testid="news-cover-pick">
             <ImagePlus size={20} aria-hidden />
             Обложка: JPG, PNG, WebP
           </button>

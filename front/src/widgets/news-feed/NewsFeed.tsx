@@ -187,7 +187,7 @@ function StreamCard({ s }: { s: LiveStream }) {
    News Aggregator Web», Purrweb, dribbble.com/shots/22408380): вместо телефонной ленты в узкой колонке — главная новость
    крупно и рядом «Последние» списком, трансляции сеткой в две колонки, «Свежие новости» сеткой в три. Части — своими
    контейнерами на узоре оболочки. Телефон — как был (образец «Fantasy Sports App»). */
-const BOX = 'rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]';
+const BOX = 'rounded-3xl glass';
 
 function LeadStory({ n }: { n: FeedNews }) {
   const { t } = useTranslation();

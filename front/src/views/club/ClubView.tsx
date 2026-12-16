@@ -54,7 +54,7 @@ export function ClubView() {
       {my.error ? (
         <p className="p-6 text-[13px] text-red-600">{my.error}</p>
       ) : !my.data ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <>
           <DataTable

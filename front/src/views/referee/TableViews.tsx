@@ -339,7 +339,7 @@ export function MatchScoringView({ tournamentId, matchId }: { tournamentId: stri
       {loaded.error ? (
         <p className="p-6 text-[13px] text-red-600">{loaded.error}</p>
       ) : !m ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <div className="relative flex h-full min-h-0 flex-col overflow-y-auto">
           {/* Телефон: шапки кабинета нет — возврат к «Моему столу» кнопкой поверх табло ✳ (23.11.2026). */}

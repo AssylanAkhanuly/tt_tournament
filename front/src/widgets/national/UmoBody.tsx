@@ -174,7 +174,7 @@ function Ruler({ height }: { height: number }) {
 /* «Жидкое стекло» ✳ (06.12.2026, просьба владельца продукта): полупрозрачная белая подложка с размытием и насыщением
    того, что за ней, светлая кромка и блик сверху, мягкая тень. */
 const CARD =
-  'rounded-2xl border border-white/70 bg-white/55 shadow-[0_12px_40px_color-mix(in_srgb,var(--color-brand-900)_10%,transparent),inset_0_1px_0_color-mix(in_srgb,white_90%,transparent)] backdrop-blur-xl backdrop-saturate-150';
+  'rounded-2xl glass';
 
 /** Окно «Опора и движение»: зоны (выраженность и заметка) и анамнез, жалобы, осанка. Правки идут в черновик карты —
  *  сохраняет общая кнопка «Сохранить». */

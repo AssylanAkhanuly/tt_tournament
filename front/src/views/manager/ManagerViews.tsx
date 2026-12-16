@@ -109,7 +109,7 @@ export function ManagerOverviewView() {
       {all.error ? (
         <div className="p-6"><EmptyBox title="Календарь не загрузился" text={all.error} /></div>
       ) : !all.data ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <div className="h-full overflow-y-auto bg-neutral-100 md:bg-transparent" data-testid="manager-overview">
           <div className="flex flex-col gap-4 p-4">

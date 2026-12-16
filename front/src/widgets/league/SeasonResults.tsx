@@ -114,7 +114,7 @@ export function SeasonResults({ seasonId, canEdit, onChanged }: { seasonId: stri
   }
 
   if (results.error) return <p className="p-6 text-[13px] text-red-600">{results.error}</p>;
-  if (!r) return <Spinner className="m-auto" />;
+  if (!r) return <Spinner className="m-auto self-center" />;
 
   const rows: Row[] = r.divisions.flatMap((d) => d.rows.map((x) => ({ ...x, divisionName: d.name, gender: d.gender, level: d.level })));
   const ups = rows.filter((x) => x.movement === 'up').length;

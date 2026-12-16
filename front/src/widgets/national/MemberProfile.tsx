@@ -95,7 +95,7 @@ export function MemberProfile({
     return (
       <div className="h-full min-h-0 overflow-y-auto bg-shell-page md:bg-transparent" data-testid="member-profile-part" data-part={part}>
         {/* На компьютере — своим контейнером над узором ✳ 16.12.2026. */}
-        <div className="md:m-3 md:overflow-hidden md:rounded-3xl md:border md:border-white/10 md:bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]">
+        <div className="md:m-3 md:overflow-hidden md:rounded-3xl md:glass">
           <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} bare />
         </div>
       </div>

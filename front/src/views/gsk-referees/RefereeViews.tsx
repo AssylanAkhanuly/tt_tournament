@@ -93,7 +93,7 @@ export function RefereeCardView({ id }: { id: string }) {
           {card.error}
         </p>
       ) : !card.data ? (
-        <Spinner className="m-auto" />
+        <Spinner className="m-auto self-center" />
       ) : (
         <>
           <RefereeProfile userId={id} tournamentHref={(tid) => tournamentHref('gsk', tid)} rev={rev}>
