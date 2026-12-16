@@ -184,6 +184,13 @@ export function LandingUpcoming({ list }: { list: LandingTournament[] }) {
 
 /* ——— Сборные ——— */
 
+/** Слово по строкам: поровну, не больше четырёх букв в строке. */
+function chunks(word: string, most = 4): string[] {
+  const lines = Math.max(1, Math.ceil(word.length / most));
+  const size = Math.ceil(word.length / lines);
+  return Array.from({ length: lines }, (_, i) => word.slice(i * size, (i + 1) * size)).filter(Boolean);
+}
+
 function PlayerCard({ a, big = false }: { a: LandingTeam['athletes'][number]; big?: boolean }) {
   const pic = a.figure || a.photo;
   const [last, ...rest] = a.name.split(/\s+/);
@@ -193,8 +200,12 @@ function PlayerCard({ a, big = false }: { a: LandingTeam['athletes'][number]; bi
       className={`group relative flex shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-[linear-gradient(160deg,var(--color-sky-700),var(--color-sky-900))] p-4 text-white ${big ? 'h-[440px] w-[86vw] max-w-[460px]' : 'h-[440px] w-[62vw] max-w-[260px]'}`}
       data-testid="landing-player"
     >
-      <span className={`${CONDENSED} pointer-events-none absolute inset-x-0 top-6 text-center text-[120px] leading-none text-white/[0.06]`} aria-hidden>
-        {last}
+      {/* Фамилия фоном — разбита по строкам на всю карточку ✳ 16.12.2026 (просьба владельца продукта): кусками до четырёх
+          букв поровну, крупно и бледно; не обрезается справа, как одна строка. */}
+      <span className={`${CONDENSED} pointer-events-none absolute inset-x-0 top-12 flex flex-col items-center gap-3 leading-none text-white/[0.07] ${big ? 'text-[170px]' : 'text-[112px]'}`} aria-hidden>
+        {chunks(last).map((c, i) => (
+          <span key={i}>{c}</span>
+        ))}
       </span>
       {/* Нет снимка — фигура-заглушка его пола, как у аватаров сайта (✳ 16.12.2026, «заполнить все снимки»). */}
       <img
