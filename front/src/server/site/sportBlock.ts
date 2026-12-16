@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, isNull, notInArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, notInArray } from 'drizzle-orm';
 
 import { db } from '../db/client';
 import { ratingRatingprofile as profiles, tournamentsTournament as tournaments, usersUser as users } from '../db/schema';
@@ -48,7 +48,12 @@ export type SquadTile = { count: number; cover: { name: string; photo: string; c
 /** `photo` — снимок профиля спортсмена (✳ 04.12.2026, для таблицы лидеров на главной); нет — инициалы. */
 export type LandingLeader = { id: string; name: string; value: number; birthYear: number | null; region: string; photo: string | null };
 
+/** Цифры первого экрана главной ✳ (16.12.2026, образец «Athlete Web Experience»): сколько игроков в рейтинг-листе,
+ *  сколько опубликованных турниров начинается в этом году и сколько человек в основном составе взрослой сборной. */
+export type SportTotals = { players: number; tournaments: number; squad: number; year: number };
+
 export type SportBlock = {
+  totals: SportTotals;
   upcoming: LandingTournament[];
   recent: LandingTournament[];
   squads: { men: SquadTile; women: SquadTile; year: number };
@@ -120,6 +125,13 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
       return { ...t, champion: first ? fio(first.player.name) : null, cover: await coverOf(t.id) };
     }),
   );
-  const [men, women] = await Promise.all([leadersOf('m'), leadersOf('f')]);
-  return { upcoming, recent, squads, leaders: { men, women } };
+  const [men, women, [{ players }]] = await Promise.all([leadersOf('m'), leadersOf('f'), x.select({ players: count() }).from(profiles).where(listed())]);
+  const year = squads.year;
+  const totals: SportTotals = {
+    players,
+    tournaments: wired.filter((t) => t.startsOn?.startsWith(String(year))).length,
+    squad: squads.men.count + squads.women.count,
+    year,
+  };
+  return { totals, upcoming, recent, squads, leaders: { men, women } };
 }
