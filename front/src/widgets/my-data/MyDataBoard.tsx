@@ -43,7 +43,7 @@ export function MyDataBoard() {
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Section title="Фото" testId="my-data-photo">
           <div className="flex items-center gap-5">
-            <div className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-[linear-gradient(180deg,white,var(--color-neutral-100))] ring-1 ring-neutral-200">
+            <div className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ring-1 ring-neutral-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={p.avatar ?? placeholderFigure(p.id, '')}

@@ -31,7 +31,7 @@ export function PersonAvatar({
     <Avatar size={size} className="shrink-0" data-testid="person-avatar" data-photo={src ? 'yes' : 'no'}>
       {src && <Avatar.Image src={src} alt={name} />}
       {!src && id ? (
-        <span className="block size-full overflow-hidden rounded-full bg-[linear-gradient(180deg,white,var(--color-neutral-100))] ring-1 ring-neutral-200" aria-label={name} role="img">
+        <span className="block size-full overflow-hidden rounded-full bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ring-1 ring-neutral-200" aria-label={name} role="img">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={placeholderFigure(id, sex)} alt="" className="size-full origin-top scale-[1.2] object-cover object-top" />
         </span>

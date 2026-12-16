@@ -147,7 +147,7 @@ export function ProfileHero({ who, place, tag, tags, badge, danger = false, join
       <div className="relative flex min-h-72 flex-wrap items-center gap-x-8 gap-y-5 p-6 md:pr-80">
         <div className="relative shrink-0">
           <div
-            className={'grid size-36 place-items-center overflow-hidden rounded-full border-4 border-white max-md:size-24 bg-[linear-gradient(180deg,white,var(--color-neutral-100))] ' + (ring ? 'ring-4 ' + RING[ring] : '')}
+            className={'grid size-36 place-items-center overflow-hidden rounded-full border-4 border-white max-md:size-24 bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ' + (ring ? 'ring-4 ' + RING[ring] : '')}
             data-testid="member-photo-ring"
             data-status={ring ?? ''}
           >

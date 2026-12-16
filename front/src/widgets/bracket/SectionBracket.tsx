@@ -168,7 +168,7 @@ function Row({ side, score, won, lost, dark }: { side: SectionMatch<BracketPerso
         // eslint-disable-next-line @next/next/no-img-element
         <img src={p.avatar} alt="" className="size-6 shrink-0 rounded-full object-cover" />
       ) : (
-        <span className="block size-6 shrink-0 overflow-hidden rounded-full bg-[linear-gradient(180deg,white,var(--color-neutral-100))] ring-1 ring-neutral-200" data-testid="double-avatar-placeholder">
+        <span className="block size-6 shrink-0 overflow-hidden rounded-full bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ring-1 ring-neutral-200" data-testid="double-avatar-placeholder">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={placeholderFigure(p.id)} alt="" className="size-full origin-top scale-[1.2] object-cover object-top" />
         </span>

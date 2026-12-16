@@ -292,41 +292,53 @@
    `--bg / --surface / --card` — тёмно-синие, тема HeroUI — на те же значения. Тёмно-синие `brand-600…950` не
    трогаются: ими залиты тёмные блоки (карточка сезона, синие шапки), а надписи этим цветом поправлены `dark:`
    на месте. Специфичность `[data-app].dark` выше, чем у `[data-app]` и `:root` выше — значения перебиваются. */
-[data-app].dark {
+[data-app].dark,
+[data-app].dark [data-theme='light'],
+[data-app] [data-theme-scope='dark'],
+[data-app] [data-theme-scope='dark'] [data-theme='light'] {
+  /* `[data-theme='light']` внутри тёмной ✳ 16.12.2026: обёртки кита (`kit/app/frame.tsx`) ставят его себе, и тема HeroUI
+     на этом элементе заново объявляла светлые поля и поверхности — поля входа оставались белыми. */
+  /* `data-theme-scope="dark"` ✳ 16.12.2026 — тёмная тема только поддереву: на тёмных страницах сайта так стоят общие
+     блоки, свёрстанные под светлую (комментарии к новости, форма обратной связи), — переменные наследуются.
+     ✳ 16.12.2026 (решение владельца продукта: «платформу — как сайт»): тёмная перекрашена в палитру сайта — глубокий
+     голубой `sky` вместо чёрно-синего, акцент золотой (`yellow-400`, как кнопки сайта). Шкала `neutral` — те же тона
+     `sky`, перевёрнутые: 50 — фон страницы, 900 — текст. Значения наши, подобраны на глаз под страницы сайта. */
   color-scheme: dark;
-  --color-neutral-50: #0a1020;
-  --color-neutral-100: #121a2e;
-  --color-neutral-200: #1f2a43;
-  --color-neutral-300: #2d3a56;
-  --color-neutral-400: #4b5873;
-  --color-neutral-500: #8a95a9;
-  --color-neutral-600: #a2acbd;
-  --color-neutral-700: #bcc4d2;
-  --color-neutral-800: #d5dbe5;
-  --color-neutral-900: #eaeef5;
-  --color-neutral-950: #f5f7fb;
-  --color-brand-50: #0e2132;
-  --color-brand-100: #12304a;
-  --color-brand-200: #194263;
+  --color-neutral-50: #06263b;
+  --color-neutral-100: #0a3350;
+  --color-neutral-200: #124263;
+  --color-neutral-300: #1d5479;
+  --color-neutral-400: #3f6f92;
+  --color-neutral-500: #86a6bf;
+  --color-neutral-600: #a3bdd1;
+  --color-neutral-700: #bfd2e1;
+  --color-neutral-800: #d8e5ef;
+  --color-neutral-900: #edf4f9;
+  --color-neutral-950: #f7fbfd;
+  --color-brand-50: #0b3a58;
+  --color-brand-100: #0e4466;
+  --color-brand-200: #145179;
 
-  --bg: #0a1020;
-  --surface: #0e1527;
-  --card: #141d33;
-  --elevated: #1b2640;
+  --bg: #06263b;
+  --surface: #082f49;
+  --card: #0c3b5c;
+  --elevated: #114a70;
   --success: #22c55e;
   --danger: #f87171;
 
+  --shell-bar: var(--color-sky-950);
   --shell-side-hover: var(--elevated);
   --shell-active: var(--card);
-  --shell-active-ink: var(--color-brand-400);
+  --shell-active-ink: var(--color-yellow-400);
 
-  --accent: var(--color-brand-500);
-  --accent-foreground: var(--color-brand-950);
+  --accent: var(--color-yellow-400);
+  --accent-foreground: var(--color-sky-950);
   --foreground: var(--color-neutral-900);
   --field-foreground: var(--color-neutral-900);
   --default-foreground: var(--color-neutral-900);
   --segment-foreground: var(--color-neutral-900);
   --muted: var(--color-neutral-500);
+  --focus: var(--color-yellow-400);
   --border: var(--color-neutral-200);
   --separator: var(--color-neutral-200);
   --background: var(--color-neutral-50);
@@ -335,6 +347,27 @@
   --surface-tertiary: var(--color-neutral-200);
   --overlay: var(--card);
   --field-background: var(--color-neutral-100);
+}
+
+/* Белые подложки кабинетов в тёмной ✳ 16.12.2026: экранов, свёрстанных до тёмной темы, — под три сотни мест с
+   `bg-white` (панели, карточки, поля), а шкала `neutral` у них уже перевёрнута — текст светлый. Чтобы не править каждое,
+   белая подложка в тёмной — цвет карточки. Белый текст (`text-white` на синих блоках) не трогается. Вне слоёв —
+   перебивает утилиты Tailwind. */
+[data-app].dark .bg-white,
+[data-app] [data-theme-scope='dark'] .bg-white {
+  background-color: var(--card);
+}
+
+/* Тёмные кнопки светлой темы в тёмной ✳ 16.12.2026: `bg-neutral-900 text-white` (кнопки сайта и кабинетов) при
+   перевёрнутой шкале давали белый текст на почти белом. В тёмной это главная кнопка сайта — золотая с тёмным текстом. */
+[data-app].dark :is(.bg-neutral-900, .bg-neutral-950).text-white,
+[data-app] [data-theme-scope='dark'] :is(.bg-neutral-900, .bg-neutral-950).text-white {
+  background-color: var(--color-yellow-400);
+  color: var(--color-sky-950);
+}
+[data-app].dark :is(.bg-neutral-900, .bg-neutral-950).text-white:hover,
+[data-app] [data-theme-scope='dark'] :is(.bg-neutral-900, .bg-neutral-950).text-white:hover {
+  background-color: var(--color-yellow-300);
 }
 
 /* Запасное значение `--font-inter`: в приложении его ставит next/font классом

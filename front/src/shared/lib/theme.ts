@@ -4,26 +4,29 @@
    блок `[data-app].dark`). Выбор — на устройстве (`localStorage`), класс `dark` на `<html>` ставит скрипт до первой
    отрисовки (`THEME_SCRIPT` в `app/layout.tsx`) и `ThemeSync` при переходах.
 
-   Тёмная пока только в кабинете спортсмена (`/player…` и его «Меню» `/menu`): остальные кабинеты в тёмной не
-   проверены, а человек с несколькими ролями увидел бы их наполовину перекрашенными. Новый кабинет — строка в
-   `DARK_READY`. */
+   ✳ 16.12.2026 (решение владельца продукта: «платформу — как сайт»): тёмная — по умолчанию во всех кабинетах; светлую
+   можно выбрать в настройках (пока переключатель есть у спортсмена). Класс не ставится на страницах сайта (у них своя
+   тёмная разметка, `dark:` общих виджетов там не нужен), на табло и вещательной сетке (своя палитра). */
 
 import { useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'dark';
 
 const KEY = 'fnt-theme';
-export const DARK_READY = ['/player', '/menu'];
+/** Где класса `dark` нет: сайт и вещание — разделом с подстраницами (`NOT_APP`) или ровно адресом (`NOT_APP_EXACT`).
+ *  Карточка спортсмена `/rating/<id>` — для вошедших и собрана из виджетов кабинета: тема ей нужна. */
+export const NOT_APP = ['/calendar', '/competitions', '/news', '/gallery', '/search', '/teams', '/federation', '/documents', '/partners', '/contacts', '/scoreboard', '/bracket'];
+export const NOT_APP_EXACT = ['/', '/rating', '/rating/referees'];
 
-export const darkReady = (path: string) => DARK_READY.some((p) => path === p || path.startsWith(p + '/'));
+export const darkReady = (path: string) => !NOT_APP_EXACT.includes(path) && !NOT_APP.some((p) => path === p || path.startsWith(p + '/'));
 
 const listeners = new Set<() => void>();
 
 export function readTheme(): Theme {
   try {
-    return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light';
+    return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 
@@ -49,9 +52,9 @@ export function useTheme(): Theme {
       return () => listeners.delete(cb);
     },
     readTheme,
-    () => 'light',
+    () => 'dark',
   );
 }
 
 /** Скрипт до первой отрисовки: без него тёмная страница мигала бы белым. Повторяет `applyTheme`. */
-export const THEME_SCRIPT = `(function(){try{var p=location.pathname,r=${JSON.stringify(DARK_READY)};var ok=r.some(function(x){return p===x||p.indexOf(x+'/')===0});if(ok&&localStorage.getItem('${KEY}')==='dark')document.documentElement.classList.add('dark')}catch(e){}})();`;
+export const THEME_SCRIPT = `(function(){try{var p=location.pathname,n=${JSON.stringify(NOT_APP)},e=${JSON.stringify(NOT_APP_EXACT)};var site=e.indexOf(p)>=0||n.some(function(x){return p===x||p.indexOf(x+'/')===0});if(!site&&localStorage.getItem('${KEY}')!=='light')document.documentElement.classList.add('dark')}catch(e){}})();`;

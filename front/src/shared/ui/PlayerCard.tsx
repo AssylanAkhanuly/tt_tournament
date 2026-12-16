@@ -20,8 +20,8 @@ export type PlayerCardFact = { label: string; value: ReactNode; testId?: string 
 const BASE = 'group relative flex h-36 min-w-0 overflow-hidden rounded-2xl border text-left transition-[box-shadow,border-color,background] ';
 // Лёгкий голубой градиент бренда — и в покое ✳ (27.11.2026, решение владельца
 // продукта: «голубой градиент по умолчанию, как раньше»); наведение — рамка и тень.
-const IDLE = 'border-brand-100 bg-[linear-gradient(120deg,var(--color-brand-100),white_75%)] hover:border-brand-200 hover:shadow-md';
-const ON = 'border-brand-300 bg-[linear-gradient(120deg,var(--color-brand-200),white_75%)] shadow-md shadow-brand-500/10';
+const IDLE = 'border-brand-100 bg-[linear-gradient(120deg,var(--color-brand-100),var(--card)_75%)] hover:border-brand-200 hover:shadow-md';
+const ON = 'border-brand-300 bg-[linear-gradient(120deg,var(--color-brand-200),var(--card)_75%)] shadow-md shadow-brand-500/10';
 /** Тёмная — для страниц сайта ✳ 16.12.2026 (рамка по образцу toulousefc.com, как «Наши игроки» главной): синий
  *  градиент, скругление образца, фамилия узкой гарнитурой прописными, показатели золотом. */
 const DARK = 'h-44 rounded-3xl border-white/10 bg-[linear-gradient(160deg,var(--color-sky-700),var(--color-sky-900))] text-white hover:border-yellow-400/60';
