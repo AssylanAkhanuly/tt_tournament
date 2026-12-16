@@ -623,9 +623,9 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           )}
         </div>
       </div>
-      {/* «Отменить» и «Сохранить» — полосой внизу страницы, пока есть правки ✳ 17.12.2026 (просьба владельца продукта). */}
+      {/* «Отменить» и «Сохранить» — в самом низу экрана, без подложки, пока есть правки ✳ 17.12.2026 (просьба владельца продукта). */}
       {dirty && !readOnly && (
-        <div className="sticky bottom-3 z-20 flex justify-end gap-2 rounded-2xl glass p-2" data-testid="params-actions">
+        <div className="fixed right-6 bottom-5 z-30 flex gap-2 max-md:right-3 max-md:bottom-24" data-testid="params-actions">
           <Button
             variant="secondary"
             onPress={() => {
