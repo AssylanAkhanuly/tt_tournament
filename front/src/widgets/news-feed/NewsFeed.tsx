@@ -260,9 +260,12 @@ function DesktopFeed({ items, streams, tail }: { items: FeedNews[]; streams: Liv
       {streams.length > 0 && (
         <section data-testid="news-streams-desktop">
           <h2 className="m-0 px-1 pt-3 text-[18px] font-bold text-white">{t('streams')}</h2>
-          <div className="grid grid-cols-2 gap-3">
+          {/* Лентой вбок с привязкой ✳ 16.12.2026 (просьба владельца продукта): по две с краем третьей. */}
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {streams.map((st) => (
-              <StreamCard key={st.id} s={st} />
+              <div key={st.id} className="w-[calc((100%-0.75rem)/2.15)] shrink-0 snap-start">
+                <StreamCard s={st} />
+              </div>
             ))}
           </div>
         </section>
