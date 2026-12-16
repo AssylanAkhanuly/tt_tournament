@@ -115,14 +115,15 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
   ];
 
   return (
-    <div className="hidden h-full min-h-full flex-col bg-shell-page md:flex" data-testid="home-desktop">
+    <div className="hidden h-full min-h-full flex-col md:flex" data-testid="home-desktop">
 
       {/* Без полей ✳ (14.12.2026, просьба владельца продукта): части — от края до края. */}
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Светлая, без подложки и обёртки ✳ (14.12.2026, просьба владельца продукта): части образца — прямо на странице. */}
-        <div className="flex min-h-0 flex-1 flex-col" data-testid="home-panel">
+        {/* Части — каждая в своём контейнере с фоном, с просветами узора между ними ✳ 16.12.2026 (просьба владельца
+            продукта: «всё — в контейнерах с фоном»; было: без подложки, от края до края, 14.12.2026). */}
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3" data-testid="home-panel">
           {matches.length > 0 && (
-            <div className="grid grid-cols-4 divide-x divide-shell-line border-b border-shell-line">
+            <div className="grid shrink-0 grid-cols-4 divide-x divide-shell-line overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]">
               {matches.slice(0, 4).map((m) => (
                 <MatchColumn
                   key={m.id}
@@ -139,7 +140,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
           {featured && (
             // Снимок турнира фоном, во всю ширину и без скругления ✳ (14.12.2026, просьба владельца продукта).
             // Растягивается на весь остаток экрана ✳ (14.12.2026, просьба владельца продукта).
-            <div className="relative isolate flex min-h-[380px] flex-1 flex-col justify-between overflow-hidden text-white" data-testid="home-desktop-featured">
+            <div className="relative isolate flex min-h-[380px] flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-white/10 text-white" data-testid="home-desktop-featured">
               {featured.tournamentId && (
                 // eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public`
                 <img src={tournamentPhoto(featured.tournamentId)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
@@ -178,7 +179,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
             </div>
           )}
 
-          <div className="grid grid-cols-[minmax(0,0.8fr)_repeat(4,minmax(0,1fr))] items-center divide-x divide-shell-line border-y border-shell-line py-4" data-testid="home-panel-season">
+          <div className="grid shrink-0 grid-cols-[minmax(0,0.8fr)_repeat(4,minmax(0,1fr))] items-center divide-x divide-shell-line py-4 overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]" data-testid="home-panel-season">
             <span className="flex flex-col px-5">
               <span className="text-[16px] font-bold">{t('my_season')}</span>
               <Link href="/player/profile/rating" className="text-[12px] text-brand-600 hover:underline dark:text-brand-400">
@@ -199,7 +200,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
 
           {/* Ближайшие турниры карточками на снимке, лентой вбок с полями ✳ (14.12.2026, просьба владельца продукта). */}
           {upcoming.length > 0 && (
-            <div className="flex snap-x scroll-px-6 gap-4 overflow-x-auto px-6 pt-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="home-panel-tournaments">
+            <div className="flex shrink-0 snap-x scroll-px-4 gap-4 overflow-x-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]" data-testid="home-panel-tournaments">
               {upcoming.map((x) => (
                 <Link
                   key={x.id}

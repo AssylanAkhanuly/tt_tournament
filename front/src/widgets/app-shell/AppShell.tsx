@@ -256,14 +256,19 @@ export function AppShell({
     {/* `hero-scope` — локальный сброс вместо preflight; `relative` — диалоги
         рабочей области рисуются абсолютным слоем внутри. */}
     <div
-      className="hero-scope relative flex h-screen w-full flex-col overflow-hidden bg-shell-page font-[family-name:var(--font)] text-shell-ink"
+      className="hero-scope relative isolate flex h-screen w-full flex-col overflow-hidden bg-sky-950 font-[family-name:var(--font)] text-shell-ink"
       data-theme="light"
     >
+      {/* Фон кабинета — узор главной сайта ✳ 16.12.2026 (просьба владельца продукта: «плавающий сайдбар на фоне, как у
+          главной»): осколки и казахские орнаменты `public/landing/pattern.svg` — те же доля и плотность, что у рамки сайта. */}
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" aria-hidden />
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* Телефон: шапки нет ✳ (23.11.2026, решение владельца продукта) — разделы
             и человек в плавающей панели вкладок внизу. */}
-        <aside className="flex w-full shrink-0 flex-col border-b border-shell-line bg-shell-side px-3 py-2 max-md:hidden md:w-56 md:border-b-0 md:border-r md:py-3">
+        {/* Сайдбар — плавающей панелью над узором ✳ 16.12.2026: отступ от краёв, скругление, полупрозрачная заливка с
+            размытием (образец владельца продукта — панель чатов Telegram Web). */}
+        <aside className="flex w-full shrink-0 flex-col border-b border-shell-line bg-shell-side px-3 py-2 max-md:hidden md:m-3 md:mr-0 md:w-60 md:rounded-3xl md:border md:border-white/10 md:bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)] md:py-3 md:shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] md:backdrop-blur-md">
           {/* Верх сайдбара ✳ (21.11.2026, образец Visitly): карточка рабочего
               места — знак, «ФНТ РК», роль; ⇅ — смена роли. Карточка ведёт на
               уровень выше (`home`). Поиска нет ✳ (21.11.2026, решение владельца продукта). */}
@@ -483,7 +488,9 @@ export function AppShell({
           </div>
         </aside>
 
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : floating || railViews ? 'relative bg-shell-page ' : 'bg-shell-page ') }>
+        {/* Тело — без общей обёртки, прямо на узоре ✳ 16.12.2026 (просьба владельца продукта: «не оборачивать всё одной
+            обёрткой»): части страниц стоят своими контейнерами с фоном, между ними виден узор. */}
+        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative bg-shell-canvas ' : floating || railViews ? 'relative bg-transparent ' : 'bg-transparent ') }>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳

@@ -170,7 +170,7 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
   );
 
   return (
-    <div className="relative h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:pb-6" data-testid="played">
+    <div className="relative h-full min-h-0 overflow-y-auto bg-shell-page pb-28 md:bg-transparent md:pb-6" data-testid="played">
       {/* Телефон — лентой и списком (образец «Matches»). */}
       <div className="md:hidden">
         {/* Синяя шапка со знаком ✳ (14.12.2026): уходит под ленту последних турниров. */}
@@ -222,8 +222,9 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
   }, []);
   const [mine, theirs] = featured ? featured.score.split(':') : ['', ''];
   return (
-    <div className="hidden min-h-full grid-cols-[340px_minmax(0,1fr)] gap-0 md:grid" data-testid="played-desktop">
-      <aside className="flex min-h-0 flex-col border-r border-shell-line">
+    <div className="hidden min-h-full grid-cols-[340px_minmax(0,1fr)] items-start gap-3 p-3 md:grid" data-testid="played-desktop">
+      {/* Список матчей — своим контейнером над узором ✳ 16.12.2026 («всё — в контейнерах, без общей обёртки»). */}
+      <aside className="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-900)_70%,transparent)]">
         <h2 className="m-0 px-5 pt-5 text-[18px] font-bold">{t('latest_matches')}</h2>
         {seasonSwitch}
         <div className="flex flex-col pb-4">
@@ -252,7 +253,7 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-col gap-6 p-6">
+      <section className="flex min-w-0 flex-col gap-6 p-3">
         {next?.scheduledAt && (
           <div className="flex items-center justify-between gap-4 rounded-3xl bg-shell-canvas px-6 py-4" data-testid="played-next">
             <span className="flex min-w-0 flex-col">

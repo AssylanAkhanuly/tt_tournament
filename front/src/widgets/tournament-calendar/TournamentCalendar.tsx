@@ -302,7 +302,7 @@ export function TournamentCalendar({
   const step = (months: number) => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + months, 1));
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col bg-white">
+    <div className="relative flex min-h-0 flex-1 flex-col bg-white md:m-3 md:overflow-hidden md:rounded-3xl md:border md:border-white/10" data-container="calendar">
       <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-6 py-3 max-md:px-4">
         {/* На телефоне — только месяц, мельче, без года ✳ (03.11.2026): иначе
             заголовок переносился в две строки и теснил кнопки. */}

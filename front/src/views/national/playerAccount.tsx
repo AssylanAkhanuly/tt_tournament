@@ -4,8 +4,8 @@
    её надевают две оболочки кабинета спортсмена — своя (`PlayerShell`) и карточка сборной, когда спортсмен в составе
    (`NationalMemberView` с кабинетом `player`). Без второй «Меню», открытое после «Профиля», теряло баннер и цифры. */
 
-import { Label, Switch } from '@heroui/react';
-import { Banknote, Camera, Check, ChevronRight, HeartPulse, Info, Languages, ListChecks, Moon, PenLine, Swords, TrendingUp } from 'lucide-react';
+
+import { Banknote, Camera, Check, ChevronRight, HeartPulse, Info, Languages, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,7 +13,6 @@ import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { ROLE_PLAYER, setMyAvatar, setMyFigure, useSession } from '@/entities/session';
 import { placeholderFigure } from '@/shared/lib/figure';
-import { setTheme, useTheme } from '@/shared/lib/theme';
 import { i18n, LANGS, setLang, type Lang } from '@/shared/i18n/config';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
 import { AccountLinks } from '@/widgets/app-shell';
@@ -146,30 +145,17 @@ export function PlayerProfileLinks() {
   );
 }
 
-/** «Настройки» ✳ (14.12.2026, решение владельца продукта: настоящая тёмная тема и язык): тёмная тема — переключателем
- *  (`shared/lib/theme.ts`), язык — строкой со значением, выбор — панелью снизу (`shared/i18n/config.ts`). Выбор — на
- *  устройстве. */
+/** «Настройки» ✳ (14.12.2026): язык — строкой со значением, выбор — панелью снизу (`shared/i18n/config.ts`), на
+ *  устройстве. Переключатель тёмной темы снят ✳ 16.12.2026 (решение владельца продукта: «убрать тёмную и светлую
+ *  тему» — тема одна, `shared/lib/theme.ts`). */
 export function PlayerSettings() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const lang = (i18n.language as Lang) || 'ru';
   const [langOpen, setLangOpen] = useState(false);
   return (
     <section data-testid="account-settings">
       <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">{t('group_settings')}</p>
       <div className="divide-y divide-shell-line border-y border-shell-line">
-        {/* Вся строка — переключатель: у HeroUI v3 он работает только с `Switch.Content` внутри. */}
-        <Switch isSelected={theme === 'dark'} onChange={(on) => setTheme(on ? 'dark' : 'light')} className="w-full" data-testid="settings-theme">
-          <Switch.Content className="flex w-full items-center gap-3 px-4 py-3 text-[15px]">
-            <span className="text-shell-muted [&_svg]:size-[18px]">
-              <Moon />
-            </span>
-            <Label className="min-w-0 flex-1 cursor-pointer truncate text-[15px] font-normal">{t('dark_mode')}</Label>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Content>
-        </Switch>
         <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px]" onClick={() => setLangOpen(true)} data-testid="settings-lang">
           <span className="text-shell-muted [&_svg]:size-[18px]">
             <Languages />

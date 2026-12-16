@@ -276,7 +276,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
   const tabs: [Tab, string, number | null][] = [['overview', 'О турнире', null], ['schedule', 'Расписание', matches.length], ['players', 'Участники', people.length]];
 
   return (
-    <div ref={root} className="min-h-full bg-shell-page" data-testid="player-tournament">
+    <div ref={root} className="min-h-full bg-shell-page md:bg-transparent" data-testid="player-tournament">
       {/* Фото зала во всю ширину. */}
       <div className="sticky top-0 z-0 h-[clamp(220px,40vh,400px)] overflow-hidden bg-neutral-200" data-testid="player-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
