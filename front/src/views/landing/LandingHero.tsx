@@ -26,9 +26,10 @@ const CONDENSED = 'font-[family-name:var(--font-poster)] font-bold uppercase';
 
 export function LandingHero() {
   return (
-    <section className="relative isolate bg-sky-950 px-2 pb-2 text-white md:px-6 md:pb-6" data-testid="landing-hero">
+    <section className="relative isolate px-2 pb-2 text-white md:px-6 md:pb-6" data-testid="landing-hero">
       {/* Тонкая полоса сверху. */}
-      <div className={`${CONDENSED} flex h-10 items-center justify-between gap-4 px-3 text-sm tracking-wide md:h-12 md:px-24 md:text-base`}>
+      {/* Три колонки: подпись по центру экрана, как бы ни разнились ширины ссылок по краям. */}
+      <div className={`${CONDENSED} grid h-10 grid-cols-[1fr_auto_1fr] items-center gap-4 px-3 text-sm tracking-wide max-md:grid-cols-1 max-md:text-center md:h-12 md:px-24 md:text-base`}>
         <nav aria-label="Быстрые ссылки" className="flex gap-4 max-md:hidden">
           {TOP_LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="transition-colors hover:text-yellow-400">
@@ -37,7 +38,7 @@ export function LandingHero() {
           ))}
         </nav>
         <span className="truncate text-yellow-400">Федерация настольного тенниса Республики Казахстан</span>
-        <Link href="/contacts" className="shrink-0 transition-colors hover:text-yellow-400 max-md:hidden">
+        <Link href="/contacts" className="justify-self-end transition-colors hover:text-yellow-400 max-md:hidden">
           Контакты
         </Link>
       </div>
@@ -54,9 +55,7 @@ export function LandingHero() {
           <img src="/landing/hero/zhubanov-figure.webp" alt="Санжар Жубанов" className="relative z-0 h-[88%] w-auto max-w-none -translate-x-[4%] object-contain object-bottom max-md:hidden" fetchPriority="high" />
         </div>
 
-        {/* Низ карточки темнее — как у образца. */}
-        <div className="absolute inset-x-0 bottom-0 z-[5] h-1/3 bg-[linear-gradient(to_top,var(--color-sky-950),transparent)]" aria-hidden />
-
+        {/* Затемнения у низа карточки нет ✳ (16.12.2026, просьба владельца продукта). */}
         {/* Заголовок поверх ног игроков: белая строка и золотая. */}
         <h1 className={`${CONDENSED} absolute inset-x-0 bottom-[16%] z-10 m-0 text-center text-[clamp(52px,8vw,168px)] leading-[0.86] tracking-[-0.01em] md:bottom-[13%]`}>
           <span className="block text-white">Настольный</span>

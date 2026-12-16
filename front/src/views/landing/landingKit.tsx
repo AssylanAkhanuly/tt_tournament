@@ -13,14 +13,46 @@ export const CONDENSED = 'font-[family-name:var(--font-poster)] font-bold upperc
 /** Колонка блоков — у образца 1220 px по центру. */
 export const COLUMN = 'mx-auto w-full max-w-[1220px] px-4 md:px-8';
 
-/** Огромный заголовок блока по центру — белый или золотой, как у образца. */
+/** Сдвиг заголовка при прокрутке — доля его расстояния до середины экрана и предел, px (значения наши). */
+const PARALLAX = 0.22;
+const PARALLAX_MAX = 70;
+
+/** Огромный заголовок блока по центру — белый или золотой, как у образца. С параллаксом ✳ (16.12.2026, просьба
+ *  владельца продукта): заголовок движется медленнее страницы — внизу экрана он глубже под карточками, к середине
+ *  выходит на своё место, выше — поднимается из-за них. При «уменьшить движение» стоит. */
 export function BigTitle({ children, gold = false, className = '' }: { children: ReactNode; gold?: boolean; className?: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const r = el.parentElement!.getBoundingClientRect();
+      const off = (r.top + r.height / 2 - window.innerHeight / 2) * PARALLAX;
+      el.style.transform = `translate3d(0, ${Math.max(-PARALLAX_MAX, Math.min(PARALLAX_MAX, off)).toFixed(1)}px, 0)`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    place();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
   return (
-    <h2 className={`${CONDENSED} m-0 text-center text-[clamp(44px,8vw,120px)] leading-[0.9] ${gold ? 'text-yellow-400' : 'text-white'} ${className}`}>
+    <h2 ref={ref} className={`${CONDENSED} relative z-0 m-0 text-center text-[clamp(44px,8vw,120px)] leading-[0.9] will-change-transform ${gold ? 'text-yellow-400' : 'text-white'} ${className}`}>
       {children}
     </h2>
   );
 }
+
+/** Карточки под огромным заголовком наезжают на его низ — заголовок «уходит» за них, как у образца. */
+export const TUCK = 'relative z-10 -mt-[clamp(14px,1.9vw,30px)]';
 
 /** Подзаголовок внутри панели — золотой, слева, со ссылкой «Все» рамкой справа (как «Nos joueurs · Tout voir»). */
 export function PanelHead({ title, href, testId }: { title: string; href?: string; testId?: string }) {
@@ -64,8 +96,9 @@ export function Tag({ children, tone = 'gold' }: { children: ReactNode; tone?: '
   );
 }
 
-/** Карусель карточек: лента с прокруткой и привязкой, стрелки справа снизу листают на ширину ленты. */
-export function Carousel({ children, testId }: { children: ReactNode; testId?: string }) {
+/** Карусель карточек: лента с прокруткой и привязкой, стрелки справа снизу листают на ширину ленты. `bleed` — лента
+ *  уходит за правый край панели до края экрана, как «Nos joueurs» у образца. */
+export function Carousel({ children, testId, bleed = false }: { children: ReactNode; testId?: string; bleed?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const update = () => {
@@ -76,7 +109,7 @@ export function Carousel({ children, testId }: { children: ReactNode; testId?: s
   const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: 'smooth' });
   return (
     <div className="flex flex-col gap-4">
-      <div ref={ref} onScroll={update} className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:scroll-px-8 md:gap-4 md:px-8 [&::-webkit-scrollbar]:hidden" data-testid={testId}>
+      <div ref={ref} onScroll={update} className={`flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:scroll-px-8 md:gap-4 md:px-8 [&::-webkit-scrollbar]:hidden ${bleed ? 'mr-[min(0px,calc((1220px-100vw)/2-2rem))]' : ''}`} data-testid={testId}>
         {children}
       </div>
       <div className="flex justify-end gap-3 px-4 md:px-8">

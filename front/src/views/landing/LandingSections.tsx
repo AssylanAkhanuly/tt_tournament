@@ -15,7 +15,7 @@ import { assetUrl } from '@/shared/kit/asset';
 import { youtubeThumbUrl } from '@/shared/lib/siteMedia';
 
 import { dateRange, matchTime, newsDate } from './format';
-import { BigTitle, Carousel, CONDENSED, COLUMN, Countdown, GoldButton, PanelHead, Tag } from './landingKit';
+import { BigTitle, Carousel, CONDENSED, COLUMN, Countdown, GoldButton, PanelHead, Tag, TUCK } from './landingKit';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 
 /* Блоки главной ниже первого экрана — по образцу toulousefc.com, блок в блок ✳ (16.12.2026, решение владельца
@@ -47,6 +47,7 @@ export function LandingNews({ news }: { news: NewsCard[] }) {
         <br />
         федерации
       </BigTitle>
+      <div className={TUCK}>
       <Carousel testId="landing-news-row">
         {news.map((n) => (
           <Link
@@ -65,6 +66,7 @@ export function LandingNews({ news }: { news: NewsCard[] }) {
           </Link>
         ))}
       </Carousel>
+      </div>
       <div className="flex justify-center">
         <GoldButton href="/news" testId="news-all">Все новости</GoldButton>
       </div>
@@ -128,6 +130,7 @@ export function LandingNextMatch({ match, tournament }: { match: LandingMatch | 
         Готовы
         <br />к ближайшему матчу?
       </BigTitle>
+      <div className={`${TUCK} flex w-full justify-center`}>
       {match ? (
         <EventCard
           head={match.tournamentName}
@@ -151,6 +154,7 @@ export function LandingNextMatch({ match, tournament }: { match: LandingMatch | 
           testId="landing-next-match"
         />
       )}
+      </div>
     </section>
   );
 }
@@ -162,7 +166,7 @@ export function LandingUpcoming({ list }: { list: LandingTournament[] }) {
   return (
     <section className={`${COLUMN} flex flex-col items-center gap-8 pt-24 md:pt-32`} data-testid="landing-upcoming">
       <BigTitle gold className="!text-[clamp(36px,5vw,64px)]">Другие турниры</BigTitle>
-      <div className="grid w-full justify-items-center gap-4 md:grid-cols-2 md:justify-items-stretch [&>article]:md:max-w-none">
+      <div className={`${TUCK} grid w-full justify-items-center gap-4 md:grid-cols-2 md:justify-items-stretch [&>article]:md:max-w-none`}>
         {list.map((t, i) => (
           <EventCard
             key={t.id}
@@ -267,7 +271,7 @@ export function LandingTeams({ teams, leaders }: { teams: LandingTeam[]; leaders
         {team && (
           <div className="flex flex-col gap-6 border-t border-white/10 pt-8">
             <div className="px-4 md:px-8"><PanelHead title="Наши игроки" href="/teams" testId="teams-all" /></div>
-            <Carousel testId="landing-players">
+            <Carousel testId="landing-players" bleed>
               {team.athletes.map((a, i) => <PlayerCard key={a.id} a={a} big={i === 0} />)}
             </Carousel>
           </div>
@@ -292,6 +296,7 @@ export function LandingVideos({ videos }: { videos: VideoCard[] }) {
   return (
     <section className="flex flex-col gap-8 pt-24 md:pt-32" data-testid="landing-videos">
       <BigTitle>Видео</BigTitle>
+      <div className={TUCK}>
       <Carousel testId="landing-videos-row">
         {videos.map((v) => (
           <a key={v.id} href={`https://www.youtube.com/watch?v=${v.youtubeId}`} target="_blank" rel="noopener noreferrer" className="group relative flex h-[460px] w-[78vw] max-w-[340px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-sky-900 p-4 text-white">
@@ -305,6 +310,7 @@ export function LandingVideos({ videos }: { videos: VideoCard[] }) {
           </a>
         ))}
       </Carousel>
+      </div>
     </section>
   );
 }
@@ -362,23 +368,60 @@ export function LandingFollow({ social }: { social: SiteSettings['social'] }) {
 
 /* ——— Партнёры ——— */
 
+/* Партнёры бегущими строками ✳ (16.12.2026, просьба владельца продукта: «как раньше» — прежний `PartnersRun`,
+   11.12.2026): генеральный партнёр — крупными плитками по центру, остальные категории — подпись и строка плиток, бегущая
+   без конца (две копии списка, `animate-marquee`), ряды идут навстречу друг другу, края тают, под курсором строка
+   стоит, при «уменьшить движение» — стоит всегда. Плитка — ссылка на сайт партнёра; у второй копии ссылки вне фокуса. */
+
+function PartnerTile({ p, big = false, hidden = false }: { p: PartnerGroup['partners'][number]; big?: boolean; hidden?: boolean }) {
+  const box = `flex shrink-0 items-center justify-center rounded-2xl bg-white transition hover:scale-105 ${big ? 'h-24 w-56 px-7 md:h-28 md:w-64' : 'h-16 w-36 px-4 md:h-20 md:w-44'}`;
+  const inner = p.logo ? <img src={p.logo} alt={p.name} loading="lazy" className="max-h-[62%] w-auto max-w-full object-contain" /> : <span className="text-center text-xs font-semibold text-sky-950">{p.name}</span>;
+  return p.url ? (
+    <a href={p.url} target="_blank" rel="noopener noreferrer" className={box} title={p.name} tabIndex={hidden ? -1 : undefined} data-testid="landing-partner">
+      {inner}
+    </a>
+  ) : (
+    <span className={box} title={p.name} data-testid="landing-partner">{inner}</span>
+  );
+}
+
+function PartnerRun({ group, k }: { group: PartnerGroup; k: number }) {
+  // Список повторён, пока плиток не станет хотя бы десять, — иначе на широком экране строка кончалась бы раньше края.
+  const fill = Array.from({ length: Math.max(1, Math.ceil(10 / group.partners.length)) }, () => group.partners).flat();
+  return (
+    <div className="flex flex-col gap-3" data-testid="landing-partners-row" data-category={group.category}>
+      <span className={`${CONDENSED} text-center text-sm text-white/85`}>{group.label}</span>
+      <div className={`marquee group flex overflow-hidden [--gap:0.75rem] [gap:var(--gap)] [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)] ${k % 2 ? '[--duration:56s]' : '[--duration:48s]'}`}>
+        {[0, 1].map((copy) => (
+          <ul key={copy} aria-hidden={copy > 0 || undefined} className={`m-0 flex shrink-0 animate-marquee list-none p-0 [gap:var(--gap)] group-hover:[animation-play-state:paused] motion-reduce:animate-none ${k % 2 ? '[animation-direction:reverse]' : ''}`}>
+            {fill.map((p, i) => (
+              <li key={`${p.id}-${i}`} className="flex">
+                <PartnerTile p={p} hidden={copy > 0} />
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function LandingPartners({ groups }: { groups: PartnerGroup[] }) {
   if (!groups.length) return null;
+  const general = groups.find((g) => g.category === 'general');
+  const rows = groups.filter((g) => g.category !== 'general');
   return (
     <section className="mx-auto mt-16 w-full max-w-[1220px] md:px-8" data-testid="landing-partners">
-      <div className="flex flex-col gap-8 rounded-[32px] bg-sky-900/70 p-6 md:p-10">
-        {groups.map((g) => (
-          <div key={g.category} className="flex flex-col gap-3">
-            <span className={`${CONDENSED} text-sm text-white`}>{g.label}</span>
-            <div className="flex flex-wrap gap-2.5">
-              {g.partners.map((p) => (
-                <a key={p.id} href={p.url || '/partners'} target={p.url ? '_blank' : undefined} rel="noopener noreferrer" title={p.name} className="flex h-14 w-[72px] items-center justify-center rounded-xl bg-white p-2.5 transition hover:scale-105" data-testid="landing-partner">
-                  {p.logo ? <img src={p.logo} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain" /> : <span className="text-[10px] leading-tight text-sky-950">{p.name}</span>}
-                </a>
-              ))}
+      <div className="flex flex-col gap-9 rounded-[32px] bg-sky-900/70 py-10 md:py-12">
+        {general && (
+          <div className="flex flex-col items-center gap-3 px-4">
+            <span className={`${CONDENSED} text-sm text-yellow-400`}>{general.label}</span>
+            <div className="flex flex-wrap justify-center gap-3">
+              {general.partners.map((p) => <PartnerTile key={p.id} p={p} big />)}
             </div>
           </div>
-        ))}
+        )}
+        {rows.map((g, k) => <PartnerRun key={g.category} group={g} k={k} />)}
       </div>
     </section>
   );
