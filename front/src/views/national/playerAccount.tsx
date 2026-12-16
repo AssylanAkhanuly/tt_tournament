@@ -6,7 +6,9 @@
 
 
 import { Banknote, Camera, Check, ChevronRight, HeartPulse, Info, Languages, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
-import { useState } from 'react';
+import { Dropdown, Label } from '@heroui/react';
+import { useRouter } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fetchMember, fetchNationalMe, useLoad } from '@/entities/national';
@@ -110,7 +112,10 @@ export function PlayerAvatarEdit() {
  *  «разложить разделы»): «Выступления» — рейтинг и личные встречи; «Сборная» — сведения, пункты подготовки и медкарта,
  *  только члену сборной и только открытое сервером (`member.access`); «Аккаунт» — свои данные и взносы. Каждый блок
  *  профиля — своя страница `/player/profile/<блок>`; на телефоне профиль показывает только шапку. */
-export function PlayerProfileLinks() {
+type ProfileGroup = { title: string; items: { label: string; href: string; icon: ReactNode }[] };
+
+/** Группы разделов профиля — одни для «Меню» телефона и меню под карточкой в сайдбаре ✳ 16.12.2026. */
+function useProfileGroups(): ProfileGroup[] | null {
   const { t } = useTranslation();
   const me = useLoad(fetchNationalMe, 'me');
   const id = me.data?.member ?? null;
@@ -118,29 +123,70 @@ export function PlayerProfileLinks() {
   const m = member.data;
   const page = (part: string) => `${PLAYER_PROFILE}/profile/${part}`;
   if (!me.data && !me.error) return null;
-  const national = [
-    { label: t('facts'), href: page('facts'), icon: <Info />, show: !!m },
-    { label: t('points'), href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
-    { label: t('medical'), href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
-  ].filter((i) => i.show);
+  return [
+    {
+      title: t('group_performance'),
+      items: [
+        { label: t('rating'), href: page('rating'), icon: <TrendingUp /> },
+        { label: t('h2h'), href: page('h2h'), icon: <Swords /> },
+      ],
+    },
+    {
+      title: t('group_national'),
+      items: [
+        { label: t('facts'), href: page('facts'), icon: <Info />, show: !!m },
+        { label: t('points'), href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
+        { label: t('medical'), href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
+      ]
+        .filter((i) => i.show)
+        .map(({ label, href, icon }) => ({ label, href, icon })),
+    },
+    {
+      title: t('group_account'),
+      items: [
+        { label: t('my_data'), href: PLAYER_DATA, icon: <PenLine /> },
+        { label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
+      ],
+    },
+  ];
+}
+
+export function PlayerProfileLinks() {
+  const groups = useProfileGroups();
+  if (!groups) return null;
   return (
     <>
-      <AccountLinks
-        title={t('group_performance')}
-        items={[
-          { label: t('rating'), href: page('rating'), icon: <TrendingUp /> },
-          { label: t('h2h'), href: page('h2h'), icon: <Swords /> },
-        ]}
-      />
-      <AccountLinks title={t('group_national')} items={national} />
-      <AccountLinks
-        title={t('group_account')}
-        items={[
-          { label: t('my_data'), href: PLAYER_DATA, icon: <PenLine /> },
-          { label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
-        ]}
-      />
+      {groups.map((g) => (
+        <AccountLinks key={g.title} title={g.title} items={g.items} />
+      ))}
       <PlayerSettings />
+    </>
+  );
+}
+
+/** Разделы профиля в меню под карточкой человека в сайдбаре ✳ 16.12.2026 (просьба владельца продукта: «здесь, в меню
+ *  профиля») — группами, как на «Меню» телефона; на странице профиля их больше нет. */
+export function PlayerProfileMenu() {
+  const router = useRouter();
+  const groups = useProfileGroups();
+  if (!groups) return null;
+  return (
+    <>
+      {groups
+        .filter((g) => g.items.length)
+        .map((g) => (
+          <Dropdown.Section key={g.title}>
+            <Dropdown.Item textValue={g.title} isDisabled className="rounded-xl opacity-100! py-1">
+              <span className="text-[11px] font-semibold tracking-wider text-shell-faint uppercase">{g.title}</span>
+            </Dropdown.Item>
+            {g.items.map((i) => (
+              <Dropdown.Item key={i.href} id={i.href} textValue={i.label} className="rounded-xl [&_svg]:size-4" onAction={() => router.push(i.href)} data-testid="person-menu-link">
+                {i.icon}
+                <Label>{i.label}</Label>
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Section>
+        ))}
     </>
   );
 }
@@ -205,17 +251,5 @@ export const playerMenuShell = (): ShellMemory => ({
   accountBanner: <PlayerAccountBanner />,
   accountAvatar: <PlayerAvatarEdit />,
   accountLinks: <PlayerProfileLinks />,
+  accountMenu: <PlayerProfileMenu />,
 });
-
-/** Разделы профиля на компьютере ✳ 16.12.2026 (просьба владельца продукта: «каждый блок отдельно, как на телефоне»): те же
- *  группы, что на «Меню» телефона, — каждая своим контейнером под шапкой профиля; строка открывает блок своей страницей. */
-export function PlayerProfileTiles() {
-  return (
-    <div
-      className="grid grid-cols-2 gap-3 xl:grid-cols-4 [&>section]:rounded-3xl [&>section]:border [&>section]:border-white/10 [&>section]:bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)] [&>section]:py-4 [&>section>div]:border-y-0"
-      data-testid="profile-tiles"
-    >
-      <PlayerProfileLinks />
-    </div>
-  );
-}

@@ -49,15 +49,12 @@ export function MemberProfile({
   heroActions,
   part,
   phoneHeroOnly = false,
-  below,
 }: {
   member: NationalMember;
   /** Только этот блок — страница блока. */
   part?: ProfilePart;
-  /** Только шапка: блоки — своими страницами (на телефоне — с «Меню», на компьютере — с `below`) ✳ 16.12.2026. */
+  /** Только шапка: блоки — своими страницами (на телефоне — с «Меню», на компьютере — из меню под карточкой человека) ✳ 16.12.2026. */
   phoneHeroOnly?: boolean;
-  /** Под шапкой на компьютере — разделы профиля ссылками (свой кабинет спортсмена). */
-  below?: ReactNode;
   /** Кнопки на шапке — своему профилю в кабинете спортсмена «Изменить данные» ✳ (30.11.2026). */
   heroActions?: ReactNode;
   onOpenPlan: () => void;
@@ -97,7 +94,10 @@ export function MemberProfile({
   if (part === 'facts')
     return (
       <div className="h-full min-h-0 overflow-y-auto bg-shell-page md:bg-transparent" data-testid="member-profile-part" data-part={part}>
-        <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} bare />
+        {/* На компьютере — своим контейнером над узором ✳ 16.12.2026. */}
+        <div className="md:m-3 md:overflow-hidden md:rounded-3xl md:border md:border-white/10 md:bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]">
+          <Facts member={member} canEdit={canEdit} onChanged={onChanged} place={card.data?.place} bare />
+        </div>
       </div>
     );
   if (part === 'points')
@@ -130,7 +130,6 @@ export function MemberProfile({
       <div className={'grid gap-4 p-4 ' + (phoneHeroOnly ? '' : 'xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start')}>
         <div className="flex min-w-0 flex-col gap-4">
           <Hero member={member} card={card} onChanged={onChanged} actions={heroActions} />
-          {below && <div className="max-md:hidden">{below}</div>}
           <div className={'flex flex-col gap-4 ' + rest}>
             {kpis}
             {ratingBlock}

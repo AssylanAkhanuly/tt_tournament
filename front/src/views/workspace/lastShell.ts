@@ -19,6 +19,8 @@ export type ShellMemory = {
   accountBanner?: ReactNode;
   accountAvatar?: ReactNode;
   accountLinks?: ReactNode;
+  /** Разделы человека в меню под карточкой в сайдбаре (компьютер) ✳ 16.12.2026. */
+  accountMenu?: ReactNode;
   home?: string;
 };
 

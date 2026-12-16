@@ -99,6 +99,7 @@ export function AppShell({
   accountBanner,
   accountAvatar,
   accountLinks,
+  accountMenu,
   menuPage,
   onOpenMenu,
   actions,
@@ -139,6 +140,8 @@ export function AppShell({
   accountAvatar?: ReactNode;
   /** Страницы профиля строками на «Меню» ✳ (13.12.2026) — у спортсмена блоки профиля, каждый своей страницей (`AccountLinks`). */
   accountLinks?: ReactNode;
+  /** Разделы человека — секциями меню под карточкой человека в сайдбаре (компьютер) ✳ 16.12.2026: свои `Dropdown.Section`. */
+  accountMenu?: ReactNode;
   /** «Меню» — своя страница `/menu` ✳ (13.12.2026, просьба владельца продукта): оболочка рисует её вместо содержимого. */
   menuPage?: boolean;
   /** Вкладка «Меню» ведёт на страницу; нет — открывает её на месте, как раньше. */
@@ -466,6 +469,7 @@ export function AppShell({
                     </Dropdown.SubmenuTrigger>
                   </Dropdown.Section>
                   <Separator />
+                  {accountMenu}
                   <Dropdown.Section>
                     <Dropdown.Item
                       textValue="Профиль"

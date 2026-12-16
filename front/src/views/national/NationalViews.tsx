@@ -39,7 +39,7 @@ import {
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 import { MENU_PATH } from '@/views/workspace';
 
-import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks, PlayerProfileTiles, playerMenuShell } from './playerAccount';
+import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks, PlayerProfileMenu, playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import {
   HistoryTable,
@@ -68,7 +68,7 @@ type Cabinet = {
   canAdd: boolean;
   profileHref?: string;
   /** Голова «Меню» на телефоне: цифры, баннер, смена фото — у кабинета спортсмена та же, что в `PlayerShell`. */
-  account?: { stats: ReactNode; banner: ReactNode; avatar: ReactNode; links: ReactNode };
+  account?: { stats: ReactNode; banner: ReactNode; avatar: ReactNode; links: ReactNode; menu: ReactNode };
 };
 
 const CABINETS: Record<CabinetKey, Cabinet> = {
@@ -108,7 +108,7 @@ const CABINETS: Record<CabinetKey, Cabinet> = {
     canAdd: false,
     nav: PLAYER_NAV,
     profileHref: PLAYER_PROFILE,
-    account: { stats: <PlayerAccountStats />, banner: <PlayerAccountBanner />, avatar: <PlayerAvatarEdit />, links: <PlayerProfileLinks /> },
+    account: { stats: <PlayerAccountStats />, banner: <PlayerAccountBanner />, avatar: <PlayerAvatarEdit />, links: <PlayerProfileLinks />, menu: <PlayerProfileMenu /> },
   },
   psychologist: {
     base: '/psychologist',
@@ -166,6 +166,7 @@ function Shell({ cabinet, active, home, sections, section, pageTitle, back, canv
       accountBanner={cabinet.account?.banner}
       accountAvatar={cabinet.account?.avatar}
       accountLinks={cabinet.account?.links}
+      accountMenu={cabinet.account?.menu}
       bleed
       canvas={canvas}
     >
@@ -256,7 +257,6 @@ export function NationalMemberView({ cabinet: key, id, section = 'profile' }: { 
           // Свой профиль в кабинете спортсмена — «Изменить данные» (Э14.9) ✳ 30.11.2026.
           heroActions={key === 'player' ? <EditDataLink /> : undefined}
           phoneHeroOnly={key === 'player'}
-          below={key === 'player' ? <PlayerProfileTiles /> : undefined}
         />
       ) : (
         <div className="flex h-full min-h-0 flex-col overflow-y-auto">
