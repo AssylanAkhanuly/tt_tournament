@@ -13,7 +13,7 @@
 
 import { Button, Chip, Dropdown, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
-import { ChevronDown, ChevronRight, MapPin, Pencil, Trophy } from 'lucide-react';
+import { ChevronDown, ChevronRight, MapPin, Network, Pencil, Trophy, Users } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pagination } from 'swiper/modules';
@@ -444,10 +444,15 @@ function ConditionsDialog({ t, isOpen, onOpenChange, onSaved }: { t: TournamentS
   );
 }
 
-type ParamsPage = 'tournament' | 'players';
-const PARAM_PAGES: { id: ParamsPage; label: string }[] = [
-  { id: 'tournament', label: 'Турнир' },
-  { id: 'players', label: 'Участники и место' },
+/** Разделы параметров ✳ 17.12.2026 (просьба владельца продукта: «показать лучше»; образец — «Event settings — Untitled
+    UI», Jordan Hughes, dribbble.com/shots/26468149): слева списком — значок, название и коротко выбранное (данные, не
+    пояснения), справа — поля раздела строками «подпись слева, поле справа». Прежде — две страницы точками в углу. */
+type ParamsPage = 'general' | 'format' | 'players' | 'place';
+const PARAM_PAGES: { id: ParamsPage; label: string; icon: ReactNode }[] = [
+  { id: 'general', label: 'Турнир', icon: <Trophy size={18} /> },
+  { id: 'format', label: 'Формат', icon: <Network size={18} /> },
+  { id: 'players', label: 'Участники', icon: <Users size={18} /> },
+  { id: 'place', label: 'Место и даты', icon: <MapPin size={18} /> },
 ];
 
 /** Параметры — правка только на месте ✳ (23.11.2026; с 24.11.2026 без
@@ -470,7 +475,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   // Условия участия — окном ✳ (07.12.2026); `cond` — счётчик открытий: окно начинается с сохранённого.
   const [cond, setCond] = useState(0);
   const [condOpen, setCondOpen] = useState(false);
-  const [page, setPage] = useState<ParamsPage>('tournament');
+  const [page, setPage] = useState<ParamsPage>('general');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Пришли свежие сведения с сервера — черновик начинается с них (без эффекта).
@@ -643,55 +648,72 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     ],
   };
   const rows = readOnly ? viewRows : editRows;
+  const summary: Record<ParamsPage, string> = {
+    general: [t.kind?.name ?? 'Без вида', LEVEL_LABEL[t.level], t.isRating ? 'рейтинговый' : 'нерейтинговый'].filter(Boolean).join(' · '),
+    format: (FORMAT_LABEL[t.format] ?? t.format) + ' · до ' + t.gamesToWin + ' побед',
+    players: t.participants + (t.participantLimit ? ' из ' + t.participantLimit : '') + ' · ' + SEX_LABEL[t.sex],
+    place: [placeLabel(t), ruDate(saved.startsOn)].filter(Boolean).join(' · '),
+  };
+  const shown = page === 'players' ? [...rows.players, ...extra] : rows[page];
   return (
-    <section className={CARD + ' flex h-full min-h-0 flex-col p-4'} data-testid="overview-params">
+    <section className="flex min-h-0 flex-col gap-3" data-testid="overview-params">
       {!readOnly && <ConditionsDialog key={cond} t={t} isOpen={condOpen} onOpenChange={setCondOpen} onSaved={onSaved} />}
-      {/* Страницы — точками в углу ✳ (24.11.2026, решение владельца продукта):
-          выбранная — вытянутой чёрточкой, название страницы — в подсказке и aria-label. */}
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-[17px] font-semibold">Параметры</h2>
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="Страницы параметров">
+      <div className="grid min-h-0 gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <nav className="flex flex-col gap-1.5 self-start rounded-3xl glass p-3" role="tablist" aria-label="Разделы параметров">
           {PARAM_PAGES.map((pg) => (
             <button
               key={pg.id}
               type="button"
               role="tab"
               aria-selected={page === pg.id}
-              aria-label={pg.label}
-              title={pg.label}
               onClick={() => setPage(pg.id)}
-              className="grid h-6 place-items-center px-0.5"
+              className={
+                'flex w-full cursor-pointer items-start gap-3 rounded-2xl border px-3 py-2.5 text-left transition ' +
+                (page === pg.id ? 'border-white/25 bg-white/15' : 'border-transparent hover:bg-white/[0.07]')
+              }
               data-testid="params-page"
               data-page={pg.id}
             >
-              <span className={'block h-2 rounded-full transition-all ' + (page === pg.id ? 'w-5 bg-brand-600' : 'w-2 bg-neutral-300 hover:bg-neutral-400')} />
+              <span className={'mt-0.5 shrink-0 ' + (page === pg.id ? 'text-yellow-400' : 'text-white/60')}>{pg.icon}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className={'text-[14px] font-semibold ' + (page === pg.id ? 'text-white' : 'text-white/85')}>{pg.label}</span>
+                <span className="truncate text-[12.5px] text-white/60">{summary[pg.id]}</span>
+              </span>
             </button>
           ))}
-        </div>
-      </div>
-      <div className="mt-3 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto" role="tabpanel" data-testid="params-fields">
-        {(page === 'tournament' ? [...rows.general, ...rows.format] : [...rows.players, ...extra, ...rows.place]).map(([k, v]) => (
-          <div key={k} className="flex min-h-11 items-center justify-between gap-3 border-b border-neutral-100 py-1.5 text-[13px] last:border-b-0">
-            <span className="shrink-0 text-neutral-500">{k}</span>
-            <span className="flex min-w-0 max-w-[64%] flex-1 justify-end">{v}</span>
+        </nav>
+        <div className="flex min-w-0 flex-col rounded-3xl glass px-6 py-5" role="tabpanel" data-testid="params-fields">
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <h2 data-plain="" className="m-0 text-[18px] font-semibold text-white">{PARAM_PAGES.find((x) => x.id === page)?.label}</h2>
+            <Chip size="sm" variant="soft" color={t.status === 'in_progress' ? 'success' : 'default'} data-testid="params-status">
+              {STATUS_LABEL[t.status]}
+            </Chip>
           </div>
-        ))}
-      </div>
-      {error && (
-        <p className="m-0 mt-2 rounded-lg bg-red-50 px-3 py-1.5 text-[12px] text-red-700" role="alert">
-          {error}
-        </p>
-      )}
-      {dirty && !readOnly && (
-        <div className="mt-3 flex justify-end gap-2" data-testid="params-actions">
-          <Button size="sm" variant="secondary" className="rounded-xl" onPress={() => setDraft(saved)} isDisabled={busy} data-testid="params-cancel">
-            Отменить
-          </Button>
-          <Button size="sm" className="rounded-xl" onPress={() => void save()} isPending={busy} data-testid="params-save">
-            Сохранить
-          </Button>
+          {shown
+            .filter(([k]) => k !== 'Статус')
+            .map(([k, v]) => (
+              <div key={k} className="grid min-h-14 grid-cols-[minmax(140px,1fr)_minmax(0,2fr)] items-center gap-6 border-b border-white/10 py-2.5 text-[14px] last:border-b-0">
+                <span className="font-medium text-white/80">{k}</span>
+                <span className="flex min-w-0 items-center [&>.truncate]:text-left">{v}</span>
+              </div>
+            ))}
+          {error && (
+            <p className="m-0 mt-3 rounded-lg bg-red-50 px-3 py-1.5 text-[12px] text-red-700" role="alert">
+              {error}
+            </p>
+          )}
+          {dirty && !readOnly && (
+            <div className="mt-4 flex justify-end gap-2" data-testid="params-actions">
+              <Button size="sm" variant="secondary" onPress={() => setDraft(saved)} isDisabled={busy} data-testid="params-cancel">
+                Отменить
+              </Button>
+              <Button size="sm" variant="primary" onPress={() => void save()} isPending={busy} data-testid="params-save">
+                Сохранить
+              </Button>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </section>
   );
 }

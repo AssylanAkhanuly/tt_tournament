@@ -48,7 +48,13 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: 'up
   );
 }
 
-export function RatingBlock({ userId, card, historyLink = true }: { userId: string; card: ReturnType<typeof useRatingCard>; historyLink?: boolean }) {
+export function RatingBlock({ userId, card, historyLink = true, bare = false }: {
+  userId: string;
+  card: ReturnType<typeof useRatingCard>;
+  historyLink?: boolean;
+  /** Без своей карточки — внутри чужой панели (профиль на широком экране ✳ 17.12.2026). */
+  bare?: boolean;
+}) {
   const [period, setPeriod] = useState<Period>('all');
   // Сервер отдаёт историю новыми вперёд и в порядке записи: у записей одного
   // турнира время одно, пересортировка по нему перемешала бы их.
@@ -68,6 +74,8 @@ export function RatingBlock({ userId, card, historyLink = true }: { userId: stri
     ],
   }));
   const values = shown.map((h) => h.after);
+  // Без карточки — только линия ✳ 17.12.2026 (просьба владельца продукта: «убрать всё это» — сводку и периоды).
+  if (bare) return card.data ? <div data-testid="profile-rating"><Line points={points} label="Рейтинг" height={250} /></div> : null;
   // Изменение за период — от значения на его начало; стартовая запись «было»
   // не имеет (0), от неё считаем от её «стало».
   const base = shown.length ? (shown[0].kind === 'start' ? shown[0].after : shown[0].before) : 0;
@@ -75,6 +83,7 @@ export function RatingBlock({ userId, card, historyLink = true }: { userId: stri
 
   return (
     <Panel
+      plain={bare}
       testId="profile-rating"
       title="Динамика рейтинга"
       action={

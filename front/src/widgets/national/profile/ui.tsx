@@ -23,9 +23,9 @@ export function SectionHead({ title, action }: { title: string; action?: ReactNo
     владельца продукта — Orbix «Player Profile» и Athlitiq). */
 export const CARD = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-shell-page';
 
-export function Panel({ title, action, testId, className = '', children }: { title?: string; action?: ReactNode; testId?: string; className?: string; children: ReactNode }) {
+export function Panel({ title, action, testId, className = '', plain = false, children }: { title?: string; action?: ReactNode; testId?: string; className?: string; /** Без карточки — внутри чужой панели. */ plain?: boolean; children: ReactNode }) {
   return (
-    <section className={CARD + ' p-5 ' + className} data-testid={testId}>
+    <section className={(plain ? 'flex min-w-0 flex-col ' : CARD + ' p-5 ') + className} data-testid={testId}>
       {title && <SectionHead title={title} action={action} />}
       {children}
     </section>
