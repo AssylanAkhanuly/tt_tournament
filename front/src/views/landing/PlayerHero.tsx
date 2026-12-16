@@ -29,6 +29,7 @@ const PLAYERS: HeroPlayer[] = [
   { key: 'akasheva', name: 'Зауреш Акашева', focus: '42% 28%' },
 ];
 
+/** Секунд на игрока; то же число — `hero-clock` во входе Tailwind (наезд снимка и полоска). */
 const SECONDS = 7;
 const WORD = 'Казахстан';
 
@@ -122,8 +123,8 @@ export function PlayerHero() {
   return (
     <section
       ref={ref}
-      className="relative isolate h-[100svh] min-h-[560px] overflow-hidden bg-zinc-950 text-white"
-      style={{ '--mx': 0, '--my': 0, '--sy': 0, '--hero-seconds': `${SECONDS}s` } as CSSProperties}
+      className="hero-clock relative isolate h-[100svh] min-h-[560px] overflow-hidden bg-zinc-950 text-white"
+      style={{ '--mx': 0, '--my': 0, '--sy': 0 } as CSSProperties}
       data-testid="player-hero"
     >
       <Layer index={index} />

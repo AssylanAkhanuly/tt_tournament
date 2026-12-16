@@ -165,6 +165,11 @@
   --color-neutral-950: var(--color-zinc-950);
 }
 
+/* Секунд на игрока первого экрана главной — для наезда снимка и полоски; то же число — `SECONDS` в `PlayerHero`. */
+@utility hero-clock {
+  --hero-seconds: 7s;
+}
+
 /* Контейнер бегущей строки: скорость и зазор по умолчанию (как у Marquee Magic UI); экран переопределяет их у себя. */
 @utility marquee {
   --duration: 40s;
