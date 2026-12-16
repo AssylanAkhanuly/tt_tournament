@@ -16,6 +16,18 @@
 
 import { CONDENSED } from './landingStyles';
 
+/** Кто на первом экране и где: центр по ширине карточки и высота — доля её высоты; все стоят на нижнем крае карточки
+ *  ✳ 16.12.2026 (не «висят» посреди) (значения наши, подобраны на
+ *  глаз под снимки). Снимки — WTT Contender Almaty 2026, вырезаны `rembg`; Герасименко и Жубанов — с оригиналов. */
+const GROUP: { src: string; name: string; row: 'back' | 'front'; x: number; height: number; className: string }[] = [
+  { src: 'akasheva', name: 'Зауреш Акашева', row: 'back', x: 17, height: 66, className: 'z-0 max-md:hidden' },
+  { src: 'gerassimenko', name: 'Кирилл Герасименко', row: 'back', x: 50, height: 88, className: 'z-0' },
+  { src: 'zhubanov', name: 'Санжар Жубанов', row: 'back', x: 82, height: 76, className: 'z-0 max-md:hidden' },
+  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', row: 'front', x: 28, height: 50, className: 'z-[5] max-md:left-[26%]!' },
+  { src: 'torshayeva', name: 'Гузель Торшаева', row: 'front', x: 52, height: 44, className: 'z-[6] max-md:hidden' },
+  { src: 'kurmangaliyev', name: 'Алан Курмангалиев', row: 'front', x: 74, height: 46, className: 'z-[5] max-md:left-[74%]!' },
+];
+
 export function LandingHero() {
   return (
     <section className="relative isolate px-2 pb-2 text-white md:px-6 md:pb-6" data-testid="landing-hero">
@@ -25,12 +37,19 @@ export function LandingHero() {
         {/* Узор карточки — те же осколки, что у страницы, чуть заметнее. */}
         <div className="absolute inset-0 bg-[url('/landing/pattern.svg')] bg-[length:120%_auto] bg-center bg-no-repeat opacity-[0.09] md:bg-cover" aria-hidden />
 
-        {/* Двое игроков по центру, низом к краю карточки, лицом к зрителю — как двое в студии у образца. На телефоне —
-            один: вдвоём они шире экрана. */}
-        <div className="absolute inset-x-0 bottom-0 flex h-[90%] items-end justify-center">
-          <img src="/landing/hero/gerassimenko-figure.webp" alt="Кирилл Герасименко" className="relative z-0 h-[82%] w-auto max-w-none object-contain object-bottom md:h-full md:translate-x-[6%]" fetchPriority="high" />
-          <img src="/landing/hero/zhubanov-figure.webp" alt="Санжар Жубанов" className="relative z-0 h-[88%] w-auto max-w-none -translate-x-[4%] object-contain object-bottom max-md:hidden" fetchPriority="high" />
-        </div>
+        {/* Сборная группой ✳ 16.12.2026 (просьба владельца продукта: «первый экран — много людей», образец — обложка канала
+            WTT Contender Almaty 2026): трое сзади повыше, трое спереди пониже и внахлёст, заголовок — поверх переднего
+            ряда. На телефоне — трое (задний центр и двое спереди), иначе фигуры мельчат. */}
+        {GROUP.map((p) => (
+          <img
+            key={p.src}
+            src={`/landing/hero/${p.src}-figure.webp`}
+            alt={p.name}
+            fetchPriority={p.row === 'back' ? 'high' : 'auto'}
+            className={`absolute bottom-0 w-auto max-w-none -translate-x-1/2 object-contain object-bottom ${p.className}`}
+            style={{ left: `${p.x}%`, height: `${p.height}%` }}
+          />
+        ))}
 
         {/* Затемнения у низа карточки нет ✳ (16.12.2026, просьба владельца продукта). */}
         {/* Заголовок поверх ног игроков: белая строка и золотая. */}
