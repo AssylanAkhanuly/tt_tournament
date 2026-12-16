@@ -17,6 +17,8 @@
 
 import { Medal, Swords, TrendingUp, Trophy } from 'lucide-react';
 import Link from 'next/link';
+
+import { CardFoot, CONDENSED, GOLD_BUTTON, PHOTO_CARD, PHOTO_SHADE, Tag } from '@/shared/ui/SiteKit';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -44,8 +46,8 @@ function MatchColumn({ m, me, href, active, onPick }: { m: AnalyticsMatch; me: M
     <div className={'flex min-w-0 flex-col ' + (active ? 'bg-brand-50' : '')} data-testid="home-panel-match">
       <button type="button" onClick={onPick} className="flex flex-col gap-2.5 px-5 pt-4 pb-3 text-left" aria-pressed={active}>
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-[12px] font-semibold">{dayMonth(m.date)}</span>
-          <span className="shrink-0 rounded-full bg-qtt-blue px-2.5 py-0.5 text-[10.5px] font-semibold text-white">{t('final')}</span>
+          <span className={`${CONDENSED} truncate text-[13px]`}>{dayMonth(m.date)}</span>
+          <Tag>{t('final')}</Tag>
         </span>
         {row(me, a, m.won)}
         {row(m.opponent, b, !m.won)}
@@ -58,14 +60,13 @@ function MatchColumn({ m, me, href, active, onPick }: { m: AnalyticsMatch; me: M
           </span>
         </span>
       </button>
-      <span className="mt-auto border-t border-shell-line py-2 text-center text-[11.5px] text-brand-600 dark:text-brand-400">
+      {/* Низ — как у карточек главной: золотая черта и «Турнир →» ✳ 16.12.2026. */}
+      <span className="mt-auto px-5 pb-3">
         {href ? (
-          <Link href={href} className="hover:underline">
-            {t('tournament')}
+          <Link href={href} className="block">
+            <CardFoot label={t('tournament')} />
           </Link>
-        ) : (
-          '—'
-        )}
+        ) : null}
       </span>
     </div>
   );
@@ -153,7 +154,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
               <div className="relative grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-6 px-10 py-10">
                 <span />
                 <span className="flex flex-col items-center gap-2">
-                  <span className="rounded-full bg-qtt-blue px-3 py-0.5 text-[11px] font-semibold text-white">{t('final')}</span>
+                  <Tag>{t('final')}</Tag>
                   <span className="font-[family-name:var(--font-jersey)] text-[96px] leading-none tabular-nums">
                     {mine} - {theirs}
                   </span>
@@ -168,11 +169,11 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
               {/* Кнопки — в правом верхнем углу: внизу стоят круги игроков. */}
               <div className="absolute top-5 right-6 flex gap-2">
                 {featured.tournamentId && (
-                  <Link href={tournamentHref(featured.tournamentId)} className="rounded-full bg-qtt-blue px-4 py-1.5 text-[12px] font-semibold text-white hover:brightness-110" data-testid="home-featured-tournament">
+                  <Link href={tournamentHref(featured.tournamentId)} className={GOLD_BUTTON + ' h-9 px-4'} data-testid="home-featured-tournament">
                     {t('tournament')}
                   </Link>
                 )}
-                <Link href="/player/played" className="rounded-full border border-white/40 px-4 py-1.5 text-[12px] font-semibold hover:bg-white/10">
+                <Link href="/player/played" className={`${CONDENSED} inline-flex h-9 items-center rounded-xl border border-white/30 px-4 text-sm hover:border-yellow-400 hover:text-yellow-400`}>
                   {t('all_matches')}
                 </Link>
               </div>
@@ -181,7 +182,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
 
           <div className="grid shrink-0 grid-cols-[minmax(0,0.8fr)_repeat(4,minmax(0,1fr))] items-center divide-x divide-shell-line py-4 overflow-hidden rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--color-sky-700)_55%,transparent)]" data-testid="home-panel-season">
             <span className="flex flex-col px-5">
-              <span className="text-[16px] font-bold">{t('my_season')}</span>
+              <span className={`${CONDENSED} text-[22px] leading-none text-yellow-400`}>{t('my_season')}</span>
               <Link href="/player/profile/rating" className="text-[12px] text-brand-600 hover:underline dark:text-brand-400">
                 {t('view_all')}
               </Link>
@@ -191,7 +192,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
                 {/* Значок, а не фото ✳ (14.12.2026, просьба владельца продукта). */}
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600 dark:text-brand-400 [&_svg]:size-5">{icon}</span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-[14px] font-semibold">{value}</span>
+                  <span className={`${CONDENSED} truncate text-[20px] leading-none`}>{value}</span>
                   <span className="truncate text-[11px] text-neutral-500">{sub}</span>
                 </span>
               </span>
@@ -203,18 +204,16 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
           {upcoming.length > 0 && (
             <div className="flex shrink-0 snap-x gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="home-panel-tournaments">
               {upcoming.map((x) => (
-                <Link
-                  key={x.id}
-                  href={tournamentHref(x.id)}
-                  className="relative isolate flex h-48 w-64 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl p-4 text-white"
-                  data-testid="home-panel-tournament"
-                >
+                <Link key={x.id} href={tournamentHref(x.id)} className={`${PHOTO_CARD} h-72 w-60 shrink-0 snap-start`} data-testid="home-panel-tournament">
                   {/* eslint-disable-next-line @next/next/no-img-element -- снимок турнира из `public` */}
-                  <img src={tournamentPhoto(x.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
-                  <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-brand-950/85 via-brand-950/25 to-transparent" />
-                  <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-900 tabular-nums">{x.startsAt ? x.startsAt.getDate() + ' ' + MONTHS[x.startsAt.getMonth()] : '—'}</span>
-                  <span className="line-clamp-2 text-[15px] leading-tight font-semibold">{x.name}</span>
-                  <span className="truncate text-[12px] text-white/75">{[x.city, t('players_n', { n: x.participants })].filter(Boolean).join(' · ')}</span>
+                  <img src={tournamentPhoto(x.id)} alt="" className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
+                  <span aria-hidden className={PHOTO_SHADE} />
+                  <span className="flex flex-col gap-2">
+                    <Tag tone="red">{x.startsAt ? x.startsAt.getDate() + ' ' + MONTHS[x.startsAt.getMonth()] : '—'}</Tag>
+                    <span className={`${CONDENSED} line-clamp-2 text-xl leading-[1.05] text-white`}>{x.name}</span>
+                    <span className="truncate text-[12px] text-white/70">{[x.city, t('players_n', { n: x.participants })].filter(Boolean).join(' · ')}</span>
+                    <CardFoot label={t('tournament')} />
+                  </span>
                 </Link>
               ))}
             </div>

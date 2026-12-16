@@ -30,6 +30,8 @@
   "streams": "Трансляции",
   "latest_news": "Последние",
   "read_min": "{{n}} мин",
+  "read_more": "Читать",
+  "news_tag": "Новость",
   "fresh_news": "Свежие новости",
   "no_news": "Новостей нет",
   "season_progress": "Прогресс сезона",

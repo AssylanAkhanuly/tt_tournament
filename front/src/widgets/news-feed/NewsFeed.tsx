@@ -28,6 +28,7 @@ import { fetchNewsFeed, fetchStreams, type FeedNews, type LiveStream, type Strea
 import { placeholderFigure } from '@/shared/lib/figure';
 import { shortName } from '@/shared/lib/name';
 import { BrandBand } from '@/shared/ui/BrandBand';
+import { CardFoot, CONDENSED, PHOTO_CARD, PHOTO_SHADE, Tag } from '@/shared/ui/SiteKit';
 import { Autoplay, Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
@@ -61,10 +62,10 @@ function FeaturedCard({ n }: { n: FeedNews }) {
       <Cover n={n} className="absolute inset-0 -z-10 size-full" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-950)_35%,transparent)_0%,color-mix(in_srgb,var(--color-brand-950)_85%,transparent)_100%)]" />
       <span className="flex items-center justify-between">
-        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-900 tabular-nums">{dayMonth(n.publishedOn)}</span>
+        <Tag tone="red">{dayMonth(n.publishedOn)}</Tag>
         <span aria-hidden className="size-2 rounded-full bg-green-400" />
       </span>
-      <span className="line-clamp-2 text-[16px] leading-snug font-semibold">{n.title}</span>
+      <span className={`${CONDENSED} line-clamp-2 text-[20px] leading-[1.05]`}>{n.title}</span>
     </Link>
   );
 }
@@ -75,8 +76,8 @@ function NewsCard({ n }: { n: FeedNews }) {
     <Link href={`/news/${n.slug}`} className="flex flex-col overflow-hidden rounded-2xl bg-shell-page shadow-sm" data-testid="news-feed-card" data-slug={n.slug}>
       <Cover n={n} className="h-44 w-full" />
       <span className="flex items-center gap-3 px-4 py-3">
-        <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug font-semibold text-neutral-900">{n.title}</span>
-        <span className="grid size-8 shrink-0 place-items-center rounded-full text-qtt-blue ring-[1.5px] ring-qtt-blue">
+        <span className={`${CONDENSED} line-clamp-2 min-w-0 flex-1 text-[16px] leading-[1.08] text-neutral-900`}>{n.title}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-yellow-400 text-sky-950">
           <ChevronRight size={16} />
         </span>
       </span>
@@ -191,15 +192,17 @@ const BOX = 'rounded-3xl border border-white/10 bg-[color-mix(in_srgb,var(--colo
 function LeadStory({ n }: { n: FeedNews }) {
   const { t } = useTranslation();
   return (
-    <Link href={`/news/${n.slug}`} className="group relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl border border-white/10 p-8 text-white" data-testid="news-lead" data-slug={n.slug}>
+    <Link href={`/news/${n.slug}`} className={`${PHOTO_CARD} min-h-[420px] p-8`} data-testid="news-lead" data-slug={n.slug}>
       <Cover n={n} className="absolute inset-0 -z-10 size-full transition-transform duration-500 group-hover:scale-105" />
-      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_25%,color-mix(in_srgb,var(--color-sky-950)_92%,transparent)_100%)]" />
-      <span className="mb-3 flex items-center gap-2 text-[12px] font-semibold">
-        <span className="rounded-full bg-yellow-400 px-3 py-1 text-sky-950 tabular-nums">{dayMonth(n.publishedOn)}</span>
-        {n.readMin > 0 && <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur">{t('read_min', { n: n.readMin })}</span>}
+      <span aria-hidden className={PHOTO_SHADE} />
+      <span className="flex max-w-3xl flex-col gap-2">
+        <Tag tone="red">
+          {t('news_tag')} · {dayMonth(n.publishedOn)}
+        </Tag>
+        <span className={`${CONDENSED} line-clamp-2 text-[40px] leading-[1.02] text-white`}>{n.title}</span>
+        {n.lead && <span className="line-clamp-2 max-w-2xl text-[14px] leading-snug text-white/75">{n.lead}</span>}
+        <CardFoot label={t('read_more')} />
       </span>
-      <span className="line-clamp-2 max-w-3xl text-[32px] leading-tight font-bold">{n.title}</span>
-      {n.lead && <span className="mt-2 line-clamp-2 max-w-2xl text-[14px] leading-snug text-white/75">{n.lead}</span>}
     </Link>
   );
 }
@@ -209,30 +212,26 @@ function LatestRow({ n }: { n: FeedNews }) {
     <Link href={`/news/${n.slug}`} className="group flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-white/10" data-testid="news-latest" data-slug={n.slug}>
       <Cover n={n} className="h-16 w-24 shrink-0 rounded-xl" />
       <span className="flex min-w-0 flex-col gap-1">
-        <span className="line-clamp-2 text-[13px] leading-snug font-semibold text-white group-hover:text-yellow-300">{n.title}</span>
-        <span className="text-[11px] text-white/60 tabular-nums">{dayMonth(n.publishedOn)}</span>
+        <span className={`${CONDENSED} line-clamp-2 text-[15px] leading-[1.1] text-white group-hover:text-yellow-300`}>{n.title}</span>
+        <span className={`${CONDENSED} text-[11px] text-rose-400 tabular-nums`}>{dayMonth(n.publishedOn)}</span>
       </span>
     </Link>
   );
 }
 
+/** Карточка ленты — как новости главной: высокий снимок, красная плашка, заголовок узкой прописными, «Читать →». */
 function GridCard({ n }: { n: FeedNews }) {
   const { t } = useTranslation();
   return (
-    <Link href={`/news/${n.slug}`} className={`group flex flex-col overflow-hidden ${BOX} transition-colors hover:border-yellow-400/50`} data-testid="news-feed-card" data-slug={n.slug}>
-      <span className="relative block h-44 overflow-hidden">
-        <Cover n={n} className="size-full transition-transform duration-500 group-hover:scale-105" />
-        <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-sky-950 tabular-nums">{dayMonth(n.publishedOn)}</span>
-      </span>
-      <span className="flex flex-1 flex-col gap-1.5 p-4">
-        <span className="line-clamp-2 text-[15px] leading-snug font-semibold text-white">{n.title}</span>
-        {n.lead && <span className="line-clamp-2 text-[12.5px] leading-snug text-white/65">{n.lead}</span>}
-        <span className="mt-auto flex items-center justify-between pt-2 text-[11px] text-white/55">
-          {n.readMin > 0 ? t('read_min', { n: n.readMin }) : <span />}
-          <span className="grid size-7 place-items-center rounded-full bg-white/10 text-white group-hover:bg-yellow-400 group-hover:text-sky-950">
-            <ChevronRight size={14} />
-          </span>
-        </span>
+    <Link href={`/news/${n.slug}`} className={`${PHOTO_CARD} h-[380px]`} data-testid="news-feed-card" data-slug={n.slug}>
+      <Cover n={n} className="absolute inset-0 -z-10 size-full transition-transform duration-500 group-hover:scale-105" />
+      <span aria-hidden className={PHOTO_SHADE} />
+      <span className="flex flex-col gap-2">
+        <Tag tone="red">
+          {t('news_tag')} · {dayMonth(n.publishedOn)}
+        </Tag>
+        <span className={`${CONDENSED} line-clamp-3 text-xl leading-[1.05] text-white`}>{n.title}</span>
+        <CardFoot label={t('read_more')} />
       </span>
     </Link>
   );

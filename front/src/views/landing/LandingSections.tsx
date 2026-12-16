@@ -1,5 +1,6 @@
 'use client';
 
+import { CardFoot } from '@/shared/ui/SiteKit';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
@@ -30,13 +31,6 @@ import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 const LOGO_INVERSE = assetUrl(logoInverse);
 
 /** Тонкая подпись «Читать →» с золотой чертой над ней — низ карточек образца («J'y vais →»). */
-function CardFoot({ label }: { label: string }) {
-  return (
-    <span className={`${CONDENSED} mt-3 flex items-center justify-between border-t border-yellow-400/70 pt-2 text-sm text-yellow-400`}>
-      {label} <ArrowRight className="size-4" aria-hidden />
-    </span>
-  );
-}
 
 /* ——— Новости ——— */
 

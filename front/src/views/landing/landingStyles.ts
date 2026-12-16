@@ -3,7 +3,7 @@
    сервер ссылкой на клиент, не классом. */
 
 /** Узкая плакатная гарнитура прописными — заголовки, подписи, кнопки образца. */
-export const CONDENSED = 'font-[family-name:var(--font-poster)] font-bold uppercase';
+export { CONDENSED } from '@/shared/ui/SiteKit';
 
 /** Колонка блоков — у образца 1220 px по центру. */
 export const COLUMN = 'mx-auto w-full max-w-[1220px] px-4 md:px-8';

@@ -86,13 +86,7 @@ export function GoldButton({ href, children, testId, external = false }: { href:
 }
 
 /** Метка над карточкой — «Article», «Saison 1». */
-export function Tag({ children, tone = 'gold' }: { children: ReactNode; tone?: 'gold' | 'red' }) {
-  return (
-    <span className={`${CONDENSED} inline-flex w-fit items-center rounded px-1.5 py-0.5 text-[11px] ${tone === 'gold' ? 'bg-yellow-400 text-sky-950' : 'bg-rose-600 text-white'}`}>
-      {children}
-    </span>
-  );
-}
+export { Tag } from '@/shared/ui/SiteKit';
 
 /** Насколько панель шириной 1220 px с полями 2rem отстоит от края экрана — на столько лента выносится наружу. */
 const BLEED = 'max(0px, calc((100vw - 1220px) / 2 + 2rem))';

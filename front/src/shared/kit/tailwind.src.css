@@ -389,6 +389,81 @@
   letter-spacing: 0.01em;
 }
 
+/* ЯЗЫК ГЛАВНОЙ ДЛЯ ВСЕХ ЭЛЕМЕНТОВ КАБИНЕТА ✳ 16.12.2026 (просьба владельца продукта: «формы, красный, жёлтый — как на
+   главной, у всех элементов»). Образец — блоки главной (`views/landing/landingKit.tsx`): кнопки — узкой Oswald
+   прописными, скругление 12 px, главная — золотая с тёмным текстом; метки — маленькие плашки 4 px узкой гарнитурой,
+   красные (дата, «новость») и золотые; карточки — скругление 24 px; заголовки, шапки таблиц, меню сайдбара и вкладки —
+   узкой гарнитурой прописными. Правила — на классах HeroUI и кита, поэтому действуют на всех экранах сразу. */
+[data-app].dark :is(.button, .tabs__tab, th, aside nav a, aside nav button, [aria-label='Вкладки страницы'] button) {
+  font-family: var(--font-poster), var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+[data-app].dark .button {
+  font-weight: 700;
+  border-radius: 0.75rem;
+}
+[data-app].dark .button--primary {
+  background-color: var(--color-yellow-400);
+  color: var(--color-sky-950);
+}
+[data-app].dark .button--primary:hover {
+  background-color: var(--color-yellow-300);
+}
+[data-app].dark :is(.button--secondary, .button--tertiary) {
+  background-color: color-mix(in srgb, white 10%, transparent);
+  color: #ffffff;
+}
+[data-app].dark .button--outline {
+  border-color: color-mix(in srgb, white 30%, transparent);
+  color: #ffffff;
+}
+[data-app].dark :is(.button--secondary, .button--tertiary, .button--outline, .button--ghost):hover {
+  background-color: color-mix(in srgb, white 18%, transparent);
+  color: var(--color-yellow-300);
+}
+[data-app].dark .button--danger {
+  background-color: var(--color-rose-600);
+  color: #ffffff;
+}
+[data-app].dark .chip {
+  font-family: var(--font-poster), var(--font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  border-radius: 0.25rem;
+}
+[data-app].dark :is(.chip--accent, .chip--primary) {
+  background-color: var(--color-yellow-400);
+  color: var(--color-sky-950);
+}
+[data-app].dark .chip--danger {
+  background-color: var(--color-rose-600);
+  color: #ffffff;
+}
+/* Даты таблеткой на снимках (`bg-white/90 rounded-full`) — красной плашкой главной («НОВОСТЬ · 21 ИЮЛЯ»). */
+[data-app].dark span.rounded-full.bg-white\/90 {
+  background-color: var(--color-rose-600);
+  color: #ffffff;
+  border-radius: 0.25rem;
+  font-family: var(--font-poster), var(--font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+[data-app].dark .card {
+  border-radius: 1.5rem;
+}
+[data-app].dark :is(.input, .textarea, .search-field__group, .select__trigger) {
+  border-radius: 0.75rem;
+}
+[data-app].dark main :is(h1, h2, h3) {
+  font-family: var(--font-poster), var(--font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
 /* Тёмные кнопки светлой темы в тёмной ✳ 16.12.2026: `bg-neutral-900 text-white` (кнопки сайта и кабинетов) при
    перевёрнутой шкале давали белый текст на почти белом. В тёмной это главная кнопка сайта — золотая с тёмным текстом. */
 [data-app].dark :is(.bg-neutral-900, .bg-neutral-950).text-white,

@@ -30,6 +30,8 @@
   "streams": "Live streams",
   "latest_news": "Latest",
   "read_min": "{{n}} min read",
+  "read_more": "Read",
+  "news_tag": "News",
   "fresh_news": "Latest news",
   "no_news": "No news",
   "season_progress": "Season progress",
