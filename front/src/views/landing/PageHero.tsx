@@ -17,9 +17,10 @@ export function PageHero({ title, kicker, children, dark = false }: { title: Rea
   if (dark)
     return (
       <section className="relative">
-        <div className={`${CONTAINER} flex flex-col items-center gap-6 pt-10 pb-10 text-center md:gap-8 md:pt-14 md:pb-14`}>
+        {/* Заголовок мельче и ближе к содержимому ✳ 17.12.2026 (замечание федерации, docs/refs/zamechaniya-sayt-2026-12-17.md). */}
+        <div className={`${CONTAINER} flex flex-col items-center gap-4 pt-8 pb-4 text-center md:gap-5 md:pt-10 md:pb-6`}>
           {kicker && <div className="-mb-2 text-sm font-medium text-white/70 md:-mb-4">{kicker}</div>}
-          <h1 className={`${CONDENSED} m-0 max-w-5xl text-[clamp(48px,9vw,128px)] leading-[0.9] text-white`} data-testid="site-page-title">
+          <h1 className={`${CONDENSED} m-0 max-w-5xl text-[clamp(34px,5.5vw,76px)] leading-[0.9] text-white`} data-testid="site-page-title">
             {title}
           </h1>
           {children}

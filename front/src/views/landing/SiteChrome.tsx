@@ -20,7 +20,7 @@ export function SiteChrome({ chrome, children }: { chrome: SiteChromeData; child
       <div className="pointer-events-none fixed inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" aria-hidden />
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[150svh] bg-[linear-gradient(to_bottom,var(--color-sky-950)_0%,var(--color-sky-950)_20%,color-mix(in_srgb,var(--color-sky-950)_40%,transparent)_40%,transparent_60%)]" aria-hidden />
       <SiteTopStrip />
-      <LandingTopBar partners={chrome.partners} />
+      <LandingTopBar />
       <main className="flex-1">{children}</main>
       <LandingFooter social={chrome.settings.social} />
       <LandingDock next={chrome.next} partners={chrome.partners} social={chrome.settings.social} />
