@@ -204,8 +204,8 @@ function TableFrame({ w, h, notch, depth, net, narrow }: {
 }
 
 /** Десктоп: фигура игрока в нижнем углу своей стороны, крупно ✳ (23.11.2026,
-    решение владельца продукта) — верхние 60 % снимка, растворяются к низу
-    карточки; аватар с фамилией стоит на ней. */
+    решение владельца продукта) — снимок по пояс ✳ 17.12.2026 (просьба владельца продукта; было верхние 60 % — оставалось
+    лицо): во всю высоту блока, растворяется только у низа; аватар с фамилией стоит на нём. */
 function Figure({ src, side, photo, dim }: { src: string; side: Side; photo: boolean; dim?: boolean }) {
   return (
     <div
@@ -216,7 +216,7 @@ function Figure({ src, side, photo, dim }: { src: string; side: Side; photo: boo
       <img
         src={src}
         alt=""
-        className={'absolute top-0 left-1/2 h-[166%] w-auto max-w-none -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_40%,transparent_60%)] ' + (dim ? 'opacity-30 saturate-50' : 'opacity-85 saturate-[0.85]')}
+        className={'absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_75%,transparent_98%)] ' + (dim ? 'opacity-30 saturate-50' : 'opacity-85 saturate-[0.85]')}
         data-testid={'board-figure-' + side}
         data-photo={photo ? 'yes' : 'no'}
       />
