@@ -155,6 +155,22 @@
   --color-qtt-coral: #f26748;
   --color-qtt-lime: #bed73f;
   --color-qtt-steel: #769dab;
+
+  /* Акцент вместо жёлтого — оранжевый брендбука ✳ 17.12.2026 (замечание федерации «Желтый поменяем», выбор владельца
+     продукта — оранжевый из «Дополнительные цвета. Сочетания», docs/refs/zamechaniya-sayt-2026-12-17.md): шкала `yellow`
+     переопределена целиком, 400 — `qtt-peach` #F79A66, остальные ступени — наши, подлежат утверждению. Классы `yellow-*`
+     по коду остаются (их сотни, на сайте и в кабинетах), а цвет у них — оранжевый. */
+  --color-yellow-50: #fff4ec;
+  --color-yellow-100: #ffe6d5;
+  --color-yellow-200: #fdcaa8;
+  --color-yellow-300: #fbb184;
+  --color-yellow-400: #f79a66;
+  --color-yellow-500: #f2803f;
+  --color-yellow-600: #e0652a;
+  --color-yellow-700: #b94d20;
+  --color-yellow-800: #933e1d;
+  --color-yellow-900: #77351b;
+  --color-yellow-950: #401a0b;
 }
 
 /* Тема HeroUI — в цвета бренда. Переменные HeroUI объявлены в
