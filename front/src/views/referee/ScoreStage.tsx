@@ -26,7 +26,7 @@ import { useNarrow } from '@/shared/kit/app';
 import { shortName } from '@/shared/lib/name';
 import { placeholderOf } from '@/widgets/national/RosterParts';
 
-const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
+const NUM = 'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter tabular-nums leading-none';
 // ВРЕМЕННО: варианты цвета для выбора (?palette=a|b|c|d), не коммитить.
 const PALETTES = {
   // А — светлая: серо-белая карточка, половины голубая и персиковая, текст тёмно-синий

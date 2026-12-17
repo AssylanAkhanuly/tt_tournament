@@ -83,7 +83,7 @@ export function PlayerCard({
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-28 flex items-center justify-end overflow-hidden pr-3">
           <span
             className={
-              'font-[family-name:var(--font-jersey)] text-[180px] leading-[0.72] tracking-tight text-transparent tabular-nums select-none ' +
+              'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter text-[180px] leading-[0.72] tracking-tight text-transparent tabular-nums select-none ' +
               (dark
                 ? '[-webkit-text-stroke:1.5px_color-mix(in_srgb,white_14%,transparent)]'
                 : selected

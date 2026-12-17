@@ -598,8 +598,13 @@
    на `<html>` (имя с хэшем), `:where()` — нулевая специфичность, поэтому класс
    next/font всегда сильнее. В Storybook класса нет — остаётся просто Inter. */
 :where(:root) { --font-inter: Inter; }
-/* То же для узкой гарнитуры заголовков (`--font-poster`, Oswald из next/font) ✳ 16.12.2026. */
-:where(:root) { --font-poster: Oswald; }
+/* Заголовки, крупные цифры и акцентное слово — тоже Inter ✳ 17.12.2026 (гарнитура брендбука QTT одна; прежде — Oswald,
+   Bebas Neue и Caveat). Имена переменных оставлены, чтобы не трогать места, где они стоят. */
+:where(:root) {
+  --font-poster: var(--font-inter), Inter, sans-serif;
+  --font-jersey: var(--font-inter), Inter, sans-serif;
+  --font-script: var(--font-inter), Inter, sans-serif;
+}
 
 @layer base {
   :where([data-app]) body {

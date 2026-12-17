@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /** Узкая плакатная гарнитура прописными — заголовки, подписи, кнопки главной. */
-export const CONDENSED = 'font-[family-name:var(--font-poster)] font-bold uppercase';
+export const CONDENSED = 'font-[family-name:var(--font-poster)] font-extrabold uppercase tracking-tight';
 
 /** Карточка-снимок главной: высокая, скругление 24 px, шторка снизу. */
 export const PHOTO_CARD = 'group relative isolate flex flex-col justify-end overflow-hidden rounded-3xl bg-sky-900 p-4';

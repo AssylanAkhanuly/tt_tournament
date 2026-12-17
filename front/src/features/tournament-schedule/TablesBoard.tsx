@@ -33,7 +33,7 @@ import { CallDialog } from './CallDialog';
 import { CorrectScoreDialog } from './CorrectScoreDialog';
 import { groupTone } from './groupTone';
 
-const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
+const NUM = 'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter tabular-nums leading-none';
 const REFRESH_MS = 15_000;
 /** Карточек столов на странице ✳ (23.11.2026). */
 const PAGE = 20;

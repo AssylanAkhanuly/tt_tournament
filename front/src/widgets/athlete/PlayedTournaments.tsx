@@ -323,7 +323,7 @@ function DesktopBoard({ me, all, matches, seasonSwitch, tournamentHref }: {
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 px-8 py-6">
               <BigFace p={me} />
               <span className="flex flex-col items-center">
-                <span className="font-[family-name:var(--font-jersey)] text-[88px] leading-none tabular-nums">
+                <span className="font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter text-[88px] leading-none tabular-nums">
                   {mine} - {theirs}
                 </span>
                 <span className={'text-[13px] font-semibold ' + (featured.won ? 'text-green-400' : 'text-red-400')}>

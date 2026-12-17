@@ -36,7 +36,7 @@ import { RefereeShell } from './RefereeShell';
 
 /** Экрана «Мой стол» нет ✳ (01.12.2026, решение владельца продукта): матч стола — на главной судьи, после матча — туда же. */
 const HOME = '/referee';
-const NUM = 'font-[family-name:var(--font-jersey)] tabular-nums leading-none';
+const NUM = 'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter tabular-nums leading-none';
 
 function when(iso: string | null): string {
   if (!iso) return '';

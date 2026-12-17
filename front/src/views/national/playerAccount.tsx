@@ -71,7 +71,7 @@ export function PlayerAccountBanner() {
           data-testid="account-place"
         >
           {/* Гарнитура номера на майке — Bebas Neue (`--font-jersey`, как место в составе сборной) ✳ (14.12.2026). */}
-          <text x="0" y="73" fontSize="104" textLength="100" lengthAdjust="spacingAndGlyphs" fill="currentColor" className="font-[family-name:var(--font-jersey)]">
+          <text x="0" y="73" fontSize="104" textLength="100" lengthAdjust="spacingAndGlyphs" fill="currentColor" className="font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter">
             {place}
           </text>
         </svg>

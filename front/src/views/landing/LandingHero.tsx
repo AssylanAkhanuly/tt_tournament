@@ -57,7 +57,7 @@ export function LandingHero() {
         {/* Затемнения у низа карточки нет ✳ (16.12.2026, просьба владельца продукта). */}
         {/* Заголовок поверх ног игроков: белая строка и акцентная. Название федерации ✳ 17.12.2026 (замечание федерации
             «Это сюда» — название, как на прежнем сайте, вместо «Настольный теннис РК»; docs/refs/zamechaniya-sayt-2026-12-17.md). */}
-        <h1 className={`${CONDENSED} absolute inset-x-0 bottom-[16%] z-10 m-0 px-4 text-center text-[clamp(30px,4.8vw,96px)] leading-[0.92] tracking-[-0.01em] md:bottom-[13%]`}>
+        <h1 className={`${CONDENSED} absolute inset-x-0 bottom-[16%] z-10 m-0 px-4 text-center text-[clamp(24px,3.7vw,72px)] leading-[0.98] tracking-[-0.01em] md:bottom-[13%]`}>
           <span className="block text-white">Федерация настольного тенниса</span>
           <span className="block text-yellow-400">Республики Казахстан</span>
         </h1>

@@ -42,7 +42,7 @@ export function Countdown({ to, testId }: { to: string | Date; testId?: string }
   const left = Math.max(0, Math.floor((new Date(to).getTime() - now) / 1000));
   const parts = [Math.floor(left / 86400), Math.floor((left % 86400) / 3600), Math.floor((left % 3600) / 60), left % 60];
   return (
-    <span className="flex items-baseline gap-2 font-[family-name:var(--font-jersey)] text-[44px] leading-none tabular-nums" data-testid={testId}>
+    <span className="flex items-baseline gap-2 font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter text-[44px] leading-none tabular-nums" data-testid={testId}>
       {parts.map((v, i) => (
         <span key={i} className="flex items-baseline gap-2">
           {i > 0 && <span className="text-[28px] text-neutral-400">:</span>}
