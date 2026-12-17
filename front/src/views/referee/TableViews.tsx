@@ -335,7 +335,7 @@ export function MatchScoringView({ tournamentId, matchId }: { tournamentId: stri
 
   // Заголовок матча — в вырезе карточки табло, шапки страницы нет.
   return (
-    <RefereeShell active="Мой стол" bleed phoneBare>
+    <RefereeShell active="Судья за столом" bleed phoneBare>
       {loaded.error ? (
         <p className="p-6 text-[13px] text-red-600">{loaded.error}</p>
       ) : !m ? (

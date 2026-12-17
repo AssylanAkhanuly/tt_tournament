@@ -4,9 +4,9 @@
    кабинетом `/medic` ✳ 17.12.2026 (решение владельца продукта). В сайдбаре они — своей группой
    «Должности» под главным меню, только те, что у человека есть (`refereeNav`). */
 
-import { CalendarDays, ClipboardCheck, ClipboardList, FileText, Gavel, UserCog } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, ClipboardList, FileText, Gavel, Table2, UserCog } from 'lucide-react';
 
-import { ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE, type SessionUser } from '@/entities/session';
+import { ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE, ROLE_REFEREE, type SessionUser } from '@/entities/session';
 
 import type { RoleNavItem } from './RoleShell';
 
@@ -29,7 +29,11 @@ const MAIN = 'Главное меню';
 const POSITIONS_GROUP = 'Должности';
 
 /** Должности турнира и их список турниров. Новая должность — строка здесь. */
-export const REFEREE_POSITIONS: { kind: string; item: RoleNavItem }[] = [
+export const REFEREE_POSITIONS: { kind: string; item: RoleNavItem; tournamentOnly?: boolean }[] = [
+  // Судья за столом ✳ 17.12.2026 (просьба владельца продукта): назначение судьёй турнира (`referee` с областью
+  // `tournament`; системная роль «Судья» есть у всех судей и пункт не открывает). Ведёт на главную судьи — там матчи
+  // стола и вход в ввод счёта.
+  { kind: ROLE_REFEREE, tournamentOnly: true, item: { label: 'Судья за столом', href: '/referee', icon: <Table2 size={16} /> } },
   { kind: ROLE_CHIEF_REFEREE, item: { label: 'Главный судья', href: '/chief', icon: <Gavel size={16} /> } },
   { kind: ROLE_CHIEF_SECRETARY, item: { label: 'Главный секретарь', href: '/secretary', icon: <ClipboardList size={16} /> } },
   { kind: ROLE_DEPUTY_CHIEF_REFEREE, item: { label: 'Заместитель главного судьи', href: '/deputy', icon: <UserCog size={16} /> } },
@@ -40,7 +44,7 @@ export const positionLabel = (kind: string) => REFEREE_POSITIONS.find((p) => p.k
 
 /** Меню кабинета судьи: главное меню и, если у человека есть должности на турнирах, — группа «Должности». */
 export function refereeNav(user: SessionUser | null): RoleNavItem[] {
-  const held = REFEREE_POSITIONS.filter((p) => user?.roles.some((r) => r.kind === p.kind));
+  const held = REFEREE_POSITIONS.filter((p) => user?.roles.some((r) => r.kind === p.kind && (!p.tournamentOnly || r.scope === 'tournament')));
   if (!held.length) return REFEREE_NAV;
   return [...REFEREE_NAV.map((n) => ({ ...n, group: MAIN })), ...held.map((p) => ({ ...p.item, group: POSITIONS_GROUP }))];
 }
