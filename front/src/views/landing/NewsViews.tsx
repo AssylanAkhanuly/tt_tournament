@@ -79,11 +79,13 @@ function useFeed(first: NewsCard[], q: string, count: number) {
 
 export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q: string; count: number }) {
   const { items, loading, failed, sentinel } = useFeed(first, q, count);
-  // Без поиска — крупная новость и три рядом, остальные ниже на тёмном; с поиском — просто сетка.
+  // Без поиска — блоками «одна крупная и три рядом» по всей ленте ✳ 17.12.2026 (замечание федерации: «одну большую и
+  // рядом мелкие и так же рядом далее», docs/refs/zamechaniya-sayt-2026-12-17.md); крупная — то слева, то справа.
+  // С поиском — просто сетка.
   const front = !q && items.length > 0;
-  const [lead, ...others] = items;
-  const side = front ? others.slice(0, 3) : [];
-  const rest = front ? others.slice(3) : items;
+  const blocks: NewsCard[][] = [];
+  if (front) for (let i = 0; i < items.length; i += 4) blocks.push(items.slice(i, i + 4));
+  const rest = front ? [] : items;
   return (
     <SiteFrame testId="site-news-feed" dark>
       <PageHero title="Новости" dark>
@@ -98,27 +100,35 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
         </div>
       )}
 
-      {front && lead && (
-        <div className={`${CONTAINER} pb-14 md:pb-20`}>
-          <ul className={`m-0 grid list-none gap-8 p-0 ${side.length ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : ''}`}>
-            <LeadCard n={lead} />
-            {side.length > 0 && (
-              <li className="flex">
-                <ul className="m-0 flex w-full list-none flex-col justify-between gap-6 p-0">
-                  {side.map((n) => (
-                    <SideCard key={n.slug} n={n} />
-                  ))}
-                </ul>
-              </li>
-            )}
-          </ul>
+      {front && (
+        <div className={`${CONTAINER} flex flex-col gap-10 pb-14 md:gap-14 md:pb-20`}>
+          {blocks.map(([lead, ...side], k) => (
+            <ul
+              key={lead.slug}
+              className={
+                'm-0 grid list-none gap-8 p-0 ' +
+                (side.length ? (k % 2 ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:[&>li:first-child]:order-2' : 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]') : '')
+              }
+              data-testid="news-block"
+            >
+              <LeadCard n={lead} />
+              {side.length > 0 && (
+                <li className="flex">
+                  <ul className="m-0 flex w-full list-none flex-col justify-start gap-6 p-0">
+                    {side.map((n) => (
+                      <SideCard key={n.slug} n={n} />
+                    ))}
+                  </ul>
+                </li>
+              )}
+            </ul>
+          ))}
         </div>
       )}
 
       {rest.length > 0 && (
         <section>
           <div className={`${CONTAINER} pb-14 md:pb-20`}>
-            {front && <h2 className={`${CONDENSED} m-0 mb-8 text-3xl text-yellow-400 md:mb-10 md:text-4xl`}>Ранее</h2>}
             <ul className="m-0 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map((n) => (
                 <NewsCardItem key={n.slug} n={n} />
