@@ -47,6 +47,7 @@ export function RoleShell({
   section,
   underReferee,
   menuPage,
+  floatActions,
   children,
 }: {
   /** Вид роли (`Role.kind` на сервере), без которой в кабинет не пускаем;
@@ -93,6 +94,8 @@ export function RoleShell({
   underReferee?: boolean;
   /** Страница «Меню» (`/menu`) этого кабинета. */
   menuPage?: boolean;
+  /** Полоса действий — плавающей плашкой поверх содержимого (`AppShell`). */
+  floatActions?: boolean;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -157,6 +160,7 @@ export function RoleShell({
       onSwitchRole={(to) => router.push(to)}
       onSignOut={() => void signOut()}
       menuPage={menuPage}
+      floatActions={floatActions}
       onOpenMenu={() => router.push(MENU_PATH)}
     >
       {children}

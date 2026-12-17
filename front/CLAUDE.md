@@ -995,7 +995,9 @@ QTT `/icon.svg`, «ФНТ РК», текущая роль; ⇅ — смена р
 **Кабинет спортсмена: заявка, «Мой матч», «Аналитика», свои данные** ✳ (30.11.2026, flows/14
 Э14.3–Э14.6, Э14.9). Меню (`views/national/playerNav.tsx`) — «Календарь», «Мой матч», «Аналитика».
 - **Заявка** — `features/self-application/SelfApplicationBar`, полоса внизу страницы турнира
-  (`actions` у `PlayerShell`; `self-application` с `data-state` `open | entered | closed`): срок
+  ✳ (17.12.2026, просьба владельца продукта: «обрезается, кнопка — плавающей») — плавающей стеклянной плашкой справа внизу
+  поверх страницы (`floatActions` у `PlayerShell` → `RoleShell` → `AppShell`, `page-actions-float`; прокрутке — запас
+  `pb-28`) (`actions` у `PlayerShell`; `self-application` с `data-state` `open | entered | closed`): срок
   приёма (`self-recruitment`), почему нельзя (`self-closed`), «Подать заявку» (`self-apply` →
   `applySelf` — та же ручка `applications/` с заявителем `self`), отказ допуска — причины сервера
   (`self-error`), «Заявка подана» / «Допущен» / «Не допущен» (`self-entry-state`), кто заявил

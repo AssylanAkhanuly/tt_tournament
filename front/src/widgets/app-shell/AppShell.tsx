@@ -101,6 +101,7 @@ export function AppShell({
   accountLinks,
   accountMenu,
   menuPage,
+  floatActions,
   onOpenMenu,
   actions,
   bleed = false,
@@ -144,6 +145,8 @@ export function AppShell({
   accountMenu?: ReactNode;
   /** «Меню» — своя страница `/menu` ✳ (13.12.2026, просьба владельца продукта): оболочка рисует её вместо содержимого. */
   menuPage?: boolean;
+  /** Полоса действий плавает поверх содержимого справа внизу стеклянной плашкой, а не полосой под областью ✳ (17.12.2026). */
+  floatActions?: boolean;
   /** Вкладка «Меню» ведёт на страницу; нет — открывает её на месте, как раньше. */
   onOpenMenu?: () => void;
   /** Шапка сайдбара над разделами: где человек сейчас (страница турнира —
@@ -495,7 +498,7 @@ export function AppShell({
 
         {/* Тело — без общей обёртки, прямо на узоре ✳ 16.12.2026 (просьба владельца продукта: «не оборачивать всё одной
             обёрткой»): части страниц стоят своими контейнерами с фоном, между ними виден узор. */}
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative ' : floating || railViews ? 'relative bg-transparent ' : 'bg-transparent ') }>
+        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative ' : floating || railViews || floatActions ? 'relative bg-transparent ' : 'bg-transparent ') }>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳
@@ -631,6 +634,8 @@ export function AppShell({
               (tabBar ? (bleed ? ' [&>*:first-child]:pb-[calc(96px+env(safe-area-inset-bottom))]' : ' pb-[calc(96px+env(safe-area-inset-bottom))]') : '') +
               // Колонке видов — место слева, чтобы она не закрывала начало строк.
               (railViews ? ' pl-16' : '') +
+              // Плавающей полосе действий — запас внизу прокрутки, чтобы последняя строка выходила из-под неё.
+              (floatActions && actions ? (bleed ? ' [&>*:first-child]:pb-28' : ' pb-28') : '') +
               // У плавающих вкладок отступ под шапку — внутри прокрутки: у `bleed` прокручивает первый ребёнок, отступ — ему.
               // Экран с колонками ставит `data-page-top` и берёт `--page-top` сам — в каждой колонке, чтобы черты шли до верха.
               (floating && bleed ? ' [&>*:first-child:not([data-page-top])]:pt-[var(--page-top)]' : '')
@@ -688,8 +693,24 @@ export function AppShell({
             )}
           </div>
           {/* Полоса действий внизу: кнопки кабинета (`actions`) и экрана (`PageFooter`, порталом) ✳ (01.12.2026). */}
-          <div ref={setFooter} className="flex shrink-0 items-center justify-end gap-2 px-6 py-3 empty:hidden max-md:px-4" data-testid="page-footer">
-            {actions}
+          {/* `floatActions` ✳ (17.12.2026, просьба владельца продукта: «кнопка — плавающей»): та же полоса, но слоем поверх
+              содержимого — справа внизу стеклянной плашкой; на телефоне — во всю ширину с отступами. */}
+          <div
+            ref={setFooter}
+            className={
+              floatActions
+                ? 'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-end px-6 pb-[calc(20px+env(safe-area-inset-bottom))] empty:hidden max-md:px-4'
+                : 'flex shrink-0 items-center justify-end gap-2 px-6 py-3 empty:hidden max-md:px-4'
+            }
+            data-testid="page-footer"
+          >
+            {floatActions && actions ? (
+              <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-3xl glass px-4 py-3 shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] max-md:w-full" data-testid="page-actions-float">
+                {actions}
+              </div>
+            ) : (
+              actions
+            )}
           </div>
         </main>
       </div>

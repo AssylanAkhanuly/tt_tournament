@@ -44,8 +44,10 @@ import { playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_PROFILE } from './playerNav';
 import { MyFeesBoard } from '@/widgets/fees';
 
-function PlayerShell({ active, sub, actions, title, back, phoneBare, children }: {
+function PlayerShell({ active, sub, actions, floatActions, title, back, phoneBare, children }: {
   active: string;
+  /** Заявка — плавающей кнопкой поверх страницы, а не полосой под ней ✳ (17.12.2026). */
+  floatActions?: boolean;
   /** Телефон без панели разделов ✳ (30.11.2026): страница турнира — своя «назад» на фото, внизу одна кнопка. */
   phoneBare?: boolean;
   sub?: { label: string; href: string; active?: boolean }[];
@@ -63,6 +65,7 @@ function PlayerShell({ active, sub, actions, title, back, phoneBare, children }:
       active={active}
       sub={sub}
       actions={actions}
+      floatActions={floatActions}
       pageTitle={title}
       sections={title ? [] : undefined}
       back={back}
@@ -138,7 +141,7 @@ export function PlayerTournamentView({ id }: { id: string }) {
   return (
     // Страница по образцу Deuce ✳ (30.11.2026, `widgets/player-tournament`); заявка — полосой внизу, у завершённого и
     // отменённого полосы нет (user: «убрать „Турнир завершён — нельзя зарегистрироваться“»).
-    <PlayerShell active="Главная" phoneBare actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
+    <PlayerShell active="Главная" phoneBare floatActions actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
           {tournament.error}
