@@ -130,7 +130,6 @@ export function PlayHours({ value, onChange }: { value: PlayDay[]; onChange: (da
     const start = pad(hoursShown[0] + a) + ':00', end = pad(hoursShown[0] + b + 1) + ':00';
     onChange(days.map((d, i) => (i === at ? { ...d, start, end } : d)));
   };
-  const same = days.every((d) => d.start === day.start && d.end === day.end);
   const title = new Date(day.date + 'T00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long' });
   return (
     <section className="flex flex-col gap-3" data-testid="play-hours">
@@ -147,16 +146,6 @@ export function PlayHours({ value, onChange }: { value: PlayDay[]; onChange: (da
           <span className="tabular-nums" data-testid="play-hours-summary">
             {day.start} – {day.end}
           </span>
-          {days.length > 1 && !same && (
-            <button
-              type="button"
-              className="font-medium text-brand-600 hover:underline"
-              onClick={() => onChange(days.map((d) => ({ ...d, start: day.start, end: day.end })))}
-              data-testid="play-hours-all"
-            >
-              Эти часы — всем дням
-            </button>
-          )}
         </span>
       </div>
       <RangeRail
