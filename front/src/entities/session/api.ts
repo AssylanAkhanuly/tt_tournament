@@ -94,8 +94,9 @@ const WORKSPACES: { kind: string; title: string; to: string }[] = [
 ];
 
 /** Должности одного турнира: у судьи — внутри его кабинета («Главная» → назначение), отдельной ролью в меню их нет ✳
- *  (13.12.2026, просьба владельца продукта). Без роли судьи (врач соревнований бывает не судьёй) — свой кабинет. */
-const REFEREE_POSITIONS = new Set([ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE, ROLE_COMPETITION_DOCTOR]);
+ *  (13.12.2026, просьба владельца продукта). Врача соревнований здесь нет ✳ 17.12.2026 (решение владельца продукта:
+ *  «врач — отдельная роль, судья врачом не бывает»): у него свой кабинет `/medic` и своя строка в «Работать как». */
+const REFEREE_POSITIONS = new Set([ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE]);
 
 /** Роли человека, между которыми можно переключаться в меню профиля. */
 export function workspacesOf(user: SessionUser | null): { kind: string; title: string; to: string }[] {

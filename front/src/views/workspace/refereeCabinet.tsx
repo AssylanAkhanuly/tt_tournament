@@ -1,11 +1,12 @@
 /* Кабинет судьи — разделы меню ✳ (вынесены 13.12.2026). Здесь, а не в `views/referee`: тем же меню открываются страницы
-   должностей турнира (главный судья, главный секретарь, заместитель, врач соревнований) — они часть кабинета судьи, а
-   не отдельные роли (просьба владельца продукта 13.12.2026; `RoleShell` `underReferee`). В сайдбаре они — своей группой
+   должностей турнира (главный судья, главный секретарь, заместитель) — они часть кабинета судьи, а не отдельные роли
+   (просьба владельца продукта 13.12.2026; `RoleShell` `underReferee`). Врач соревнований — отдельная роль со своим
+   кабинетом `/medic` ✳ 17.12.2026 (решение владельца продукта). В сайдбаре они — своей группой
    «Должности» под главным меню, только те, что у человека есть (`refereeNav`). */
 
-import { CalendarDays, ClipboardCheck, ClipboardList, FileText, Gavel, History, House, ListOrdered, Stethoscope, Trophy, UserCog } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, ClipboardList, FileText, Gavel, History, House, ListOrdered, Trophy, UserCog } from 'lucide-react';
 
-import { ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_COMPETITION_DOCTOR, ROLE_DEPUTY_CHIEF_REFEREE, type SessionUser } from '@/entities/session';
+import { ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE, type SessionUser } from '@/entities/session';
 
 import type { RoleNavItem } from './RoleShell';
 
@@ -42,7 +43,6 @@ export const REFEREE_POSITIONS: { kind: string; item: RoleNavItem }[] = [
   { kind: ROLE_CHIEF_REFEREE, item: { label: 'Главный судья', href: '/chief', icon: <Gavel size={16} /> } },
   { kind: ROLE_CHIEF_SECRETARY, item: { label: 'Главный секретарь', href: '/secretary', icon: <ClipboardList size={16} /> } },
   { kind: ROLE_DEPUTY_CHIEF_REFEREE, item: { label: 'Заместитель главного судьи', href: '/deputy', icon: <UserCog size={16} /> } },
-  { kind: ROLE_COMPETITION_DOCTOR, item: { label: 'Врач соревнований', href: '/medic', icon: <Stethoscope size={16} /> } },
 ];
 
 /** Пункт должности в меню судьи — чтобы её страница подсвечивала его. */
