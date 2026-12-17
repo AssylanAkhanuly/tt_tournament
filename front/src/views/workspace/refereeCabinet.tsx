@@ -4,7 +4,7 @@
    кабинетом `/medic` ✳ 17.12.2026 (решение владельца продукта). В сайдбаре они — своей группой
    «Должности» под главным меню, только те, что у человека есть (`refereeNav`). */
 
-import { CalendarDays, ClipboardCheck, ClipboardList, FileText, Gavel, History, House, ListOrdered, Trophy, UserCog } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, ClipboardList, FileText, Gavel, UserCog } from 'lucide-react';
 
 import { ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE, type SessionUser } from '@/entities/session';
 
@@ -12,24 +12,14 @@ import type { RoleNavItem } from './RoleShell';
 
 /** Разделы кабинета. Новый раздел — строка здесь. */
 export const REFEREE_NAV: RoleNavItem[] = [
-  // Главная вместо календаря и «Моего стола» ✳ (01.12.2026, решение владельца продукта): матч стола, назначения,
-  // приём заявок судей — на ней (`RefereeHome`).
-  { label: 'Главная', href: '/referee', icon: <House size={16} /> },
-  // Календарь турниров — подать заявку на судейство ✳ (08.12.2026, просьба владельца продукта): «Подробнее» ведёт на
-  // страницу турнира кабинета судьи с полосой «Подать заявку».
+  // В меню — только календарь, аттестация и документы ✳ 17.12.2026 (просьба владельца продукта). Главная (`/referee`,
+  // матч стола и назначения), рейтинг судей, журнал начислений, история судейства и `/referee/league` остались по адресу;
+  // на журнал и историю ведут плитки своего профиля.
+  // Календарь турниров — подать заявку на судейство ✳ (08.12.2026): «Подробнее» ведёт на страницу турнира кабинета судьи.
   { label: 'Календарь', href: '/referee/calendar', icon: <CalendarDays size={16} /> },
-  // Рейтинг судей открыт судьям ✳ (07.12.2026, TZ.md §7.2; REFEREES.md «Рейтинг судей»).
-  { label: 'Рейтинг судей', href: '/referee/rating', icon: <Trophy size={16} /> },
-  // Онлайн-аттестация ✳ (08.12.2026, flows/00j Э0.14; REFEREES.md «Аттестация»): своим разделом и карточкой сбоку
-  // в профиле (как медкарта у сборной) — обе ведут на `/referee/attestation` (просьба владельца продукта).
+  // Онлайн-аттестация ✳ (08.12.2026, flows/00j Э0.14; REFEREES.md «Аттестация»).
   { label: 'Аттестация', href: '/referee/attestation', icon: <ClipboardCheck size={16} /> },
-  // Журнал начислений, документы и история судейства — разделами меню ✳ (08.12.2026, просьба владельца продукта); сюда же
-  // ведут плитки своего профиля.
-  { label: 'Журнал начислений', href: '/referee/journal', icon: <ListOrdered size={16} /> },
   { label: 'Документы', href: '/referee/documents', icon: <FileText size={16} /> },
-  { label: 'История судейства', href: '/referee/history', icon: <History size={16} /> },
-  // «Лига» из меню снята ✳ (23.11.2026, решение владельца продукта); страница
-  // `/referee/league` (встречи Лиги, которые он судит) осталась по адресу.
 ];
 
 /** Своя карточка судьи (Э0.8) — пункт «Профиль» в меню человека ✳ (30.11.2026), как у спортсмена. */
