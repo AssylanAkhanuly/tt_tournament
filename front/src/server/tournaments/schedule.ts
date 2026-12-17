@@ -334,7 +334,7 @@ export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchM
   const days = o.days !== undefined && o.days !== null ? cleanDays(o.days) : tournamentDays(t);
   if (!t.noTableReferees && !(await tableReferees(x, t)).length) throw new ScheduleError('В коллегии нет судей стола — матчи некому судить.');
   const seeded = await byRating(x, t.id, await playing(x, t));
-  if (seeded.length < 2) throw new ScheduleError('Нужно хотя бы два участника.');
+  if (seeded.length < 2) throw new ScheduleError('Нужно минимум 2 игрока.');
 
   await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days });
   if (isSheetFormat(t.format)) {
