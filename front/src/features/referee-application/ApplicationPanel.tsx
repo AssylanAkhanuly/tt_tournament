@@ -71,13 +71,10 @@ export function ApplicationPanel({ tournament }: { tournament: TournamentSummary
         </span>
       )}
 
-      {a && (
+      {/* Поданная заявка без подписи «Ждёт решения» и списка должностей ✳ (17.12.2026, просьба владельца продукта):
+          о ней говорит «Отозвать заявку». */}
+      {a && a.status !== 'pending' && (
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-[14px]" data-testid="application-mine">
-          {a.status === 'pending' && (
-            <Chip size="sm" variant="soft" color="warning">
-              Ждёт решения
-            </Chip>
-          )}
           {a.status === 'accepted' && (
             <Chip size="sm" variant="soft" color="success">
               Назначен: {LABEL[a.position ?? '']}
@@ -87,11 +84,6 @@ export function ApplicationPanel({ tournament }: { tournament: TournamentSummary
             <Chip size="sm" variant="soft" color="danger">
               Отклонена
             </Chip>
-          )}
-          {a.status !== 'accepted' && (
-            <span className="text-neutral-600" data-testid="application-positions">
-              {a.positions.map((p) => LABEL[p]).join(', ')}
-            </span>
           )}
         </div>
       )}

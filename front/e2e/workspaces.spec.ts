@@ -202,9 +202,9 @@ test('приём заявок судей: председатель открыв�
   await подать.click();
   await expect(окно).toHaveCount(0);
   await expect(панель).toHaveAttribute('data-status', 'pending');
-  await expect(панель.getByTestId('application-mine')).toContainText('Ждёт решения');
-  // Должности — по старшинству, а не в порядке отметки.
-  await expect(панель.getByTestId('application-positions')).toHaveText('Главный судья соревнований, Судья стола');
+  // Поданная заявка — без «Ждёт решения» и списка должностей, только «Отозвать заявку».
+  await expect(панель.getByTestId('application-mine')).toHaveCount(0);
+  await expect(панель.getByTestId('application-withdraw')).toBeVisible();
 
   // Отозвать — и форма снова на месте; подаём ещё раз.
   await панель.getByTestId('application-withdraw').click();
