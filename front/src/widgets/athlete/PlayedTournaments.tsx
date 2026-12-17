@@ -169,11 +169,12 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
   const a = loaded.data;
   const [picked, setPicked] = useState<number | null>(null);
 
-  if (!a)
+  if (!a && !loaded.missing)
     return loaded.error ? <p className="m-0 p-6 text-[13px] text-neutral-500">{loaded.error}</p> : <Spinner className="m-auto self-center" />;
 
-  const all = [...a.tournaments].sort((x, y) => y.date.localeCompare(x.date));
-  if (all.length === 0)
+  // Нет рейтинговой карточки — то же, что «турниров нет».
+  const all = [...(a?.tournaments ?? [])].sort((x, y) => y.date.localeCompare(x.date));
+  if (!a || all.length === 0)
     return (
       <p className="m-0 py-16 text-center text-[14px] text-neutral-500" data-testid="played-empty">
         {t('no_tournaments')}
