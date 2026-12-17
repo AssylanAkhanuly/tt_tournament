@@ -593,7 +593,8 @@ function Half({ n, p, value, lead, onStep, src, photo, side, narrow, serving, on
             'absolute w-auto max-w-none ' + (dim ? 'opacity-30 saturate-50 ' : 'opacity-85 saturate-[0.85] ') +
             (narrow
               ? 'top-2 left-[calc(1rem+29%)] h-[166%] -translate-x-1/2 [mask-image:linear-gradient(to_bottom,black_30%,transparent_54%)]'
-              : 'top-16 h-[110%] [mask-image:linear-gradient(to_bottom,black_42%,transparent_62%)] ' + (mirror ? 'right-[calc(2rem+30%)] translate-x-1/2' : 'left-[calc(2rem+30%)] -translate-x-1/2'))
+              : // По пояс ✳ 17.12.2026 (просьба владельца продукта): снимок в высоту карточки, гаснет только у низа (было h-110 %, гасло с середины — оставалось лицо).
+              'top-10 h-[94%] [mask-image:linear-gradient(to_bottom,black_72%,transparent_97%)] ' + (mirror ? 'right-[calc(2rem+30%)] translate-x-1/2' : 'left-[calc(2rem+30%)] -translate-x-1/2'))
           }
           data-testid={'board-figure-' + side}
           data-photo={photo ? 'yes' : 'no'}
