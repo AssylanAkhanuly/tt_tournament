@@ -10,7 +10,7 @@
 
 /** Где класса `dark` нет: сайт и вещание — разделом с подстраницами (`NOT_APP`) или ровно адресом (`NOT_APP_EXACT`).
  *  Карточка спортсмена `/rating/<id>` — для вошедших и собрана из виджетов кабинета: тема ей нужна. */
-export const NOT_APP = ['/calendar', '/competitions', '/news', '/gallery', '/teams', '/federation', '/documents', '/partners', '/contacts', '/privacy', '/scoreboard', '/bracket'];
+export const NOT_APP = ['/calendar', '/competitions', '/news', '/gallery', '/teams', '/federation', '/documents', '/partners', '/contacts', '/privacy', '/preview', '/scoreboard', '/bracket'];
 export const NOT_APP_EXACT = ['/', '/rating', '/rating/referees'];
 
 export const darkReady = (path: string) => !NOT_APP_EXACT.includes(path) && !NOT_APP.some((p) => path === p || path.startsWith(p + '/'));
