@@ -1,16 +1,15 @@
 'use client';
 
 /* «Главная» спортсмена на широком экране ✳ 16.12.2026 (просьба владельца продукта: «поменять страницу целиком») — языком
-   главной сайта (`shared/ui/SiteKit`), частями-контейнерами на узоре оболочки:
-   - слева крупно — карточка спортсмена как «Наши игроки» главной: студийная фигура, фамилия фоном по строкам, имя узкой
-     прописными, рейтинг и место золотыми цифрами, «Профиль →» золотой кнопкой и «Все матчи»;
-   - справа — ближайший турнир карточкой-снимком (красная плашка даты, «Турнир →») и последний матч: «Итог», счёт, соперник;
-   - ниже — четыре показателя сезона крупными золотыми цифрами;
+   главной сайта (`shared/ui/SiteKit`), ✳ 21.12.2026 — в новом виде сайта:
+   - слева крупно — карточка спортсмена как «Наши игроки» главной: студийная фигура, фамилия фоном по строкам, имя,
+     рейтинг и место крупно, «Профиль» и «Все матчи»;
+   - справа — ближайший турнир карточкой-снимком (дата, «Турнир») и последний матч: «Итог», счёт, соперник;
+   - ниже — четыре показателя сезона крупно;
    - «Последние матчи» — карточками лентой вбок (дата, «Итог», оба игрока со счётом, турнир и изменение рейтинга, «Турнир →»);
    - «Ближайшие турниры» — карточками-снимками лентой вбок.
    Прежний вид (образец «Season Calendar», 14.12.2026) снят. Данные — от `PlayerHome` (те же хуки, что у телефона). */
 
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { CardFoot, CONDENSED, GOLD_BUTTON, PHOTO_CARD, PHOTO_SHADE, Tag } from '@/shared/ui/SiteKit';
@@ -35,13 +34,13 @@ function chunks(word: string, most = 4): string[] {
   return Array.from({ length: lines }, (_, i) => word.slice(i * size, (i + 1) * size)).filter(Boolean);
 }
 
-/** Заголовок части — золотой узкой прописными, «Все» справа, как у главной. */
+/** Заголовок части, «Все» справа. */
 function Head({ title, href, label }: { title: string; href?: string; label?: string }) {
   return (
     <div className="flex items-center justify-between gap-4 px-1">
-      <h2 className={`${CONDENSED} m-0 text-[28px] leading-none text-yellow-400`}>{title}</h2>
+      <h2 className={`${CONDENSED} m-0 text-[30px] leading-none text-sky-950`}>{title}</h2>
       {href && label && (
-        <Link href={href} className={`${CONDENSED} rounded-md border border-white/30 px-3 py-1.5 text-xs tracking-wide text-white/80 transition hover:border-yellow-400 hover:text-yellow-400`}>
+        <Link href={href} className={`${CONDENSED} rounded-full border border-sky-950/25 px-3.5 py-1.5 text-[13px] tracking-normal text-sky-950 transition hover:border-qtt-teal hover:text-qtt-teal`}>
           {label}
         </Link>
       )}
@@ -55,22 +54,22 @@ function MatchCard({ m, me, href }: { m: AnalyticsMatch; me: MatchPerson; href: 
   const [a, b] = m.score.split(':');
   const row = (p: MatchPerson | null, score: string | undefined, win: boolean) => (
     <span className="flex items-center gap-2.5">
-      {p ? <Face p={p} className="size-8" /> : <span className="size-8 rounded-full bg-white/10" />}
-      <span className={`${CONDENSED} min-w-0 flex-1 truncate text-[17px] ${win ? 'text-white' : 'text-white/55'}`}>{p ? shortName(p.name) : '—'}</span>
-      <span className={`${CONDENSED} text-[26px] leading-none tabular-nums ${win ? 'text-yellow-400' : 'text-white/45'}`}>{score}</span>
+      {p ? <Face p={p} className="size-8" /> : <span className="size-8 rounded-full bg-(--elevated)" />}
+      <span className={`${CONDENSED} min-w-0 flex-1 truncate text-[17px] ${win ? 'text-sky-950' : 'text-neutral-700'}`}>{p ? shortName(p.name) : '—'}</span>
+      <span className={`${CONDENSED} text-[26px] leading-none tabular-nums ${win ? 'text-qtt-teal' : 'text-neutral-700'}`}>{score}</span>
     </span>
   );
   return (
     <div className={`flex w-72 shrink-0 snap-start flex-col gap-3 p-5 ${BOX}`} data-testid="home-panel-match">
       <span className="flex items-center justify-between">
-        <span className={`${CONDENSED} text-[15px] text-white/80`}>{dayMonth(m.date)}</span>
+        <span className={`${CONDENSED} text-[15px] text-neutral-700`}>{dayMonth(m.date)}</span>
         <Tag tone={m.won ? 'gold' : 'red'}>{t('final')}</Tag>
       </span>
       {row(me, a, m.won)}
       {row(m.opponent, b, !m.won)}
-      <span className="flex flex-col gap-0.5 text-[12px] text-white/60">
+      <span className="flex flex-col gap-0.5 text-[12px] text-neutral-700">
         <span className="truncate">{m.tournamentName}</span>
-        <span className={m.delta >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+        <span className={m.delta >= 0 ? 'text-green-700' : 'text-red-600'}>
           {t('rating')} {signed2(m.delta)}
         </span>
       </span>
@@ -110,7 +109,7 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
     <div className="hidden min-h-full flex-col gap-3 p-3 md:flex" data-testid="home-desktop">
       <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3" data-testid="home-panel">
         {/* Карточка спортсмена — как «Наши игроки» главной, крупно. */}
-        <section className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl bg-[linear-gradient(160deg,var(--color-sky-600),var(--color-sky-900))] p-8" data-testid="home-hero">
+        <section className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-3xl bg-[linear-gradient(160deg,var(--color-sky-600),var(--color-sky-950))] p-9 text-white" data-testid="home-hero">
           <span aria-hidden className={`${CONDENSED} pointer-events-none absolute top-6 right-0 -z-10 flex w-[62%] flex-col items-center gap-3 text-[150px] leading-none text-white/[0.07]`}>
             {chunks(surname.toUpperCase()).map((c, i) => (
               <span key={i}>{c}</span>
@@ -127,21 +126,21 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
             </span>
             <span className="flex gap-8">
               <span className="flex flex-col">
-                <span className={`${CONDENSED} text-[56px] leading-none text-yellow-400 tabular-nums`}>{card ? num2(card.profile.value) : '—'}</span>
+                <span className={`${CONDENSED} text-[60px] leading-none tabular-nums`}>{card ? num2(card.profile.value) : '—'}</span>
                 <span className={`${CONDENSED} text-[13px] text-white/70`}>{t('rating')}</span>
               </span>
               {card && (
                 <span className="flex flex-col">
-                  <span className={`${CONDENSED} text-[56px] leading-none text-yellow-400 tabular-nums`}>№{card.place}</span>
+                  <span className={`${CONDENSED} text-[60px] leading-none tabular-nums`}>№{card.place}</span>
                   <span className={`${CONDENSED} text-[13px] text-white/70`}>{t('of_n', { of: card.of })}</span>
                 </span>
               )}
             </span>
             <span className="flex gap-3">
               <Link href="/player" className={GOLD_BUTTON} data-testid="home-profile">
-                {t('tab_profile')} <ArrowRight className="size-4" aria-hidden />
+                {t('tab_profile')}
               </Link>
-              <Link href="/player/played" className={`${CONDENSED} inline-flex h-11 items-center rounded-xl border border-white/30 px-5 text-sm text-white transition hover:border-yellow-400 hover:text-yellow-400`}>
+              <Link href="/player/played" className={`${CONDENSED} inline-flex h-12 items-center rounded-full border border-white/60 px-6 text-[15px] tracking-normal text-white transition-colors hover:bg-white hover:text-sky-950`}>
                 {t('all_matches')}
               </Link>
             </span>
@@ -165,23 +164,23 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
           {last && (
             <section className={`flex flex-col gap-3 p-5 ${BOX}`} data-testid="home-desktop-featured">
               <span className="flex items-center justify-between">
-                <span className={`${CONDENSED} text-[15px] text-white/80`}>{dayMonth(last.date)}</span>
+                <span className={`${CONDENSED} text-[15px] text-neutral-700`}>{dayMonth(last.date)}</span>
                 <Tag tone={last.won ? 'gold' : 'red'}>{t('final')}</Tag>
               </span>
               <span className="flex items-center justify-between gap-3">
-                <Face p={me} className="size-14 ring-2 ring-white/70" />
+                <Face p={me} className="size-14 ring-2 ring-white" />
                 <span className={`${CONDENSED} text-[52px] leading-none tabular-nums`}>
-                  <span className={last.won ? 'text-yellow-400' : 'text-white'}>{mine}</span>
-                  <span className="text-white/40"> : </span>
-                  <span className={last.won ? 'text-white' : 'text-yellow-400'}>{theirs}</span>
+                  <span className={last.won ? 'text-qtt-teal' : 'text-sky-950'}>{mine}</span>
+                  <span className="text-neutral-700"> : </span>
+                  <span className={last.won ? 'text-sky-950' : 'text-qtt-teal'}>{theirs}</span>
                 </span>
-                {last.opponent ? <Face p={last.opponent} className="size-14 ring-2 ring-white/70" /> : <span className="size-14" />}
+                {last.opponent ? <Face p={last.opponent} className="size-14 ring-2 ring-white" /> : <span className="size-14" />}
               </span>
-              <span className={`${CONDENSED} flex justify-between text-[14px] text-white/80`}>
+              <span className={`${CONDENSED} flex justify-between text-[14px] text-neutral-700`}>
                 <span className="truncate">{shortName(me.name)}</span>
                 <span className="truncate">{last.opponent ? shortName(last.opponent.name) : '—'}</span>
               </span>
-              <span className="truncate text-[12px] text-white/60">
+              <span className="truncate text-[12px] text-neutral-700">
                 {last.tournamentName} · {t('rating')} {signed2(last.delta)}
               </span>
             </section>
@@ -189,13 +188,13 @@ export function HomeDesktop({ me, stats, card, upcoming, tournamentHref }: {
         </div>
       </div>
 
-      {/* Показатели сезона — крупными золотыми цифрами. */}
+      {/* Показатели сезона. */}
       <div className="grid grid-cols-4 gap-3" data-testid="home-panel-season">
         {kpis.map(([value, label, sub]) => (
           <div key={label} className={`flex flex-col gap-1 p-5 ${BOX}`}>
-            <span className={`${CONDENSED} text-[13px] text-white/70`}>{label}</span>
-            <span className={`${CONDENSED} text-[48px] leading-none text-yellow-400 tabular-nums`}>{value}</span>
-            {sub && <span className="text-[12px] text-white/55">{sub}</span>}
+            <span className={`${CONDENSED} text-[13px] text-neutral-700`}>{label}</span>
+            <span className={`${CONDENSED} text-[50px] leading-none text-sky-950 tabular-nums`}>{value}</span>
+            {sub && <span className="text-[12px] text-neutral-700">{sub}</span>}
           </div>
         ))}
       </div>

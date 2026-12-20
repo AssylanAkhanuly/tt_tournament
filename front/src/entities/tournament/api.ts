@@ -1647,14 +1647,8 @@ export function useMyMatches(everyMs = 15_000) {
   return loaded;
 }
 
-/** Фото турнира для карточек и шапки ✳ (30.11.2026, решение владельца продукта: «разные картинки»): одно из
- *  четырёх, по турниру всегда одно и то же (`public/tournament/*.webp`, сгенерированы, без людей и надписей). */
-const PHOTOS = ['hall', 'arena', 'club', 'court'];
-export function tournamentPhoto(id: string): string {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `/tournament/${PHOTOS[h % PHOTOS.length]}.webp`;
-}
+/** Фото турнира для карточек и шапки: по турниру всегда одно и то же, то же, что на сайте (`shared/lib/hallPhoto`). */
+export { hallPhoto as tournamentPhoto } from '@/shared/lib/hallPhoto';
 
 // ── Документы к заявке ✳ (09.12.2026; ADMISSION.md «Документы к заявке») ───────────────────────────────
 

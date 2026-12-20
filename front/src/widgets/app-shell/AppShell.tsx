@@ -265,23 +265,19 @@ export function AppShell({
     {/* `hero-scope` — локальный сброс вместо preflight; `relative` — диалоги
         рабочей области рисуются абсолютным слоем внутри. */}
     <div
-      className="hero-scope relative isolate flex h-screen w-full flex-col overflow-hidden bg-sky-950 font-[family-name:var(--font)] text-shell-ink"
+      className="hero-scope relative isolate flex h-screen w-full flex-col overflow-hidden bg-(--bg) font-[family-name:var(--font)] text-shell-ink"
       data-theme="light"
     >
-      {/* Фон кабинета — узор главной сайта ✳ 16.12.2026 (просьба владельца продукта: «плавающий сайдбар на фоне, как у
-          главной»): осколки и казахские орнаменты `public/landing/pattern.svg` — те же доля и плотность, что у рамки сайта. */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" aria-hidden />
-
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* Телефон: шапки нет ✳ (23.11.2026, решение владельца продукта) — разделы
             и человек в плавающей панели вкладок внизу. */}
-        {/* Сайдбар — плавающими панелями над узором ✳ 16.12.2026 (образец владельца продукта — панель чатов Telegram Web):
-            три отдельных стеклянных блока с зазором — карточка рабочего места, меню, карточка человека. */}
+        {/* Сайдбар — три отдельных белых блока на песочном ✳ 21.12.2026 (до того — стеклянные над узором): карточка рабочего
+            места, меню, карточка человека. */}
         <aside className="flex w-60 shrink-0 flex-col gap-3 max-md:hidden md:m-3 md:mr-0">
           {/* Верх сайдбара ✳ (21.11.2026, образец Visitly): карточка рабочего
               места — знак, «ФНТ РК», роль; ⇅ — смена роли. Карточка ведёт на
               уровень выше (`home`). Поиска нет ✳ (21.11.2026, решение владельца продукта). */}
-          <div className="flex shrink-0 items-center gap-1 rounded-3xl glass p-2.5 shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)]">
+          <div className="flex shrink-0 items-center gap-1 rounded-3xl glass p-2.5">
             <a
               href={home ?? '#'}
               onClick={(e) => {
@@ -326,12 +322,12 @@ export function AppShell({
             )}
           </div>
           {context && (
-            <div className="shrink-0 rounded-3xl glass p-3 shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] max-md:[&_[data-testid=tournament-context]]:hidden">
+            <div className="shrink-0 rounded-3xl glass p-3 max-md:[&_[data-testid=tournament-context]]:hidden">
               {context}
             </div>
           )}
           {nav.length > 0 && (narrow ? nav.some((n) => n.label === active && n.children?.length) : true) && (
-            <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto rounded-3xl glass px-3 py-3 [scrollbar-width:none] shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)]" aria-label="Разделы">
+            <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto rounded-3xl glass px-3 py-3 [scrollbar-width:none]" aria-label="Разделы">
               {!nav.some((n) => n.group) && (
                 <p className="px-2 pb-1 text-[10px] font-semibold tracking-wider text-shell-faint uppercase max-md:hidden">Главное меню</p>
               )}
@@ -357,7 +353,7 @@ export function AppShell({
                         // Свой раздел — сложить/раскрыть; чужой — перейти (и раскрыть).
                         onPress={() => (on && nested ? toggle(item.label) : onNavigate(item.label))}
                         className={
-                          'h-8 w-full justify-start gap-2 rounded-lg px-2 text-[13px] font-medium [&_svg]:size-[15px] max-md:w-auto max-md:flex-1 max-md:justify-center ' +
+                          'h-8 w-full justify-start gap-2 rounded-full px-3 text-[13.5px] font-medium [&_svg]:size-[15px] max-md:w-auto max-md:flex-1 max-md:justify-center ' +
                           (nested ? 'md:pr-9 ' : '') +
                           (lit ? ACTIVE : on ? 'text-shell-ink hover:bg-shell-side-hover' : IDLE)
                         }
@@ -429,7 +425,7 @@ export function AppShell({
             <Dropdown>
               <Dropdown.Trigger
                 data-testid="side-person"
-                className="flex w-full items-center gap-2.5 rounded-3xl glass px-3 py-3 text-left shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] hover:bg-shell-side-hover"
+                className="flex w-full items-center gap-2.5 rounded-3xl glass px-3 py-3 text-left hover:bg-shell-side-hover"
                 aria-label={person.name}
               >
                 <Avatar size="sm">
@@ -710,7 +706,7 @@ export function AppShell({
             data-testid="page-footer"
           >
             {floatActions && actions ? (
-              <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-3xl glass px-4 py-3 shadow-[0_20px_50px_color-mix(in_srgb,black_35%,transparent)] max-md:w-full" data-testid="page-actions-float">
+              <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-3xl glass px-4 py-3 max-md:w-full" data-testid="page-actions-float">
                 {actions}
               </div>
             ) : (
@@ -745,7 +741,7 @@ export function AppShell({
                 className={
                   // Выбранная — цветом акцента и чертой над значком, без подложки ✳ (14.12.2026, просьба владельца продукта).
                   'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] [&_svg]:size-[22px] ' +
-                  (on ? 'font-semibold text-brand-600 dark:text-brand-400' : 'font-medium text-shell-muted')
+                  (on ? 'font-semibold text-brand-600' : 'font-medium text-shell-muted')
                 }
                 data-testid="tab-bar-item"
               >
@@ -766,7 +762,7 @@ export function AppShell({
             onClick={() => (onOpenMenu ? onOpenMenu() : setAccountPage(true))}
             aria-label="Профиль"
             aria-current={menuLit || undefined}
-            className={'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] ' + (menuLit ? 'font-semibold text-brand-600 dark:text-brand-400' : 'font-medium text-shell-muted')}
+            className={'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] ' + (menuLit ? 'font-semibold text-brand-600' : 'font-medium text-shell-muted')}
             data-testid="side-person"
           >
             {menuLit && <span aria-hidden className="absolute -top-1 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-500" />}

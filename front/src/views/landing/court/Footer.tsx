@@ -25,7 +25,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           <img src={LOGO} alt="QAZ TABLE TENNIS" className="h-14 w-fit" />
           <p className="m-0 max-w-sm text-[26px] leading-[1.35] font-medium tracking-[-0.04em]"><span className={MARK}>Настольный теннис</span> Республики <span className={MARK}>Казахстан</span></p>
         </div>
-        <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{[...NAV.slice(1), ['/gallery', 'Галерея'] as const].map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
+        <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{[...NAV.slice(2), ['/gallery', 'Галерея'] as const].map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}>Федерация</span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <div className={list}>
           <span className={FOOT_TITLE}>Контакты</span>

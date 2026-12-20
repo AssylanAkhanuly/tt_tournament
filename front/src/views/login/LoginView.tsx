@@ -15,13 +15,14 @@
    вводится как обычно. Корень сайта ведёт сюда же. */
 
 import { Avatar, Button } from '@heroui/react';
-import { ChevronRight, LogIn } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useState, type FormEvent } from 'react';
 
 import { afterSignIn, useKnownAccounts, useSession, type KnownAccount } from '@/entities/session';
 import { AuthScreen, FullScreen, TextInput } from '@/shared/kit/app';
+import { AuthTop } from '@/views/landing/court/AuthTop';
 
 const initials = (name: string) =>
   name
@@ -72,7 +73,7 @@ export function LoginView() {
   const raw = params.get('next');
   const asked = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
 
-  const { user, loading, signIn, signOut, switchTo: switchSession } = useSession();
+  const { user, loading, signIn, switchTo: switchSession } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +120,7 @@ export function LoginView() {
 
   return (
     <FullScreen>
-      <AuthScreen>
+      <AuthScreen header={<AuthTop />}>
         {/* Знак — на синей половине экрана ✳ (19.11.2026), у формы — только заголовок. */}
         <div className="mb-6">
           <div className="text-center text-2xl font-semibold tracking-tight">Вход в систему</div>
@@ -153,29 +154,16 @@ export function LoginView() {
                 {error}
               </div>
             )}
-            {/* Углы как у кнопок приложения (`rounded-xl`), а не «таблетка». */}
-            <Button type="submit" className="mt-1 w-full rounded-xl" variant="primary" isDisabled={busy}>
-              <LogIn size={15} /> {busy ? 'Входим…' : 'Войти'}
+            <Button type="submit" className="mt-2 h-12 w-full text-[15px]" variant="primary" isDisabled={busy}>
+              {busy ? 'Входим…' : 'Войти'}
             </Button>
           </form>
           {/* Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7): человек приходит сам. Одна ссылка, кто он —
-              выбирает на самой регистрации ✳ (13.12.2026, просьба владельца продукта). */}
-          {!loading && !current && (
-            <div className="flex justify-center text-[12.5px] font-semibold" data-testid="register-links">
-              <Link href="/register" className="text-brand-700 hover:underline">
-                Регистрация
-              </Link>
-            </div>
-          )}
-          {!loading && current && (
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="self-center text-[12.5px] font-semibold text-neutral-500 hover:underline"
-            >
-              Выйти
-            </button>
-          )}
+              выбирает на самой регистрации. ✳ 21.12.2026 (просьба владельца продукта) — кнопкой и всегда; «Выйти» со входа
+              снято: выходят из меню человека в кабинете. */}
+          <div data-testid="register-links">
+            <Link href="/register" className="flex h-12 w-full items-center justify-center rounded-full border border-neutral-300 text-[15px] font-medium outline-offset-2 outline-(--accent) transition-colors hover:bg-(--elevated) focus-visible:outline-2">Регистрация</Link>
+          </div>
         </div>
       </AuthScreen>
     </FullScreen>

@@ -21,10 +21,10 @@ export function Greeting({ name, avatar }: { name: string; avatar: string | null
         // eslint-disable-next-line @next/next/no-img-element
         <img src={avatar} alt="" className="size-11 rounded-full object-cover" />
       ) : (
-        <span className="flex size-11 items-center justify-center rounded-full bg-brand-600 text-[14px] font-semibold text-white">{initials(name)}</span>
+        <span className="flex size-11 items-center justify-center rounded-full bg-sky-950 text-[14px] font-semibold text-white">{initials(name)}</span>
       )}
       <span className="leading-tight">
-        <span className="block text-[15px] font-semibold text-neutral-900">{greeting()}</span>
+        <span className="block text-[22px] leading-[1.15] font-medium tracking-[-0.035em] text-neutral-900">{greeting()}</span>
         <span className="block text-[13px] text-neutral-500">{first}</span>
       </span>
     </header>
@@ -37,7 +37,7 @@ export function Ring({ share }: { share: number | null }) {
     <span className="relative flex size-[92px] shrink-0 items-center justify-center">
       <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
         <circle cx="40" cy="40" r={r} fill="none" stroke="rgb(255 255 255 / .12)" strokeWidth="9" />
-        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--color-brand-300, #9fd0ff)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${c * p} ${c}`} />
+        <circle cx="40" cy="40" r={r} fill="none" stroke="var(--color-qtt-peach)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${c * p} ${c}`} />
       </svg>
       <span className="text-[19px] font-semibold text-white tabular-nums">{share === null ? '—' : Math.round(p * 100) + '%'}</span>
     </span>
@@ -59,7 +59,7 @@ export function Fig({ icon, value, label }: { icon: ReactNode; value: ReactNode;
 /** Тёмная карточка сезона: кольцо с подписью слева, цифры справа. */
 export function SeasonCard({ title, share, shareLabel, children, testId }: { title: string; share: number | null; shareLabel: string; children: ReactNode; testId?: string }) {
   return (
-    <section className="flex items-center gap-5 rounded-[24px] glass p-5 max-sm:gap-4 max-sm:p-4" data-testid={testId}>
+    <section className="flex items-center gap-5 rounded-[24px] bg-sky-950 p-6 max-sm:gap-4 max-sm:p-4" data-testid={testId}>
       <div className="flex flex-col items-center gap-2">
         <span className="self-start text-[13px] font-medium text-white/80">{title}</span>
         <Ring share={share} />
@@ -73,7 +73,7 @@ export function SeasonCard({ title, share, shareLabel, children, testId }: { tit
 
 export function Tile({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
   return (
-    <Link href={href} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-shell-page px-2 py-3 text-[12.5px] font-medium text-neutral-700 shadow-[0_1px_2px_rgb(16_24_40_/_.06)] hover:text-neutral-900">
+    <Link href={href} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-shell-page px-2 py-3 text-[12.5px] font-medium text-neutral-700 hover:text-neutral-900">
       <span className="text-neutral-800">{icon}</span>
       {label}
     </Link>
@@ -103,7 +103,7 @@ export function Person({ name, avatar, you = false, sub }: { name: string; avata
 export function SectionHead({ title, link }: { title: string; link?: { href: string; label: string } }) {
   return (
     <div className="flex items-center justify-between">
-      <h2 className="m-0 text-[16px] font-semibold text-neutral-900">{title}</h2>
+      <h2 className="m-0 text-[22px] text-neutral-900">{title}</h2>
       {link && (
         <Link href={link.href} className="text-[13px] text-neutral-500 hover:text-neutral-800">
           {link.label} ›

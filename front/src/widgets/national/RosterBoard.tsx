@@ -268,7 +268,7 @@ export function RosterBoard({ canEdit, onOpen }: { canEdit: boolean; onOpen: (me
       data-view={view}
     >
       <div className="flex min-h-0 flex-col overflow-y-auto">
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-3 bg-sky-950/40 px-4 pt-4 pb-3 backdrop-blur-xl">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-3 bg-(--bg)/92 px-4 pt-4 pb-3 backdrop-blur-xl">
           <SearchField aria-label="Поиск" value={q} onChange={(v) => (setQ(v), setPage(0))} className="w-64 max-md:w-full">
             <SearchField.Group className="rounded-xl bg-shell-page">
               <SearchField.SearchIcon />

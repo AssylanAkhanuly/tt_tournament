@@ -21,6 +21,7 @@ import { fetchSignupRegions, signupReferee, type AccessError, type NewAccount, t
 import { afterSignIn, toUser, useSession } from '@/entities/session';
 import { Tick } from '@/features/player-registration';
 import { AuthScreen, FullScreen, TextInput } from '@/shared/kit/app';
+import { AuthTop } from '@/views/landing/court/AuthTop';
 import { useLoad } from '@/shared/lib/useLoad';
 import { FieldError } from '@/shared/ui/FieldError';
 import { Picker } from '@/shared/ui/Picker';
@@ -33,7 +34,7 @@ export function RegisterView({ as: initial }: { as: SignupAs }) {
   const [as, setAs] = useState<SignupAs>(initial);
   return (
     <FullScreen>
-      <AuthScreen judge={as === 'referee'}>
+      <AuthScreen judge={as === 'referee'} header={<AuthTop />}>
         <div className="mb-5 text-center text-2xl font-semibold tracking-tight" data-testid="register-title">
           Регистрация
         </div>

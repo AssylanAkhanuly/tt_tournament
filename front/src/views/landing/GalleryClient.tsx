@@ -9,12 +9,12 @@
    - Ролик сначала — кадр с серверов картинок YouTube и кнопка; плеер (`youtube-nocookie.com`) встаёт только по
      нажатию: страница с десятком роликов не грузит десяток плееров и не ставит куки YouTube до просмотра. */
 
-import { hallPhoto } from './calendarParts';
 import { Button, Modal } from '@heroui/react';
 import { ChevronLeft, ChevronRight, Download, Play, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import type { PhotoItem, VideoCard } from '@/server/site/gallery';
+import { hallPhoto } from '@/shared/lib/hallPhoto';
 import { youtubeEmbedUrl, youtubeThumbUrl } from '@/shared/lib/siteMedia';
 
 import { newsDate } from './format';

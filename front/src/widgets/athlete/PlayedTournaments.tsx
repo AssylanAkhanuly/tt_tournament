@@ -143,7 +143,7 @@ function UpcomingStrip({ tournamentHref, className = '' }: { tournamentHref: (id
   if (!upcoming.length) return null;
   return (
     <section className={`flex flex-col gap-3 ${className}`} data-testid="played-upcoming">
-      <h2 className={`${CONDENSED} m-0 px-1 text-[24px] leading-none text-yellow-400`}>{t('upcoming_tournaments')}</h2>
+      <h2 className={`${CONDENSED} m-0 px-1 text-[26px] leading-none text-sky-950`}>{t('upcoming_tournaments')}</h2>
       <div className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {upcoming.map((x) => (
           <Link key={x.id} href={tournamentHref(x.id)} className={`${PHOTO_CARD} h-64 w-56 shrink-0 snap-start`} data-testid="played-upcoming-card">

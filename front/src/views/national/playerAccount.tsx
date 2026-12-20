@@ -254,7 +254,7 @@ export function PlayerSettings() {
               data-testid={'settings-lang-' + l.id}
             >
               <span className="flex-1">{l.name}</span>
-              {l.id === lang && <Check size={18} className="text-brand-600 dark:text-brand-400" />}
+              {l.id === lang && <Check size={18} className="text-brand-600" />}
             </button>
           ))}
         </div>

@@ -5,9 +5,9 @@
    снимки — наши, цвета — брендбука (стр. 9–11) вместо цветов образца: коралловый, бирюзовый, тёмно-синий. */
 
 import Link from 'next/link';
+import { hallPhoto } from '@/shared/lib/hallPhoto';
 import type { LandingBanner } from '@/server/site/banners';
 
-import { hallPhoto } from '../calendarParts';
 import { newsDate } from '../format';
 import { VideoTile } from '../GalleryClient';
 import { Head } from './courtKit';

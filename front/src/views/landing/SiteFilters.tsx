@@ -15,7 +15,7 @@ export function FilterPopover({ label, on, testId, children }: { label: string; 
         {label}
       </Popover.Trigger>
       <Popover.Content placement="bottom start" className={`w-[min(26rem,calc(100vw-2rem))] rounded-[24px] bg-white text-sky-950`}>
-        <Popover.Dialog className="flex flex-col gap-5 p-5" aria-label={label} data-testid={testId + '-panel'}>
+        <Popover.Dialog className="flex max-h-[min(34rem,70dvh)] flex-col gap-6 overflow-y-auto p-6" aria-label={label} data-testid={testId + '-panel'}>
           {children}
         </Popover.Dialog>
       </Popover.Content>

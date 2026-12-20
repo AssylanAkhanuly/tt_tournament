@@ -24,6 +24,7 @@ import {
 } from '@/entities/access';
 import { afterSignIn, toUser, useSession } from '@/entities/session';
 import { AuthScreen, FullScreen, TextInput } from '@/shared/kit/app';
+import { AuthTop } from '@/views/landing/court/AuthTop';
 import { useLoad } from '@/shared/lib/useLoad';
 
 import { FieldError } from '@/shared/ui/FieldError';
@@ -97,7 +98,7 @@ export function InviteView({ token }: { token: string }) {
 
   return (
     <FullScreen>
-      <AuthScreen>
+      <AuthScreen header={<AuthTop />}>
         <div className="mb-5 text-center text-2xl font-semibold tracking-tight">Приглашение</div>
         {!card.data && !card.error ? (
           <Spinner className="mx-auto block" />

@@ -2,7 +2,7 @@
    региону, ближайшие, адаптив под телефон; SITE.md). Месяц — в адресе (`?month=2026-12`), отбор считает сервер. Данные —
    `server/site/calendar.ts`.
 
-   Под снимком — поиск, «Фильтр» и месяцы таблетками («Предстоящие» первой — она и открывается). Слева — строки по месяцам,
+   Под снимком — поиск и «Фильтр» (месяц, категория, регион); без месяца — «Предстоящие». Слева — строки по месяцам,
    справа на широком экране — сетка месяца, связанная со списком (`CalendarGrid`). ✳ 20.12.2026 — новый вид сайта: строка —
    белая карточка «дата — название — снимок», под мышью загорается цветом палитры; «Ближайших» отдельно нет: они и так
    первые в «Предстоящих». */
@@ -10,8 +10,8 @@
 import { AGE_BAND_LABEL, SITE_CATEGORIES, SITE_CATEGORY_LABEL, type CalendarItem } from '@/server/site/calendarModel';
 
 import { CalendarGrid, type GridItem } from './CalendarGrid';
-import { CalendarFilter, MonthStrip } from './CalendarMonths';
-import { byMonth, hrefWith, ItemLink, ItemPhoto, monthLabel, whereOf, type Params } from './calendarParts';
+import { CalendarFilter } from './CalendarMonths';
+import { byMonth, ItemLink, ItemPhoto, monthLabel, whereOf, type Params } from './calendarParts';
 import { stateOf } from './CompetitionsListView';
 import { INNER } from './court/courtStyles';
 import { EventBadge, When } from './court/EventCard';
@@ -30,7 +30,7 @@ export function CalendarPageView({ month, gridMonth, items, gridItems, months, r
   items: CalendarItem[];
   /** События сетки — шире списка: она листается вслед за ним и показывает прошедшие дни. */
   gridItems: GridItem[];
-  /** Месяцы полосы, `ГГГГ-ММ` по возрастанию. */
+  /** Месяцы «Фильтра», `ГГГГ-ММ` по возрастанию. */
   months: string[];
   regions: string[];
   params: Params;
@@ -44,16 +44,8 @@ export function CalendarPageView({ month, gridMonth, items, gridItems, months, r
       <PageHero title="Календарь" />
       <Toolbar>
         <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Поиск по названию" testId="calendar-search" keep={{ category: keep.category, region: keep.region, month }} />
-        <CalendarFilter base={BASE} params={{ ...keep, month }} categories={SITE_CATEGORIES.map((c) => [c, SITE_CATEGORY_LABEL[c]])} regions={regions} />
+        <CalendarFilter base={BASE} params={{ ...keep, month }} months={months} categories={SITE_CATEGORIES.map((c) => [c, SITE_CATEGORY_LABEL[c]])} regions={regions} />
       </Toolbar>
-      <div className={`${INNER} pt-2.5`}>
-        <MonthStrip
-          first={{ ym: '', label: 'Предстоящие', href: hrefWith(BASE, keep) }}
-          months={months.map((ym) => ({ ym, label: monthLabel(ym), href: hrefWith(BASE, { ...keep, month: ym }) }))}
-          current={month ?? ''}
-          today={today.slice(0, 7)}
-        />
-      </div>
       <div className={`${INNER} grid grid-cols-[minmax(0,1fr)] gap-8 pt-9 md:pt-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12`}>
         <div className="min-w-0">
           <h2 className={`${HEADING} m-0`} data-testid="calendar-heading">{month ? monthLabel(month) : 'Предстоящие'}</h2>

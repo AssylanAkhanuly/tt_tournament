@@ -43,8 +43,10 @@ test('два аккаунта на устройстве: переход карт
   await page.waitForURL((url) => url.pathname === '/coach');
 
   // «Выйти» забывает тренера на устройстве: его карточка теперь просит пароль.
+  // Кнопки «Выйти» на входе нет ✳ 21.12.2026 — выходят из меню человека в кабинете.
+  await page.getByTestId('side-person').click();
+  await page.getByRole('menuitem', { name: 'Выйти' }).click();
   await page.goto('/login');
-  await page.getByRole('button', { name: 'Выйти' }).click();
   await expect(page.getByLabel('Пароль')).toBeVisible();
   await accountCard(page, E2E_COACH.email).click();
   await expect(page.getByLabel('Эл. почта')).toHaveValue(E2E_COACH.email);

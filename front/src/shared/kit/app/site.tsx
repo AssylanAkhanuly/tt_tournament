@@ -11,65 +11,46 @@ import type { ReactNode } from 'react';
 
 import { Brand } from '../brand';
 
-/* Фон титульных страниц ✳ (19.11.2026): был только фирменный синий; ✳ 16.12.2026 — узор и сборная главной сайта. */
-
-/** Подпись в подвале титульных страниц — одна на оба формата; две строки
-    друг под другом, а не одна через точку ✳ (22.11.2026, решение владельца
-    продукта). */
+/** Название федерации на титульных страницах — одно на оба формата. */
 export const AUTH_FOOT = (
   <>
     <span className="block">Федерация настольного тенниса Республики Казахстан</span>
-    <span className="block">цифровая платформа турниров</span>
   </>
 );
 
-/** Титульная страница: до входа ни сайдбара, ни профиля. Экран поделён
-    надвое ✳ (19.11.2026, решение владельца продукта): слева — фирменный синий
-    со знаком QTT и подписью федерации под ним; справа — белая половина с формой, без карточки вокруг. На
-    телефоне половины встают друг под другом, синяя — низкой полосой только со
-    знаком, подпись федерации — мелко в самом низу экрана ✳ (19.11.2026).
-    `judge` — своя окраска формы судьи: формы похожи как две капли, и
-    заголовок читают уже после того, как начали заполнять; сам вход не
-    окрашивается — он один на всех. */
+/** Титульная страница: вход, регистрация, приглашение. ✳ 21.12.2026 (просьба владельца продукта: «пополам: слева знак, как
+    раньше, справа форма; одной рамкой, с прежней шапкой»): одна скруглённая рамка на песочном, левая половина тёмно-синяя со
+    знаком и названием федерации, правая белая с формой; сверху шапка сайта с «язычком» (`header`: кит сайта не знает, её
+    отдаёт экран). На телефоне синяя половина — полоса под шапку. `judge` — своя окраска формы судьи: формы похожи как две
+    капли, и заголовок читают уже после того, как начали заполнять; сам вход не окрашивается — он один на всех. */
 export function AuthScreen({
   wide,
   judge,
+  header,
   children,
 }: {
   wide?: boolean;
   judge?: boolean;
+  header?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    // ✳ 16.12.2026 (просьба владельца продукта: «поправить страницу входа» — в языке главной): тёмный фон с узором главной,
-    // слева знак QTT (игроков по низу сняли — просьба владельца продукта), справа — форма плавающим контейнером.
-    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-sky-950 text-white md:flex-row">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:70%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" />
-      <div className="relative flex shrink-0 flex-col overflow-hidden md:w-1/2" data-testid="auth-brand">
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 px-10 py-10 max-md:gap-1.5 max-md:px-6 max-md:pt-8 max-md:pb-2">
+    <div className="flex min-h-0 flex-1 flex-col bg-(--bg,var(--color-qtt-sand)) p-2 text-sky-950 md:p-3">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-white md:flex-row md:rounded-[28px]">
+        <div className={'flex shrink-0 flex-col items-center justify-center gap-8 bg-sky-950 px-10 text-white md:w-1/2 md:py-10 ' + (header ? 'max-md:h-[5.5rem]' : 'max-md:py-7')} data-testid="auth-brand">
           <Brand size="xl" inverse className="max-md:hidden" />
-          <Brand size="lg" inverse className="md:hidden" />
-          <p className="m-0 max-w-[30rem] text-center font-[family-name:var(--font-poster)] text-[15px] leading-snug font-bold tracking-wide text-yellow-400 uppercase max-md:hidden" data-testid="auth-caption">
+          {!header && <Brand size="lg" inverse className="md:hidden" />}
+          <p className="m-0 max-w-[26rem] text-center text-[20px] leading-[1.3] font-medium tracking-[-0.025em] text-balance max-md:hidden" data-testid="auth-caption">
             {AUTH_FOOT}
           </p>
         </div>
-      </div>
-      <div
-        className="relative flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-auto px-8 py-8 max-md:justify-start max-md:px-4 max-md:pt-6 max-md:pb-[max(16px,env(safe-area-inset-bottom))]"
-        data-testid="auth-form"
-      >
         <div
-          className={
-            'w-full rounded-[28px] glass p-8 shadow-[0_24px_60px_-20px_color-mix(in_srgb,black_60%,transparent)] backdrop-blur-md max-md:p-5 ' +
-            (wide ? 'max-w-[600px]' : 'max-w-[460px]') +
-            (judge ? ' ring-2 ring-amber-400' : '')
-          }
+          className={'flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-auto px-5 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] max-md:justify-start md:px-10 md:pb-10 ' + (header ? 'md:pt-28' : 'md:pt-10') + (judge ? ' ring-4 ring-qtt-peach ring-inset' : '')}
+          data-testid="auth-form"
         >
-          {children}
+          <div className={'w-full [&_.text-2xl]:text-left [&_.text-2xl]:text-[30px] [&_.text-2xl]:leading-[1.1] [&_.text-2xl]:font-medium [&_.text-2xl]:tracking-[-0.045em] md:[&_.text-2xl]:text-[40px] ' + (wide ? 'max-w-[600px]' : 'max-w-[440px]')}>{children}</div>
         </div>
-        <p className="m-0 mt-6 shrink-0 text-center text-[11px] leading-snug text-white/50 max-md:mt-auto max-md:pt-6 md:hidden" data-testid="auth-caption-bottom">
-          {AUTH_FOOT}
-        </p>
+        {header}
       </div>
     </div>
   );

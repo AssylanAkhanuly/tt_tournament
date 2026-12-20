@@ -19,9 +19,9 @@ import { useEffect, useRef, useState } from 'react';
 import { FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
 import { num2 } from '@/entities/rating/lib/format';
 import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
+import { hallPhoto } from '@/shared/lib/hallPhoto';
 import type { Competition, CompetitionAlbum, CompetitionVideo } from '@/server/site/competition';
 
-import { hallPhoto } from './calendarParts';
 import { CompetitionSchedule } from './CompetitionSchedule';
 import { dateRange, newsDate } from './format';
 import { SiteBracket, SitePlacings } from './SiteBracket';

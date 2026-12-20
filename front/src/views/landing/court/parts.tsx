@@ -5,9 +5,9 @@ import type { PartnerGroup } from '@/server/site/partners';
 import type { SiteSettings } from '@/server/site/settings';
 import { assetUrl } from '@/shared/kit/asset';
 import logoInverse from '@/shared/kit/brand/qtt-logo-inverse.svg';
+import { hallPhoto } from '@/shared/lib/hallPhoto';
 import logo from '@/shared/kit/brand/qtt-logo.svg';
 
-import { hallPhoto } from '../calendarParts';
 import { dateRange } from '../format';
 
 export type DesignProps = { data: LandingData; partners: PartnerGroup[]; settings: SiteSettings };

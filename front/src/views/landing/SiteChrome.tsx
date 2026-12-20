@@ -15,7 +15,7 @@ import { THEMES, themeStyle } from './court/themes';
 
 export function SiteChrome({ chrome, children }: { chrome: SiteChromeData; children: ReactNode }) {
   return (
-    <div className="site-palette flex min-h-screen flex-col overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(THEMES[0])} data-site="" data-testid="site-chrome">
+    <div className="site-palette flex min-h-screen flex-col overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(THEMES[0])} data-testid="site-chrome">
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-2 md:px-3">
         <CourtHeader />
         <main className="flex-1">{children}</main>

@@ -51,7 +51,7 @@ function ReceiptButton({ fee, onDone }: { fee: MyFee; onDone: () => void }) {
 /** Взносы списком карточек ✳ 16.12.2026 (просьба владельца продукта: «списком, а не таблицей»): у каждого взноса своя
  *  карточка-контейнер — название и основание, сумма крупно золотом, состояние плашкой, «Приложить квитанцию». */
 const CARD = 'flex flex-wrap items-center gap-x-8 gap-y-3 rounded-3xl glass p-5 md:p-6';
-const POSTER = 'font-[family-name:var(--font-poster)] font-bold uppercase';
+const POSTER = 'font-medium tracking-[-0.035em]';
 
 export function MyFeesBoard({ year }: { year: number }) {
   const fees = useMyFees(year);
@@ -87,7 +87,7 @@ export function MyFeesBoard({ year }: { year: number }) {
                 </span>
               )}
             </span>
-            <span className={`${POSTER} text-[34px] leading-none text-yellow-400 tabular-nums`}>{tenge(f.fee.amount)}</span>
+            <span className={`${POSTER} text-[34px] leading-none tabular-nums`}>{tenge(f.fee.amount)}</span>
             <span className="flex flex-col">
               <Chip size="sm" variant="soft" color={STATUS_TONE[s]} data-testid="my-fee-status" data-status={s}>
                 {STATUS_LABEL[s]}

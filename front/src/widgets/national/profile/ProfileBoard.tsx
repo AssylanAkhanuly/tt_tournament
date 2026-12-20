@@ -50,15 +50,15 @@ const short = (n: string) => {
     продукта: «по стилю платформы»): стекло, число узкой прописной гарнитурой главной, цвет смысла — золото у побед, красный
     у поражений; у доли — полоса. */
 function IconTile({ icon, label, value, tone, share, testId }: { icon: ReactNode; label: string; value: ReactNode; tone: 'gold' | 'red' | 'white'; share?: number | null; testId: string }) {
-  const ink = tone === 'gold' ? 'text-yellow-400' : tone === 'red' ? 'text-rose-400' : 'text-white';
+  const ink = tone === 'gold' ? 'text-qtt-teal' : tone === 'red' ? 'text-qtt-plum' : 'text-sky-950';
   return (
-    <span className="flex flex-col items-center gap-1 rounded-2xl glass px-2 py-4" data-testid={testId}>
+    <span className="flex flex-col items-center gap-1 rounded-[20px] bg-(--elevated) px-2 py-4" data-testid={testId}>
       <span className={ink}>{icon}</span>
-      <span className={`${CONDENSED} mt-1 text-[12px] text-white/70`}>{label}</span>
+      <span className={`${CONDENSED} mt-1 text-[12px] text-neutral-700`}>{label}</span>
       <span className={`${CONDENSED} text-[34px] leading-none tabular-nums ${ink}`}>{value}</span>
       {share !== undefined && (
-        <span className="mt-1.5 h-1 w-3/4 overflow-hidden rounded-full bg-white/15">
-          <span className="block h-full rounded-full bg-yellow-400" style={{ width: Math.round((share ?? 0) * 100) + '%' }} />
+        <span className="mt-1.5 h-1 w-3/4 overflow-hidden rounded-full bg-(--elevated)">
+          <span className="block h-full rounded-full bg-qtt-teal" style={{ width: Math.round((share ?? 0) * 100) + '%' }} />
         </span>
       )}
     </span>
@@ -68,9 +68,9 @@ function IconTile({ icon, label, value, tone, share, testId }: { icon: ReactNode
 /** Плитка сведений — «Рост · Вес · Возраст · Страна» образца, стеклом и узкой гарнитурой. */
 function InfoTile({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <span className="flex min-w-0 flex-col items-center gap-1 rounded-2xl glass px-3 py-3.5">
-      <span className={`${CONDENSED} text-[12px] text-white/60`}>{label}</span>
-      <span className={`${CONDENSED} max-w-full truncate text-[20px] text-white tabular-nums`}>{value}</span>
+    <span className="flex min-w-0 flex-col items-center gap-1 rounded-[20px] bg-(--elevated) px-3 py-3.5">
+      <span className={`${CONDENSED} text-[12px] text-neutral-700`}>{label}</span>
+      <span className={`${CONDENSED} max-w-full truncate text-[20px] text-sky-950 tabular-nums`}>{value}</span>
     </span>
   );
 }
@@ -78,9 +78,9 @@ function InfoTile({ label, value }: { label: string; value: ReactNode }) {
 function Face({ name, src, mine = false, size = 'size-8' }: { name: string; src?: string | null; mine?: boolean; size?: string }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element -- фото учётки
-    <img src={src} alt="" className={`${size} rounded-full object-cover object-top ring-2 ring-white/50`} />
+    <img src={src} alt="" className={`${size} rounded-full object-cover object-top ring-2 ring-white`} />
   ) : (
-    <span className={`${size} grid place-items-center rounded-full text-[11px] font-bold ring-2 ring-white/40 ${mine ? 'bg-yellow-400 text-sky-950' : 'bg-white/20 text-white'}`}>{initials(name)}</span>
+    <span className={`${size} grid place-items-center rounded-full text-[11px] font-bold ring-2 ring-white ${mine ? 'bg-qtt-teal text-white' : 'bg-neutral-200 text-sky-950'}`}>{initials(name)}</span>
   );
 }
 
@@ -135,7 +135,7 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
           src={figure ?? placeholderFigure(userId, sex)}
           alt=""
           aria-hidden
-          className={`absolute bottom-0 left-1/2 h-full max-h-[460px] w-auto max-w-full -translate-x-1/2 object-contain object-bottom ${figure ? 'drop-shadow-[0_24px_40px_rgb(0_0_0_/_.35)]' : 'opacity-40 brightness-0 invert'}`}
+          className={`absolute bottom-0 left-1/2 h-full max-h-[460px] w-auto max-w-full -translate-x-1/2 object-contain object-bottom ${figure ? 'drop-shadow-[0_24px_40px_rgb(0_0_0_/_.35)]' : 'opacity-40'}`}
           data-testid="member-figure"
           data-photo={figure ? 'yes' : 'no'}
         />
@@ -143,7 +143,7 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
       {/* Справа — имя и плитки. */}
       <div className="flex min-w-0 flex-col items-center justify-center gap-4 pt-2 text-center">
         {badge}
-        <h1 data-plain="" className={`${CONDENSED} m-0 text-[52px] leading-[0.95] text-white [overflow-wrap:anywhere]`} data-testid="member-name">
+        <h1 data-plain="" className={`${CONDENSED} m-0 text-[52px] leading-[0.95] text-sky-950 [overflow-wrap:anywhere]`} data-testid="member-name">
           {rest.join(' ')}
           <br />
           {surname}
@@ -165,11 +165,11 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
   );
 
   const bottom = (
-    <div className="relative z-10 grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-4 rounded-3xl border border-white/20 bg-white/10 p-5 backdrop-blur-xl" data-testid="profile-matches">
+    <div className="relative z-10 grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-4 rounded-[24px] bg-white p-5" data-testid="profile-matches">
       {/* Слева — динамика рейтинга ✳ 17.12.2026 (просьба владельца продукта: «сюда — график»); строки матчей сняты — те же
           матчи справа карточками счёта. */}
       <div className="flex min-w-0 flex-col gap-3 px-1">
-        <span className="px-1 text-[14px] font-medium text-white">Динамика рейтинга</span>
+        <span className="px-1 text-[14px] font-medium text-sky-950">Динамика рейтинга</span>
         <RatingBlock userId={userId} card={card} historyLink={false} bare />
       </div>
       <div className="flex min-w-0 flex-col gap-2">
@@ -184,9 +184,9 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
                 setFilter(k);
                 setMore(4);
               }}
-              className={'cursor-pointer rounded border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 ' + (filter === k ? 'font-semibold text-white' : 'text-white/65 hover:text-white')}
+              className={'cursor-pointer rounded border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-qtt-teal ' + (filter === k ? 'font-semibold text-sky-950' : 'text-neutral-700 hover:text-sky-950')}
             >
-              {label} <span className="text-white/50 tabular-nums">{count[k]}</span>
+              {label} <span className="text-neutral-700 tabular-nums">{count[k]}</span>
             </button>
           ))}
         </span>
@@ -195,37 +195,37 @@ export function ProfileBoard({ userId, card, avatar, actions, badge, heroOnly = 
             cards.map((m) => {
               const [a, b] = m.score.split(':');
               return (
-                <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl bg-white/[0.12] px-3 py-3" data-testid="profile-match">
+                <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl bg-(--elevated) px-3 py-3" data-testid="profile-match">
                   <span className="flex min-w-0 flex-col items-center gap-1">
                     <Face name={r.name} src={avatar} mine size="size-10" />
-                    <span className="max-w-full truncate text-[12px] text-white">{short(r.name)}</span>
+                    <span className="max-w-full truncate text-[12px] text-sky-950">{short(r.name)}</span>
                   </span>
                   <span className="flex flex-col items-center gap-1">
-                    <span className="text-[11px] text-white/65 tabular-nums">{dmy(m.occurredAt)}</span>
-                    <span className="text-[28px] leading-none font-bold text-white tabular-nums">
+                    <span className="text-[11px] text-neutral-700 tabular-nums">{dmy(m.occurredAt)}</span>
+                    <span className="text-[28px] leading-none font-bold text-sky-950 tabular-nums">
                       {a} - {b}
                     </span>
                     <span className="flex gap-7">
-                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-yellow-400 text-sky-950' : 'bg-rose-600 text-white'}`}>{m.won ? 'В' : 'П'}</span>
-                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-rose-600 text-white' : 'bg-yellow-400 text-sky-950'}`}>{m.won ? 'П' : 'В'}</span>
+                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-qtt-teal text-white' : 'bg-qtt-plum text-white'}`}>{m.won ? 'В' : 'П'}</span>
+                      <span className={`rounded-md px-3 text-[11px] font-semibold ${m.won ? 'bg-qtt-plum text-white' : 'bg-qtt-teal text-white'}`}>{m.won ? 'П' : 'В'}</span>
                     </span>
                   </span>
                   <span className="flex min-w-0 flex-col items-center gap-1">
                     <Face name={m.opponentName ?? '—'} size="size-10" />
-                    <span className="max-w-full truncate text-[12px] text-white">{short(m.opponentName ?? '—')}</span>
+                    <span className="max-w-full truncate text-[12px] text-sky-950">{short(m.opponentName ?? '—')}</span>
                   </span>
                 </li>
               );
             })
           ) : (
-            <li className="px-1 py-4 text-[13px] text-white/70">Нет таких матчей</li>
+            <li className="px-1 py-4 text-[13px] text-neutral-700">Нет таких матчей</li>
           )}
         </ul>
         {picked.length > cards.length && (
           <button
             type="button"
             onClick={() => setMore((n) => n + 4)}
-            className="cursor-pointer rounded-2xl border border-white/20 bg-white/10 py-2.5 text-[13px] font-semibold text-white outline-none hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-yellow-400"
+            className="cursor-pointer rounded-2xl border border-neutral-200 bg-(--elevated) py-2.5 text-[13px] font-semibold text-sky-950 outline-none hover:bg-(--elevated) focus-visible:ring-2 focus-visible:ring-qtt-teal"
             data-testid="profile-matches-more"
           >
             Показать ещё · {picked.length - cards.length}

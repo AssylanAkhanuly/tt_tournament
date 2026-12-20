@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import type { CalendarItem } from '@/server/site/calendarModel';
+import { hallPhoto } from '@/shared/lib/hallPhoto';
 
 /* Общие части страниц «Соревнования», «Календарь», «Результаты» ✳ (03.12.2026, SITE.md «Соревнования,
    календарь, результаты, сборные»): ссылка с отбором, чипы отбора, ссылка строки, место, группировка по месяцам.
@@ -19,9 +20,11 @@ export function hrefWith(base: string, params: Params, changes: Params = {}): st
 }
 
 /** Чипы одного отбора с подписью: «Все» и значения; выбранный — залит. Стоят в окошке «Фильтр» календаря. */
-export function FilterChips({ label, name, options, base, params, testId }: {
+export function FilterChips({ label, name, options, base, params, testId, all = 'Все' }: {
   label: string;
   name: string;
+  /** Подпись «без отбора». */
+  all?: string;
   options: [string, string][];
   base: string;
   params: Params;
@@ -48,7 +51,7 @@ export function FilterChips({ label, name, options, base, params, testId }: {
     <div className="flex min-w-0 flex-col gap-2.5" aria-label={label} role="group">
       <span className="text-[15px] font-medium">{label}</span>
       <div className="flex flex-wrap gap-1.5">
-        {chip(undefined, 'Все')}
+        {chip(undefined, all)}
         {options.map(([v, t]) => chip(v, t))}
       </div>
     </div>
@@ -58,15 +61,6 @@ export function FilterChips({ label, name, options, base, params, testId }: {
 /** Ссылка строки — страница соревнования. */
 export function ItemLink({ item, className, children, testId }: { item: CalendarItem; className: string; children: ReactNode; testId?: string }) {
   return <Link href={item.href} className={className} data-testid={testId} data-key={item.key}>{children}</Link>;
-}
-
-/** Снимок соревнования, у которого нет своего, — по id, всегда один и тот же. ✳ 20.12.2026 — настоящие снимки с соревнований
- *  федерации и WTT Contender Almaty 2026 вместо нарисованных залов. */
-const PHOTOS = ['/landing/copy/arena.webp', '/landing/more/gallery.webp', '/landing/copy/rally.webp', '/landing/more/competitions.webp', '/landing/page/hall.webp', '/landing/more/rating.webp', '/landing/page/rally.webp', '/landing/copy/umpire.webp'];
-export function hallPhoto(id: string): string {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return PHOTOS[h % PHOTOS.length];
 }
 
 /** Снимок карточки во всю рамку (`/competitions`, `/calendar`): зал. Приближается при наведении на карточку (`group`). */

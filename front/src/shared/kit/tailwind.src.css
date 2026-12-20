@@ -131,7 +131,7 @@
   --color-neutral-100: #eef0f4;
   --color-neutral-200: #e1e5eb;
   --color-neutral-300: #c9cfd8;
-  --color-neutral-400: #9ba4b2;
+  --color-neutral-400: #7c879a;
   --color-neutral-500: #68758a;
   --color-neutral-600: #58667b;
   --color-neutral-700: #3f4b60;
@@ -174,12 +174,12 @@
 }
 
 /* Палитра сайта — цвета брендбука ✳ (20.12.2026, решение владельца продукта: «эти цвета, по брендбуку», стр. 10
-   «Дополнительные цвета. Сочетания»). Действует, только когда на странице рамка сайта (`SiteChrome`, класс
-   `site-palette`), — кабинеты прежние; от `html`, чтобы попали и окошки, которые HeroUI кладёт в конец `body`. Классы
+   «Дополнительные цвета. Сочетания»). ✳ 21.12.2026 — и сайту, и кабинетам; от `html`, чтобы попали и окошки, которые HeroUI
+   кладёт в конец `body`. Классы
    `sky-*` и `rose-*` в коде остаются, цвет у них — брендбука: 950 — тёмно-синий, 400 — голубой (пара, с которой
    начинается каждое сочетание), 300 — светло-голубой, 600–900 — ступени градиента `#18244D` → `#3A6EB6` со стр. 12;
    500 и 50–200 — наши. Вместо красного — сливовый, 400 — коралловый. Оранжевый — шкала `yellow` выше. */
-html:has(.site-palette) {
+[data-app] {
   --color-sky-50: #eff8fb;
   --color-sky-100: #dceef6;
   --color-sky-200: #bcdcec;
@@ -259,15 +259,27 @@ html:has(.site-palette) {
      согласованы с китом (`src/shared/kit/theme/tokens.css`): у приложения и у
      макетов должен быть один фон и один акцент, иначе экран, перенесённый из
      Storybook, выглядит чужим. */
-  --bg: #f6f7f9;        /* фон страницы — neutral-50 бренда */
-  --surface: #eef0f4;   /* подложка под карточками — neutral-100 */
+  /* ✳ 21.12.2026 (просьба владельца продукта: «всё приложение — в новом виде»): кабинеты — как сайт. Фон песочный,
+     карточки белые, текст тёмно-синий, акцент бирюзовый — первая схема сайта (`views/landing/court/themes.ts`, брендбук,
+     стр. 10). Тёмной темы больше нет; тёмно-синий остров внутри страницы — `data-theme-scope="dark"`. */
+  --bg: var(--color-qtt-sand);
+  --surface: color-mix(in srgb, var(--color-qtt-sand) 38%, white);   /* подложка внутри белой карточки */
   --card: #ffffff;      /* карточка, панель, поле */
-  --elevated: #e8ebf0;  /* приподнятое: шахматка предпросмотра, полосы строк */
+  --elevated: color-mix(in srgb, var(--color-qtt-sand) 46%, white);  /* наведение, полосы строк */
   /* Текст, подписи, линии и акцент — из шкал бренда выше (17.11.2026). */
   --text: var(--color-neutral-900);
   --muted: var(--color-neutral-500);
   --line: var(--color-neutral-200);
-  --primary: var(--color-brand-600);
+  --primary: var(--color-qtt-teal);
+  --accent: var(--color-qtt-teal);
+  --accent-foreground: #ffffff;
+  --focus: var(--color-qtt-teal);
+  --radius-card: 1.5rem;
+  /* Стекло (`glass`) на песочном — просто белая карточка с мягкой тенью. */
+  --glass-fill: var(--card);
+  --glass-edge: transparent;
+  --glass-shadow: 0 14px 40px -30px color-mix(in srgb, var(--color-sky-950) 55%, transparent);
+  --glass-blur: none;
   /* Рост и падение ✳ (16.09.2026): точки кривой рейтинга и прочее «в плюс —
      в минус». Те же зелёный и красный, что у изменений в таблицах кита. */
   --success: #15803d;
@@ -286,18 +298,18 @@ html:has(.site-palette) {
      страницы различаются; светло-голубой сайдбар не понравился). До того сайдбар был серым (`--surface`). */
   --shell-side: var(--card);
   --shell-side-hover: var(--elevated);
-  --shell-active: var(--card);
-  --shell-active-ink: var(--color-brand-600);
+  --shell-active: var(--elevated);
+  --shell-active-ink: var(--color-qtt-teal);
   /* Выбранный пункт сайдбара и выбранная вкладка — таблетка цвета акцента ✳ 06.12.2026. */
   --shell-pick: var(--accent);
   --shell-pick-ink: var(--accent-foreground);
   --shell-page: var(--card);
   /* Подложка страниц из карточек (профиль, осмотр) ✳ 06.12.2026 — серая, сайдбар — голубой. */
-  --shell-canvas: var(--surface);
+  --shell-canvas: var(--bg);
   --shell-line: var(--line);
   --shell-ink: var(--text);
-  --shell-muted: var(--color-neutral-600);
-  --shell-faint: var(--color-neutral-400);
+  --shell-muted: var(--color-neutral-700);
+  --shell-faint: var(--color-neutral-500);
 
   /* ── табло трансляции (оверлей OBS, /scoreboard) ──
      Отдельная вещательная палитра: плашку смотрят в эфире поверх видео,
@@ -325,23 +337,11 @@ html:has(.site-palette) {
   --font: var(--font-inter), Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-/* ТЁМНАЯ ТЕМА ✳ (14.12.2026, решение владельца продукта: «настоящая тёмная тема»). Класс `dark` на `<html>` ставит
-   `shared/lib/theme.ts` — пока только в кабинете спортсмена. Перекрашиваются переменные, а не разметка: серая шкала
-   `neutral` перевёрнута (светлый текст на тёмном), светлые подложки бренда `brand-50…200` — тёмные, поверхности
-   `--bg / --surface / --card` — тёмно-синие, тема HeroUI — на те же значения. Тёмно-синие `brand-600…950` не
-   трогаются: ими залиты тёмные блоки (карточка сезона, синие шапки), а надписи этим цветом поправлены `dark:`
-   на месте. Специфичность `[data-app].dark` выше, чем у `[data-app]` и `:root` выше — значения перебиваются. */
-[data-app].dark,
-[data-app].dark [data-theme='light'],
+/* ТЁМНО-СИНИЙ ОСТРОВ ✳ (14.12.2026 — тёмная тема кабинетов; ✳ 21.12.2026 её нет, остался остров). Блок с
+   `data-theme-scope="dark"` внутри светлой страницы: перекрашены переменные, а не разметка — шкала `neutral` перевёрнута,
+   поверхности тёмно-синие, тема HeroUI на те же значения. Значения наши, подобраны на глаз. */
 [data-app] [data-theme-scope='dark'],
 [data-app] [data-theme-scope='dark'] [data-theme='light'] {
-  /* `[data-theme='light']` внутри тёмной ✳ 16.12.2026: обёртки кита (`kit/app/frame.tsx`) ставят его себе, и тема HeroUI
-     на этом элементе заново объявляла светлые поля и поверхности — поля входа оставались белыми. */
-  /* `data-theme-scope="dark"` ✳ 16.12.2026 — тёмная тема только поддереву: на тёмных страницах сайта так стоят общие
-     блоки, свёрстанные под светлую (комментарии к новости, форма обратной связи), — переменные наследуются.
-     ✳ 16.12.2026 (решение владельца продукта: «платформу — как сайт»): тёмная перекрашена в палитру сайта — глубокий
-     голубой `sky` вместо чёрно-синего, акцент золотой (`yellow-400`, как кнопки сайта). Шкала `neutral` — те же тона
-     `sky`, перевёрнутые: 50 — фон страницы, 900 — текст. Значения наши, подобраны на глаз под страницы сайта. */
   color-scheme: dark;
   --color-neutral-50: #06263b;
   --color-neutral-100: #0a3350;
@@ -369,6 +369,10 @@ html:has(.site-palette) {
   --danger: #f87171;
 
   --shell-bar: var(--color-sky-950);
+  --glass-fill: linear-gradient(140deg, color-mix(in srgb, white 14%, transparent), color-mix(in srgb, white 5%, transparent)), color-mix(in srgb, var(--color-sky-700) 40%, transparent);
+  --glass-edge: color-mix(in srgb, white 22%, transparent);
+  --glass-shadow: none;
+  --glass-blur: blur(18px);
   --shell-side-hover: var(--elevated);
   --shell-active: var(--card);
   --shell-active-ink: var(--color-yellow-400);
@@ -397,165 +401,67 @@ html:has(.site-palette) {
   --field-background: var(--color-neutral-100);
 }
 
-/* Белые подложки кабинетов в тёмной ✳ 16.12.2026: экранов, свёрстанных до тёмной темы, — под три сотни мест с
-   `bg-white` (панели, карточки, поля), а шкала `neutral` у них уже перевёрнута — текст светлый. Чтобы не править каждое,
-   белая подложка в тёмной — цвет карточки. То же у поверхностей оболочки (`bg-shell-page/side/canvas` — карточки,
-   панели, подвал действий): сплошными они закрывали узор фона. Белый текст (`text-white` на синих блоках) не трогается. Вне слоёв —
-   перебивает утилиты Tailwind. */
-[data-app].dark :is(.bg-shell-page, .bg-shell-side, .bg-shell-canvas, .bg-white, .bg-white\/40, .bg-white\/45, .bg-white\/50, .bg-white\/55, .bg-white\/60, .bg-white\/65, .bg-white\/70, .bg-white\/75),
+/* Обёртки кита и кабинета ставят себе `data-theme="light"`, и тема HeroUI на этом элементе заново объявляла тёмно-синий
+   акцент — кнопки выходили синими. Возвращаем акцент приложения. */
+[data-app] [data-theme='light'] {
+  --accent: var(--color-qtt-teal);
+  --accent-foreground: #ffffff;
+  --focus: var(--color-qtt-teal);
+  --background: var(--bg);
+}
+
+/* Белая подложка внутри тёмно-синего острова — стеклом, а не белой. */
 [data-app] [data-theme-scope='dark'] .bg-white {
-  /* ✳ 16.12.2026 («прозрачные, жидким стеклом»): не сплошная карточка, а стекло — полупрозрачно, с размытием, светлой
-     кромкой (кольцом внутрь — размеры не меняются) и бликом по верху. */
-  background-color: color-mix(in srgb, var(--color-sky-700) 40%, transparent);
-  background-image: linear-gradient(140deg, color-mix(in srgb, white 12%, transparent), color-mix(in srgb, white 3%, transparent) 50%, color-mix(in srgb, white 6%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, white 22%, transparent), inset 0 1px 0 color-mix(in srgb, white 30%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  background: var(--glass-fill);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
-/* Акценты главной в кабинетах ✳ 16.12.2026 (просьба владельца продукта: «акцентные цвета главной — и в платформе»):
-   кнопки, ссылки и метки синего бренда (`brand-500/600`, `qtt-blue`) — золотые, как кнопки сайта; синие подписи-ссылки —
-   золотом; заголовок страницы и разделов — узкой Oswald прописными, как заголовки сайта. Только у кнопок, ссылок и
-   таблеток-меток: крупные синие плашки (шапки, карточки сезона) остаются синими. */
-[data-app].dark :is(a, button, [role='button']):is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue),
-[data-app].dark span.rounded-full:is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue) {
-  background-color: var(--color-yellow-400);
-  color: var(--color-sky-950);
-}
-[data-app].dark :is(a, button, [role='button']):is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue):hover {
-  background-color: var(--color-yellow-300);
-}
-[data-app].dark :is(.text-brand-400, .text-brand-500, .text-brand-600, .text-brand-700, .text-qtt-blue) {
-  color: var(--color-yellow-400);
-}
-[data-app].dark :is(.ring-qtt-blue, .ring-brand-500, .ring-brand-600) {
-  --tw-ring-color: var(--color-yellow-400);
-}
-[data-app].dark [data-testid='page-title'],
-[data-app].dark main h2.font-bold,
-[data-app].dark main h2.font-semibold {
-  font-family: var(--font-poster), var(--font);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
-}
-
-/* «Жидкое стекло» контейнеров ✳ 16.12.2026 (просьба владельца продукта: «прозрачные контейнеры — эффектом жидкого стекла»,
-   «чёткие границы у обёрток»): полупрозрачная заливка с бликом сверху-слева, размытие и насыщение того, что под ней, светлая
-   кромка в 1 px, внутренний свет по верху и мягкая тень. Один класс `glass` — у всех контейнеров кабинетов. */
+/* Контейнер кабинета. Имя осталось от «жидкого стекла» ✳ 16.12.2026; ✳ 21.12.2026 на песочном это белая карточка, стекло —
+   только внутри тёмно-синего острова: обе версии — переменными выше. */
 @utility glass {
-  background:
-    linear-gradient(140deg, color-mix(in srgb, white 16%, transparent) 0%, color-mix(in srgb, white 4%, transparent) 45%, color-mix(in srgb, white 8%, transparent) 100%),
-    color-mix(in srgb, var(--color-sky-700) 38%, transparent);
-  border: 1px solid color-mix(in srgb, white 26%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 35%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, white 8%, transparent),
-    0 16px 40px -18px color-mix(in srgb, black 55%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
-/* Окна, меню и поповеры в кабинетах — тем же стеклом, с заметной кромкой ✳ 16.12.2026. */
-[data-app].dark :is(.popover, .dropdown__popover) {
-  border: 1px solid color-mix(in srgb, white 26%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 25%, transparent), 0 24px 60px -20px color-mix(in srgb, black 70%, transparent);
+/* ЯЗЫК САЙТА ДЛЯ ЭЛЕМЕНТОВ КАБИНЕТА ✳ 21.12.2026 (просьба владельца продукта: «всё приложение»; SITE.md «Сайт в новом
+   виде»). Правила — на классах HeroUI и кита, поэтому действуют на всех экранах сразу: кнопки — таблетками, карточки —
+   скругление 24 px, заголовки — средним начертанием с тесной разрядкой. */
+[data-app] .button {
+  border-radius: 9999px;
+  font-weight: 500;
 }
-
-/* ЯЗЫК ГЛАВНОЙ ДЛЯ ВСЕХ ЭЛЕМЕНТОВ КАБИНЕТА ✳ 16.12.2026 (просьба владельца продукта: «формы, красный, жёлтый — как на
-   главной, у всех элементов»). Образец — блоки главной (`views/landing/landingKit.tsx`): кнопки — узкой Oswald
-   прописными, скругление 12 px, главная — золотая с тёмным текстом; метки — маленькие плашки 4 px узкой гарнитурой,
-   красные (дата, «новость») и золотые; карточки — скругление 24 px; заголовки, шапки таблиц, меню сайдбара и вкладки —
-   узкой гарнитурой прописными. Правила — на классах HeroUI и кита, поэтому действуют на всех экранах сразу. */
-[data-app].dark :is(.button, .tabs__tab, th, aside nav a, aside nav button, [aria-label='Вкладки страницы'] button) {
-  font-family: var(--font-poster), var(--font);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+[data-app] .card {
+  border-radius: var(--radius-card);
 }
-[data-app].dark .button {
-  font-weight: 700;
-  border-radius: 0.75rem;
-}
-[data-app].dark .button--primary {
-  background-color: var(--color-yellow-400);
-  color: var(--color-sky-950);
-}
-[data-app].dark .button--primary:hover {
-  background-color: var(--color-yellow-300);
-}
-[data-app].dark :is(.button--secondary, .button--tertiary) {
-  background-color: color-mix(in srgb, white 10%, transparent);
-  color: #ffffff;
-}
-[data-app].dark .button--outline {
-  border-color: color-mix(in srgb, white 30%, transparent);
-  color: #ffffff;
-}
-[data-app].dark :is(.button--secondary, .button--tertiary, .button--outline, .button--ghost):hover {
-  background-color: color-mix(in srgb, white 18%, transparent);
-  color: var(--color-yellow-300);
-}
-[data-app].dark .button--danger {
-  background-color: var(--color-rose-600);
-  color: #ffffff;
-}
-[data-app].dark .chip {
-  font-family: var(--font-poster), var(--font);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  border-radius: 0.25rem;
-}
-[data-app].dark :is(.chip--accent, .chip--primary) {
-  background-color: var(--color-yellow-400);
-  color: var(--color-sky-950);
-}
-[data-app].dark .chip--danger {
-  background-color: var(--color-rose-600);
-  color: #ffffff;
-}
-/* Даты таблеткой на снимках (`bg-white/90 rounded-full`) — красной плашкой главной («НОВОСТЬ · 21 ИЮЛЯ»). */
-[data-app].dark :is(span.rounded-full.bg-white\/80, span.rounded-full.bg-white\/85, span.rounded-full.bg-white\/90) {
-  background-color: var(--color-rose-600);
-  color: #ffffff;
-  border-radius: 0.25rem;
-  font-family: var(--font-poster), var(--font);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-/* Заголовок титульных страниц (вход, регистрация, приглашение) — узкой золотой прописными, как блоки главной. */
-[data-app].dark [data-testid='auth-form'] .text-2xl {
-  font-family: var(--font-poster), var(--font);
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--color-yellow-400);
-  font-size: 2rem;
-}
-/* Подписи-разделители (дата группы матчей, «Главное меню», группы меню) — золотой узкой прописными, как подписи главной
-   ✳ 16.12.2026 («заголовки везде»): серые прописные на тёмном почти не читались. */
-[data-app].dark .uppercase.text-shell-faint {
-  color: var(--color-yellow-400);
-  font-family: var(--font-poster), var(--font);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-/* Поиск в кабинетах — как поиск сайта (`HeroSearch dark`) ✳ 16.12.2026: тёмное поле со светлой кромкой и золотым значком. */
-[data-app].dark .search-field__group {
-  background-color: color-mix(in srgb, var(--color-sky-950) 55%, transparent);
-  border: 1px solid color-mix(in srgb, white 24%, transparent);
+[data-app] :is(.input, .textarea, .search-field__group, .select__trigger) {
   border-radius: 1rem;
-  box-shadow: none;
 }
-[data-app].dark .search-field__group:focus-within {
-  border-color: var(--color-yellow-400);
+[data-app] .hero-scope :is(h1, h2, h3) {
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }
-[data-app].dark .search-field__group svg {
-  color: var(--color-yellow-400);
+/* Кнопки и ссылки, свёрстанные тёмно-синим бренда или серым 900, — акцентом; крупные синие плашки остаются синими. */
+[data-app] :is(a, button, [role='button']):is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue, .bg-neutral-900, .bg-neutral-950).text-white,
+[data-app] span.rounded-full:is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue) {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
 }
-[data-app].dark .search-field__group input::placeholder {
-  color: color-mix(in srgb, white 50%, transparent);
+[data-app] :is(a, button, [role='button']):is(.bg-brand-500, .bg-brand-600, .bg-qtt-blue, .bg-neutral-900, .bg-neutral-950).text-white:hover {
+  background-color: color-mix(in srgb, var(--accent) 84%, black);
 }
+[data-app] :is(.text-brand-400, .text-brand-500, .text-brand-600, .text-brand-700, .text-qtt-blue) {
+  color: var(--color-qtt-teal);
+}
+[data-app] [data-theme-scope='dark'] :is(.text-brand-400, .text-brand-500, .text-brand-600, .text-brand-700, .text-qtt-blue) {
+  color: var(--color-qtt-peach);
+}
+[data-app] :is(.ring-qtt-blue, .ring-brand-500, .ring-brand-600) {
+  --tw-ring-color: var(--accent);
+}
+
 /* Крутилка страницы (`Spinner className="m-auto"`) — посередине экрана ✳ 16.12.2026 («загрузка — по центру»): у части
    страниц родитель не flex, и `m-auto` ставил её к верху. */
 [data-app] main .spinner.m-auto {
@@ -569,54 +475,6 @@ html:has(.site-palette) {
   padding: 0;
   margin: calc(50vh - 3rem) auto 0;
 }
-/* Светлые плашки поверх снимков (`bg-white/80…95`) — с тёмным текстом ✳ 16.12.2026: шкала перевёрнута, и `text-neutral-900`
-   на них становился светлым («Изменить обложку» белым на белом). */
-[data-app].dark :is(.bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) {
-  color: var(--color-sky-950);
-}
-/* Цвета смысла (ошибка, рост, предупреждение) — светлыми оттенками в тёмной ✳ 16.12.2026: тёмные `-600…-900` светлой темы
-   на тёмном фоне почти не читались (изменения рейтинга, причины отказа, ошибки форм). */
-[data-app].dark :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-rose-600, .text-rose-700) { color: var(--color-rose-300); }
-[data-app].dark :is(.text-green-600, .text-green-700, .text-green-800, .text-green-900, .text-emerald-600, .text-emerald-700, .text-emerald-900) { color: var(--color-emerald-300); }
-[data-app].dark :is(.text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-600, .text-orange-700) { color: var(--color-amber-300); }
-[data-app].dark :is(.text-sky-600, .text-sky-700, .text-sky-800, .text-blue-600, .text-blue-700) { color: var(--color-sky-300); }
-/* Пастельные подложки светлой темы (`-50`, `-100`) — полупрозрачным оттенком в тёмной ✳ 16.12.2026 (обход по ролям: светлые
-   плашки событий календаря, ответы аттестации). */
-[data-app].dark :is(.bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100) { background-color: color-mix(in srgb, var(--color-emerald-400) 20%, transparent); }
-[data-app].dark :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-orange-50) { background-color: color-mix(in srgb, var(--color-amber-400) 20%, transparent); }
-[data-app].dark :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100) { background-color: color-mix(in srgb, var(--color-rose-500) 22%, transparent); }
-[data-app].dark :is(.bg-sky-50, .bg-sky-100, .bg-blue-50, .bg-blue-100, .bg-violet-50, .bg-teal-50) { background-color: color-mix(in srgb, var(--color-sky-400) 18%, transparent); }
-/* Тёмно-синий текст бренда (`brand-800…950`) и светлые подписи бренда (`brand-100…300`, перевёрнутые в тёмные) — читаемыми. */
-[data-app].dark :is(.text-brand-800, .text-brand-900, .text-brand-950) { color: var(--color-neutral-900); }
-[data-app].dark :is(.text-brand-100, .text-brand-200, .text-brand-300) { color: var(--color-sky-200); }
-/* …но на золотых и светлых кнопках-плашках текст остаётся тёмным. */
-[data-app].dark :is(.bg-yellow-400, .bg-qtt-lime, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) :is(.text-brand-800, .text-brand-900, .text-brand-950),
-[data-app].dark :is(.bg-yellow-400, .bg-qtt-lime).text-brand-950 { color: var(--color-sky-950); }
-[data-app].dark .card {
-  border-radius: 1.5rem;
-}
-[data-app].dark :is(.input, .textarea, .search-field__group, .select__trigger) {
-  border-radius: 0.75rem;
-}
-[data-app].dark main :is(h1, h2, h3):not([data-plain]) {
-  font-family: var(--font-poster), var(--font);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
-}
-
-/* Тёмные кнопки светлой темы в тёмной ✳ 16.12.2026: `bg-neutral-900 text-white` (кнопки сайта и кабинетов) при
-   перевёрнутой шкале давали белый текст на почти белом. В тёмной это главная кнопка сайта — золотая с тёмным текстом. */
-[data-app].dark :is(.bg-neutral-900, .bg-neutral-950).text-white,
-[data-app] [data-theme-scope='dark'] :is(.bg-neutral-900, .bg-neutral-950).text-white {
-  background-color: var(--color-yellow-400);
-  color: var(--color-sky-950);
-}
-[data-app].dark :is(.bg-neutral-900, .bg-neutral-950).text-white:hover,
-[data-app] [data-theme-scope='dark'] :is(.bg-neutral-900, .bg-neutral-950).text-white:hover {
-  background-color: var(--color-yellow-300);
-}
-
 /* Запасное значение `--font-inter`: в приложении его ставит next/font классом
    на `<html>` (имя с хэшем), `:where()` — нулевая специфичность, поэтому класс
    next/font всегда сильнее. В Storybook класса нет — остаётся просто Inter. */
@@ -782,76 +640,64 @@ html:has(.site-palette) {
   padding-right: var(--kit-gut, 0px);
 }
 
-/* Шапка таблиц в тёмной ✳ 16.12.2026: сплошная полоса HeroUI закрывала стекло таблицы — полупрозрачная. */
-[data-app].dark .table__column {
-  background-color: color-mix(in srgb, white 6%, transparent);
-}
-
-/* Поля и кнопки — одного вида ✳ 17.12.2026 (просьба владельца продукта: «кнопки и поля — одинаковыми»): поле ввода,
-   поиск, выпадающий список, число, дата, вторичные кнопки и переключатели вида — одной высоты (40 px у обычного
-   размера), с одной тёмной полупрозрачной заливкой, светлой кромкой и скруглением 12 px; фокус — золотой кромкой.
-   Главная кнопка — золотая (правило выше), выбранный вариант переключателя — тоже золотой. Маленькие (`--sm`) и
-   прозрачные (`--ghost`) кнопки в строках таблиц не трогаются. */
-[data-app].dark :is(.input, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group, .button:not(.button--sm, .button--ghost), .toggle-button:not(.button--sm)) {
+/* Поля и кнопки — одного вида ✳ 17.12.2026 (просьба владельца продукта: «кнопки и поля — одинаковыми»; ✳ 21.12.2026 —
+   в новом виде): поле ввода, поиск, выпадающий список, число, дата, вторичные кнопки и переключатели вида — одной высоты
+   (40 px у обычного размера), белые с тонкой кромкой, фокус — акцентом. Маленькие (`--sm`) и прозрачные (`--ghost`) кнопки
+   в строках таблиц не трогаются. */
+[data-app] :is(.input, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group, .button:not(.button--sm, .button--ghost), .toggle-button:not(.button--sm)) {
   min-height: 2.5rem;
 }
-[data-app].dark :is(.input, .textarea, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group,
+[data-app] :is(.input, .textarea, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group,
   .button--secondary, .button--tertiary, .button--outline, .toggle-button) {
-  background-color: color-mix(in srgb, var(--color-sky-950) 55%, transparent);
-  border: 1px solid color-mix(in srgb, white 24%, transparent);
-  border-radius: 0.75rem;
+  background-color: var(--card);
+  border: 1px solid var(--color-neutral-300);
   box-shadow: none;
-  color: #ffffff;
+  color: var(--text);
 }
-[data-app].dark :is(.input, .textarea, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group):is(:focus, :focus-within, [data-focus-within='true'], [data-focused='true']) {
-  border-color: var(--color-yellow-400);
+[data-app] :is(.button--secondary, .button--tertiary, .button--outline, .toggle-button):hover {
+  background-color: var(--elevated);
 }
-[data-app].dark :is(.number-field__group, .input-group, .date-input-group) .input {
+[data-app] :is(.input, .textarea, .search-field__group, .select__trigger, .number-field__group, .date-input-group, .input-group):is(:focus, :focus-within, [data-focus-within='true'], [data-focused='true']) {
+  border-color: var(--accent);
+}
+[data-app] :is(.number-field__group, .input-group, .date-input-group, .search-field__group) .input {
   background: transparent;
   border: 0;
   min-height: 0;
 }
-/* Группа кнопок и переключатель вида — одним блоком ✳ 17.12.2026 (просьба владельца продукта: «кнопки группой»): кнопки
-   стык в стык, скруглены только внешние углы, соседние кромки сливаются в одну черту. */
-[data-app].dark :is(.button-group, .toggle-button-group) {
-  gap: 0;
-}
-[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button) {
-  border-radius: 0;
-}
-[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):not(:first-child) {
-  margin-left: -1px;
-}
-[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):first-child {
-  border-top-left-radius: 0.75rem;
-  border-bottom-left-radius: 0.75rem;
-}
-[data-app].dark :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):last-child {
-  border-top-right-radius: 0.75rem;
-  border-bottom-right-radius: 0.75rem;
-}
-[data-app].dark :is(.button-group, .toggle-button-group) > :is(.toggle-button[data-selected='true'], .toggle-button[aria-pressed='true']) {
-  position: relative;
-  z-index: 1;
-}
-[data-app].dark .toggle-button:is([data-selected='true'], [aria-pressed='true']) {
-  background-color: var(--color-yellow-400);
-  border-color: var(--color-yellow-400);
-  color: var(--color-sky-950);
-}
-[data-app].dark .button--icon-only:not(.button--sm, .button--ghost) {
+[data-app] .button--icon-only:not(.button--sm, .button--ghost) {
   min-width: 2.5rem;
 }
-
-/* Выбранный пункт меню и списка в тёмной ✳ 17.12.2026: кит и диалоги красят его `data-[selected]:text-brand-700/900`
-   по светлой шкале — на тёмном это тёмно-синий текст на тёмном. Выбранный — золотым на лёгкой подсветке. */
-[data-app].dark :is(.menu-item, .list-box-item):is([data-selected='true'], [aria-checked='true']) {
-  background-color: color-mix(in srgb, white 10%, transparent);
-  color: var(--color-yellow-400);
+/* Группа кнопок и переключатель вида — одним блоком ✳ 17.12.2026: кнопки стык в стык, скруглены только внешние углы. */
+[data-app] :is(.button-group, .toggle-button-group) {
+  gap: 0;
 }
-
-/* Круглые кнопки остаются круглыми ✳ 17.12.2026: правила выше дают кнопкам скругление 12 px, а колонка видов страницы
-   (`view-rail`), «+» и значки на фото — круги (`rounded-full`). */
-[data-app].dark :is(.button, .toggle-button).rounded-full {
-  border-radius: 9999px;
+[data-app] :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button) {
+  border-radius: 0;
+}
+[data-app] :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):not(:first-child) {
+  margin-left: -1px;
+}
+[data-app] :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):first-child {
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
+}
+[data-app] :is(.button-group, .toggle-button-group) > :is(.button, .toggle-button):last-child {
+  border-top-right-radius: 9999px;
+  border-bottom-right-radius: 9999px;
+}
+/* Выбранное — акцентом: вариант переключателя, пункт меню и списка. */
+[data-app] .toggle-button:is([data-selected='true'], [aria-pressed='true'], [aria-checked='true']) {
+  position: relative;
+  z-index: 1;
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-foreground);
+}
+[data-app] :is(.menu-item, .list-box-item):is([data-selected='true'], [aria-checked='true']) {
+  background-color: var(--elevated);
+  color: var(--accent);
+}
+[data-app] [data-theme-scope='dark'] .table__column {
+  background-color: color-mix(in srgb, white 6%, transparent);
 }

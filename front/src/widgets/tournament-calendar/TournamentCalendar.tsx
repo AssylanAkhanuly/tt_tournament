@@ -354,7 +354,7 @@ export function TournamentCalendar({
                 // Каждый день — своей ячейкой-стеклом с зазором ✳ 16.12.2026 (просьба владельца продукта); на телефоне — прежняя
                 // сетка с чертами.
                 'relative flex min-h-0 min-w-0 flex-col gap-1 overflow-hidden p-1.5 max-md:border-b max-md:border-r max-md:border-neutral-100 max-md:[&:nth-child(7n)]:border-r-0 md:rounded-2xl md:glass md:p-2 ' +
-                (isToday ? 'ring-2 ring-inset ring-yellow-400 max-md:bg-white/10' : inMonth ? 'max-md:bg-white/5' : 'max-md:bg-transparent opacity-55')
+                (isToday ? 'ring-2 ring-inset ring-qtt-teal max-md:bg-white' : inMonth ? 'max-md:bg-white/70' : 'max-md:bg-transparent opacity-55')
               }
             >
               {isToday && <NowLine />}

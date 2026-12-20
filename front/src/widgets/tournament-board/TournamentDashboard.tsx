@@ -56,7 +56,7 @@ import { RatingPlayerCard, type RatingCardData } from '@/widgets/rating';
 
 import { KzMap } from './KzMap';
 
-const CARD = 'rounded-2xl border border-neutral-200 bg-white';
+const CARD = 'rounded-[24px] bg-white';
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayKey = (d: Date) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const ruDate = (iso: string | null) => (iso ? new Date(iso + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : '—');
@@ -102,7 +102,7 @@ function BracketPreview({ s, href }: { s: Schedule | null; href: string }) {
     <section
       className={
         'relative flex h-[360px] flex-col overflow-hidden rounded-2xl border max-md:h-[260px] ' +
-        (has ? 'border-white/20 bg-sky-950/70 pt-14' : 'border-neutral-200 bg-white')
+        (has ? 'border-transparent bg-sky-950 pt-14' : 'border-neutral-200 bg-white')
       }
       data-testid="overview-bracket"
       data-empty={!has || undefined}
@@ -591,24 +591,24 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
               onClick={() => setPage(pg.id)}
               className={
                 'flex w-full cursor-pointer items-center gap-3 rounded-2xl border px-3 py-3 text-left transition ' +
-                (page === pg.id ? 'border-white/25 bg-white/15' : 'border-transparent hover:bg-white/[0.07]')
+                (page === pg.id ? 'border-neutral-200 bg-(--elevated)' : 'border-transparent hover:bg-(--elevated)')
               }
               data-testid="params-page"
               data-page={pg.id}
             >
-              <span className={'shrink-0 ' + (page === pg.id ? 'text-yellow-400' : 'text-white/60')}>{pg.icon}</span>
-              <span className={'text-[14px] font-semibold ' + (page === pg.id ? 'text-white' : 'text-white/85')}>{pg.label}</span>
+              <span className={'shrink-0 ' + (page === pg.id ? 'text-qtt-teal' : 'text-neutral-700')}>{pg.icon}</span>
+              <span className={'text-[14px] font-semibold ' + (page === pg.id ? 'text-sky-950' : 'text-neutral-700')}>{pg.label}</span>
             </button>
           ))}
         </nav>
         <div className="flex min-w-0 flex-col rounded-3xl glass px-6 py-5" role="tabpanel" data-testid="params-fields">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-200 pb-4">
             <span className="flex items-center gap-2">
-              <h2 data-plain="" className="m-0 text-[18px] font-semibold text-white">{PARAM_PAGES.find((x) => x.id === page)?.label}</h2>
+              <h2 data-plain="" className="m-0 text-[18px] font-semibold text-sky-950">{PARAM_PAGES.find((x) => x.id === page)?.label}</h2>
               {/* Условия участия после первой заявки не меняются (ADMISSION.md) — замок с подсказкой, как у прежнего «Допуска». */}
               {page === 'players' && locked && !readOnly && (
                 <Tooltip>
-                  <Tooltip.Trigger aria-label="Условия участия закрыты" className="grid size-7 place-items-center rounded-full text-yellow-400" data-testid="params-locked">
+                  <Tooltip.Trigger aria-label="Условия участия закрыты" className="grid size-7 place-items-center rounded-full text-qtt-teal" data-testid="params-locked">
                     <Lock size={16} />
                   </Tooltip.Trigger>
                   <Tooltip.Content>Есть заявки — условия участия не меняются</Tooltip.Content>
@@ -622,8 +622,8 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           {shown
             .filter(([k]) => k !== 'Статус')
             .map(([k, v]) => (
-              <div key={k} className="grid min-h-14 grid-cols-[minmax(140px,1fr)_minmax(0,2fr)] items-center gap-6 border-b border-white/10 py-2.5 text-[14px] last:border-b-0">
-                <span className="font-medium text-white/80">{k}</span>
+              <div key={k} className="grid min-h-14 grid-cols-[minmax(140px,1fr)_minmax(0,2fr)] items-center gap-6 border-b border-neutral-200 py-2.5 text-[14px] last:border-b-0">
+                <span className="font-medium text-neutral-700">{k}</span>
                 <span className="flex min-w-0 items-center [&>.truncate]:text-left">{v}</span>
               </div>
             ))}
@@ -785,7 +785,7 @@ function PhoneHero({ t, s, bracketHref }: { t: TournamentSummary; s: Schedule | 
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-brand-950 [opacity:calc(var(--hero-p,0)*0.7)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-[96px] flex flex-col items-center px-6 text-center text-white">
         <span className="text-[11px] font-semibold tracking-[0.25em] uppercase opacity-85">{LEVEL_LABEL[t.level] ?? t.level}</span>
-        <h1 className="m-0 mt-1.5 line-clamp-2 font-[family-name:var(--font-poster)] text-[30px] leading-[1.02] font-bold uppercase" data-testid="phone-title">
+        <h1 className="m-0 mt-1.5 line-clamp-2 text-[32px] leading-[1.04] font-medium tracking-[-0.045em]" data-testid="phone-title">
           {t.name}
         </h1>
         {t.city && <span className="mt-1.5 text-[12px] font-semibold tracking-[0.2em] uppercase opacity-85">{t.city}</span>}

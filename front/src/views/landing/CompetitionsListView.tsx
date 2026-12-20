@@ -1,32 +1,23 @@
 /* «Соревнования» — `/competitions` ✳ (03.12.2026, «ТЗ новый сайт» — «Раздел соревнования»: список, фильтры по датам,
    категориям и возрастным группам, состояние, поиск; SITE.md). Данные — `server/site/calendar.ts`: опубликованные турниры;
-   отбор считает сервер по адресу. Под снимком — поиск и месяцы таблетками: нажатие — отбор `?month=`, а не прокрутка ✳
-   (11.12.2026, просьба владельца продукта); прочие отборы сервер понимает только в адресе (`?status=`, `?category=`…).
+   отбор считает сервер по адресу. Под снимком — поиск и «Фильтр» с месяцами (`?month=`) ✳
+   21.12.2026, просьба владельца продукта: длинная полоса месяцев снята; прочие отборы сервер понимает только в адресе (`?status=`, `?category=`…).
    ✳ 20.12.2026 — новый вид сайта: карточки главной (`EventCard`) по месяцам. */
 
-import Link from 'next/link';
-
+import { hallPhoto } from '@/shared/lib/hallPhoto';
 import { AGE_BAND_LABEL, SITE_CATEGORY_LABEL, type CalendarItem } from '@/server/site/calendarModel';
 
-import { byMonth, hallPhoto, hrefWith, monthLabel, whereOf, type Params } from './calendarParts';
-import { CenterStrip } from './CenterStrip';
+import { byMonth, FilterChips, monthLabel, whereOf, type Params } from './calendarParts';
 import { EventCard, type EventState } from './court/EventCard';
 import { INNER } from './court/courtStyles';
 import { EMPTY } from './landingStyles';
 import { HeroSearch, PageHero, Toolbar } from './PageHero';
-import { HEADING, PILL, PILL_OFF, PILL_ON, SiteFrame } from './SiteFrame';
+import { FilterPopover } from './SiteFilters';
+import { HEADING, SiteFrame } from './SiteFrame';
 
 const BASE = '/competitions';
 
 export const stateOf = (i: Pick<CalendarItem, 'cancelled' | 'status'>): EventState => (i.cancelled ? 'cancelled' : i.status === 'live' ? 'live' : i.status === 'finished' ? 'finished' : 'upcoming');
-
-function MonthPill({ label, count, on, href, value }: { label: string; count: number; on: boolean; href: string; value: string }) {
-  return (
-    <Link href={href} scroll={false} className={`${PILL} gap-2 ${on ? PILL_ON : PILL_OFF}`} aria-current={on ? 'true' : undefined} data-near={on && value ? '' : undefined} data-testid="competitions-month-tab" data-month={value}>
-      {label}<span className="opacity-70 tabular-nums">{count}</span>
-    </Link>
-  );
-}
 
 export function CompetitionsListView({ items, params, month: picked }: { items: CalendarItem[]; params: Params; month?: string }) {
   const all = byMonth(items);
@@ -40,13 +31,13 @@ export function CompetitionsListView({ items, params, month: picked }: { items: 
       <PageHero title="Соревнования" />
       <Toolbar>
         <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Название соревнования" testId="competitions-search" keep={{ ...params, q: undefined, page: undefined, month }} />
+        {dated.length > 1 && (
+          <FilterPopover label={month ? monthLabel(month) : 'Фильтр'} on={!!month} testId="competitions-filter">
+            <FilterChips label="Месяц" name="month" options={dated.map(([ym, rows]) => [ym, `${monthLabel(ym)} · ${rows.length}`])} base={BASE} params={{ ...params, month }} testId="competitions-month-tab" />
+          </FilterPopover>
+        )}
       </Toolbar>
       <div className={`${INNER} pt-2.5`}>
-        {dated.length > 1 && (
-          <CenterStrip label="Месяцы" current={month ?? ''} testId="competitions-months" first={<MonthPill label="Все" count={items.length} on={!month} href={hrefWith(BASE, params)} value="" />}>
-            {dated.map(([ym, rows]) => <MonthPill key={ym} label={monthLabel(ym)} count={rows.length} on={ym === month} href={hrefWith(BASE, params, { month: ym })} value={ym} />)}
-          </CenterStrip>
-        )}
         {items.length ? (
           <div className="flex flex-col gap-14 pt-9 md:gap-20 md:pt-14">
             {months.map(([ym, rows]) => (

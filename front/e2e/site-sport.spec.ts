@@ -83,7 +83,7 @@ test('«Календарь»: месяц листается в адресе, о�
   const month = eventDay.slice(0, 7);
   await page.goto(`/calendar?month=${month}`);
   await expect(page.getByTestId('calendar-month')).toHaveAttribute('data-month', month);
-  await expect(page.locator('[data-testid="calendar-month-tab"][aria-current="true"]')).toHaveAttribute('data-month', month);
+  await expect(page.locator('[data-testid="calendar-month-tab"][aria-current="true"]')).toHaveAttribute('data-value', month);
   await expect(page.getByTestId('calendar-row').filter({ hasText: EVENT })).toHaveCount(1);
   // Событие идёт четыре дня — оно в подсказке последнего дня сетки и нет его днём позже (дни другого месяца пусты).
   const cell = (day: string) => page.locator(`[data-testid="calendar-day"][data-day="${day}"]`);

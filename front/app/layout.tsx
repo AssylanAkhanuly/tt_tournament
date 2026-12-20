@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Toasts } from "@/shared/ui/Toasts";
-import { ThemeSync } from "@/shared/ui/ThemeSync";
 import { I18nRoot } from "@/shared/ui/I18nRoot";
-import { THEME_SCRIPT } from "@/shared/lib/theme";
 import { Inter } from "next/font/google";
 // Tailwind — собирается PostCSS при сборке (postcss.config.mjs), файла в репозитории нет.
 // В нём же базовый сброс и палитра приложения (бывший `globals.css`).
@@ -57,9 +55,6 @@ export default function RootLayout({
     // же файл грузит Storybook, и там они действовать не должны.
     // `suppressHydrationWarning` — класс `dark` ставит скрипт темы до гидратации (`shared/lib/theme.ts`).
     <html lang="ru" data-app="" className={inter.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
       {/* Одна граница Suspense на все страницы ✳ (27.11.2026): клиентские экраны
           читают адрес (`useSearchParams`), и без границы `next build` падает на
           пререндере («should be wrapped in a suspense boundary») — так падали
@@ -67,7 +62,6 @@ export default function RootLayout({
       <body>
         <Suspense>{children}</Suspense>
         <Toasts />
-        <ThemeSync />
         <I18nRoot />
       </body>
     </html>

@@ -77,7 +77,7 @@ function NewsCard({ n }: { n: FeedNews }) {
       <Cover n={n} className="h-44 w-full" />
       <span className="flex items-center gap-3 px-4 py-3">
         <span className={`${CONDENSED} line-clamp-2 min-w-0 flex-1 text-[16px] leading-[1.08] text-neutral-900`}>{n.title}</span>
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-yellow-400 text-sky-950">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-qtt-teal text-white">
           <ChevronRight size={16} />
         </span>
       </span>
@@ -209,11 +209,11 @@ function LeadStory({ n }: { n: FeedNews }) {
 
 function LatestRow({ n }: { n: FeedNews }) {
   return (
-    <Link href={`/news/${n.slug}`} className="group flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-white/10" data-testid="news-latest" data-slug={n.slug}>
+    <Link href={`/news/${n.slug}`} className="group flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-(--elevated)" data-testid="news-latest" data-slug={n.slug}>
       <Cover n={n} className="h-16 w-24 shrink-0 rounded-xl" />
       <span className="flex min-w-0 flex-col gap-1">
-        <span className={`${CONDENSED} line-clamp-2 text-[15px] leading-[1.1] text-white group-hover:text-yellow-300`}>{n.title}</span>
-        <span className={`${CONDENSED} text-[11px] text-rose-400 tabular-nums`}>{dayMonth(n.publishedOn)}</span>
+        <span className={`${CONDENSED} line-clamp-2 text-[15px] leading-[1.1] text-sky-950 group-hover:text-qtt-teal`}>{n.title}</span>
+        <span className={`${CONDENSED} text-[11px] text-qtt-plum tabular-nums`}>{dayMonth(n.publishedOn)}</span>
       </span>
     </Link>
   );
@@ -249,7 +249,7 @@ function DesktopFeed({ items, streams, tail }: { items: FeedNews[]; streams: Liv
           <LeadStory n={lead} />
           {latest.length > 0 && (
             <section className={`flex flex-col gap-1 p-3 ${BOX}`}>
-              <h2 className="m-0 px-2 pt-1 pb-2 text-[16px] font-bold text-white">{t('latest_news')}</h2>
+              <h2 className="m-0 px-2 pt-1 pb-2 text-[22px] font-medium tracking-[-0.035em] text-sky-950">{t('latest_news')}</h2>
               {latest.map((n) => (
                 <LatestRow key={n.slug} n={n} />
               ))}
@@ -259,7 +259,7 @@ function DesktopFeed({ items, streams, tail }: { items: FeedNews[]; streams: Liv
       )}
       {streams.length > 0 && (
         <section data-testid="news-streams-desktop">
-          <h2 className="m-0 px-1 pt-3 text-[18px] font-bold text-white">{t('streams')}</h2>
+          <h2 className="m-0 px-1 pt-3 text-[26px] font-medium tracking-[-0.035em] text-sky-950">{t('streams')}</h2>
           {/* Лентой вбок с привязкой ✳ 16.12.2026 (просьба владельца продукта): по две с краем третьей. */}
           <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {streams.map((st) => (
@@ -270,7 +270,7 @@ function DesktopFeed({ items, streams, tail }: { items: FeedNews[]; streams: Liv
           </div>
         </section>
       )}
-      {grid.length > 0 && <h2 className="m-0 px-1 pt-3 text-[18px] font-bold text-white">{t('fresh_news')}</h2>}
+      {grid.length > 0 && <h2 className="m-0 px-1 pt-3 text-[26px] font-medium tracking-[-0.035em] text-sky-950">{t('fresh_news')}</h2>}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         {grid.map((n) => (
           <GridCard key={n.slug} n={n} />
