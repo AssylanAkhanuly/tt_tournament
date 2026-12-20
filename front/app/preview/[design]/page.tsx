@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { db } from '@/server/db/client';
+import { localToday } from '@/server/http/drf';
 import { landingData } from '@/server/site/landing';
 import { publishedPartners } from '@/server/site/partners';
 import { siteSettings } from '@/server/site/settings';
@@ -19,5 +20,5 @@ export default async function Preview({ params, searchParams }: { params: Promis
   if (!['1', '2'].includes(design) || process.env.VERCEL_ENV === 'production') notFound();
   const [data, partners, settings] = await Promise.all([landingData(), publishedPartners(db()), siteSettings()]);
   const props = { data, partners, settings };
-  return design === '1' ? <CourtDesign {...props} color={Number((await searchParams).c) || 1} /> : <PanDesign {...props} />;
+  return design === '1' ? <CourtDesign {...props} color={Number((await searchParams).c) || 1} today={localToday()} /> : <PanDesign {...props} />;
 }

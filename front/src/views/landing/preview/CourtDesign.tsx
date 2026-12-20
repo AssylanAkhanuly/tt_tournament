@@ -1,8 +1,7 @@
 'use client';
 
 /* Вариант 1 ✳ 20.12.2026 — раскладка образца владельца продукта (dribbble.com/shots/27822301, «Tennis Sports Club Landing
-   Page»): снимок первого экрана в рамке с «язычком» под знак, строка «снимок — текст — снимок», вкладки с оранжевой
-   карточкой, белая панель с высокими снимками, плитки, две крупные карточки, ряд людей, подвал карточкой. Содержание и
+   Page»): снимок первого экрана в рамке с «язычком» под знак, строка «снимок — текст — снимок», белая панель, плитки, две крупные карточки, ряд людей, подвал карточкой. Содержание и
    снимки — наши, цвета — брендбука (стр. 9–11) вместо цветов образца: коралловый, бирюзовый, тёмно-синий. */
 
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
@@ -12,9 +11,9 @@ import { useRef, useState, type ReactNode } from 'react';
 import { num2 } from '@/entities/rating/lib/format';
 import { placeholderFigure } from '@/shared/lib/figure';
 
-import { newsDate } from '../format';
-import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
-import { coverOf, days, IMG, LOGO, LOGO_INVERSE, PartnerRow, type DesignProps } from './parts';
+import { dateTile, newsDate } from '../format';
+import { SOCIAL_LABEL, socialsOf } from '../social';
+import { coverOf, days, IMG, LOGO, PartnerRow, type DesignProps } from './parts';
 import { THEMES, themeStyle } from './themes';
 
 /* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
@@ -100,79 +99,101 @@ function Hero({ next }: { next: Event | undefined }) {
   );
 }
 
-/** Новости ✳ 20.12.2026: слева обложка той же новости, что в тексте, справа — следующая; все три колонки одной высоты. */
+/** Новости ✳ 20.12.2026 (просьба владельца продукта: «найди образцы, исправь блоки»; образец — biathlonworld.com): слева
+ *  заголовки, справа выбранная новость. Заголовок — не на снимке: обложки часто афиши с текстом. */
+const HEADLINES = 5;
+
 function News({ news }: { news: DesignProps['data']['news'] }) {
   const [i, setI] = useState(0);
+  const story = useRef<HTMLElement>(null);
   if (!news.length) return null;
-  const n = news[i];
-  const next = news.length > 1 ? news[(i + 1) % news.length] : null;
+  const list = news.slice(0, HEADLINES);
+  const n = list[i];
+  const pick = (k: number) => {
+    setI(k);
+    // На телефоне список — под новостью: выбранная иначе сменилась бы за краем экрана.
+    if (window.innerWidth < 1024) story.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   return (
-    <section className={`${INNER} grid gap-8 pt-14 md:pt-24 lg:h-[35rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,.8fr)] lg:gap-10 xl:gap-12`} data-testid="preview-news">
-      <Link href={`/news/${n.slug}`} aria-label={n.title} className="group relative isolate block overflow-hidden rounded-[24px] bg-sky-950/10 max-lg:aspect-[4/3]">
-        <img src={coverOf(n.slug, n.cover)} alt="" className={`${FILL} -z-10 object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.03]`} />
-      </Link>
-      <div className="flex min-h-0 flex-col items-start">
-        <span className="flex items-center gap-3 text-[14px] text-neutral-700"><Link href="/news" className={`${PILL} border-sky-950/25 text-sky-950 transition-colors hover:bg-white`}>Новости</Link>{newsDate(n.publishedOn)}</span>
-        <h2 className="m-0 mt-5 line-clamp-5 text-[26px] leading-[1.14] font-medium tracking-[-0.04em] text-pretty md:text-[32px]" data-testid="preview-news-title">{n.title}</h2>
-        {n.lead && <p className="m-0 mt-4 line-clamp-4 text-[16px] leading-[1.5] text-neutral-700">{n.lead}</p>}
-        <div className="mt-auto flex w-full items-center justify-between gap-4 pt-7"><Button href={`/news/${n.slug}`}>Читать</Button>{next && <Arrows onStep={(d) => setI((i + d + news.length) % news.length)} testId="preview-news-arrows" />}</div>
+    <section className="mt-14 rounded-[28px] bg-white p-5 md:mt-24 md:p-10" data-testid="preview-news">
+      <div className="mb-7 flex items-center justify-between gap-4 md:mb-9">
+        <h2 className={`${H2} ${H2_SIZE}`}>Новости</h2>
+        <Link href="/news" className={`${PILL} border-sky-950/25 text-sky-950 transition-colors hover:bg-sky-950 hover:text-white`}>Все новости</Link>
       </div>
-      {next && (
-        <Link href={`/news/${next.slug}`} className="group flex min-h-0 flex-col gap-4" data-testid="preview-news-next">
-          <span className="relative isolate block min-h-0 flex-1 overflow-hidden rounded-[24px] bg-sky-950/10 max-lg:aspect-[4/3] max-lg:flex-none"><img src={coverOf(next.slug, next.cover)} alt="" className={`${FILL} -z-10 object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.03]`} /></span>
-          <span className="flex flex-col gap-1.5"><span className="text-[14px] text-neutral-700">{newsDate(next.publishedOn)}</span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em]">{next.title}</span></span>
-        </Link>
-      )}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,.72fr)_minmax(0,1fr)] lg:gap-0">
+        <div className="flex flex-col max-lg:order-last lg:border-r lg:border-sky-950/20" data-testid="preview-headlines">
+          {list.map((x, k) => (
+            <button
+              key={x.slug}
+              type="button"
+              aria-pressed={k === i}
+              onClick={() => pick(k)}
+              className={`flex flex-1 cursor-pointer flex-col justify-center gap-1.5 border-0 bg-transparent py-4 text-left text-sky-950 transition-colors max-lg:border-t max-lg:border-sky-950/15 lg:px-6 lg:py-3.5 ${k === i ? 'lg:-mr-px lg:rounded-l-[18px] lg:border lg:border-r-white lg:border-sky-950/20 lg:bg-white' : 'lg:hover:bg-sky-950/[.04]'}`}
+              data-testid="preview-headline"
+            >
+              <span className="flex items-center gap-2.5 text-[14px] text-neutral-600">{k === i && <span className="size-2 rounded-full bg-(--pv-accent)" aria-hidden />}{newsDate(x.publishedOn)}</span>
+              <span className={`line-clamp-2 text-[17px] leading-[1.3] tracking-[-0.015em] ${k === i ? 'font-semibold' : 'font-medium'}`}>{x.title}</span>
+            </button>
+          ))}
+        </div>
+        <article ref={story} key={n.slug} className="flex scroll-mt-6 flex-col transition-opacity duration-300 lg:pl-10 starting:opacity-0" data-testid="preview-story">
+          <h3 className="m-0 line-clamp-3 pb-0.5 text-[26px] leading-[1.14] font-medium tracking-[-0.04em] text-pretty md:text-[34px] lg:min-h-[2.28em] lg:text-[28px] xl:line-clamp-2 xl:text-[30px]" data-testid="preview-news-title">{n.title}</h3>
+          <Link href={`/news/${n.slug}`} aria-label={n.title} className="group relative isolate mt-5 block aspect-[16/9] overflow-hidden rounded-[20px] bg-sky-950/10">
+            <img src={coverOf(n.slug, n.cover)} alt="" className={`${FILL} -z-10 object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.02]`} />
+          </Link>
+          <div className="mt-5 flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-8">
+            <p className="m-0 line-clamp-3 text-[16px] leading-[1.5] text-neutral-700 md:min-h-[4.5em]">{n.lead}</p>
+            <Button href={`/news/${n.slug}`}>Читать</Button>
+          </div>
+        </article>
+      </div>
     </section>
   );
 }
 
-const TABS = [['all', 'Все'], ['live', 'Идут'], ['soon', 'Скоро']] as const;
-const EVENT_PHOTOS = [`${IMG}/rally.webp`, `${IMG}/arena.webp`];
+/** Соревнования ✳ 20.12.2026 (образец — календарь sailgp.com): все ближайшие сразу высокими колонками, открыта одна —
+ *  сначала ближайшее. Снимки не нужны: у большинства турниров их нет. На телефоне колонки лежат строками. */
+const EVENTS = 7;
 
-function Events({ list, social }: { list: Event[]; social: DesignProps['settings']['social'] }) {
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
-  const [i, setI] = useState(0);
+function Day({ on }: { on: string | null }) {
+  const d = dateTile(on);
+  return d && <span className="flex items-baseline gap-1.5 lg:flex-col lg:items-center lg:gap-1"><span className="text-[20px] leading-none font-semibold tabular-nums lg:text-[26px]">{d.day}</span><span className="text-[13px] leading-none">{d.month}</span></span>;
+}
+
+function Events({ list, today }: { list: Event[]; today: string }) {
+  const [open, setOpen] = useState(0);
   if (!list.length) return null;
-  const shown = list.filter((t) => tab === 'all' || (t.status === 'in_progress') === (tab === 'live'));
-  const count = Math.max(1, shown.length);
-  const t = shown[i % count];
-  const links = socialsOf(social);
+  const shown = list.slice(0, EVENTS);
+  const live = (t: Event) => t.status === 'in_progress' || (!!t.startsOn && t.startsOn <= today && (t.endsOn ?? t.startsOn) >= today);
   return (
-    <section className={`${INNER} pt-14 md:pt-20`} data-testid="preview-events">
-      <div className="border-t border-sky-950/10 pt-10 md:pt-14">
-        <span className="flex size-16 items-center justify-center rounded-full bg-sky-950"><img src={LOGO_INVERSE} alt="" className="h-[17px] w-auto" /></span>
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14">
-          <div className="flex flex-col items-start">
-            <div className="flex gap-1.5" role="tablist" aria-label="Соревнования">
-              {TABS.map(([key, label]) => (
-                <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setI(0); }} className={`${PILL} cursor-pointer ${tab === key ? 'border-sky-950 bg-sky-950 text-white' : 'border-sky-950/25 bg-transparent text-sky-950'}`}>{label}</button>
-              ))}
-            </div>
-            <h2 className={`${H2} mt-6 text-[38px] leading-[1.04] md:text-[60px]`}>Соревнования по всему Казахстану</h2>
-            {links.length > 0 && (
-              <div className="mt-10 flex w-full max-w-[340px] flex-col gap-5 rounded-[20px] bg-sky-950 p-5 text-white">
-                <span className="text-[19px] font-medium tracking-[-0.03em]">Мы в соцсетях</span>
-                <span className="flex flex-wrap gap-2">{links.map((k) => <a key={k} href={social[k]} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] text-sky-950"><SocialIcon name={k} className="size-4" />{SOCIAL_LABEL[k]}</a>)}</span>
-              </div>
-            )}
-          </div>
-          <div className="flex flex-col gap-5">
-            {t ? (
-              <Link href={`/competitions/${t.id}`} className="grid min-h-[360px] gap-6 rounded-[24px] bg-(--pv-accent) p-4 text-(--pv-on) sm:grid-cols-[minmax(0,.82fr)_minmax(0,1fr)] md:p-5" data-testid="preview-event">
-                <span className="relative min-h-56 overflow-hidden rounded-[16px]"><img src={EVENT_PHOTOS[i % 2]} alt="" className={`${FILL} object-[62%_40%]`} /></span>
-                <span className="flex flex-col gap-4 p-1 md:p-3">
-                  <span className="text-[26px] leading-[1.12] font-medium tracking-[-0.04em] md:text-[32px]">{t.name}</span>
-                  <span className="text-[16px]">{[days(t.startsOn, t.endsOn), t.city].filter(Boolean).join(' · ')}</span>
-                  <span className="mt-3 inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white pr-1.5 pl-5 text-[15px] font-medium text-sky-950">О турнире <Round><ArrowUpRight className="size-4" aria-hidden /></Round></span>
-                  <span className="mt-auto self-end text-[15px] tabular-nums">{(i % count) + 1} / {shown.length}</span>
-                </span>
-              </Link>
-            ) : <div className="flex min-h-[360px] items-center justify-center rounded-[24px] bg-white text-neutral-600">Турниров нет</div>}
-            <div className="self-end"><Arrows onStep={(d) => setI((i + d + count) % count)} testId="preview-event-arrows" /></div>
-          </div>
-        </div>
+    <section className={`${INNER} pt-14 md:pt-24`} data-testid="preview-events">
+      <div className="mb-7 flex items-center justify-between gap-4 md:mb-10">
+        <h2 className={`${H2} ${H2_SIZE}`}>Соревнования</h2>
+        <Link href="/calendar" className={`${PILL} border-sky-950/25 text-sky-950 transition-colors hover:bg-sky-950 hover:text-white`}>Календарь</Link>
       </div>
+      <ul className="m-0 flex list-none flex-col overflow-hidden rounded-[28px] bg-sky-950 p-0 text-white lg:h-[500px] lg:flex-row">
+        {shown.map((t, i) => {
+          const number = String(i + 1).padStart(2, '0');
+          return i === open ? (
+            <li key={t.id} className="min-w-0 bg-(--pv-accent) text-(--pv-on) transition-[flex-grow] duration-500 motion-reduce:transition-none lg:grow-[5] lg:basis-0" data-testid="preview-event">
+              <div className="flex h-full flex-col gap-8 p-6 transition-opacity delay-150 duration-300 md:p-9 lg:p-7 xl:w-[30rem] xl:p-9 starting:opacity-0">
+                <span className="flex items-center gap-3 text-[15px]"><span className="tabular-nums">{number}</span><span className={`${PILL} border-current`}>{live(t) ? 'Идёт' : i === 0 ? 'Ближайшее' : 'Скоро'}</span></span>
+                <span className="line-clamp-4 pb-2 text-[32px] leading-[1.05] font-medium tracking-[-0.045em] text-balance md:text-[46px]">{t.name}</span>
+                <span className="mt-auto flex flex-col gap-1.5"><span className="text-[22px] leading-tight font-medium tracking-[-0.025em] md:text-[26px]">{days(t.startsOn, t.endsOn)}</span>{(t.city || t.venue) && <span className="text-[16px]">{[t.city, t.venue].filter(Boolean).join(' · ')}</span>}</span>
+                <Link href={`/competitions/${t.id}`} className="inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white pr-1.5 pl-5 text-[15px] font-medium text-sky-950 transition-colors hover:bg-neutral-100">О турнире <Round><ArrowUpRight className="size-4" aria-hidden /></Round></Link>
+              </div>
+            </li>
+          ) : (
+            <li key={t.id} className="min-w-0 border-white/20 transition-[flex-grow] duration-500 not-first:border-t motion-reduce:transition-none lg:grow lg:basis-0 lg:not-first:border-t-0 lg:not-first:border-l">
+              <button type="button" aria-expanded={false} onClick={() => setOpen(i)} className="flex size-full cursor-pointer items-center gap-4 border-0 bg-transparent px-6 py-5 text-left text-white transition-colors hover:bg-white/10 lg:flex-col lg:px-2 lg:py-8" data-testid="preview-event-closed">
+                <span className="flex shrink-0 items-center gap-2 text-[15px] tabular-nums lg:flex-col">{number}{live(t) && <span className="size-2 rounded-full bg-(--pv-second)" role="img" aria-label="Идёт" />}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-[1.25] font-medium tracking-[-0.02em] lg:max-h-[290px] lg:rotate-180 lg:self-center lg:text-[19px] lg:[writing-mode:vertical-rl]">{t.name}</span>
+                <span className="flex shrink-0 items-center gap-2 lg:flex-col lg:gap-2.5"><Day on={t.startsOn} />{t.endsOn && t.endsOn !== t.startsOn && <><span className="h-px w-2.5 bg-white/60" aria-hidden /><Day on={t.endsOn} /></>}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -339,7 +360,7 @@ function Footer({ settings }: DesignProps) {
   );
 }
 
-export function CourtDesign({ color, ...props }: DesignProps & { color: number }) {
+export function CourtDesign({ color, today, ...props }: DesignProps & { color: number; today: string }) {
   const theme = THEMES[color - 1] ?? THEMES[0];
   const open = props.data.sport.upcoming.filter((t) => t.status !== 'cancelled');
   return (
@@ -353,7 +374,7 @@ export function CourtDesign({ color, ...props }: DesignProps & { color: number }
       <div className="mx-auto w-full max-w-[1440px] px-2 md:px-3">
         <Hero next={open[0]} />
         <News news={props.data.news} />
-        <Events list={open} social={props.settings.social} />
+        <Events list={open} today={today} />
         <Gallery {...props} />
         <Rating {...props} />
         <Leaders {...props} />
