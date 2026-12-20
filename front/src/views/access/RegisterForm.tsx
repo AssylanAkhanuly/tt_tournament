@@ -62,7 +62,7 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
       return;
     }
     if (step === 3) {
-      // Почта или телефон заняты — сказать сейчас, а не после согласия; ведёт войти и добавить роль к своей учётке.
+      // Почта или телефон заняты — сказать сейчас, а не после согласия; ведёт войти в свою учётку.
       setBusy(true);
       const taken = await checkAccountTaken(account).catch(() => ({}) as Record<string, string[]>);
       setBusy(false);
@@ -101,12 +101,9 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
       {step === 2 && <IdentityField file={identity} onPick={pickIdentity} error={shown.identity} />}
       {step === 3 && <AccountFields value={account} onChange={setAccount} errors={shown} />}
       {step === 3 && [shown.email, shown.phone].some((t) => t?.includes('уже есть')) && (
-        <Link
-          href={'/login?next=' + encodeURIComponent(as === 'referee' ? '/register/referee' : '/register')}
-          className="self-start text-[14px] font-semibold text-(--accent) underline decoration-1 underline-offset-4"
-          data-testid="register-sign-in-instead"
-        >
-          {as === 'referee' ? 'Войти и стать судьёй' : 'Войти и стать спортсменом'}
+        // Учётка уже есть ✳ 21.12.2026: вторую не заводят — входят в свою, роль добавляется в кабинете («+ Добавить роль»).
+        <Link href="/login" className="self-start text-[14px] font-semibold text-(--accent) underline decoration-1 underline-offset-4" data-testid="register-sign-in-instead">
+          Войти в аккаунт
         </Link>
       )}
       {last && (

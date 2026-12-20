@@ -13,7 +13,8 @@ import { lastShell, lastShellKind, RoleShell, type ShellMemory } from '@/views/w
 
 import { MENU_SHELLS } from './shells';
 
-function shellFor(user: SessionUser | null): ShellMemory | null {
+/** Оболочка для страниц без своего кабинета — «Меню» и «Добавить роль». */
+export function shellFor(user: SessionUser | null): ShellMemory | null {
   const remembered = lastShell();
   if (remembered) return remembered;
   if (!user) return null;

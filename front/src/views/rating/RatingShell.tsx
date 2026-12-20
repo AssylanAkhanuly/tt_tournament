@@ -139,7 +139,7 @@ export function RatingShell({
       <AppShell
         role={{ title: 'Председатель ГСК' }}
         roles={workspacesOf(user)}
-        addRoleHref={!user.roles.some((r) => r.kind === 'referee') ? '/register/referee' : !user.roles.some((r) => r.kind === 'player') ? '/register' : undefined}
+        addRoleHref={!user.roles.some((r) => r.kind === 'referee') ? '/account/role?as=referee' : !user.roles.some((r) => r.kind === 'player') ? '/account/role?as=player' : undefined}
         person={{ name: user.name, email: user.email, avatar: user.avatar }}
         nav={nav.map(([label, , icon, children]) => ({
           label,
