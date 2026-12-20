@@ -15,7 +15,7 @@ import { placeholderFigure } from '@/shared/lib/figure';
 import { newsDate } from '../format';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
 import { coverOf, days, IMG, LOGO, LOGO_INVERSE, PartnerRow, type DesignProps } from './parts';
-import { PATTERN, THEMES, themeStyle } from './themes';
+import { THEMES, themeStyle } from './themes';
 
 /* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
 
@@ -328,8 +328,7 @@ export function CourtDesign({ color, ...props }: DesignProps & { color: number }
   const theme = THEMES[color - 1] ?? THEMES[0];
   const open = props.data.sport.upcoming.filter((t) => t.status !== 'cancelled');
   return (
-    <div className="site-palette relative isolate min-h-screen overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(theme)} data-testid="preview-court">
-      <div className={`pointer-events-none fixed inset-0 -z-10 ${PATTERN[theme.pattern]}`} aria-hidden />
+    <div className="site-palette min-h-screen overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(theme)} data-testid="preview-court">
       {/* Выбор схемы — только у варианта на просмотр. */}
       <nav aria-label="Цвета" className="fixed top-1/2 left-2 z-50 flex -translate-y-1/2 flex-col gap-1 rounded-full bg-white p-1.5 shadow-[0_14px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)]" data-testid="preview-colors">
         {THEMES.map((x, i) => (
