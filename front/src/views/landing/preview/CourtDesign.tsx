@@ -31,7 +31,7 @@ function Round({ children, dark = true, size = 'size-9' }: { children: ReactNode
 
 function Button({ href, children, light = false }: { href: string; children: ReactNode; light?: boolean }) {
   return (
-    <Link href={href} className={`group inline-flex h-12 w-fit items-center gap-4 rounded-full pr-1.5 pl-5 text-[15px] font-medium transition-colors ${light ? 'bg-white text-sky-950 hover:bg-neutral-100' : 'bg-sky-950 text-white hover:bg-sky-900'}`}>
+    <Link href={href} className={`group inline-flex h-12 w-fit shrink-0 items-center gap-4 rounded-full pr-1.5 pl-5 whitespace-nowrap text-[15px] font-medium transition-colors ${light ? 'bg-white text-sky-950 hover:bg-neutral-100' : 'bg-sky-950 text-white hover:bg-sky-900'}`}>
       {children}
       <Round dark={light}><ArrowUpRight className="size-4 transition-transform group-hover:rotate-45" aria-hidden /></Round>
     </Link>
@@ -56,23 +56,24 @@ type Event = DesignProps['data']['sport']['upcoming'][number];
 function Hero({ next }: { next: Event | undefined }) {
   return (
     <section className="relative isolate h-[calc(100svh-1rem)] max-h-[900px] min-h-[600px] overflow-hidden rounded-[22px] text-white md:rounded-[28px]" data-testid="preview-hero">
-      <img src={`${IMG}/court.webp`} alt="" fetchPriority="high" className={`${FILL} -z-20 object-[63%_50%] md:object-[90%_60%]`} />
-      <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_78%,transparent),transparent_58%)]" aria-hidden />
+      <img src={`${IMG}/court.webp`} alt="" fetchPriority="high" className={`${FILL} -z-20 object-[52%_50%] md:object-[70%_100%]`} />
+      <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_72%,transparent),transparent_60%)] md:bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_76%,transparent),transparent_36%)]" aria-hidden />
       {/* «Язычок» образца: страница заходит на снимок сверху посередине, в нём знак. */}
       <svg viewBox="0 0 300 78" className="absolute top-0 left-1/2 h-[62px] w-auto -translate-x-1/2 text-neutral-100 md:h-[78px]" aria-hidden><path fill="currentColor" d="M0 0h300c-26 0-34 12-44 34-12 28-24 44-52 44H96C68 78 56 62 44 34 34 12 26 0 0 0Z" /></svg>
       <Link href="/" aria-label="На главную" className="absolute top-2 left-1/2 -translate-x-1/2 md:top-2.5"><img src={LOGO} alt="QAZ TABLE TENNIS" className="h-9 w-auto md:h-12" /></Link>
       <nav aria-label="Разделы сайта" className="absolute inset-x-4 top-4 flex items-center justify-between md:inset-x-6 md:top-5">
         <div className="hidden gap-1.5 lg:flex">
-          {NAV.slice(0, 4).map(([href, label]) => <Link key={href} href={href} className={`inline-flex ${GLASS}`}>{label}</Link>)}
+          {NAV.slice(0, 4).map(([href, label]) => <Link key={href} href={href} className={`inline-flex lg:max-xl:last:hidden ${GLASS}`}>{label}</Link>)}
         </div>
         <div className="ml-auto flex gap-1.5">
           <Link href="/contacts" className={`hidden lg:inline-flex ${GLASS}`}>Контакты</Link>
           <Link href="/login" aria-label="Войти" className="inline-flex h-10 items-center gap-3 rounded-full bg-sky-950 p-1 text-[14px] md:pl-4"><span className="max-md:hidden">Войти</span> <Round dark={false} size="size-8"><ArrowUpRight className="size-4" aria-hidden /></Round></Link>
         </div>
       </nav>
-      <div className="absolute bottom-6 left-5 max-w-[calc(100%-2.5rem)] md:bottom-11 md:left-12 md:max-w-[46rem]">
-        <h1 className="m-0 text-[34px] leading-[1.04] font-normal tracking-[-0.05em] text-balance md:text-[52px] xl:text-[62px]">Федерация настольного тенниса Республики Казахстан</h1>
-        <div className="mt-6 md:mt-9"><Button href="/federation" light>О федерации</Button></div>
+      {/* Заголовок — под ногами игрока, кнопка — рядом, до карточки турнира. */}
+      <div className="absolute inset-x-5 bottom-6 flex flex-col items-start gap-6 md:right-72 md:bottom-9 md:left-10 xl:flex-row xl:items-end xl:justify-between">
+        <h1 className="m-0 text-[34px] leading-[1.04] font-normal tracking-[-0.05em] text-balance md:text-[32px] md:whitespace-nowrap xl:text-[41px] min-[87.5rem]:text-[50px]">Федерация настольного тенниса <br className="max-md:hidden" />Республики Казахстан</h1>
+        <Button href="/federation" light>О федерации</Button>
       </div>
       {next && (
         <Link href={`/competitions/${next.id}`} className="absolute right-6 bottom-6 hidden w-60 flex-col gap-5 rounded-[20px] bg-white p-5 text-sky-950 md:flex" data-testid="preview-next">
