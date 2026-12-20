@@ -23,8 +23,8 @@ export function Stepper({
         const done = i < current, on = i === current;
         return (
           <Fragment key={label}>
-            {i > 0 && <li aria-hidden className={'-mx-[28px] mt-[17px] h-0.5 flex-1 rounded-full ' + (i <= current ? 'bg-brand-600' : 'bg-neutral-200')} />}
-            <li className="relative z-[1] flex w-24 shrink-0 flex-col items-center gap-1.5 text-center" aria-current={on ? 'step' : undefined}>
+            {i > 0 && <li aria-hidden className={(steps.length > 3 ? '-mx-[20px] ' : '-mx-[28px] ') + 'mt-[17px] h-0.5 flex-1 rounded-full ' + (i <= current ? 'bg-brand-600' : 'bg-neutral-200')} />}
+            <li className={'relative z-[1] flex shrink-0 flex-col items-center gap-1.5 text-center ' + (steps.length > 3 ? 'w-16' : 'w-24')} aria-current={on ? 'step' : undefined}>
               <button
                 type="button"
                 disabled={!done || !onPick}

@@ -33,8 +33,10 @@ test('спортсмен регистрируется, исправляет во
   const player = await fresh(browser);
   await player.goto('/register');
   const submit = player.getByTestId('register-submit');
-  await expect(submit).toBeDisabled();
-  await player.getByLabel('Фамилия, имя, отчество').fill(name);
+  // ФИО — тремя полями ✳ 21.12.2026: первое слово — в «Фамилию», остальное — в «Имя».
+  await player.getByLabel('Фамилия', { exact: true }).fill(name.split(' ')[0]);
+  await player.getByLabel('Имя', { exact: true }).fill(name.split(' ').slice(1).join(' '));
+  await submit.click();
   await player.getByTestId('register-birth').getByRole('spinbutton').first().click();
   await player.keyboard.type('14032008');
   await player.getByTestId('register-sex').click();
@@ -43,20 +45,23 @@ test('спортсмен регистрируется, исправляет во
   await player.getByRole('option', { name: 'Карагандинская область', exact: true }).click();
   await submit.click();
 
-  // Не документ, а переименованный текст: отказ возвращает на шаг «Документ».
-  await expect(submit).toBeDisabled();
+  // Не документ, а переименованный текст: на месте его не распознать (вид — по содержимому, это знает сервер), отказ в конце
+  // возвращает на шаг «Документ».
+  await expect(player.getByTestId('register-steps')).toHaveAttribute('data-step', '2');
   await player.getByTestId('identity-input').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('text') });
   await submit.click();
   await player.getByLabel('Эл. почта').fill(`e2e-doc-${stamp}@fnt.kz`);
   await player.getByLabel('Пароль', { exact: true }).fill('Athlete-2026!');
   await player.getByLabel('Пароль ещё раз').fill('Athlete-2026!');
+  await submit.click();
   await player.getByTestId('register-consent').click();
-  await expect(submit).toBeDisabled();
   await player.getByTestId('register-truthful').click();
   await submit.click();
   await expect(player.getByTestId('error-identity')).toHaveText('Нужен PDF, JPG или PNG.');
+  await expect(player.getByTestId('register-steps')).toHaveAttribute('data-step', '2');
   await player.getByTestId('identity-input').setInputFiles(DOCUMENT);
   await expect(player.getByTestId('error-identity')).toHaveCount(0);
+  await submit.click();
   await submit.click();
   await submit.click();
 

@@ -8,7 +8,7 @@ import { Tongue } from './Tongue';
  *  продукта: «с шапкой»). Цвета сайта — переменными: рамки сайта (`SiteChrome`) на этих страницах нет. */
 export function AuthTop() {
   return (
-    <div className="absolute inset-x-0 top-0" style={themeStyle(THEMES[0])}>
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 [&>*]:pointer-events-auto" style={themeStyle(THEMES[0])}>
       <CourtHeader split />
       <Tongue />
     </div>

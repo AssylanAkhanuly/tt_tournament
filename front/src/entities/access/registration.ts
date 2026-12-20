@@ -11,8 +11,18 @@ import { request, send, type Raw } from './http';
 export type Sex = 'm' | 'f';
 export const SEX_LABEL: Record<Sex, string> = { m: 'Мужской', f: 'Женский' };
 
-/** Что спортсмен указывает о себе. */
-export type PersonalData = { name: string; birthDate: string | null; sex: Sex | null; region: string };
+/** Что человек указывает о себе. ФИО — тремя полями ✳ 21.12.2026 (просьба владельца продукта); сервер хранит одной строкой. */
+export type PersonalData = { lastName: string; firstName: string; middleName: string; birthDate: string | null; sex: Sex | null; region: string };
+
+/** «Фамилия Имя Отчество» одной строкой — как её хранит сервер. */
+export const fullName = (p: Pick<PersonalData, 'lastName' | 'firstName' | 'middleName'>) =>
+  [p.lastName, p.firstName, p.middleName].map((x) => x.trim()).filter(Boolean).join(' ');
+
+/** Строка ФИО — обратно в поля: первое слово — фамилия, второе — имя, остальное — отчество. */
+export function splitName(name: string): Pick<PersonalData, 'lastName' | 'firstName' | 'middleName'> {
+  const [lastName = '', firstName = '', ...rest] = name.trim().split(/\s+/);
+  return { lastName, firstName, middleName: rest.join(' ') };
+}
 
 export type Registration = {
   id: string;
@@ -39,7 +49,7 @@ export const REGISTRATION_TONE: Record<RegistrationStatus, 'warning' | 'danger' 
 /** Форма с файлом; снимок с телефона ужимается — тело запроса к серверу не больше 4,5 МБ. */
 async function formOf(p: PersonalData, identity: File | null, truthful: boolean) {
   const form = new FormData();
-  form.set('name', p.name);
+  form.set('name', fullName(p));
   form.set('birth_date', p.birthDate ?? '');
   form.set('sex', p.sex ?? '');
   form.set('region', p.region);

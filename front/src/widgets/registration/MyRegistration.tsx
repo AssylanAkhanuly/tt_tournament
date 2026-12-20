@@ -6,7 +6,7 @@
 import { Button, Chip, Spinner } from '@heroui/react';
 import { useState, type FormEvent } from 'react';
 
-import { REGISTRATION_TONE, resubmitRegistration, useMyRegistration, type AccessError, type PersonalData, type Registration } from '@/entities/access';
+import { REGISTRATION_TONE, resubmitRegistration, splitName, useMyRegistration, type AccessError, type PersonalData, type Registration } from '@/entities/access';
 import { useSession } from '@/entities/session';
 import { IdentityField, PersonalFields, Tick } from '@/features/player-registration';
 
@@ -57,7 +57,7 @@ export function MyRegistration({ as = 'player' }: { as?: 'player' | 'referee' })
 }
 
 function FixForm({ r, onSent, as }: { r: Registration; onSent: () => void; as: 'player' | 'referee' }) {
-  const [personal, setPersonal] = useState<PersonalData>({ name: r.name, birthDate: r.birthDate, sex: r.sex, region: r.region });
+  const [personal, setPersonal] = useState<PersonalData>({ ...splitName(r.name), birthDate: r.birthDate, sex: r.sex, region: r.region });
   const [identity, setIdentity] = useState<File | null>(null);
   const [truthful, setTruthful] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});

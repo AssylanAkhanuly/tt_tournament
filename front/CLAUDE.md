@@ -807,7 +807,7 @@ TypeScript-копия движка удалена вместе с её тест�
 сделан — QUESTIONS 19. Проверка — `e2e/access.spec.ts`.
 
 **Регистрация спортсмена с документом** ✳ (20.12.2026, роль 26; ACCESS.md «Регистрация спортсмена»): `/register` спортсмена —
-шаги `RegisterForm` (✳ 21.12.2026 — и судьи, `as`; `register-steps` с `data-step`; поля `register-birth|sex|region`, файл `identity-input`, снимок
+шаги `RegisterForm` (✳ 21.12.2026 — и судьи, `as`; пять шагов «ФИО · Данные · Документ · Вход · Согласие», проверка шага на месте — `registerChecks.ts`, ошибка имени — `error-first-name`; документ — площадка `identity-pick` с картинкой `IdCardSample`; `register-steps` с `data-step`; поля `register-birth|sex|region`, файл `identity-input`, снимок
 `identity-preview`, отметки `register-consent` и `register-truthful`; «Далее» и «Зарегистрироваться» — один
 `register-submit`, неактивен, пока шаг не заполнен). Поля и документ — `features/player-registration`, ими же правят
 возвращённое на `/player/registration` (`my-registration` с `data-status`, `registration-comment`, форма
