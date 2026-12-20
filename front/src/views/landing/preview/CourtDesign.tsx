@@ -25,6 +25,9 @@ const H2_SIZE = 'text-[30px] leading-[1.06] md:text-[48px]';
 const PILL = 'inline-flex h-8 w-fit items-center rounded-full border px-3 text-[13px] leading-none';
 const FILL = 'absolute inset-0 size-full object-cover';
 const SCROLL = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+/** Лента во всю ширину экрана: карточки уходят за оба края окна, а первая в покое стоит по левому краю колонки. */
+const WIDE = 'ml-[calc(50%-50vw)] w-screen';
+const EDGE = 'scroll-px-[max(1.25rem,calc(50vw-42.25rem))] px-[max(1.25rem,calc(50vw-42.25rem))] md:scroll-px-[max(2.75rem,calc(50vw-42.25rem))] md:px-[max(2.75rem,calc(50vw-42.25rem))]';
 
 function Round({ children, dark = true, size = 'size-9' }: { children: ReactNode; dark?: boolean; size?: string }) {
   return <span className={`flex shrink-0 items-center justify-center rounded-full ${size} ${dark ? 'bg-sky-950 text-white' : 'bg-white text-sky-950'}`}>{children}</span>;
@@ -46,6 +49,17 @@ function Arrows({ onStep, testId }: { onStep: (d: 1 | -1) => void; testId?: stri
       <button type="button" aria-label="Назад" onClick={() => onStep(-1)} className={`${base} border-sky-950/40 bg-transparent text-sky-950 hover:bg-white`}><ArrowLeft className="size-5" aria-hidden /></button>
       <button type="button" aria-label="Вперёд" onClick={() => onStep(1)} className={`${base} border-sky-950 bg-sky-950 text-white hover:bg-sky-900`}><ArrowRight className="size-5" aria-hidden /></button>
     </div>
+  );
+}
+
+/** Лента карточек со стрелками — сборная и альбомы ✳ 20.12.2026 (просьба владельца продукта: «прокрутка во всю ширину»). */
+function Strip({ children, label, testId }: { children: ReactNode; label: string; testId: string }) {
+  const row = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <div ref={row} role="group" aria-label={label} className={`${WIDE} ${EDGE} ${SCROLL} flex snap-x gap-3 overflow-x-auto py-1.5`} data-testid={testId}>{children}</div>
+      <div className="mt-5 flex justify-end px-3 md:px-8"><Arrows onStep={(d) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.6, behavior: 'smooth' })} testId={`${testId}-arrows`} /></div>
+    </>
   );
 }
 
@@ -86,29 +100,29 @@ function Hero({ next }: { next: Event | undefined }) {
   );
 }
 
-function Welcome({ news }: { news: DesignProps['data']['news'] }) {
+/** Новости ✳ 20.12.2026: слева обложка той же новости, что в тексте, справа — следующая; все три колонки одной высоты. */
+function News({ news }: { news: DesignProps['data']['news'] }) {
   const [i, setI] = useState(0);
   if (!news.length) return null;
   const n = news[i];
+  const next = news.length > 1 ? news[(i + 1) % news.length] : null;
   return (
-    <section className={`${INNER} grid gap-8 pt-14 md:pt-24 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14`} data-testid="preview-news">
-      <Link href="/teams" className="group relative isolate block aspect-square overflow-hidden rounded-[24px] text-white">
-        <img src={`${IMG}/face.webp`} alt="" className={`${FILL} -z-10 object-[50%_40%] transition-transform duration-500 group-hover:scale-[1.03]`} />
-        <span className={`${PILL} absolute top-5 left-5 border-white/80`}>Сборные</span>
-        <span className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3"><span className="text-[22px] leading-[1.1] font-medium tracking-[-0.03em]">Национальная<br />сборная Казахстана</span><Round><ArrowUpRight className="size-4" aria-hidden /></Round></span>
+    <section className={`${INNER} grid gap-8 pt-14 md:pt-24 lg:h-[35rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,.8fr)] lg:gap-10 xl:gap-12`} data-testid="preview-news">
+      <Link href={`/news/${n.slug}`} aria-label={n.title} className="group relative isolate block overflow-hidden rounded-[24px] bg-sky-950/10 max-lg:aspect-[4/3]">
+        <img src={coverOf(n.slug, n.cover)} alt="" className={`${FILL} -z-10 object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.03]`} />
       </Link>
-      <div className="flex flex-col items-start">
-        <span className={`${PILL} border-sky-950/25`}>Новости</span>
-        <h2 className="m-0 mt-6 line-clamp-6 text-[26px] leading-[1.14] font-medium tracking-[-0.04em] text-pretty md:text-[32px]" data-testid="preview-news-title">{n.title}</h2>
-        <div className="mt-8"><Button href={`/news/${n.slug}`}>Читать</Button></div>
-        <div className="mt-auto self-end pt-8"><Arrows onStep={(d) => setI((i + d + news.length) % news.length)} testId="preview-news-arrows" /></div>
+      <div className="flex min-h-0 flex-col items-start">
+        <span className="flex items-center gap-3 text-[14px] text-neutral-700"><Link href="/news" className={`${PILL} border-sky-950/25 text-sky-950 transition-colors hover:bg-white`}>Новости</Link>{newsDate(n.publishedOn)}</span>
+        <h2 className="m-0 mt-5 line-clamp-5 text-[26px] leading-[1.14] font-medium tracking-[-0.04em] text-pretty md:text-[32px]" data-testid="preview-news-title">{n.title}</h2>
+        {n.lead && <p className="m-0 mt-4 line-clamp-4 text-[16px] leading-[1.5] text-neutral-700">{n.lead}</p>}
+        <div className="mt-auto flex w-full items-center justify-between gap-4 pt-7"><Button href={`/news/${n.slug}`}>Читать</Button>{next && <Arrows onStep={(d) => setI((i + d + news.length) % news.length)} testId="preview-news-arrows" />}</div>
       </div>
-      <div className="flex flex-col gap-4">
-        <Link href={`/news/${n.slug}`} aria-label={n.title} className="group relative isolate block aspect-[1/.86] overflow-hidden rounded-[24px] bg-sky-950/10">
-          <img src={coverOf(n.slug, n.cover)} alt="" className={`${FILL} -z-10 object-[50%_15%] transition-transform duration-500 group-hover:scale-[1.03]`} />
+      {next && (
+        <Link href={`/news/${next.slug}`} className="group flex min-h-0 flex-col gap-4" data-testid="preview-news-next">
+          <span className="relative isolate block min-h-0 flex-1 overflow-hidden rounded-[24px] bg-sky-950/10 max-lg:aspect-[4/3] max-lg:flex-none"><img src={coverOf(next.slug, next.cover)} alt="" className={`${FILL} -z-10 object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.03]`} /></span>
+          <span className="flex flex-col gap-1.5"><span className="text-[14px] text-neutral-700">{newsDate(next.publishedOn)}</span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em]">{next.title}</span></span>
         </Link>
-        <span className="text-[14px] text-neutral-600">{newsDate(n.publishedOn)}</span>
-      </div>
+      )}
     </section>
   );
 }
@@ -163,27 +177,28 @@ function Events({ list, social }: { list: Event[]; social: DesignProps['settings
   );
 }
 
+/** Галерея ✳ 20.12.2026: последние альбомы, а не снимки одного — обложки в своих широких кадрах, люди не обрезаны. */
 function Gallery({ data }: DesignProps) {
-  const row = useRef<HTMLDivElement>(null);
-  const album = data.media.albums[0];
-  if (!album || !data.media.mosaic.length) return null;
+  const albums = data.media.albums.filter((a) => a.cover);
+  if (!albums.length) return null;
   return (
-    <section className="mt-14 rounded-[28px] bg-white px-4 py-8 md:mt-20 md:px-8 md:py-12" data-testid="preview-gallery">
-      <div className="relative flex flex-col items-center gap-4">
-        <Link href="/gallery" className={`${PILL} border-sky-950/25 text-sky-950 md:absolute md:top-3 md:left-0`}>Все альбомы</Link>
-        <h2 className={`${H2} ${H2_SIZE} text-center`}>Галерея</h2>
-      </div>
-      <div ref={row} className={`mt-8 flex snap-x gap-2 overflow-x-auto md:mt-10 ${SCROLL}`}>
-        {data.media.mosaic.map((src) => (
-          <Link key={src} href={`/gallery/${album.slug}`} aria-label={album.title} className="group relative isolate block aspect-[.8] w-[68vw] shrink-0 snap-start overflow-hidden rounded-[20px] sm:w-[calc((100%-1.5rem)/4)]">
-            <img src={src} alt="" loading="lazy" className={`${FILL} -z-10 object-[50%_25%] transition-transform duration-500 group-hover:scale-[1.04]`} />
-            <span className="absolute right-4 bottom-4"><Round><ArrowUpRight className="size-4" aria-hidden /></Round></span>
-          </Link>
-        ))}
-      </div>
-      <div className="mt-6 flex items-center justify-between gap-6">
-        <span className="max-w-md text-[15px] leading-[1.35] text-neutral-700">{album.title}</span>
-        <Arrows onStep={(d) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.5, behavior: 'smooth' })} testId="preview-gallery-arrows" />
+    <section className={`${WIDE} mt-14 bg-white py-12 md:mt-20 md:py-16`} data-testid="preview-gallery">
+      <div className="mx-auto max-w-[1440px] px-2 md:px-3">
+        <div className={`${INNER} mb-7 flex items-center justify-between gap-4 md:mb-10`}>
+          <h2 className={`${H2} ${H2_SIZE}`}>Галерея</h2>
+          <Link href="/gallery" className={`${PILL} border-sky-950/25 text-sky-950 transition-colors hover:bg-sky-950 hover:text-white`}>Все альбомы</Link>
+        </div>
+        <Strip label="Альбомы" testId="preview-albums">
+          {albums.map((a) => (
+            <Link key={a.slug} href={`/gallery/${a.slug}`} className="group flex w-[80vw] max-w-[460px] shrink-0 snap-start flex-col gap-4" data-testid="preview-album">
+              <span className="relative isolate block aspect-[3/2] overflow-hidden rounded-[20px] bg-sky-950/10">
+                <img src={a.cover!} alt="" loading="lazy" className={`${FILL} -z-10 object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]`} />
+                <span className="absolute right-4 bottom-4"><Round dark={false}><ArrowUpRight className="size-4" aria-hidden /></Round></span>
+              </span>
+              <span className="flex flex-col gap-1.5 pr-4"><span className="text-[14px] text-neutral-700">{newsDate(a.eventOn)} · {a.photos} фото</span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em] text-sky-950">{a.title}</span></span>
+            </Link>
+          ))}
+        </Strip>
       </div>
     </section>
   );
@@ -289,7 +304,7 @@ function Team({ data }: DesignProps) {
   return (
     <section className="pt-16 md:pt-28" data-testid="preview-team">
       <h2 className={`${H2} ${H2_SIZE} text-center`}>Национальная сборная</h2>
-      <div className={`mt-8 flex snap-x gap-3 overflow-x-auto px-3 md:mt-12 md:px-8 ${SCROLL}`}>{cards}</div>
+      <div className="mt-8 md:mt-12"><Strip label="Национальная сборная" testId="preview-players">{cards}</Strip></div>
     </section>
   );
 }
@@ -337,7 +352,7 @@ export function CourtDesign({ color, ...props }: DesignProps & { color: number }
       </nav>
       <div className="mx-auto w-full max-w-[1440px] px-2 md:px-3">
         <Hero next={open[0]} />
-        <Welcome news={props.data.news} />
+        <News news={props.data.news} />
         <Events list={open} social={props.settings.social} />
         <Gallery {...props} />
         <Rating {...props} />
