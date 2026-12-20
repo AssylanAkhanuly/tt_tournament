@@ -48,7 +48,7 @@ test('неверный пароль не пускает и говорит об �
   await page.getByLabel('Пароль').fill('не-тот-пароль');
   await page.getByRole('button', { name: 'Войти' }).click();
 
-  await expect(page.getByTestId('login-error')).toHaveText('Неверная почта или пароль');
+  await expect(page.getByTestId('login-error')).toHaveText('Неверная почта, телефон или пароль');
   await expect(page).toHaveURL(/\/login/);
 });
 

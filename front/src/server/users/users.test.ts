@@ -62,6 +62,12 @@ describe('login by email', () => {
     expect(lines.find((l) => l.startsWith('access_token'))).not.toMatch(/HttpOnly/);
   });
 
+  it('the same field takes a phone number, written any usual way', async () => {
+    await makeUser({ email: 'ref@fnt.kz', phone: '+77011234567', password: 'pass-12345', roles: ['referee'] });
+    for (const login of ['+7 701 123 45 67', '87011234567', '7 (701) 123-45-67']) expect((await signIn(login, 'pass-12345')).response.status).toBe(200);
+    for (const login of ['+7 701 123 45 68', '1234567']) expect((await signIn(login, 'pass-12345')).response.status).toBe(401);
+  });
+
   it('email is case-insensitive', async () => {
     await makeUser({ email: 'Gsk@Fnt.kz', password: 'pass-12345', roles: ['gsk_chairman'] });
     expect((await signIn('gsk@FNT.KZ', 'pass-12345')).response.status).toBe(200);
@@ -73,7 +79,7 @@ describe('login by email', () => {
     for (const [email, password] of [['gsk@fnt.kz', 'nope'], ['ghost@fnt.kz', 'pass-12345'], ['norole@fnt.kz', 'pass-12345']]) {
       const { response } = await signIn(email, password);
       expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ detail: 'Неверная почта или пароль.' });
+      expect(await response.json()).toEqual({ detail: 'Неверная почта, телефон или пароль.' });
     }
   });
 

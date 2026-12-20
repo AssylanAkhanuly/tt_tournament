@@ -215,7 +215,7 @@ export async function loginByEmail(email: string, password: string): Promise<Ses
   // Сервер отвечает одинаково на любую неудачу — неверная почта, пароль или
   // нет роли. Экран повторяет его: подсказка «такой почты нет» помогла бы
   // перебирать, какие почты заведены.
-  if (res.status === 401) throw new SessionError('Неверная почта или пароль', 401);
+  if (res.status === 401) throw new SessionError('Неверная почта, телефон или пароль', 401);
   if (!res.ok) throw new SessionError('Вход не удался: ошибка ' + res.status, res.status);
   return toUser(await res.json());
 }

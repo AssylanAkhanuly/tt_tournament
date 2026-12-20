@@ -33,7 +33,8 @@ export function checkStep(step: number, d: StepData, today: string): Record<stri
     const a = d.account;
     if (!EMAIL.test(a.email.trim())) e.email = 'Укажите почту — ею входят в систему.';
     const phone = a.phone.replace(/[\s()-]/g, '');
-    if (phone && !/^\+?\d{10,15}$/.test(phone)) e.phone = 'Телефон — цифрами, например +77011234567.';
+    if (!phone) e.phone = 'Укажите телефон.';
+    else if (!/^\+?\d{10,15}$/.test(phone)) e.phone = 'Телефон — цифрами, например +77011234567.';
     if (a.password.length < 8) e.password = 'Пароль — не короче 8 знаков.';
     else if (a.password !== a.confirmPassword) e.confirm_password = 'Пароли не совпадают.';
   } else {

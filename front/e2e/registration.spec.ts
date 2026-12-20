@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_TECHNICIAN } from './global-setup';
-import { confirmPlayer, DOCUMENT, signupPlayer } from './signup';
+import { confirmPlayer, DOCUMENT, phoneFor, signupPlayer } from './signup';
 
 /* Регистрация спортсмена с документом ✳ (20.12.2026, ACCESS.md «Регистрация спортсмена», flows/26): спортсмен входит
    сразу с пометкой «не подтверждён», технический специалист возвращает с замечанием, спортсмен исправляет, специалист
@@ -51,6 +51,7 @@ test('спортсмен регистрируется, исправляет во
   await player.getByTestId('identity-input').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('text') });
   await submit.click();
   await player.getByLabel('Эл. почта').fill(`e2e-doc-${stamp}@fnt.kz`);
+  await player.getByLabel('Телефон').fill(phoneFor(`e2e-doc-${stamp}@fnt.kz`));
   await player.getByLabel('Пароль', { exact: true }).fill('Athlete-2026!');
   await player.getByLabel('Пароль ещё раз').fill('Athlete-2026!');
   await submit.click();

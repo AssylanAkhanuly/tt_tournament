@@ -152,7 +152,7 @@ export function LoginView() {
             </div>
           )}
           <form onSubmit={onSubmit} className="flex flex-col gap-3">
-            <TextInput label="Эл. почта" type="email" autoComplete="email" value={email} onChange={setEmail} />
+            <TextInput label="Эл. почта или телефон" autoComplete="username" value={email} onChange={setEmail} />
             <TextInput
               label="Пароль"
               type="password"

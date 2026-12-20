@@ -79,16 +79,28 @@ export async function loginRoute(request: Request) {
   return withCookies(await serializeUser(user), user.id);
 }
 
-/** POST login/email/ — по почте, только учётке с ролью. Ответ на любую неудачу один: иначе по разнице
- *  можно перебрать, какие почты заведены. */
+/** Номер телефона цифрами, как его могли записать: «+7 701…», «8 701…» и «7701…» — один номер. */
+export function phoneVariants(login: string): string[] {
+  const digits = login.replace(/\D/g, '');
+  if (digits.length < 10) return [];
+  if (digits.length === 11 && (digits[0] === '7' || digits[0] === '8')) return ['7' + digits.slice(1), '8' + digits.slice(1)];
+  return [digits];
+}
+
+/** POST login/email/ {email, password} — по почте **или телефону** в том же поле ✳ (21.12.2026, просьба владельца продукта):
+ *  есть «@» — почта, иначе — номер. Только учётке с ролью. Ответ на любую неудачу один: иначе по разнице можно перебрать,
+ *  какие почты и номера заведены. */
 export async function loginEmailRoute(request: Request) {
   const data = await body(request);
-  const email = str(data.email).trim();
-  const [user] = email
-    ? await db().select().from(usersUser).where(sql`upper(${usersUser.email}) = upper(${email})`).limit(1)
-    : [];
+  const login = str(data.email).trim();
+  const phones = login.includes('@') ? [] : phoneVariants(login);
+  const [user] = login.includes('@')
+    ? await db().select().from(usersUser).where(sql`upper(${usersUser.email}) = upper(${login})`).limit(1)
+    : phones.length
+      ? await db().select().from(usersUser).where(sql`regexp_replace(${usersUser.phone}, '\D', '', 'g') in (${sql.join(phones.map((p) => sql`${p}`), sql`, `)})`).limit(1)
+      : [];
   if (!user || !user.isActive || !(await hasRole(user, ...ALL_ROLES)) || !checkPassword(str(data.password), user.password)) {
-    return json({ detail: 'Неверная почта или пароль.' }, { status: 401 });
+    return json({ detail: 'Неверная почта, телефон или пароль.' }, { status: 401 });
   }
   return withCookies(await serializeUser(user, request), user.id);
 }

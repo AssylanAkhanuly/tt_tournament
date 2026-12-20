@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_COACH } from './global-setup';
-import { DOCUMENT, signupPlayer } from './signup';
+import { DOCUMENT, phoneFor, signupPlayer } from './signup';
 
 /* Пользователи и роли, приглашения, регистрация, журнал действий ✳ (30.11.2026, flows/01 Э1.5, Э1.7,
    Э1.10, Э1.11; flows/00 Э0.5–Э0.7; ACCESS.md). Проверяется то, что сломается при поломке: роль из
@@ -214,6 +214,7 @@ test('регистрация: судья с регионом попадает в
   await page.getByTestId('identity-input').setInputFiles(DOCUMENT);
   await page.getByTestId('register-submit').click();
   await page.getByLabel('Эл. почта').fill(`e2e-ref-${stamp}@fnt.kz`);
+  await page.getByLabel('Телефон').fill(phoneFor(`e2e-ref-${stamp}@fnt.kz`));
   await page.getByLabel('Пароль', { exact: true }).fill('Referee-2026!');
   await page.getByLabel('Пароль ещё раз').fill('Referee-2026!');
   await page.getByTestId('register-submit').click();
@@ -243,6 +244,7 @@ test('регистрация: судья с регионом попадает в
   await athlete.getByTestId('identity-input').setInputFiles(DOCUMENT);
   await athlete.getByTestId('register-submit').click();
   await athlete.getByLabel('Эл. почта').fill(`e2e-ath-${stamp}@fnt.kz`);
+  await athlete.getByLabel('Телефон').fill(phoneFor(`e2e-ath-${stamp}@fnt.kz`));
   await athlete.getByLabel('Пароль', { exact: true }).fill('short');
   await athlete.getByLabel('Пароль ещё раз').fill('short');
   await athlete.getByTestId('register-submit').click();

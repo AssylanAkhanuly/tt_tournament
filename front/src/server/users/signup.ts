@@ -50,6 +50,8 @@ export async function signupRoute(request: Request) {
     // Регион постоянного учёта судьи (Э0.7) — только Казахстан: от него коэффициент 1,5 за выезд в рейтинге судей.
     const region = String(data.region ?? '').trim();
     if (kind === 'referee' && !REGIONS.includes(region)) errors.region = ['Выберите регион Казахстана.'];
+    // Телефон обязателен ✳ 21.12.2026: им входят так же, как почтой (`loginEmailRoute`).
+    if (!String(data.phone ?? '').trim()) errors.phone = ['Укажите телефон.'];
     if (!ticked(data.consent)) errors.consent = ['Нужно согласие на обработку персональных данных.'];
     if (!fields.ok || Object.keys(errors).length) return { errors };
     const user = await createAccount(tx, fields.value);

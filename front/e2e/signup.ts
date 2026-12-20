@@ -12,10 +12,13 @@ export const DOCUMENT = {
   buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
 };
 
+/** Свой номер на каждую учётку проверок: телефон при регистрации обязателен и не повторяется ✳ 21.12.2026. */
+export const phoneFor = (email: string) => '+7' + String([...email].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1e10, 7)).padStart(10, '0');
+
 export async function signupPlayer(request: APIRequestContext, who: { name: string; email: string; password: string }, as: 'player' | 'referee' = 'player'): Promise<{ id: string }> {
   const r = await request.post('/api/auth/signup/', {
     multipart: {
-      as, name: who.name, email: who.email, password: who.password, confirm_password: who.password,
+      as, name: who.name, email: who.email, phone: phoneFor(who.email), password: who.password, confirm_password: who.password,
       birth_date: '2008-03-14', sex: 'm', region: 'Алматы', consent: 'true', truthful: 'true', identity: DOCUMENT,
     },
   });
