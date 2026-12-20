@@ -462,6 +462,26 @@ storage: "7 · ДАННЫЕ · два разных хранилища" {
       details: "список «поле: было → стало»"
     }
 
+    # Регистрация спортсмена с документом ✳ 20.12.2026 (flows/00 Э0.5, flows/26;
+    # ACCESS.md): входит сразу, но «не подтверждён», пока технический специалист не
+    # сверит данные с документом. Нет строки — учётка заведена иначе, подтверждать нечего.
+    player_registration: PLAYER_REGISTRATION {
+      shape: sql_table
+      class: new
+      user_id: uuid {constraint: [primary_key; foreign_key]}
+      birth_date: date
+      sex: "мужской | женский"
+      region: "из закреплённого списка"
+      identity_file: "закрытое хранилище; видят спортсмен и технический специалист"
+      status: "на проверке | нужны исправления | подтверждён"
+      comment: "что исправить"
+      consent_at: "datetime — согласие на обработку данных"
+      truth_confirmed_at: "datetime — «данные достоверны»"
+      submitted_at: datetime
+      decided_at: datetime
+      decided_by_id: uuid {constraint: foreign_key}
+    }
+
     # Документ судьи на проверке ✳ 30.11.2026 (flows/05 Э5.6, flows/00j Э0.11;
     # REFEREES.md): судья добавляет черновиком и подаёт, председатель ГСК принимает с
     # баллами или отклоняет с причиной. Категория судьи — категория последнего

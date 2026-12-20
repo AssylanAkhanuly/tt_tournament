@@ -33,6 +33,10 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   invitation_accepted: { label: 'Принял приглашение', category: 'accounts' },
   invitation_declined: { label: 'Отказался от приглашения', category: 'accounts' },
   registered: { label: 'Зарегистрировался', category: 'accounts' },
+  // Проверка регистрации спортсмена ✳ (20.12.2026, registration/service.ts).
+  registration_confirmed: { label: 'Подтвердил регистрацию', category: 'accounts' },
+  registration_returned: { label: 'Вернул регистрацию на исправление', category: 'accounts' },
+  registration_resubmitted: { label: 'Исправил данные регистрации', category: 'accounts' },
   // Свои данные ✳ (30.11.2026, users/profile.ts): контакты — логин и связь, фото — лицо человека в системе.
   contacts_changed: { label: 'Изменил контакты', category: 'accounts' },
   avatar_changed: { label: 'Сменил фото', category: 'accounts' },

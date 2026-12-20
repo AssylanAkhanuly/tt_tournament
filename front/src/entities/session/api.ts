@@ -55,6 +55,8 @@ export const ROLE_CLUB_HEAD_COACH = 'club_head_coach';
 export const ROLE_LAWYER = 'lawyer';
 /** Экономист / бухгалтер ✳ (08.12.2026, роль 2): кабинет `/economist` — взносы и виды платежей. */
 export const ROLE_ECONOMIST = 'economist';
+/** Технический специалист ✳ (20.12.2026, роль 26): кабинет `/technician` — регистрации спортсменов. */
+export const ROLE_TECHNICIAN = 'technician';
 
 /** Рабочие места ролей, у которых в приложении есть кабинет: короткое
  *  название (полное с сервера длинное для меню) и адрес. Порядок — старшинство:
@@ -70,6 +72,7 @@ const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_REGIONAL_REFEREE_CHAIR, title: 'Председатель коллегии региона', to: '/region-referees' },
   { kind: ROLE_LAWYER, title: 'Юрист', to: '/lawyer' },
   { kind: ROLE_ECONOMIST, title: 'Экономист', to: '/economist' },
+  { kind: ROLE_TECHNICIAN, title: 'Технический специалист', to: '/technician' },
   { kind: ROLE_REFEREE, title: 'Судья', to: '/referee' },
   // После судьи: главный судья — роль одного турнира, а судья входит в свой
   // кабинет; в кабинет главного судьи — из меню «Работать как».
@@ -148,7 +151,12 @@ export type SessionUser = {
   /** Фото ✳ (09.12.2026) — в карточке человека оболочки. */
   avatar: string | null;
   roles: SessionRole[];
+  /** Состояние регистрации спортсмена ✳ (20.12.2026); заведён иначе — `null`. */
+  registration: RegistrationStatus | null;
 };
+
+/** На проверке · нужны исправления · подтверждён. */
+export type RegistrationStatus = 'pending' | 'changes' | 'confirmed';
 
 export class SessionError extends Error {
   constructor(
@@ -168,6 +176,7 @@ export const toUser = (raw: Record<string, unknown>): SessionUser => ({
   name: String(raw.name ?? ''),
   email: (raw.email as string | null) ?? null,
   avatar: (raw.avatar as string | null) ?? null,
+  registration: (raw.registration as RegistrationStatus | null) ?? null,
   roles: ((raw.roles as RawRole[] | undefined) ?? []).map((r) => ({
     kind: String(r.kind ?? ''),
     label: String(r.label ?? ''),

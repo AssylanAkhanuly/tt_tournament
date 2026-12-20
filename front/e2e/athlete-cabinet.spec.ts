@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_PLAYER, E2E_REFEREE } from './global-setup';
+import { signupPlayer } from './signup';
 
 /* Кабинет спортсмена ✳ (30.11.2026, flows/14 Э14.3–Э14.6, Э14.9).
 
@@ -34,11 +35,7 @@ async function adminApi(request: APIRequestContext) {
 async function registerPlayer(page: Page, label: string, slug: string) {
   const stamp = Date.now();
   const who = { email: `e2e-${slug}-${stamp}@fnt.kz`, password: 'E2e-Self-2026', name: `[e2e] ${label} ${stamp}` };
-  const r = await page.request.post('/api/auth/signup/', {
-    data: { as: 'player', name: who.name, email: who.email, password: who.password, confirm_password: who.password, consent: true },
-  });
-  expect(r.status(), await r.text()).toBe(201);
-  return { ...who, id: ((await r.json()) as { id: string }).id };
+  return { ...who, id: (await signupPlayer(page.request, who)).id };
 }
 
 const userIdOf = async (request: APIRequestContext, tid: string, email: string, role = 'player') => {
@@ -241,10 +238,7 @@ test('«Изменение данных»: контакты и фото, отк�
   test.setTimeout(90_000);
   const me = await registerPlayer(page, 'Данные', 'data');
   const taken = `e2e-taken-${Date.now()}@fnt.kz`;
-  const other = await request.post('/api/auth/signup/', {
-    data: { as: 'player', name: `[e2e] Занятая почта ${Date.now()}`, email: taken, password: 'E2e-Self-2026', confirm_password: 'E2e-Self-2026', consent: true },
-  });
-  expect(other.status()).toBe(201);
+  await signupPlayer(request, { name: `[e2e] Занятая почта ${Date.now()}`, email: taken, password: 'E2e-Self-2026' });
 
   // Только что зарегистрированный — без рейтинговой карточки: шапка с именем и «Изменить данные» всё равно есть.
   await page.goto('/player');

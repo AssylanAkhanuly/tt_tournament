@@ -43,6 +43,7 @@ import { NationalMemberView } from './NationalViews';
 import { playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_PROFILE } from './playerNav';
 import { MyFeesBoard } from '@/widgets/fees';
+import { MyRegistration } from '@/widgets/registration';
 
 function PlayerShell({ active, sub, actions, floatActions, title, back, phoneBare, children }: {
   active: string;
@@ -197,6 +198,16 @@ export function PlayerDataView() {
   return (
     <PlayerShell active="" title="Изменение данных" back={{ label: 'Профиль', onPress: () => router.push(PLAYER_PROFILE) }}>
       <MyDataBoard />
+    </PlayerShell>
+  );
+}
+
+/** Своя регистрация ✳ (20.12.2026): на проверке, возвращена с замечанием или подтверждена. */
+export function PlayerRegistrationView() {
+  const router = useRouter();
+  return (
+    <PlayerShell active="" title="Регистрация" back={{ label: 'Профиль', onPress: () => router.push(PLAYER_PROFILE) }}>
+      <MyRegistration />
     </PlayerShell>
   );
 }

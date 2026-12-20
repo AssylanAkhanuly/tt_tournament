@@ -10,6 +10,8 @@ export interface CallOptions {
   user?: string | null;
   method?: string;
   body?: unknown;
+  /** Форма с файлом вместо JSON. */
+  form?: FormData;
   params?: Record<string, string>;
   url?: string;
 }
@@ -17,9 +19,9 @@ export interface CallOptions {
 export async function call(route: Route, opts: CallOptions = {}) {
   const jar: Record<string, string> = opts.user ? { access_token: await issue(opts.user, 'access') } : {};
   const request = new Request(opts.url ?? 'http://test/api/x/', {
-    method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
-    headers: { Cookie: cookieHeader(jar), 'Content-Type': 'application/json' },
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    method: opts.method ?? (opts.body === undefined && !opts.form ? 'GET' : 'POST'),
+    headers: { Cookie: cookieHeader(jar), ...(opts.form ? {} : { 'Content-Type': 'application/json' }) },
+    body: opts.form ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
   });
   return route(request, { params: Promise.resolve(opts.params ?? {}) } as never);
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { E2E_ECONOMIST, E2E_PLAYER } from './global-setup';
+import { signupPlayer } from './signup';
 
 /* Кабинет экономиста ✳ (08.12.2026; роль 2 по карте ролей `diagrams/flow-roles.d2`, FEES.md): платёж один — годовой
    взнос спортсмена; экономист задаёт сумму с основанием окном с плитки «Взнос» → спортсмен прикладывает квитанцию → «Отказать с причиной»
@@ -168,8 +169,7 @@ test('экономист среди других ролей: выдача в «�
   const name = `[e2e] Все роли ${stamp}`;
   const who = { email: `e2e-allroles-${stamp}@fnt.kz`, password: 'All-Roles-2026!' };
   const ctx0 = await fresh(browser);
-  const signup = await ctx0.request.post('/api/auth/signup/', { data: { as: 'player', name, email: who.email, password: who.password, confirm_password: who.password, consent: true } });
-  expect(signup.status(), await signup.text()).toBe(201);
+  await signupPlayer(ctx0.request, { name, email: who.email, password: who.password });
   await ctx0.close();
 
   // Администратор выдаёт три роли системы — последней «Экономист».

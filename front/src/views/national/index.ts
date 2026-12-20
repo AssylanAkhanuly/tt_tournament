@@ -7,4 +7,4 @@ export {
   type MemberSection,
 } from './NationalViews';
 export { playerMenuShell } from './playerAccount';
-export { PlayerAnalyticsView, PlayerCalendarView, PlayerHomeView, PlayerDataView, PlayerFeesView, PlayerMatchView, PlayerNewsView, PlayerPlayedView, PlayerProfilePartView, PlayerTournamentView, PlayerView } from './PlayerViews';
+export { PlayerAnalyticsView, PlayerCalendarView, PlayerHomeView, PlayerDataView, PlayerFeesView, PlayerRegistrationView, PlayerMatchView, PlayerNewsView, PlayerPlayedView, PlayerProfilePartView, PlayerTournamentView, PlayerView } from './PlayerViews';

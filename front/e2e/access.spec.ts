@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_COACH } from './global-setup';
+import { DOCUMENT, signupPlayer } from './signup';
 
 /* Пользователи и роли, приглашения, регистрация, журнал действий ✳ (30.11.2026, flows/01 Э1.5, Э1.7,
    Э1.10, Э1.11; flows/00 Э0.5–Э0.7; ACCESS.md). Проверяется то, что сломается при поломке: роль из
@@ -40,10 +41,7 @@ async function find(page: Page, testId: string, typed: string, option: string) {
 /** Учётка проверок через регистрацию — из отдельного контекста, чтобы не трогать сессию страницы. */
 async function registered(browser: Browser, name: string, email: string, password: string) {
   const ctx = await fresh(browser);
-  const r = await ctx.request.post('/api/auth/signup/', {
-    data: { as: 'player', name, email, password, confirm_password: password, consent: true },
-  });
-  expect(r.status(), await r.text()).toBe(201);
+  await signupPlayer(ctx.request, { name, email, password });
   await ctx.close();
 }
 
@@ -218,10 +216,18 @@ test('регистрация: судья с регионом попадает в
   await athlete.goto('/register');
   await expect(athlete.getByTestId('register-form')).toHaveAttribute('data-as', 'player');
   await athlete.getByLabel('Фамилия, имя, отчество').fill(`[e2e] Спортсмен ${stamp}`);
+  await athlete.getByTestId('register-birth').getByRole('spinbutton').first().click();
+  await athlete.keyboard.type('14032008');
+  await pick(athlete, 'register-sex', 'Мужской');
+  await find(athlete, 'register-region', 'Караганд', 'Карагандинская область');
+  await athlete.getByTestId('register-submit').click();
+  await athlete.getByTestId('identity-input').setInputFiles(DOCUMENT);
+  await athlete.getByTestId('register-submit').click();
   await athlete.getByLabel('Эл. почта').fill(`e2e-ath-${stamp}@fnt.kz`);
   await athlete.getByLabel('Пароль', { exact: true }).fill('short');
   await athlete.getByLabel('Пароль ещё раз').fill('short');
   await athlete.getByTestId('register-consent').click();
+  await athlete.getByTestId('register-truthful').click();
   await athlete.getByTestId('register-submit').click();
   await expect(athlete.getByTestId('error-password')).toHaveText('Пароль — не короче 8 знаков.');
   await athlete.getByLabel('Пароль', { exact: true }).fill('Athlete-2026!');

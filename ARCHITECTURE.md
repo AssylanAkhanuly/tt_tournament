@@ -1073,6 +1073,8 @@ erDiagram
     USER ||--o{ INVITATION : "приглашает"
     INVITATION }o--o| USER : "принята учёткой"
     AUDIT_ENTRY }o--o| USER : "кого касается (без ключа)"
+    USER ||--o| PLAYER_REGISTRATION : "спортсмен регистрируется"
+    PLAYER_REGISTRATION }o--o| USER : "решил технический специалист"
     USER ||--o{ REFEREE_DOCUMENT : "судья подаёт"
     REFEREE_DOCUMENT }o--o| USER : "решил председатель"
     ATTESTATION_TOPIC ||--o{ ATTESTATION_QUESTION : "вопросы темы"
@@ -1225,6 +1227,20 @@ erDiagram
         string object "тип, id, подпись"
         uuid subjectId "кого касается"
         json details "поле: было → стало"
+    }
+    PLAYER_REGISTRATION {
+        uuid userId PK
+        date birthDate
+        string sex "мужской | женский"
+        string region
+        string identityFile "закрытое хранилище"
+        string status "на проверке | нужны исправления | подтверждён"
+        string comment "что исправить"
+        datetime consentAt "согласие на обработку данных"
+        datetime truthConfirmedAt "данные достоверны"
+        datetime submittedAt
+        datetime decidedAt
+        uuid decidedById FK
     }
     REFEREE_DOCUMENT {
         uuid id PK

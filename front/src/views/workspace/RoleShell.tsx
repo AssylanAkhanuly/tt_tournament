@@ -49,6 +49,7 @@ export function RoleShell({
   underReferee,
   menuPage,
   floatActions,
+  notice,
   children,
 }: {
   /** Вид роли (`Role.kind` на сервере), без которой в кабинет не пускаем;
@@ -97,6 +98,8 @@ export function RoleShell({
   menuPage?: boolean;
   /** Полоса действий — плавающей плашкой поверх содержимого (`AppShell`). */
   floatActions?: boolean;
+  /** Полоса над страницей (`AppShell`). */
+  notice?: ReactNode;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -104,7 +107,7 @@ export function RoleShell({
   const { user, loading, hasRole, signOut } = useSession();
   const allowed = (Array.isArray(kind) ? kind : [kind]).some((k) => hasRole(k));
   // Кабинет запоминает себя для страницы «Меню» ✳ (13.12.2026): `/menu` рисует ту же оболочку — разделы, роль, цифры.
-  if (!menuPage && allowed && !(underReferee && hasRole(ROLE_REFEREE))) rememberShell({ kind, title, nav, profileHref, account, accountBanner, accountAvatar, accountLinks, accountMenu, home });
+  if (!menuPage && allowed && !(underReferee && hasRole(ROLE_REFEREE))) rememberShell({ kind, title, nav, profileHref, account, accountBanner, accountAvatar, accountLinks, accountMenu, home, notice });
 
   useEffect(() => {
     if (!loading && !allowed) router.replace('/login?next=' + encodeURIComponent(path));
@@ -162,6 +165,7 @@ export function RoleShell({
       onSignOut={() => void signOut()}
       menuPage={menuPage}
       floatActions={floatActions}
+      notice={notice}
       onOpenMenu={() => router.push(MENU_PATH)}
     >
       {children}

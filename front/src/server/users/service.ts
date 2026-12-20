@@ -3,7 +3,7 @@ import 'server-only';
 import { asc, eq, inArray } from 'drizzle-orm';
 
 import { db } from '../db/client';
-import { clubsClubadmin, ratingRatingprofile, tournamentsTournament, usersRole, usersUser } from '../db/schema';
+import { clubsClubadmin, playerRegistration, ratingRatingprofile, tournamentsTournament, usersRole, usersUser } from '../db/schema';
 import { fileUrl } from '../files/storage';
 import type { User } from '../auth/session';
 
@@ -35,6 +35,8 @@ export const ROLE_LABELS: Record<string, string> = {
   club_head_coach: 'Главный тренер клуба',
   lawyer: 'Юрист',
   economist: 'Экономист',
+  // Проверяет регистрации спортсменов ✳ (20.12.2026, роль 26; registration/service.ts).
+  technician: 'Технический специалист',
 };
 
 export const roleLabel = (kind: string) => ROLE_LABELS[kind] ?? kind;
@@ -48,18 +50,21 @@ export async function rolesOf(userIds: string[]) {
   return by;
 }
 
-/** `UserSerializer` для нескольких учёток разом — три запроса на всех, а не по три на каждого. */
+/** `UserSerializer` для нескольких учёток разом — четыре запроса на всех, а не по три на каждого. */
 export async function serializeUsers(users: User[], request?: Request) {
   const ids = users.map((u) => u.id);
   if (!ids.length) return [];
-  const [roles, profiles, clubs] = await Promise.all([
+  const [roles, profiles, clubs, registrations] = await Promise.all([
     rolesOf(ids),
     db().select({ userId: ratingRatingprofile.userId, value: ratingRatingprofile.value }).from(ratingRatingprofile)
       .where(inArray(ratingRatingprofile.userId, ids)),
     db().select({ userId: clubsClubadmin.userId, clubId: clubsClubadmin.clubId }).from(clubsClubadmin)
       .where(inArray(clubsClubadmin.userId, ids)).orderBy(asc(clubsClubadmin.id)),
+    db().select({ userId: playerRegistration.userId, status: playerRegistration.status }).from(playerRegistration)
+      .where(inArray(playerRegistration.userId, ids)),
   ]);
   const rating = new Map(profiles.map((p) => [p.userId, p.value]));
+  const registration = new Map(registrations.map((r) => [r.userId, r.status]));
   return users.map((u) => ({
     id: u.id,
     phone: u.phone,
@@ -71,6 +76,8 @@ export async function serializeUsers(users: User[], request?: Request) {
     roles: (roles.get(u.id) ?? []).map((r) => ({ kind: r.kind, label: roleLabel(r.kind), scope: r.scope, scope_id: r.scopeId, region: r.region })),
     club_ids_admin: clubs.filter((c) => c.userId === u.id).map((c) => String(c.clubId)),
     avatar: fileUrl(u.avatar, request),
+    // Состояние регистрации спортсмена ✳ (20.12.2026): `pending` | `changes` | `confirmed`; заведён иначе — `null`.
+    registration: registration.get(u.id) ?? null,
   }));
 }
 

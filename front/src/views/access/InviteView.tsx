@@ -26,7 +26,9 @@ import { afterSignIn, toUser, useSession } from '@/entities/session';
 import { AuthScreen, FullScreen, TextInput } from '@/shared/kit/app';
 import { useLoad } from '@/shared/lib/useLoad';
 
-import { AccountFields, EMPTY_ACCOUNT, FieldError } from './AccountFields';
+import { FieldError } from '@/shared/ui/FieldError';
+
+import { AccountFields, EMPTY_ACCOUNT } from './AccountFields';
 
 const CLOSED: Record<Exclude<InvitationState, 'pending'>, string> = {
   expired: 'Срок приглашения вышел',

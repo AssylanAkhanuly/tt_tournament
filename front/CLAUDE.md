@@ -806,6 +806,19 @@ TypeScript-копия движка удалена вместе с её тест�
 «Зарегистрироваться» и «Стать судьёй» (`register-links`). Вход по ИИН и коду не
 сделан — QUESTIONS 19. Проверка — `e2e/access.spec.ts`.
 
+**Регистрация спортсмена с документом** ✳ (20.12.2026, роль 26; ACCESS.md «Регистрация спортсмена»): `/register` спортсмена —
+шаги `PlayerRegisterForm` (`register-steps` с `data-step`; поля `register-birth|sex|region`, файл `identity-input`, снимок
+`identity-preview`, отметки `register-consent` и `register-truthful`; «Далее» и «Зарегистрироваться» — один
+`register-submit`, неактивен, пока шаг не заполнен). Поля и документ — `features/player-registration`, ими же правят
+возвращённое на `/player/registration` (`my-registration` с `data-status`, `registration-comment`, форма
+`registration-fix`, `registration-resubmit`). Пометка — `registration-notice` (`data-status`): полоса `notice` у `AppShell`,
+над рабочей областью каждой страницы кабинета; её передаёт `playerMenuShell` и кабинет `player` сборной, состояние — в
+сессии (`user.registration`). **`/technician`** — технический специалист (`views/technician`, `widgets/registration`,
+транспорт `entities/access/registration.ts`): таблица `registrations` (`registration-row` с `data-name` / `data-status`,
+отбор `registrations-status`, поиск `registrations-search`) → окно `registration-card` (`registration-file`,
+`registration-confirm`, `registration-ask` → `registration-ask-text` → `registration-ask-send`). Проверка —
+`e2e/registration.spec.ts`; спортсмена запросом в других проверках заводит `signupPlayer` (`e2e/signup.ts`).
+
 **Оболочка — `widgets/app-shell/AppShell`** (HeroUI + Tailwind, без кита): шапка
 со знаком ФНТ, разделы, карточка человека внизу. Меню человека — `Dropdown`
 HeroUI справа от карточки: первая строка — текущая роль, она раскрывает

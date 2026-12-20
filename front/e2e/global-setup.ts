@@ -58,6 +58,8 @@ export const E2E_CLUB_HEAD = { email: 'e2e-club-head@fnt.kz', password: 'E2e-Hea
 export const E2E_CLUB_COACH = { email: 'e2e-club-coach@fnt.kz', password: 'E2e-ClubCoach-2026', name: 'Тренер клуба (проверки)' };
 export const E2E_LAWYER = { email: 'e2e-lawyer@fnt.kz', password: 'E2e-Lawyer-2026' };
 export const E2E_ECONOMIST = { email: 'e2e-economist@fnt.kz', password: 'E2e-Economist-2026' };
+/** Технический специалист ✳ (20.12.2026) — `registration.spec.ts`. */
+export const E2E_TECHNICIAN = { email: 'e2e-technician@fnt.kz', password: 'E2e-Technician-2026' };
 
 /** Учётка администратора федерации — для `dashboard.spec.ts`. */
 export const E2E_ADMIN = { email: 'e2e-admin@fnt.kz', password: 'E2e-Admin-2026' };
@@ -126,6 +128,7 @@ export default function globalSetup() {
   manage('create_player', '--email', E2E_CLUB_COACH.email, '--name', E2E_CLUB_COACH.name, '--password', E2E_CLUB_COACH.password);
   manage('create_lawyer', '--email', E2E_LAWYER.email, '--name', 'Юрист (проверки)', '--password', E2E_LAWYER.password);
   manage('create_economist', '--email', E2E_ECONOMIST.email, '--name', 'Экономист (проверки)', '--password', E2E_ECONOMIST.password);
+  manage('create_technician', '--email', E2E_TECHNICIAN.email, '--name', 'Технический специалист (проверки)', '--password', E2E_TECHNICIAN.password);
   // Судья «проверки» назначен на демо-чемпионат — роль с областью «турнир»
   // (`dashboard.spec.ts`, раздел «Судьи»). Назначения на экране пока нет.
   manage('grant_tournament_role', '--email', E2E_REFEREE.email, '--tournament', '[demo] Чемпионат Республики Казахстан', '--kind', 'referee');

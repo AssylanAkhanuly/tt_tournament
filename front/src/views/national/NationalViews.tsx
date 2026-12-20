@@ -39,6 +39,8 @@ import {
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 import { MENU_PATH } from '@/views/workspace';
 
+import { RegistrationNotice } from '@/features/player-registration';
+
 import { PlayerAccountBanner, PlayerAccountStats, PlayerAvatarEdit, PlayerProfileLinks, PlayerProfileMenu, playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
 import {
@@ -68,7 +70,7 @@ type Cabinet = {
   canAdd: boolean;
   profileHref?: string;
   /** Голова «Меню» на телефоне: цифры, баннер, смена фото — у кабинета спортсмена та же, что в `PlayerShell`. */
-  account?: { stats: ReactNode; banner: ReactNode; avatar: ReactNode; links: ReactNode; menu: ReactNode };
+  account?: { stats: ReactNode; banner: ReactNode; avatar: ReactNode; links: ReactNode; menu: ReactNode; notice: ReactNode };
 };
 
 const CABINETS: Record<CabinetKey, Cabinet> = {
@@ -108,7 +110,7 @@ const CABINETS: Record<CabinetKey, Cabinet> = {
     canAdd: false,
     nav: PLAYER_NAV,
     profileHref: PLAYER_PROFILE,
-    account: { stats: <PlayerAccountStats />, banner: <PlayerAccountBanner />, avatar: <PlayerAvatarEdit />, links: <PlayerProfileLinks />, menu: <PlayerProfileMenu /> },
+    account: { stats: <PlayerAccountStats />, banner: <PlayerAccountBanner />, avatar: <PlayerAvatarEdit />, links: <PlayerProfileLinks />, menu: <PlayerProfileMenu />, notice: <RegistrationNotice /> },
   },
   psychologist: {
     base: '/psychologist',
@@ -167,6 +169,7 @@ function Shell({ cabinet, active, home, sections, section, pageTitle, back, canv
       accountAvatar={cabinet.account?.avatar}
       accountLinks={cabinet.account?.links}
       accountMenu={cabinet.account?.menu}
+      notice={cabinet.account?.notice}
       bleed
       canvas={canvas}
     >

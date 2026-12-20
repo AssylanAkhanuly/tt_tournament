@@ -5,7 +5,7 @@
    (`NationalMemberView` с кабинетом `player`). Без второй «Меню», открытое после «Профиля», теряло баннер и цифры. */
 
 
-import { Banknote, Camera, Check, ChevronRight, HeartPulse, Info, Languages, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
+import { Banknote, Camera, Check, ChevronRight, HeartPulse, IdCard, Info, Languages, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
 import { Dropdown, Label } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { fetchMember, fetchNationalMe, useLoad, type NationalMember } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { ROLE_PLAYER, setMyAvatar, setMyFigure, useSession } from '@/entities/session';
+import { REGISTRATION_PATH, RegistrationNotice } from '@/features/player-registration';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { i18n, LANGS, setLang, type Lang } from '@/shared/i18n/config';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
@@ -140,6 +141,7 @@ function useAccess(): ProfileAccess | null {
 /** Группы разделов профиля — одни для «Меню» телефона и меню под карточкой в сайдбаре ✳ 16.12.2026. */
 function useProfileGroups(): ProfileGroup[] | null {
   const { t } = useTranslation();
+  const { user } = useSession();
   const a = useAccess();
   const id = a?.member ?? null;
   const m = a?.m ?? null;
@@ -167,6 +169,8 @@ function useProfileGroups(): ProfileGroup[] | null {
       title: t('group_account'),
       items: [
         { label: t('my_data'), href: PLAYER_DATA, icon: <PenLine /> },
+        // Только у того, кто регистрировался сам ✳ 20.12.2026.
+        ...(user?.registration ? [{ label: t('registration'), href: REGISTRATION_PATH, icon: <IdCard /> }] : []),
         { label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
       ],
     },
@@ -277,5 +281,6 @@ export const playerMenuShell = (): ShellMemory => {
   accountAvatar: <PlayerAvatarEdit />,
   accountLinks: <PlayerProfileLinks />,
   accountMenu: <PlayerProfileMenu />,
+  notice: <RegistrationNotice />,
   };
 };

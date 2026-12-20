@@ -2,6 +2,10 @@
    Единственное место, где фронт ходит в `/api/auth/admin/`, `/api/auth/invitations/`,
    `/api/auth/signup/` и `/api/audit/`. Права проверяет сервер; экран только показывает. */
 
+import { request, send, type Raw } from './http';
+
+export { AccessError } from './http';
+
 export type UserRole = {
   id: string;
   kind: string;
@@ -92,45 +96,6 @@ export type AuditEntry = {
 };
 
 export type AuditPage = { count: number; results: AuditEntry[] };
-
-/** Ошибка ответа: общий текст и тексты по полям (`{поле: ["…"]}`). */
-export class AccessError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly fields: Record<string, string> = {},
-  ) {
-    super(message);
-    this.name = 'AccessError';
-  }
-}
-
-type Raw = Record<string, unknown>;
-
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      credentials: 'include',
-      headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-      ...init,
-    });
-  } catch {
-    throw new AccessError('Сервер недоступен', 0);
-  }
-  if (res.status === 204) return undefined as T;
-  const body = (await res.json().catch(() => ({}))) as Raw;
-  if (!res.ok) {
-    const fields: Record<string, string> = {};
-    for (const [k, v] of Object.entries(body)) if (Array.isArray(v) && typeof v[0] === 'string') fields[k] = v[0];
-    const detail = typeof body.detail === 'string' ? body.detail : Object.values(fields)[0];
-    throw new AccessError(detail ?? 'Ошибка (' + res.status + ')', res.status, fields);
-  }
-  return body as T;
-}
-
-const send = <T>(url: string, method: string, data?: unknown) =>
-  request<T>(url, { method, body: data === undefined ? undefined : JSON.stringify(data) });
 
 const role = (r: Raw): UserRole => ({
   id: String(r.id),
@@ -240,7 +205,7 @@ export async function fetchInvitationCard(token: string): Promise<InvitationCard
 
 export type NewAccount = { email: string; phone: string; password: string; confirmPassword: string };
 
-const accountBody = (a: NewAccount) => ({ email: a.email, phone: a.phone, password: a.password, confirm_password: a.confirmPassword });
+export const accountBody = (a: NewAccount) => ({ email: a.email, phone: a.phone, password: a.password, confirm_password: a.confirmPassword });
 
 /** Принять приглашение: вошедшим, новой учёткой или входом в свою. Ответ — учётка (сессия в куках). */
 export function acceptInvitation(
@@ -260,9 +225,9 @@ export type SignupAs = 'player' | 'referee';
 /** Регионы для формы судьи — с сервера, где стоит и проверка. */
 export const fetchSignupRegions = async () => (await request<{ regions: string[] }>('/api/auth/signup/')).regions;
 
-/** Регистрация спортсмена или судьи; ответ — учётка, сессия уже в куках. */
-export const signup = (as: SignupAs, d: NewAccount & { name: string; region: string; consent: boolean }) =>
-  send<Raw>('/api/auth/signup/', 'POST', { as, name: d.name, region: d.region, consent: d.consent, ...accountBody(d) });
+/** Регистрация судьи; ответ — учётка, сессия уже в куках. Спортсмена регистрирует `signupPlayer` (`registration.ts`). */
+export const signupReferee = (d: NewAccount & { name: string; region: string; consent: boolean }) =>
+  send<Raw>('/api/auth/signup/', 'POST', { as: 'referee', name: d.name, region: d.region, consent: d.consent, ...accountBody(d) });
 
 // ── Журнал ──
 

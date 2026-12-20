@@ -49,6 +49,8 @@ export const GRANTABLE: Record<string, ScopeKind> = {
   lawyer: 'system',
   // Экономист / бухгалтер ✳ (08.12.2026, роль 2; FEES.md): взносы федерации — на всю систему.
   economist: 'system',
+  // Технический специалист ✳ (20.12.2026, роль 26): подтверждает регистрации спортсменов.
+  technician: 'system',
 };
 
 /** Возрастные группы сборной (как `AGES` в national/services.ts и подписи на экране сборной). */

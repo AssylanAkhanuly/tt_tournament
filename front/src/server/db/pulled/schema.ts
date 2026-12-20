@@ -1937,3 +1937,26 @@ export const tournamentsApplicationdocument = pgTable("tournaments_applicationdo
 	foreignKey({ columns: [table.applicantId], foreignColumns: [usersUser.id], name: "tournaments_applicationdocument_applicant_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.athleteId], foreignColumns: [usersUser.id], name: "tournaments_applicationdocument_athlete_id_fkey" }).onDelete("cascade"),
 ]);
+
+// Регистрация спортсмена с документом ✳ (20.12.2026; миграция 0027, ACCESS.md «Регистрация спортсмена»).
+export const playerRegistration = pgTable("player_registration", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	birthDate: date("birth_date").notNull(),
+	sex: varchar({ length: 1 }).notNull(),
+	region: varchar({ length: 120 }).notNull(),
+	identityFile: varchar("identity_file", { length: 300 }).notNull(),
+	status: varchar({ length: 12 }).default('pending').notNull(),
+	comment: varchar({ length: 1000 }).default('').notNull(),
+	consentAt: timestamp("consent_at", { withTimezone: true, mode: 'string' }).notNull(),
+	truthConfirmedAt: timestamp("truth_confirmed_at", { withTimezone: true, mode: 'string' }).notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).notNull(),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	decidedById: uuid("decided_by_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("player_registration_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops"), table.submittedAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({ columns: [table.userId], foreignColumns: [usersUser.id], name: "player_registration_user_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.decidedById], foreignColumns: [usersUser.id], name: "player_registration_decided_by_id_fkey" }).onDelete("set null"),
+	check("player_registration_sex_check", sql`(sex)::text = ANY ((ARRAY['m'::character varying, 'f'::character varying])::text[])`),
+	check("player_registration_status_check", sql`(status)::text = ANY ((ARRAY['pending'::character varying, 'changes'::character varying, 'confirmed'::character varying])::text[])`),
+]);

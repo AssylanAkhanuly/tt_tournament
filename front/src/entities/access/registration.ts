@@ -1,0 +1,73 @@
+/* Регистрация спортсмена ✳ (20.12.2026, ACCESS.md «Регистрация спортсмена») — транспорт и модель: сама регистрация
+   формой с документом, своя карточка и исправление, очередь и решение технического специалиста. */
+
+import type { RegistrationStatus } from '@/entities/session';
+import { shrinkImage } from '@/shared/lib/shrinkImage';
+import { useLoad } from '@/shared/lib/useLoad';
+
+import { accountBody, type NewAccount } from './api';
+import { request, send, type Raw } from './http';
+
+export type Sex = 'm' | 'f';
+export const SEX_LABEL: Record<Sex, string> = { m: 'Мужской', f: 'Женский' };
+
+/** Что спортсмен указывает о себе. */
+export type PersonalData = { name: string; birthDate: string | null; sex: Sex | null; region: string };
+
+export type Registration = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  avatar: string | null;
+  birthDate: string;
+  sex: Sex;
+  region: string;
+  status: RegistrationStatus;
+  statusLabel: string;
+  /** Что исправить — у возвращённой. */
+  comment: string;
+  submittedAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  fileUrl: string;
+  filePdf: boolean;
+};
+
+export const REGISTRATION_TONE: Record<RegistrationStatus, 'warning' | 'danger' | 'success'> = { pending: 'warning', changes: 'danger', confirmed: 'success' };
+
+/** Форма с файлом; снимок с телефона ужимается — тело запроса к серверу не больше 4,5 МБ. */
+async function formOf(p: PersonalData, identity: File | null, truthful: boolean) {
+  const form = new FormData();
+  form.set('name', p.name);
+  form.set('birth_date', p.birthDate ?? '');
+  form.set('sex', p.sex ?? '');
+  form.set('region', p.region);
+  form.set('truthful', String(truthful));
+  if (identity) form.set('identity', identity.type.startsWith('image/') ? await shrinkImage(identity) : identity);
+  return form;
+}
+
+/** Зарегистрировать спортсмена; ответ — учётка, сессия уже в куках. */
+export async function signupPlayer(d: { personal: PersonalData; identity: File | null; account: NewAccount; consent: boolean; truthful: boolean }) {
+  const form = await formOf(d.personal, d.identity, d.truthful);
+  form.set('as', 'player');
+  form.set('consent', String(d.consent));
+  for (const [k, v] of Object.entries(accountBody(d.account))) form.set(k, v);
+  return request<Raw>('/api/auth/signup/', { method: 'POST', body: form });
+}
+
+/** Регионы спортсмена — с сервера, где стоит и проверка. */
+export const useAthleteRegions = () => useLoad(async () => (await request<{ athlete_regions: string[] }>('/api/auth/signup/')).athlete_regions, 'athlete-regions');
+
+const MINE = '/api/auth/me/registration/';
+export const useMyRegistration = () => useLoad(() => request<{ registration: Registration | null }>(MINE), 'my-registration');
+export const resubmitRegistration = async (p: PersonalData, identity: File | null, truthful: boolean) =>
+  request<{ registration: Registration }>(MINE, { method: 'POST', body: await formOf(p, identity, truthful) });
+
+const ALL = '/api/auth/registrations/';
+export const useRegistrations = () => useLoad(() => request<Registration[]>(ALL), 'registrations');
+
+export type RegistrationDecision = { decision: 'confirm' } | { decision: 'changes'; comment: string };
+/** Решение — по той подаче, что открыта: `submittedAt` сверяет сервер. */
+export const decideRegistration = (r: Registration, d: RegistrationDecision) => send<{ ok: true }>(`${ALL}${r.id}/decide/`, 'POST', { ...d, submittedAt: r.submittedAt });

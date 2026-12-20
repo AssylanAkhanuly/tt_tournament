@@ -12,6 +12,7 @@ import * as core from '../tournaments/core';
 import { withTestDatabase } from '../testing/db';
 import { cookieJar, makeUser } from '../testing/factories';
 import { call, callJson } from '../testing/http';
+import { signupForm } from '../testing/registration';
 import { accessOptionsRoute, roleGrantRoute, roleRevokeRoute, userDetailRoute, userUpdateRoute, usersListRoute } from './admin';
 import { GrantError, grantRole, revokeRole, scopeFor, TOURNAMENT_ONLY } from './grants';
 import {
@@ -210,11 +211,11 @@ describe('self registration', () => {
     call(signupRoute, { body: { name: 'Иванов Иван', email: 'ivan@fnt.kz', password: 'Ivan-2026!', confirm_password: 'Ivan-2026!', consent: true, ...body } });
 
   it('an athlete gets the player role and is signed in; the same email cannot register twice', async () => {
-    const r = await signup({ as: 'player' });
+    const r = await call(signupRoute, { form: signupForm() });
     expect(r.status).toBe(201);
     expect((await r.json()).roles.map((x: { kind: string }) => x.kind)).toEqual(['player']);
     expect(Object.keys(cookieJar(r))).toContain('access_token');
-    const twice = await signup({ as: 'player', email: 'IVAN@fnt.kz' });
+    const twice = await call(signupRoute, { form: signupForm({ email: 'IVAN@fnt.kz' }) });
     expect((await twice.json()).email).toEqual(['Учётная запись с этой почтой уже есть — войдите.']);
     expect((await entries()).map((e) => [e.action, e.actorRole])).toEqual([['registered', 'player']]);
   });

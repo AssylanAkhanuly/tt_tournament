@@ -22,6 +22,8 @@ export type ShellMemory = {
   /** Разделы человека в меню под карточкой в сайдбаре (компьютер) ✳ 16.12.2026. */
   accountMenu?: ReactNode;
   home?: string;
+  /** Полоса над страницами кабинета — «профиль не подтверждён» ✳ 20.12.2026. */
+  notice?: ReactNode;
 };
 
 let last: ShellMemory | null = null;

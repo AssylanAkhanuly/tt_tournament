@@ -102,6 +102,7 @@ export function AppShell({
   accountMenu,
   menuPage,
   floatActions,
+  notice,
   onOpenMenu,
   actions,
   bleed = false,
@@ -147,6 +148,8 @@ export function AppShell({
   menuPage?: boolean;
   /** Полоса действий плавает поверх содержимого справа внизу стеклянной плашкой, а не полосой под областью ✳ (17.12.2026). */
   floatActions?: boolean;
+  /** Полоса над рабочей областью, на каждой странице кабинета ✳ (20.12.2026) — «профиль не подтверждён» спортсмена. */
+  notice?: ReactNode;
   /** Вкладка «Меню» ведёт на страницу; нет — открывает её на месте, как раньше. */
   onOpenMenu?: () => void;
   /** Шапка сайдбара над разделами: где человек сейчас (страница турнира —
@@ -498,6 +501,8 @@ export function AppShell({
 
         {/* Тело — без общей обёртки, прямо на узоре ✳ 16.12.2026 (просьба владельца продукта: «не оборачивать всё одной
             обёрткой»): части страниц стоят своими контейнерами с фоном, между ними виден узор. */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {notice}
         <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative ' : floating || railViews || floatActions ? 'relative bg-transparent ' : 'bg-transparent ') }>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
@@ -713,6 +718,7 @@ export function AppShell({
             )}
           </div>
         </main>
+        </div>
       </div>
 
       {/* Телефон: разделы кабинета — панелью вкладок внизу ✳ (23.11.2026, решение
