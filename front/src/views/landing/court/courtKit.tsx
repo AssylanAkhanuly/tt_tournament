@@ -1,6 +1,6 @@
 'use client';
 
-/* Общие детали варианта 1: кружок со стрелкой, кнопки листания, лента во всю ширину, размеры заголовков ✳ 20.12.2026. */
+/* Общие детали варианта 1: кнопки листания, лента во всю ширину, размеры заголовков ✳ 20.12.2026. */
 
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 
@@ -19,15 +19,13 @@ export const WIDE = 'ml-[calc(50%-50vw)] w-screen';
 const EDGE = 'scroll-px-[max(1.25rem,calc(50vw-42.25rem))] px-[max(1.25rem,calc(50vw-42.25rem))] md:scroll-px-[max(2.75rem,calc(50vw-42.25rem))] md:px-[max(2.75rem,calc(50vw-42.25rem))]';
 const SCROLL = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 
-export function Round({ children, dark = true, size = 'size-9' }: { children: ReactNode; dark?: boolean; size?: string }) {
-  return <span className={`flex shrink-0 items-center justify-center rounded-full transition-colors ${size} ${dark ? 'bg-sky-950 text-white' : 'bg-white text-sky-950'}`}>{children}</span>;
-}
-
-function Arrows({ onStep, testId }: { onStep: (d: 1 | -1) => void; testId?: string }) {
+/** Кнопки листания; `children` — то, что стоит между ними. */
+export function Arrows({ onStep, testId, children }: { onStep: (d: 1 | -1) => void; testId?: string; children?: ReactNode }) {
   const base = 'flex size-11 cursor-pointer items-center justify-center rounded-full border p-0 outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2';
   return (
     <div className="flex gap-2" data-testid={testId}>
       <button type="button" aria-label="Назад" onClick={() => onStep(-1)} className={`${base} border-sky-950/40 bg-transparent text-sky-950 hover:bg-white`}><IconPrev /></button>
+      {children}
       <button type="button" aria-label="Вперёд" onClick={() => onStep(1)} className={`${base} border-sky-950 bg-sky-950 text-white hover:bg-sky-900`}><IconNext /></button>
     </div>
   );

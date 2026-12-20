@@ -1,0 +1,83 @@
+'use client';
+
+/* Первый экран — карусель ✳ 20.12.2026 (просьба владельца продукта: «сделай как здесь»; образец —
+   dribbble.com/shots/21577456, «Sports Concept — Tournament Website»): крупный слайд почти во всё окно, по краям —
+   только узкие полоски соседних, стрелок нет (его же просьба); листают пальцем, мышью и с клавиатуры, сам — раз в 6 с
+   (значение наше); под мышью, при фокусе и при «уменьшить
+   движение» стоит. Слайды: федерация, баннеры администратора («Сайт → Баннеры»), а пока их нет — ближайший турнир, сборная и
+   рейтинг. «Язычок» со знаком висит над слайдами и вместе с ними не едет. */
+
+import Link from 'next/link';
+import { useState, type CSSProperties } from 'react';
+import type { Swiper as SwiperClass } from 'swiper';
+import { A11y, Autoplay, Keyboard } from 'swiper/modules';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import 'swiper/css';
+
+import { FILL } from './courtKit';
+import { Tongue } from './Tongue';
+
+export type Slide = { id: string; title: string; note?: string; image: string; /** Какой частью снимка смотрит кадр: телефон и широкий экран. */ at?: string; href?: string; label?: string };
+
+const PAUSE_MS = 6000;
+
+function Body({ s, first }: { s: Slide; first: boolean }) {
+  const Title = first ? 'h1' : 'h2';
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- снимок из public или хранилища */}
+      <img src={s.image} alt="" fetchPriority={first ? 'high' : 'low'} className={`${FILL} -z-20 ${s.at ?? 'object-center'}`} />
+      <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_82%,transparent),transparent_62%)] md:bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_88%,transparent),transparent_52%)]" aria-hidden />
+      <div className="absolute inset-x-5 bottom-7 flex flex-col items-start gap-5 md:inset-x-12 md:bottom-12 md:gap-7">
+        <div className="flex max-w-[44rem] flex-col gap-3 md:gap-4">
+          <Title className="m-0 text-[34px] leading-[1.04] font-medium tracking-[-0.05em] text-balance text-white md:text-[58px]">{s.title}</Title>
+          {s.note && <p className="m-0 text-[17px] text-white md:text-[21px]">{s.note}</p>}
+        </div>
+        {s.href && <Link href={s.href} className="inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-medium text-sky-950 outline-offset-4 outline-white transition-colors hover:bg-neutral-100 focus-visible:outline-2 md:h-13 md:px-7 md:text-[16px]">{s.label ?? 'Подробнее'}</Link>}
+      </div>
+    </>
+  );
+}
+
+export function HeroSlides({ slides }: { slides: Slide[] }) {
+  const [swiper, setSwiper] = useState<SwiperClass | null>(null);
+  const many = slides.length > 1;
+  // Круг из четырёх слайдов короче экрана с соседями — у крайнего справа было пусто. Поэтому круг идёт дважды.
+  const reel = many ? [...slides, ...slides] : slides;
+  // `--peek` — сколько соседнего слайда видно с каждой стороны вместе с промежутком; один слайд — без соседей.
+  return (
+    <section
+      className={`relative ml-[calc(50%-50vw)] w-screen ${many ? '[--gap:8px] [--peek:16px] md:[--gap:20px] md:[--peek:40px]' : '[--gap:0px] [--peek:8px] md:[--peek:12px]'}`}
+      aria-label="Главное"
+      onFocus={() => swiper?.autoplay?.pause()}
+      onBlur={() => swiper?.autoplay?.resume()}
+      data-testid="preview-hero"
+    >
+      <Swiper
+        modules={[A11y, Autoplay, Keyboard]}
+        onSwiper={(s) => {
+          setSwiper(s);
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) s.autoplay?.stop();
+        }}
+        slidesPerView="auto"
+        centeredSlides
+        loop={many}
+        speed={700}
+        keyboard={{ enabled: true, onlyInViewport: true }}
+        autoplay={many ? { delay: PAUSE_MS, disableOnInteraction: false, pauseOnMouseEnter: true } : false}
+        a11y={{ slideLabelMessage: '' }}
+        // До запуска карусели первый слайд уже стоит посередине — страница не дёргается.
+        className="[&:not(.swiper-initialized)_.swiper-wrapper]:translate-x-[calc(var(--peek)-var(--gap)/2)]"
+        grabCursor={many}
+        data-testid="hero-swiper"
+      >
+        {reel.map((s, i) => (
+          <SwiperSlide key={i} style={{ width: 'calc(100vw - 2 * var(--peek) + var(--gap))', paddingInline: 'calc(var(--gap) / 2)' } as CSSProperties} data-testid="hero-slide" data-slide={s.id}>
+            <div className="relative isolate h-[calc(100svh-1rem)] max-h-[640px] min-h-[540px] overflow-hidden rounded-[22px] bg-sky-950 md:max-h-[820px] md:min-h-[600px] md:rounded-[28px]"><Body s={s} first={i === 0} /></div>
+          </SwiperSlide>
+        ))}
+      </Swiper>
+      <Tongue />
+    </section>
+  );
+}

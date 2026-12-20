@@ -10,7 +10,7 @@ import { num2 } from '@/entities/rating/lib/format';
 
 import { newsDate } from '../format';
 import { SOCIAL_LABEL, socialsOf } from '../social';
-import { coverOf, days, IMG, LOGO_INVERSE, PartnerRow, type DesignProps } from './parts';
+import { coverOf, days, IMG, LOGO_INVERSE, PartnerRow, type DesignProps } from '../court/parts';
 
 /* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
 

@@ -5,50 +5,33 @@
    снимки — наши, цвета — брендбука (стр. 9–11) вместо цветов образца: коралловый, бирюзовый, тёмно-синий. */
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import type { LandingBanner } from '@/server/site/banners';
+
+import { hallPhoto } from '../calendarParts';
 import { newsDate } from '../format';
-import { QttLogoAnimated } from '../QttLogoAnimated';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
-import { FILL, Head, HEAD_LINK, INNER, Strip, WIDE } from './courtKit';
+import { FILL, Head, HEAD_LINK, INNER } from './courtKit';
 import { CourtHeader, NAV } from './CourtHeader';
 import { Events, Rating, Team } from './CourtSport';
+import { Gallery } from './Gallery';
+import { HeroSlides, type Slide } from './HeroSlides';
 import { coverOf, days, IMG, LOGO, PartnerRow, type DesignProps } from './parts';
 import { THEMES, themeStyle } from './themes';
 
 /* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
 
-function Button({ href, children, light = false }: { href: string; children: ReactNode; light?: boolean }) {
-  return (
-    <Link href={href} className={`group inline-flex h-12 w-fit shrink-0 items-center rounded-full px-6 whitespace-nowrap text-[15px] font-medium transition-colors ${light ? 'bg-white text-sky-950 hover:bg-neutral-100' : 'bg-sky-950 text-white hover:bg-sky-900'}`}>
-      {children}
-    </Link>
-  );
-}
-
-type Event = DesignProps['data']['sport']['upcoming'][number];
-
-function Hero({ next }: { next: Event | undefined }) {
-  return (
-    <section className="relative isolate h-[calc(100svh-1rem)] max-h-[900px] min-h-[600px] overflow-hidden rounded-[22px] text-white md:rounded-[28px]" data-testid="preview-hero">
-      <img src={`${IMG}/court.webp`} alt="" fetchPriority="high" className={`${FILL} -z-20 object-[52%_50%] md:object-[70%_100%]`} />
-      <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_72%,transparent),transparent_60%)] md:bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_76%,transparent),transparent_36%)]" aria-hidden />
-      {/* «Язычок» образца: страница заходит на снимок сверху посередине, в нём знак. */}
-      <svg viewBox="0 0 300 78" className="absolute top-0 left-1/2 h-[62px] w-auto -translate-x-1/2 text-(--pv-page) md:h-[78px]" aria-hidden><path fill="currentColor" d="M0 0h300c-26 0-34 12-44 34-12 28-24 44-52 44H96C68 78 56 62 44 34 34 12 26 0 0 0Z" /></svg>
-      <Link href="/" aria-label="На главную" className="absolute top-2 left-1/2 -translate-x-1/2 md:top-2.5"><QttLogoAnimated light className="h-9 w-auto text-sky-950 md:h-12" /></Link>
-      {/* Заголовок — под ногами игрока, кнопка — рядом, до карточки турнира. */}
-      <div className="absolute inset-x-5 bottom-6 flex flex-col items-start gap-6 md:right-72 md:bottom-9 md:left-10 xl:flex-row xl:items-end xl:justify-between">
-        <h1 className="m-0 text-[34px] leading-[1.04] font-normal tracking-[-0.05em] text-balance md:text-[32px] md:whitespace-nowrap xl:text-[41px] min-[87.5rem]:text-[50px]">Федерация настольного тенниса <br className="max-md:hidden" />Республики Казахстан</h1>
-        <Button href="/federation" light>О федерации</Button>
-      </div>
-      {next && (
-        <Link href={`/competitions/${next.id}`} className="absolute right-6 bottom-6 hidden w-60 flex-col gap-3 rounded-[20px] bg-white p-5 text-sky-950 md:flex" data-testid="preview-next">
-          <span className="text-[19px] leading-[1.15] font-medium tracking-[-0.03em]">{next.name}</span>
-          <span className="text-[15px]">{[days(next.startsOn, next.endsOn), next.city].filter(Boolean).join(' · ')}</span>
-        </Link>
-      )}
-    </section>
-  );
+/** Слайды первого экрана: федерация, затем баннеры администратора; нет их — ближайший турнир, сборная и рейтинг. */
+function heroSlides(banners: LandingBanner[], next: DesignProps['data']['sport']['upcoming'][number] | undefined): Slide[] {
+  const first: Slide = { id: 'federation', title: 'Федерация настольного тенниса Республики Казахстан', image: `${IMG}/court.webp`, at: 'object-[52%_50%] md:object-[70%_100%]', href: '/federation', label: 'О федерации' };
+  if (banners.length) return [first, ...banners.map((b) => ({ id: b.id, title: b.title, note: b.description || undefined, image: b.image ?? hallPhoto(b.id), href: b.linkUrl || undefined, label: b.linkLabel || undefined }))];
+  return [
+    first,
+    ...(next ? [{ id: 'next', title: next.name, note: [days(next.startsOn, next.endsOn), next.city].filter(Boolean).join(' · '), image: '/landing/hero/slide-hall.webp', at: 'object-[40%_50%] md:object-[50%_60%]', href: `/competitions/${next.id}`, label: 'О турнире' }] : []),
+    { id: 'teams', title: 'Сборные Казахстана', image: '/landing/hero/slide-team.webp', at: 'object-[62%_50%] md:object-[50%_6%]', href: '/teams', label: 'Составы' },
+    { id: 'rating', title: 'Национальный рейтинг', image: '/landing/hero/slide-rating.webp', at: 'object-[64%_50%] md:object-[50%_10%]', href: '/rating', label: 'Смотреть рейтинг' },
+  ];
 }
 
 /** Уже этого снимок — афиша: в кадре он целиком, на своей же размытой подложке. Шире — фото, заполняет кадр. */
@@ -107,29 +90,6 @@ function News({ news }: { news: DesignProps['data']['news'] }) {
   );
 }
 
-/** Галерея ✳ 20.12.2026: последние альбомы, а не снимки одного — обложки в своих широких кадрах, люди не обрезаны. */
-function Gallery({ data }: DesignProps) {
-  const albums = data.media.albums.filter((a) => a.cover);
-  if (!albums.length) return null;
-  return (
-    <section className={`${WIDE} mt-14 bg-white py-12 md:mt-20 md:py-16`} data-testid="preview-gallery">
-      <div className="mx-auto max-w-[1440px] px-2 md:px-3">
-        <div className={INNER}><Head title="Галерея"><Link href="/gallery" className={HEAD_LINK}>Все альбомы</Link></Head></div>
-        <Strip label="Альбомы" testId="preview-albums">
-          {albums.map((a) => (
-            <Link key={a.slug} href={`/gallery/${a.slug}`} className="group flex w-[80vw] max-w-[460px] shrink-0 snap-start flex-col gap-4" data-testid="preview-album">
-              <span className="relative isolate block aspect-[3/2] overflow-hidden rounded-[20px] bg-sky-950/10">
-                <img src={a.cover!} alt="" loading="lazy" className={`${FILL} -z-10 object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]`} />
-              </span>
-              <span className="flex flex-col gap-1.5 pr-4"><span className="text-[14px] text-neutral-700">{newsDate(a.eventOn)} · {a.photos} фото</span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em] text-sky-950">{a.title}</span></span>
-            </Link>
-          ))}
-        </Strip>
-      </div>
-    </section>
-  );
-}
-
 const MARK = 'rounded-full bg-(--pv-mark) px-3 text-(--pv-on-mark)';
 const FOOT_TITLE = 'mb-2 text-[18px] font-medium text-sky-950';
 const ABOUT = [['/federation', 'Руководство'], ['/news', 'Новости'], ['/documents', 'Документы'], ['/partners', 'Партнёры']];
@@ -167,7 +127,7 @@ function Footer({ settings }: DesignProps) {
   );
 }
 
-export function CourtDesign({ color, today, ...props }: DesignProps & { color: number; today: string }) {
+export function CourtDesign({ color, today, banners, ...props }: DesignProps & { color: number; today: string; banners: LandingBanner[] }) {
   const theme = THEMES[color - 1] ?? THEMES[0];
   const open = props.data.sport.upcoming.filter((t) => t.status !== 'cancelled');
   return (
@@ -180,7 +140,7 @@ export function CourtDesign({ color, today, ...props }: DesignProps & { color: n
       </nav>
       <div className="mx-auto w-full max-w-[1440px] px-2 md:px-3">
         <CourtHeader />
-        <Hero next={open[0]} />
+        <HeroSlides slides={heroSlides(banners, open[0])} />
         <News news={props.data.news} />
         <Events list={open} today={today} />
         <Gallery {...props} />

@@ -60,15 +60,15 @@ export function CourtHeader() {
   const stuck = useStuck();
   const look = stuck ? ON_BAR : ON_PHOTO;
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-2 z-40 mx-auto max-w-[1440px] px-2 md:top-3 md:px-3" data-testid="preview-header" data-stuck={stuck}>
+    <header className="pointer-events-none fixed inset-x-0 top-2 z-40 px-2 md:top-3 md:px-3" data-testid="preview-header" data-stuck={stuck}>
       <nav
         aria-label="Разделы сайта"
-        className={`pointer-events-auto flex items-center rounded-full transition-[background-color,box-shadow,padding] duration-300 ${stuck ? 'mx-auto w-full justify-between bg-white/85 p-1.5 shadow-[0_14px_40px_-16px_color-mix(in_srgb,var(--color-sky-950)_55%,transparent)] backdrop-blur-xl lg:w-fit lg:gap-1' : 'justify-between p-3 md:px-6 md:pt-5'}`}
+        className={`pointer-events-auto flex items-center rounded-full transition-[background-color,box-shadow,padding] duration-300 ${stuck ? 'mx-auto w-full justify-between bg-white/85 p-1.5 shadow-[0_14px_40px_-16px_color-mix(in_srgb,var(--color-sky-950)_55%,transparent)] backdrop-blur-xl lg:w-fit lg:gap-1' : 'justify-between px-5 py-3 md:px-13 md:pt-5'}`}
       >
         <PhoneMenu look={look} />
         <span className={`hidden lg:flex ${stuck ? 'gap-1' : 'gap-1.5'}`}>
-          {/* «Галерея» — только в полосе: вверху место занимает знак. На узком экране и «Рейтинг» заходит под него. */}
-          {NAV.map(([href, label], i) => <Link key={href} href={href} className={`${!stuck && i > 3 ? 'hidden' : !stuck && i > 2 ? 'hidden xl:inline-flex' : 'inline-flex'} ${LINK} ${look}`}>{label}</Link>)}
+          {/* «Галерея» — только в полосе: вверху место занимает знак. На узком экране под него заходят и «Сборные» с «Рейтингом». */}
+          {NAV.map(([href, label], i) => <Link key={href} href={href} className={`${!stuck && i > 3 ? 'hidden' : !stuck && i > 1 ? 'hidden xl:inline-flex' : 'inline-flex'} ${LINK} ${look}`}>{label}</Link>)}
         </span>
         <span className="flex items-center gap-1.5">
           <Link href={CONTACTS[0]} className={`hidden lg:inline-flex ${LINK} ${look}`}>{CONTACTS[1]}</Link>
