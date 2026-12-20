@@ -188,11 +188,10 @@ test('альбом: снимки, публикация, галерея и гла
   await expect(guest.getByTestId('album-card-title').first()).toHaveText(title);
   await guest.waitForLoadState('networkidle');
   await guest.screenshot({ path: SHOTS + 'gallery.png', fullPage: true });
-  // Главная: блок «Галерея» — четыре альбома ✳ 10.12.2026 (образец «Shot News»), наш — первым.
+  // Главная: «Галерея» — обложки дугой ✳ 20.12.2026, наш альбом — последний, значит посередине.
   await guest.goto('/');
-  const block = guest.getByTestId('site-gallery-block');
-  await expect(block.getByTestId('album-card')).toHaveCount(4);
-  await expect(block.getByTestId('album-card-title').first()).toHaveText(title);
+  const block = guest.getByTestId('preview-gallery');
+  await expect(block.locator('[data-testid="preview-album"][data-offset="0"]')).toHaveAttribute('aria-label', title);
   await block.scrollIntoViewIfNeeded();
   await guest.waitForLoadState('networkidle');
   await block.screenshot({ path: SHOTS + 'landing-gallery.png' });

@@ -123,7 +123,7 @@ export function VideoTile({ video }: { video: VideoCard }) {
             data-testid="video-iframe"
           />
         ) : (
-          <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0 block size-full" aria-label={`Смотреть: ${video.title}`} data-testid="video-play">
+          <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0 block size-full cursor-pointer border-0 bg-transparent p-0" aria-label={`Смотреть: ${video.title}`} data-testid="video-play">
             {/* eslint-disable-next-line @next/next/no-img-element -- кадр ролика с серверов YouTube */}
             <img
               src={broken ? hallPhoto(String(video.id)) : youtubeThumbUrl(video.youtubeId)}

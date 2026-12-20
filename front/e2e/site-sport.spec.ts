@@ -104,12 +104,11 @@ test('«Календарь»: месяц листается в адресе, о�
   await page.locator('[data-testid="filter-category"][data-value="cup"]').click();
   await page.waitForURL((u) => u.searchParams.get('category') === 'cup' && u.searchParams.get('month') === month);
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
-  await expect(page.getByTestId('calendar-nearest').getByText(EVENT)).toHaveCount(0);
   await expect(page.locator('[data-testid="filter-category"][aria-current="true"]')).toHaveAttribute('data-value', 'cup');
   await page.locator('[data-testid="filter-category"][data-value="international"]').click();
   await page.waitForURL((u) => u.searchParams.get('category') === 'international');
   await expect(page.getByTestId('calendar-filter')).toHaveAttribute('data-active', 'true');
-  await expect(page.getByTestId('calendar-nearest').getByTestId('nearest-item').filter({ hasText: EVENT })).toHaveCount(1);
+  await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);
 
   // Файл .ics отбирает так же (ссылки на странице нет); файл — iCalendar с событием на весь день и исключительным концом.
   const res = await request.get('/calendar.ics?category=international');
@@ -221,7 +220,7 @@ test('гость видит рейтинг в рамке сайта: шапка 
   await expect(page.getByTestId('site-chrome')).toBeVisible();
   await expect(page.getByTestId('rating-site-body')).toBeVisible();
   await expect(page.getByTestId('login-link')).toHaveCount(0);
-  await expect(page.getByTestId('site-nav-group').filter({ hasText: 'Рейтинг' })).toHaveClass(/bg-yellow-400/);
+  await expect(page.getByTestId('site-header').locator('[aria-current="page"]')).toHaveText('Рейтинг');
   await page.getByTestId('rating-card').first().click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId('site-chrome')).toBeVisible();
@@ -230,7 +229,7 @@ test('гость видит рейтинг в рамке сайта: шапка 
 
 test('рейтинг судей на сайте: карточки без входа, слагаемых и журнала в странице нет', async ({ page }) => {
   await page.goto('/rating');
-  await page.locator('[data-testid="rating-tab"][data-value="referees"]').click();
+  await page.getByTestId('section-tab').filter({ hasText: 'Судьи' }).click();
   await page.waitForURL(/\/rating\/referees$/);
   const cards = page.getByTestId('public-referee-row');
   await expect(cards.first()).toBeVisible();

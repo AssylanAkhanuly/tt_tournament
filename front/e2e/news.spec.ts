@@ -64,7 +64,7 @@ test('черновик не виден гостю; опубликованная 
 
   // Главная: новость — крупной, первой в «Новостях» ✳ 20.12.2026.
   await guest.goto('/');
-  await expect(guest.getByTestId('landing-news-title').first()).toHaveText(title);
+  await expect(guest.getByTestId('preview-news-title').first()).toHaveText(title);
   // Лента: первой, с анонсом.
   await guest.goto('/news');
   await expect(guest.getByTestId('news-card-title').first()).toHaveText(title);

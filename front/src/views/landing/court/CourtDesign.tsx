@@ -9,6 +9,7 @@ import type { LandingBanner } from '@/server/site/banners';
 
 import { hallPhoto } from '../calendarParts';
 import { newsDate } from '../format';
+import { VideoTile } from '../GalleryClient';
 import { Head } from './courtKit';
 import { HEAD_LINK, INNER } from './courtStyles';
 import { Cover } from './Cover';
@@ -67,6 +68,19 @@ function News({ news }: { news: DesignProps['data']['news'] }) {
   );
 }
 
+const VIDEOS = 3;
+
+/** Последние видео и трансляции канала (структура сайта федерации от 19.12.2026: «последние видео с трансляции»). */
+function Videos({ videos }: { videos: DesignProps['data']['media']['videos'] }) {
+  if (!videos.length) return null;
+  return (
+    <section className={`${INNER} pt-16 md:pt-28`} data-testid="site-videos">
+      <Head title="Видео"><Link href="/gallery?view=video" className={HEAD_LINK}>Все видео</Link></Head>
+      <ul className="m-0 grid list-none gap-x-4 gap-y-9 p-0 sm:grid-cols-2 lg:grid-cols-3">{videos.slice(0, VIDEOS).map((v) => <VideoTile key={v.id} video={v} />)}</ul>
+    </section>
+  );
+}
+
 /** Блоки главной: рамку (шапку, подвал, фон) кладёт `SiteChrome`. */
 export function CourtHome({ today, banners, ...props }: DesignProps & { today: string; banners: LandingBanner[] }) {
   // Отменённый в блок не попадает — в календаре он остаётся с отметкой.
@@ -76,6 +90,7 @@ export function CourtHome({ today, banners, ...props }: DesignProps & { today: s
       <HeroSlides slides={heroSlides(banners, open[0])} />
       <News news={props.data.news} />
       <Events list={open} today={today} />
+      <Videos videos={props.data.media.videos} />
       <Gallery {...props} />
       <Rating {...props} />
       <Team {...props} />

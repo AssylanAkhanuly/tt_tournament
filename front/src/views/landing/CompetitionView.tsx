@@ -103,7 +103,7 @@ function Video({ v }: { v: CompetitionVideo }) {
             data-testid="competition-video-player"
           />
         ) : (
-          <button type="button" onClick={() => setPlay(true)} className="group absolute inset-0 size-full" aria-label={`Смотреть: ${v.title}`} data-testid="competition-video-play">
+          <button type="button" onClick={() => setPlay(true)} className="group absolute inset-0 size-full cursor-pointer border-0 bg-transparent p-0" aria-label={`Смотреть: ${v.title}`} data-testid="competition-video-play">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={thumb}
