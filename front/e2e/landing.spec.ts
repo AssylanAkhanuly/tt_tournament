@@ -9,6 +9,8 @@ test('корень — главная сайта: первый экран, бл�
   const men = (await (await request.get('/api/rating/?sex=m&page_size=2')).json()) as ListAnswer;
   const women = (await (await request.get('/api/rating/?sex=f&page_size=1')).json()) as ListAnswer;
 
+  // Слайды не листаются сами — их листает проверка.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page).toHaveURL((url) => url.pathname === '/');
   // Первый экран — карусель, первым слайдом название федерации; разделы — в шапке, полоса снизу — на телефоне.
@@ -20,7 +22,7 @@ test('корень — главная сайта: первый экран, бл�
   // У каждого слайда, когда он показан, загружен свой снимок: отложенный у второго не грузился бы никогда.
   const slides = page.getByTestId('hero-slide');
   for (let i = 0; i < (await slides.count()); i++) {
-    await page.getByTestId('hero-dot').nth(i).click();
+    if (i > 0) await page.keyboard.press('ArrowRight');
     await expect(slides.nth(i)).toHaveCSS('opacity', '1');
     await expect.poll(() => slides.nth(i).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   }

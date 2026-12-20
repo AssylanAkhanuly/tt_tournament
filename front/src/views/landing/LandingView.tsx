@@ -31,7 +31,7 @@ export function LandingView({ data, banners, partners, settings }: { data: Landi
   const open = sport.upcoming.filter((t) => t.status !== 'cancelled');
   return (
     <div data-sand="" data-testid="site-landing">
-      <LandingHero slides={heroSlides(banners, open[0])} social={settings.social} />
+      <LandingHero slides={heroSlides(banners, open[0])} />
       <LandingNews news={news} />
       <LandingEvents list={open} match={nextMatch} />
       <LandingTeams teams={sport.teams} leaders={sport.leaders} />

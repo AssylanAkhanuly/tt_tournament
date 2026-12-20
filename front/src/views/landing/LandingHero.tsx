@@ -1,14 +1,14 @@
 'use client';
 
 /* Первый экран главной ✳ (20.12.2026, решения владельца продукта). Своего фона у баннера нет: он стоит на том же песке с
-   узором, что и вся страница. Слева заголовок и кнопка, справа настоящий игрок со снимка федерации, в своих цветах. Игрок
-   стоит за краем стола — тёмно-синей полосой с белой кромкой: она закрывает низ снимка, на ней же стрелки слайдов и
-   соцсети.
+   узором, что и вся страница. Слева заголовок и кнопка, справа настоящий игрок со снимка федерации, в своих цветах. Низ
+   снимка растворяется в песке. Полосы со стрелками, точками и соцсетями под баннером нет (просьба владельца продукта):
+   слайды сменяются сами, пальцем и стрелками клавиатуры.
 
    Слайды: первый — федерация, за ним — опубликованные баннеры администратора в его порядке. Баннеров нет — ближайший
    турнир и сборные (собирает `LandingView`). */
 
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import type { Swiper as SwiperClass } from 'swiper';
@@ -17,10 +17,7 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
 import 'swiper/css/effect-fade';
 
-import type { SiteSettings } from '@/server/site/settings';
-
 import { COLUMN } from './landingStyles';
-import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 
 /** `cutout` — игрок без фона; нет — обычный снимок (картинка баннера администратора). */
 export type HeroSlide = { id: string; title: string; image: string; href: string; label: string; cutout?: 'match' | 'teams' };
@@ -28,7 +25,10 @@ export type HeroSlide = { id: string; title: string; image: string; href: string
 /** Сколько стоит слайд, мс. */
 const DELAY = 6000;
 
-/** Где стоит игрок: низ — на кромке стола; высота ограничена и шириной окна, чтобы рука не заходила под заголовок. */
+/** Низ снимка — в песок, без прямого среза. */
+const FADE = '[mask-image:linear-gradient(to_top,transparent,black_16%)]';
+
+/** Где стоит игрок: низ — у нижнего края; высота ограничена и шириной окна, чтобы рука не заходила под заголовок. */
 const PLACE = {
   serve: 'right-0 max-sm:translate-x-[18%] h-[62%] md:h-[min(68%,74vw)] lg:h-[min(calc(100%-7.5rem),48vw)]',
   match: '-right-[60px] md:-right-[20px] h-[62%] md:h-[66%] lg:h-[min(calc(100%-9rem),50vw)]',
@@ -40,7 +40,7 @@ function Player({ src, place, first = false }: { src: string; place: keyof typeo
     // Без `loading="lazy"`: слайды лежат друг на друге сдвигом, и браузер считает второй за краем экрана — снимок не
     // загрузился бы никогда.
     // eslint-disable-next-line @next/next/no-img-element -- вырез из public
-    <img src={src} alt="" fetchPriority={first ? 'high' : 'low'} className={`absolute bottom-0 w-auto max-w-none ${PLACE[place]}`} />
+    <img src={src} alt="" fetchPriority={first ? 'high' : 'low'} className={`absolute bottom-0 w-auto max-w-none ${FADE} ${PLACE[place]}`} />
   );
 }
 
@@ -81,7 +81,7 @@ function MoreSlide({ slide }: { slide: HeroSlide }) {
         <Player src={slide.image} place={slide.cutout} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища
-        <img src={slide.image} alt="" fetchPriority="low" className="absolute right-0 bottom-0 h-[58%] w-[92vw] rounded-tl-3xl object-cover lg:h-[calc(100%-7.5rem)] lg:w-[min(50vw,920px)]" />
+        <img src={slide.image} alt="" fetchPriority="low" className="absolute right-0 bottom-0 h-[58%] w-[92vw] rounded-l-3xl object-cover lg:h-[calc(100%-7.5rem)] lg:w-[min(50vw,920px)]" />
       )}
       <SlideText href={slide.href} label={slide.label}>
         <h2 className={`${TITLE} line-clamp-5 ${slide.title.length > 60 ? 'text-[26px] leading-[1.12] lg:text-[34px] xl:text-[42px]' : SIZE}`} data-testid="hero-title">{slide.title}</h2>
@@ -90,16 +90,13 @@ function MoreSlide({ slide }: { slide: HeroSlide }) {
   );
 }
 
-const ARROW = 'flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white transition-colors hover:bg-white/15';
-
-export function LandingHero({ slides, social }: { slides: HeroSlide[]; social: SiteSettings['social'] }) {
+export function LandingHero({ slides }: { slides: HeroSlide[] }) {
   const [swiper, setSwiper] = useState<SwiperClass | null>(null);
   const [active, setActive] = useState(0);
   const count = slides.length + 1;
-  const links = socialsOf(social);
   return (
     <section
-      className="relative flex h-[calc(100svh-5.75rem)] max-h-[900px] min-h-[600px] flex-col overflow-hidden text-sky-950 lg:h-svh"
+      className="relative h-[calc(100svh-5.75rem)] max-h-[900px] min-h-[600px] overflow-hidden text-sky-950 lg:h-svh"
       aria-roledescription="карусель"
       aria-label="Главный баннер"
       onFocus={() => swiper?.autoplay.pause()}
@@ -108,7 +105,7 @@ export function LandingHero({ slides, social }: { slides: HeroSlide[]; social: S
     >
       <Swiper
         modules={[A11y, Autoplay, EffectFade, Keyboard]}
-        className="min-h-0 w-full flex-1"
+        className="h-full"
         effect="fade"
         fadeEffect={{ crossFade: true }}
         rewind
@@ -132,31 +129,6 @@ export function LandingHero({ slides, social }: { slides: HeroSlide[]; social: S
           </SwiperSlide>
         ))}
       </Swiper>
-      <div className="relative z-10 shrink-0 border-t-4 border-white bg-sky-950 text-white">
-        <div className={`${COLUMN} flex h-14 items-center justify-between gap-8 lg:h-17`}>
-          {count > 1 && (
-            <div className="-ml-3 flex items-center gap-1" data-testid="hero-controls">
-              <button type="button" aria-label="Предыдущий слайд" onClick={() => swiper?.slideTo((active - 1 + count) % count)} className={ARROW}><ArrowLeft className="size-5" aria-hidden /></button>
-              {Array.from({ length: count }, (_, i) => (
-                <button key={i} type="button" aria-label={`Слайд ${i + 1}`} aria-current={i === active ? 'true' : undefined} onClick={() => swiper?.slideTo(i)} className="flex h-11 cursor-pointer items-center border-0 bg-transparent px-1.5 py-0" data-testid="hero-dot">
-                  <span className={`block h-2.5 rounded-full transition-all ${i === active ? 'w-8 bg-white' : 'w-2.5 bg-white/40'}`} aria-hidden />
-                </button>
-              ))}
-              <button type="button" aria-label="Следующий слайд" onClick={() => swiper?.slideTo((active + 1) % count)} className={ARROW}><ArrowRight className="size-5" aria-hidden /></button>
-            </div>
-          )}
-          {links.length > 0 && (
-            <div className="flex h-11 items-center gap-4 text-sm font-semibold max-md:hidden">
-              Мы в соцсетях
-              {links.map((k) => (
-                <a key={k} href={social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} className="text-yellow-400 transition-colors hover:text-white">
-                  <SocialIcon name={k} className="size-6" />
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
     </section>
   );
 }
