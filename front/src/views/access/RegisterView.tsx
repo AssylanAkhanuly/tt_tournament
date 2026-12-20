@@ -35,7 +35,10 @@ const ROLES: { id: SignupAs; label: string; image: string; focus: string }[] = [
 export function RegisterView({ as: initial }: { as: SignupAs }) {
   const [picked, setAs] = useState<SignupAs>(initial);
   // Вошедший добавляет себе вторую роль ✳ 21.12.2026 (`AddRoleForm`): своя роль на плитке помечена и не выбирается.
-  const { user } = useSession();
+  const { user: session } = useSession();
+  // «Другой аккаунт» ✳ 21.12.2026: вошедший заводит новую учётку обычной регистрацией; прежняя остаётся на устройстве.
+  const [other, setOther] = useState(false);
+  const user = other ? null : session;
   const held = new Set((user?.roles ?? []).map((r) => r.kind).filter((k): k is SignupAs => k === 'player' || k === 'referee'));
   const free = ROLES.find((r) => !held.has(r.id))?.id ?? null;
   const as = held.has(picked) && free ? free : picked;
@@ -45,8 +48,13 @@ export function RegisterView({ as: initial }: { as: SignupAs }) {
         header={<AuthTop />}
         footer={
           <>
-            {!user && (
+            {!session && (
               <Link href="/login" className="text-[14px] font-medium text-sky-950 underline decoration-1 underline-offset-4 hover:no-underline">Уже есть аккаунт? Войти</Link>
+            )}
+            {session && (
+              <button type="button" onClick={() => setOther(!other)} className="text-[14px] font-medium text-sky-950 underline decoration-1 underline-offset-4 hover:no-underline" data-testid="register-other">
+                {other ? 'Добавить роль своему аккаунту' : 'Зарегистрировать другой аккаунт'}
+              </button>
             )}
             <PrivacyLink />
           </>
@@ -93,7 +101,7 @@ export function RegisterView({ as: initial }: { as: SignupAs }) {
           })}
         </div>
         {!user ? (
-          <RegisterForm as={as} />
+          <RegisterForm key={other ? 'other' : 'guest'} as={as} />
         ) : free ? (
           <AddRoleForm key={as} as={as} />
         ) : (
