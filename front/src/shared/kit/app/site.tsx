@@ -55,7 +55,7 @@ export function AuthScreen({
         </div>
       </div>
       <div
-        className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-auto px-8 py-8 max-md:justify-start max-md:px-4 max-md:pt-6 max-md:pb-[max(16px,env(safe-area-inset-bottom))]"
+        className="relative flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-auto px-8 py-8 max-md:justify-start max-md:px-4 max-md:pt-6 max-md:pb-[max(16px,env(safe-area-inset-bottom))]"
         data-testid="auth-form"
       >
         <div
