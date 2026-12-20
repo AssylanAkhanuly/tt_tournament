@@ -4,14 +4,14 @@
    Page»): снимок первого экрана в рамке с «язычком» под знак, строка «снимок — текст — снимок», белая панель, плитки, две крупные карточки, ряд людей, подвал карточкой. Содержание и
    снимки — наши, цвета — брендбука (стр. 9–11) вместо цветов образца: коралловый, бирюзовый, тёмно-синий. */
 
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { newsDate } from '../format';
 import { QttLogoAnimated } from '../QttLogoAnimated';
-import { SOCIAL_LABEL, socialsOf } from '../social';
-import { FILL, H2, H2_SIZE, HEAD_LINK, INNER, PILL, Round, Strip, WIDE } from './courtKit';
+import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
+import { IconDate, IconMail, IconNews, IconNext, IconOpen, IconPhone, IconPhoto, IconPlace } from './courtIcons';
+import { FILL, Head, HEAD_ICON, HEAD_LINK, INNER, Round, Strip, WIDE } from './courtKit';
 import { CourtHeader, NAV } from './CourtHeader';
 import { Events, Rating, Team } from './CourtSport';
 import { coverOf, days, IMG, LOGO, PartnerRow, type DesignProps } from './parts';
@@ -23,7 +23,7 @@ function Button({ href, children, light = false }: { href: string; children: Rea
   return (
     <Link href={href} className={`group inline-flex h-12 w-fit shrink-0 items-center gap-4 rounded-full pr-1.5 pl-5 whitespace-nowrap text-[15px] font-medium transition-colors ${light ? 'bg-white text-sky-950 hover:bg-neutral-100' : 'bg-sky-950 text-white hover:bg-sky-900'}`}>
       {children}
-      <Round dark={light}><ArrowUpRight className="size-4 transition-transform group-hover:rotate-45" aria-hidden /></Round>
+      <Round dark={light}><IconOpen /></Round>
     </Link>
   );
 }
@@ -46,7 +46,7 @@ function Hero({ next }: { next: Event | undefined }) {
       {next && (
         <Link href={`/competitions/${next.id}`} className="absolute right-6 bottom-6 hidden w-60 flex-col gap-5 rounded-[20px] bg-white p-5 text-sky-950 md:flex" data-testid="preview-next">
           <span className="text-[19px] leading-[1.15] font-medium tracking-[-0.03em]">{next.name}</span>
-          <span className="flex items-center justify-between gap-3 rounded-full border border-sky-950 py-1 pr-1 pl-4 text-[14px]">{days(next.startsOn, next.endsOn)}<Round size="size-8"><ArrowUpRight className="size-4" aria-hidden /></Round></span>
+          <span className="flex items-center justify-between gap-3 rounded-full border border-sky-950 py-1 pr-1 pl-2.5 text-[14px]"><span className="flex items-center gap-2"><IconDate />{days(next.startsOn, next.endsOn)}</span><Round size="size-8"><IconOpen /></Round></span>
         </Link>
       )}
     </section>
@@ -87,17 +87,14 @@ function News({ news }: { news: DesignProps['data']['news'] }) {
   const [lead, ...rest] = news;
   return (
     <section className={`${INNER} pt-14 md:pt-24`} data-testid="preview-news">
-      <div className="mb-7 flex items-center justify-between gap-4 md:mb-10">
-        <h2 className={`${H2} ${H2_SIZE}`}>Новости</h2>
-        <Link href="/news" className={HEAD_LINK}>Все новости</Link>
-      </div>
+      <Head icon={<IconNews className={HEAD_ICON} />} title="Новости"><Link href="/news" className={HEAD_LINK}>Все новости</Link></Head>
       <Link href={`/news/${lead.slug}`} className={`${RING} group flex flex-col overflow-hidden rounded-[28px] bg-(--pv-accent) text-(--pv-on) md:flex-row`} data-testid="preview-lead">
         <Cover src={coverOf(lead.slug, lead.cover)} eager className="aspect-square md:w-[44%] lg:w-[32.5rem]" />
         <span className="flex min-w-0 flex-1 flex-col gap-5 p-6 md:p-8 lg:p-12">
           <span className="text-[15px]">{newsDate(lead.publishedOn)}</span>
           <span className="line-clamp-5 pb-1.5 text-[30px] leading-[1.07] font-medium tracking-[-0.045em] text-balance lg:text-[46px] xl:text-[52px]" data-testid="preview-news-title">{lead.title}</span>
           {lead.lead && <span className="line-clamp-3 max-w-[36rem] text-[16px] leading-[1.5] opacity-90 md:max-lg:hidden lg:text-[17px]">{lead.lead}</span>}
-          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white pr-1.5 pl-5 text-[15px] font-medium text-sky-950">Читать <Round><ArrowUpRight className="size-4 transition-transform group-hover:rotate-45" aria-hidden /></Round></span>
+          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white pr-1.5 pl-5 text-[15px] font-medium text-sky-950">Читать <Round><IconOpen /></Round></span>
         </span>
       </Link>
       <div className="mt-5 grid gap-5 sm:mt-8 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4">
@@ -119,18 +116,15 @@ function Gallery({ data }: DesignProps) {
   return (
     <section className={`${WIDE} mt-14 bg-white py-12 md:mt-20 md:py-16`} data-testid="preview-gallery">
       <div className="mx-auto max-w-[1440px] px-2 md:px-3">
-        <div className={`${INNER} mb-7 flex items-center justify-between gap-4 md:mb-10`}>
-          <h2 className={`${H2} ${H2_SIZE}`}>Галерея</h2>
-          <Link href="/gallery" className={HEAD_LINK}>Все альбомы</Link>
-        </div>
+        <div className={INNER}><Head icon={<IconPhoto className={HEAD_ICON} />} title="Галерея"><Link href="/gallery" className={HEAD_LINK}>Все альбомы</Link></Head></div>
         <Strip label="Альбомы" testId="preview-albums">
           {albums.map((a) => (
             <Link key={a.slug} href={`/gallery/${a.slug}`} className="group flex w-[80vw] max-w-[460px] shrink-0 snap-start flex-col gap-4" data-testid="preview-album">
               <span className="relative isolate block aspect-[3/2] overflow-hidden rounded-[20px] bg-sky-950/10">
                 <img src={a.cover!} alt="" loading="lazy" className={`${FILL} -z-10 object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]`} />
-                <span className="absolute right-4 bottom-4"><Round dark={false}><ArrowUpRight className="size-4" aria-hidden /></Round></span>
+                <span className="absolute right-4 bottom-4"><Round dark={false}><IconOpen /></Round></span>
               </span>
-              <span className="flex flex-col gap-1.5 pr-4"><span className="text-[14px] text-neutral-700">{newsDate(a.eventOn)} · {a.photos} фото</span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em] text-sky-950">{a.title}</span></span>
+              <span className="flex flex-col gap-1.5 pr-4"><span className="flex items-center gap-4 text-[14px] text-neutral-700"><span className="flex items-center gap-1.5"><IconDate />{newsDate(a.eventOn)}</span><span className="flex items-center gap-1.5"><IconPhoto />{a.photos} фото</span></span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em] text-sky-950">{a.title}</span></span>
             </Link>
           ))}
         </Strip>
@@ -147,25 +141,32 @@ function Footer({ settings }: DesignProps) {
   const links = socialsOf(settings.social);
   const { address, phones, email } = settings.contacts;
   const list = 'flex flex-col gap-2.5 text-[15px] text-neutral-700';
+  const line = 'flex items-start gap-2.5';
   return (
     <footer className="mt-14 rounded-[28px] bg-white px-5 py-9 md:mt-20 md:px-10 md:py-12" data-testid="preview-footer">
-      <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_1fr_1fr_.8fr_minmax(0,1.3fr)]">
+      <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_1fr_1fr_minmax(0,1.5fr)]">
         <div className="flex flex-col justify-between gap-12">
           <img src={LOGO} alt="QAZ TABLE TENNIS" className="h-14 w-fit" />
           <p className="m-0 max-w-sm text-[26px] leading-[1.35] font-medium tracking-[-0.04em]"><span className={MARK}>Настольный теннис</span> Республики <span className={MARK}>Казахстан</span></p>
         </div>
         <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{NAV.slice(1).map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}>Федерация</span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
-        {links.length > 0 && <div className="flex flex-col items-start gap-2"><span className={FOOT_TITLE}>Соцсети</span>{links.map((k) => <a key={k} href={settings.social[k]} target="_blank" rel="noopener noreferrer" className={`${PILL} border-sky-950/50 transition-colors hover:bg-sky-950 hover:text-white`}>{SOCIAL_LABEL[k]}</a>)}</div>}
         <div className={list}>
           <span className={FOOT_TITLE}>Контакты</span>
-          {address && <span>{address}</span>}
-          {phones.map((p) => <a key={p} href={`tel:${p.replace(/[^+\d]/g, '')}`}>{p}</a>)}
-          {email && <a href={`mailto:${email}`}>{email}</a>}
-          <Link href="/contacts" className="mt-3 flex h-12 items-center justify-between rounded-full border border-sky-950/50 pr-1.5 pl-5 text-sky-950">Написать <Round><ArrowRight className="size-4" aria-hidden /></Round></Link>
+          {address && <span className={line}><IconPlace />{address}</span>}
+          {phones.map((p) => <a key={p} href={`tel:${p.replace(/[^+\d]/g, '')}`} className={line}><IconPhone />{p}</a>)}
+          {email && <a href={`mailto:${email}`} className={line}><IconMail />{email}</a>}
+          <Link href="/contacts" className="mt-3 flex h-12 items-center justify-between rounded-full border border-sky-950/50 pr-1.5 pl-5 text-sky-950">Написать <Round><IconNext /></Round></Link>
         </div>
       </div>
-      <div className="mt-10 flex flex-wrap justify-between gap-3 text-[13px] text-neutral-600"><Link href="/privacy">Политика конфиденциальности</Link><span>© {new Date().getFullYear()} Федерация настольного тенниса Республики Казахстан</span></div>
+      {/* Соцсети — значками в нижней строке ✳ 20.12.2026 (просьба владельца продукта). */}
+      <div className="mt-10 flex flex-col items-center gap-5 border-t border-sky-950/12 pt-6 text-center text-[13px] text-neutral-600 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:text-left">
+        <span className="max-lg:order-last">© {new Date().getFullYear()} Федерация настольного тенниса Республики Казахстан</span>
+        <span className="flex gap-2 max-lg:order-first" data-testid="preview-socials">
+          {links.map((k) => <a key={k} href={settings.social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} title={SOCIAL_LABEL[k]} className="flex size-12 items-center justify-center rounded-full bg-sky-950 text-white outline-offset-2 outline-sky-950 transition-colors hover:bg-sky-400 hover:text-sky-950 focus-visible:outline-2"><SocialIcon name={k} className="size-6" /></a>)}
+        </span>
+        <Link href="/privacy" className="hover:text-sky-950 lg:justify-self-end">Политика конфиденциальности</Link>
+      </div>
     </footer>
   );
 }

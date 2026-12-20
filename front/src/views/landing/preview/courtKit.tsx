@@ -2,8 +2,9 @@
 
 /* Общие детали варианта 1: кружок со стрелкой, кнопки листания, лента во всю ширину, размеры заголовков ✳ 20.12.2026. */
 
-import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+
+import { IconNext, IconPrev } from './courtIcons';
 
 export const INNER = 'px-3 md:px-8';
 export const H2 = 'm-0 font-medium tracking-[-0.045em] text-balance text-sky-950';
@@ -26,16 +27,37 @@ function Arrows({ onStep, testId }: { onStep: (d: 1 | -1) => void; testId?: stri
   const base = 'flex size-11 cursor-pointer items-center justify-center rounded-full border p-0 outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2';
   return (
     <div className="flex gap-2" data-testid={testId}>
-      <button type="button" aria-label="Назад" onClick={() => onStep(-1)} className={`${base} border-sky-950/40 bg-transparent text-sky-950 hover:bg-white`}><ArrowLeft className="size-5" aria-hidden /></button>
-      <button type="button" aria-label="Вперёд" onClick={() => onStep(1)} className={`${base} border-sky-950 bg-sky-950 text-white hover:bg-sky-900`}><ArrowRight className="size-5" aria-hidden /></button>
+      <button type="button" aria-label="Назад" onClick={() => onStep(-1)} className={`${base} border-sky-950/40 bg-transparent text-sky-950 hover:bg-white`}><IconPrev className="size-5.5" /></button>
+      <button type="button" aria-label="Вперёд" onClick={() => onStep(1)} className={`${base} border-sky-950 bg-sky-950 text-white hover:bg-sky-900`}><IconNext className="size-5.5" /></button>
     </div>
   );
 }
 
+/** Сдвинуть ленту на шаг: чуть больше половины экрана. */
+export const stepRow = (row: RefObject<HTMLDivElement | null>, d: 1 | -1) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.6, behavior: 'smooth' });
+
+/** Заголовок блока: значок раздела, название, ссылки справа. */
+export function Head({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+  return (
+    <div className="mb-7 flex items-center justify-between gap-4 md:mb-10">
+      <h2 className={`${H2} ${H2_SIZE} flex min-w-0 items-center gap-3 md:gap-5`}>
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-950 text-white md:size-16">{icon}</span>
+        {title}
+      </h2>
+      <span className="flex gap-1.5">{children}</span>
+    </div>
+  );
+}
+
+/** Размер значка в заголовке блока. */
+export const HEAD_ICON = 'size-6 md:size-8';
+
 /** Лента карточек со стрелками — сборная и альбомы (просьба владельца продукта: «прокрутка во всю ширину»). `centered` —
- *  открывается на карточке с `data-center` посередине экрана. */
-export function Strip({ children, label, testId, centered = false }: { children: ReactNode; label: string; testId: string; centered?: boolean }) {
-  const row = useRef<HTMLDivElement>(null);
+ *  открывается на карточке с `data-center` посередине экрана. `rowRef` — листают свои кнопки снаружи (`stepRow`), стрелок под
+ *  лентой тогда нет. */
+export function Strip({ children, label, testId, centered = false, rowRef }: { children: ReactNode; label: string; testId: string; centered?: boolean; rowRef?: RefObject<HTMLDivElement | null> }) {
+  const own = useRef<HTMLDivElement>(null);
+  const row = rowRef ?? own;
   useEffect(() => {
     const el = row.current;
     const mid = centered ? el?.querySelector<HTMLElement>('[data-center]') : null;
@@ -46,11 +68,11 @@ export function Strip({ children, label, testId, centered = false }: { children:
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [centered]);
+  }, [centered, row]);
   return (
     <>
       <div ref={row} role="group" aria-label={label} className={`${WIDE} ${EDGE} ${SCROLL} relative flex snap-x gap-3 overflow-x-auto py-1.5`} data-testid={testId}>{children}</div>
-      <div className={`mt-5 flex px-3 md:px-8 ${centered ? 'justify-center' : 'justify-end'}`}><Arrows onStep={(d) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.6, behavior: 'smooth' })} testId={`${testId}-arrows`} /></div>
+      {!rowRef && <div className="mt-5 flex justify-end px-3 md:px-8"><Arrows onStep={(d) => stepRow(row, d)} testId={`${testId}-arrows`} /></div>}
     </>
   );
 }

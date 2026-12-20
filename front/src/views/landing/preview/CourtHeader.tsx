@@ -5,9 +5,10 @@
    экране, а знак уезжает вместе со снимком. На телефоне разделы — в меню. */
 
 import { Popover } from '@heroui/react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
+
+import { IconClose, IconFlag, IconMail, IconMenu, IconPhoto, IconRating, IconTeam, IconTrophy, IconUser } from './courtIcons';
 
 export const NAV: [href: string, label: string][] = [
   ['/federation', 'Федерация'],
@@ -17,6 +18,7 @@ export const NAV: [href: string, label: string][] = [
   ['/gallery', 'Галерея'],
 ];
 const CONTACTS: [string, string] = ['/contacts', 'Контакты'];
+const MENU_ICON: Record<string, ComponentType<{ className?: string }>> = { '/federation': IconFlag, '/competitions': IconTrophy, '/teams': IconTeam, '/rating': IconRating, '/gallery': IconPhoto, '/contacts': IconMail };
 
 /** После скольких пикселей разделы собираются в полосу: знак к этому времени уже уходит за край. */
 const STICK = 70;
@@ -44,11 +46,14 @@ function PhoneMenu({ look }: { look: string }) {
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
       <Popover.Trigger aria-label="Разделы" className={`flex size-10 cursor-pointer items-center justify-center rounded-full p-0 transition-colors duration-300 lg:hidden ${look}`} data-testid="preview-menu">
-        {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+        {open ? <IconClose /> : <IconMenu />}
       </Popover.Trigger>
       <Popover.Content placement="bottom start" offset={10} className="min-w-60 rounded-[22px] bg-white text-sky-950">
         <Popover.Dialog className="flex flex-col p-2" aria-label="Разделы сайта">
-          {[...NAV, CONTACTS].map(([href, label]) => <Link key={href} href={href} onClick={() => setOpen(false)} className="rounded-[16px] px-4 py-3 text-[17px] font-medium transition-colors hover:bg-neutral-100">{label}</Link>)}
+          {[...NAV, CONTACTS].map(([href, label]) => {
+            const Icon = MENU_ICON[href];
+            return <Link key={href} href={href} onClick={() => setOpen(false)} className="flex items-center gap-3.5 rounded-[16px] px-3.5 py-3 text-[17px] font-medium transition-colors hover:bg-neutral-100"><Icon className="size-6" />{label}</Link>;
+          })}
         </Popover.Dialog>
       </Popover.Content>
     </Popover>
@@ -73,7 +78,7 @@ export function CourtHeader() {
           <Link href={CONTACTS[0]} className={`hidden lg:inline-flex ${LINK} ${look}`}>{CONTACTS[1]}</Link>
           {/* На телефоне вверху — только значок: рядом язычок со знаком. */}
           <Link href="/login" aria-label="Войти" className={`inline-flex h-10 items-center gap-3 rounded-full bg-sky-950 p-1 text-[14px] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 ${stuck ? 'pl-4' : 'md:pl-4'}`}>
-            <span className={stuck ? undefined : 'max-md:hidden'}>Войти</span> <span className="flex size-8 items-center justify-center rounded-full bg-white text-sky-950"><ArrowUpRight className="size-4" aria-hidden /></span>
+            <span className={stuck ? undefined : 'max-md:hidden'}>Войти</span> <span className="flex size-8 items-center justify-center rounded-full bg-white text-sky-950"><IconUser /></span>
           </Link>
         </span>
       </nav>
