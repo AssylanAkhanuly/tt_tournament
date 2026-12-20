@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 type ListAnswer = { count: number; results: { user_id: string }[] };
 
 test('корень — главная сайта: первый экран, блоки, лидеры совпадают с рейтинг-листом, переходы ведут куда надо', async ({ page, request }) => {
-  const men = (await (await request.get('/api/rating/?sex=m&page_size=5')).json()) as ListAnswer;
+  const men = (await (await request.get('/api/rating/?sex=m&page_size=2')).json()) as ListAnswer;
   const women = (await (await request.get('/api/rating/?sex=f&page_size=1')).json()) as ListAnswer;
 
   await page.goto('/');
@@ -27,7 +27,7 @@ test('корень — главная сайта: первый экран, бл�
   // Новости — крупная и до трёх рядом, каждая ведёт на свою новость.
   const cards = page.getByTestId('landing-news-card');
   await expect(cards.first()).toHaveAttribute('href', /^\/news\/.+/);
-  // «Рейтинг»: первые пятеро мужчин и первая женщина — по листу.
+  // «Рейтинг» в блоке сборных: первые двое мужчин и первая женщина — по листу.
   const leaders = page.getByTestId('site-leaders').getByTestId('landing-leader');
   for (const [i, r] of men.results.entries()) await expect(leaders.nth(i)).toHaveAttribute('href', `/rating/${r.user_id}`);
   if (women.results[0]) await expect(leaders.nth(men.results.length)).toHaveAttribute('href', `/rating/${women.results[0].user_id}`);

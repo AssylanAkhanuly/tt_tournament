@@ -10,14 +10,17 @@ import { SiteHeader } from './SiteHeader';
    телефоне (`LandingDock`) и подвал (`LandingFooter`). Кладут её макет маршрутов сайта, страница «не найдено» и рамка
    рейтинга; данные — `siteChromeData` (сервер). Страница рисует только тело.
 
-   ✳ 20.12.2026 (решения владельца продукта) страница с `data-sand` в теле — песочная с линиями высот: один узор на всю
-   страницу, от первого экрана до подвала, где песок переходит в тёмно-синий. Пока это главная; остальные — тёмные. */
+   ✳ 20.12.2026 (решение владельца продукта: «прежний фон, но этот цвет») страница с `data-sand` в теле — песочная, с
+   прежним узором осколков и казахских орнаментов (`public/landing/pattern.svg`): он закреплён за содержимым и набран
+   тёмно-синим, еле заметно; одна картинка на весь экран, без плитки: на стыках плиток осколки обрезались прямой.
+   Пока это главная; остальные — тёмные, без узора. */
 
-const SAND = 'has-data-sand:bg-qtt-sand has-data-sand:bg-[url(/landing/contours.svg)] has-data-sand:bg-[length:2400px_2400px] has-data-sand:bg-[position:right_-720px_top_-372px] has-data-sand:text-sky-950';
+const ORNAMENT = '[mask-image:url(/landing/pattern.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:cover]';
 
 export function SiteChrome({ chrome, children }: { chrome: SiteChromeData; children: ReactNode }) {
   return (
-    <div className={`group/site site-palette relative isolate flex min-h-screen flex-col overflow-x-clip bg-sky-950 text-white ${SAND}`} data-testid="site-chrome">
+    <div className="group/site site-palette relative isolate flex min-h-screen flex-col overflow-x-clip bg-sky-950 text-white has-data-sand:bg-qtt-sand has-data-sand:text-sky-950" data-testid="site-chrome">
+      <div className={`pointer-events-none fixed inset-0 -z-10 hidden bg-sky-950 opacity-[0.07] group-has-data-sand/site:block ${ORNAMENT}`} aria-hidden />
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <LandingFooter social={chrome.settings.social} />

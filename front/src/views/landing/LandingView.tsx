@@ -1,9 +1,8 @@
 /* Главная страница сайта федерации ✳ (30.11.2026, решение владельца продукта: «корень — лендинг по ТЗ нового
    сайта»; ТЗ — docs/refs/tz-novyy-sayt-2026-11-29.docx, разбор и границы — SITE.md).
 
-   ✳ 20.12.2026 (решение владельца продукта) — песочная страница с одним узором от первого экрана до подвала («линии
-   высот», узор 8 из двадцати). `data-sand` переводит на песок рамку сайта (`SiteChrome`). Прежние раскладки —
-   SITE.md «Главная». */
+   ✳ 20.12.2026 (решения владельца продукта) — новый первый экран с одним игроком, под ним прежние блоки; фон песочный с
+   прежним узором орнаментов: `data-sand` переводит на песок рамку сайта (`SiteChrome`). */
 
 import type { LandingBanner } from '@/server/site/banners';
 import type { LandingData, LandingTournament } from '@/server/site/landing';
@@ -12,8 +11,10 @@ import type { SiteSettings } from '@/server/site/settings';
 
 import { hallPhoto } from './calendarParts';
 import { LandingHero, type HeroSlide } from './LandingHero';
-import { LandingEvents, LandingGallery, LandingNews, LandingPartners, LandingRating, LandingTeams, LandingVideos } from './LandingSections';
+import { LandingEvents, LandingFollow, LandingGallery, LandingNews, LandingPartners, LandingTeams, LandingVideos } from './LandingSections';
 
+/** Сколько видео в блоке. */
+const VIDEOS = 8;
 /** Слайды первого экрана после слайда федерации ✳ 20.12.2026: баннеры администратора; нет их — ближайший турнир и сборные.
  *  Новостей здесь нет: их обложки — афиши с текстом, заголовок поверх не читается, а сами новости — сразу ниже. */
 function heroSlides(banners: LandingBanner[], next: LandingTournament | undefined): HeroSlide[] {
@@ -31,12 +32,12 @@ export function LandingView({ data, banners, partners, settings }: { data: Landi
   return (
     <div data-sand="" data-testid="site-landing">
       <LandingHero slides={heroSlides(banners, open[0])} social={settings.social} />
-      <LandingEvents list={open} match={nextMatch} />
       <LandingNews news={news} />
-      <LandingTeams />
-      <LandingRating leaders={sport.leaders} />
-      <LandingVideos videos={media.videos} />
+      <LandingEvents list={open} match={nextMatch} />
+      <LandingTeams teams={sport.teams} leaders={sport.leaders} />
+      <LandingVideos videos={media.videos.slice(0, VIDEOS)} />
       <LandingGallery album={media.albums[0] ?? null} mosaic={media.mosaic} />
+      <LandingFollow social={settings.social} />
       <LandingPartners groups={partners} />
     </div>
   );
