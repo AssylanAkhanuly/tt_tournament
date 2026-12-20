@@ -27,8 +27,8 @@ function Arrows({ onStep, testId }: { onStep: (d: 1 | -1) => void; testId?: stri
   const base = 'flex size-11 cursor-pointer items-center justify-center rounded-full border p-0 outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2';
   return (
     <div className="flex gap-2" data-testid={testId}>
-      <button type="button" aria-label="Назад" onClick={() => onStep(-1)} className={`${base} border-sky-950/40 bg-transparent text-sky-950 hover:bg-white`}><IconPrev className="size-5.5" /></button>
-      <button type="button" aria-label="Вперёд" onClick={() => onStep(1)} className={`${base} border-sky-950 bg-sky-950 text-white hover:bg-sky-900`}><IconNext className="size-5.5" /></button>
+      <button type="button" aria-label="Назад" onClick={() => onStep(-1)} className={`${base} border-sky-950/40 bg-transparent text-sky-950 hover:bg-white`}><IconPrev /></button>
+      <button type="button" aria-label="Вперёд" onClick={() => onStep(1)} className={`${base} border-sky-950 bg-sky-950 text-white hover:bg-sky-900`}><IconNext /></button>
     </div>
   );
 }
@@ -36,21 +36,15 @@ function Arrows({ onStep, testId }: { onStep: (d: 1 | -1) => void; testId?: stri
 /** Сдвинуть ленту на шаг: чуть больше половины экрана. */
 export const stepRow = (row: RefObject<HTMLDivElement | null>, d: 1 | -1) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.6, behavior: 'smooth' });
 
-/** Заголовок блока: значок раздела, название, ссылки справа. */
-export function Head({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+/** Заголовок блока: название и ссылки справа. */
+export function Head({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mb-7 flex items-center justify-between gap-4 md:mb-10">
-      <h2 className={`${H2} ${H2_SIZE} flex min-w-0 items-center gap-3 md:gap-5`}>
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-950 text-white md:size-16">{icon}</span>
-        {title}
-      </h2>
+      <h2 className={`${H2} ${H2_SIZE}`}>{title}</h2>
       <span className="flex gap-1.5">{children}</span>
     </div>
   );
 }
-
-/** Размер значка в заголовке блока. */
-export const HEAD_ICON = 'size-6 md:size-8';
 
 /** Лента карточек со стрелками — сборная и альбомы (просьба владельца продукта: «прокрутка во всю ширину»). `centered` —
  *  открывается на карточке с `data-center` посередине экрана. `rowRef` — листают свои кнопки снаружи (`stepRow`), стрелок под

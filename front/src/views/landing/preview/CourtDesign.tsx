@@ -10,8 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { newsDate } from '../format';
 import { QttLogoAnimated } from '../QttLogoAnimated';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
-import { IconDate, IconMail, IconNews, IconNext, IconOpen, IconPhone, IconPhoto, IconPlace } from './courtIcons';
-import { FILL, Head, HEAD_ICON, HEAD_LINK, INNER, Round, Strip, WIDE } from './courtKit';
+import { FILL, Head, HEAD_LINK, INNER, Strip, WIDE } from './courtKit';
 import { CourtHeader, NAV } from './CourtHeader';
 import { Events, Rating, Team } from './CourtSport';
 import { coverOf, days, IMG, LOGO, PartnerRow, type DesignProps } from './parts';
@@ -23,7 +22,7 @@ function Button({ href, children, light = false }: { href: string; children: Rea
   return (
     <Link href={href} className={`group inline-flex h-12 w-fit shrink-0 items-center gap-4 rounded-full pr-1.5 pl-5 whitespace-nowrap text-[15px] font-medium transition-colors ${light ? 'bg-white text-sky-950 hover:bg-neutral-100' : 'bg-sky-950 text-white hover:bg-sky-900'}`}>
       {children}
-      <Round dark={light}><IconOpen /></Round>
+     
     </Link>
   );
 }
@@ -44,9 +43,9 @@ function Hero({ next }: { next: Event | undefined }) {
         <Button href="/federation" light>О федерации</Button>
       </div>
       {next && (
-        <Link href={`/competitions/${next.id}`} className="absolute right-6 bottom-6 hidden w-60 flex-col gap-5 rounded-[20px] bg-white p-5 text-sky-950 md:flex" data-testid="preview-next">
+        <Link href={`/competitions/${next.id}`} className="absolute right-6 bottom-6 hidden w-60 flex-col gap-3 rounded-[20px] bg-white p-5 text-sky-950 md:flex" data-testid="preview-next">
           <span className="text-[19px] leading-[1.15] font-medium tracking-[-0.03em]">{next.name}</span>
-          <span className="flex items-center justify-between gap-3 rounded-full border border-sky-950 py-1 pr-1 pl-2.5 text-[14px]"><span className="flex items-center gap-2"><IconDate />{days(next.startsOn, next.endsOn)}</span><Round size="size-8"><IconOpen /></Round></span>
+          <span className="text-[15px]">{[days(next.startsOn, next.endsOn), next.city].filter(Boolean).join(' · ')}</span>
         </Link>
       )}
     </section>
@@ -87,14 +86,14 @@ function News({ news }: { news: DesignProps['data']['news'] }) {
   const [lead, ...rest] = news;
   return (
     <section className={`${INNER} pt-14 md:pt-24`} data-testid="preview-news">
-      <Head icon={<IconNews className={HEAD_ICON} />} title="Новости"><Link href="/news" className={HEAD_LINK}>Все новости</Link></Head>
+      <Head title="Новости"><Link href="/news" className={HEAD_LINK}>Все новости</Link></Head>
       <Link href={`/news/${lead.slug}`} className={`${RING} group flex flex-col overflow-hidden rounded-[28px] bg-(--pv-accent) text-(--pv-on) md:flex-row`} data-testid="preview-lead">
         <Cover src={coverOf(lead.slug, lead.cover)} eager className="aspect-square md:w-[44%] lg:w-[32.5rem]" />
         <span className="flex min-w-0 flex-1 flex-col gap-5 p-6 md:p-8 lg:p-12">
           <span className="text-[15px]">{newsDate(lead.publishedOn)}</span>
           <span className="line-clamp-5 pb-1.5 text-[30px] leading-[1.07] font-medium tracking-[-0.045em] text-balance lg:text-[46px] xl:text-[52px]" data-testid="preview-news-title">{lead.title}</span>
           {lead.lead && <span className="line-clamp-3 max-w-[36rem] text-[16px] leading-[1.5] opacity-90 md:max-lg:hidden lg:text-[17px]">{lead.lead}</span>}
-          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white pr-1.5 pl-5 text-[15px] font-medium text-sky-950">Читать <Round><IconOpen /></Round></span>
+          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white px-6 text-[15px] font-medium text-sky-950">Читать</span>
         </span>
       </Link>
       <div className="mt-5 grid gap-5 sm:mt-8 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4">
@@ -116,15 +115,14 @@ function Gallery({ data }: DesignProps) {
   return (
     <section className={`${WIDE} mt-14 bg-white py-12 md:mt-20 md:py-16`} data-testid="preview-gallery">
       <div className="mx-auto max-w-[1440px] px-2 md:px-3">
-        <div className={INNER}><Head icon={<IconPhoto className={HEAD_ICON} />} title="Галерея"><Link href="/gallery" className={HEAD_LINK}>Все альбомы</Link></Head></div>
+        <div className={INNER}><Head title="Галерея"><Link href="/gallery" className={HEAD_LINK}>Все альбомы</Link></Head></div>
         <Strip label="Альбомы" testId="preview-albums">
           {albums.map((a) => (
             <Link key={a.slug} href={`/gallery/${a.slug}`} className="group flex w-[80vw] max-w-[460px] shrink-0 snap-start flex-col gap-4" data-testid="preview-album">
               <span className="relative isolate block aspect-[3/2] overflow-hidden rounded-[20px] bg-sky-950/10">
                 <img src={a.cover!} alt="" loading="lazy" className={`${FILL} -z-10 object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]`} />
-                <span className="absolute right-4 bottom-4"><Round dark={false}><IconOpen /></Round></span>
               </span>
-              <span className="flex flex-col gap-1.5 pr-4"><span className="flex items-center gap-4 text-[14px] text-neutral-700"><span className="flex items-center gap-1.5"><IconDate />{newsDate(a.eventOn)}</span><span className="flex items-center gap-1.5"><IconPhoto />{a.photos} фото</span></span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em] text-sky-950">{a.title}</span></span>
+              <span className="flex flex-col gap-1.5 pr-4"><span className="text-[14px] text-neutral-700">{newsDate(a.eventOn)} · {a.photos} фото</span><span className="line-clamp-2 text-[18px] leading-[1.25] font-medium tracking-[-0.02em] text-sky-950">{a.title}</span></span>
             </Link>
           ))}
         </Strip>
@@ -141,7 +139,6 @@ function Footer({ settings }: DesignProps) {
   const links = socialsOf(settings.social);
   const { address, phones, email } = settings.contacts;
   const list = 'flex flex-col gap-2.5 text-[15px] text-neutral-700';
-  const line = 'flex items-start gap-2.5';
   return (
     <footer className="mt-14 rounded-[28px] bg-white px-5 py-9 md:mt-20 md:px-10 md:py-12" data-testid="preview-footer">
       <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_1fr_1fr_minmax(0,1.5fr)]">
@@ -153,10 +150,10 @@ function Footer({ settings }: DesignProps) {
         <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}>Федерация</span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <div className={list}>
           <span className={FOOT_TITLE}>Контакты</span>
-          {address && <span className={line}><IconPlace />{address}</span>}
-          {phones.map((p) => <a key={p} href={`tel:${p.replace(/[^+\d]/g, '')}`} className={line}><IconPhone />{p}</a>)}
-          {email && <a href={`mailto:${email}`} className={line}><IconMail />{email}</a>}
-          <Link href="/contacts" className="mt-3 flex h-12 items-center justify-between rounded-full border border-sky-950/50 pr-1.5 pl-5 text-sky-950">Написать <Round><IconNext /></Round></Link>
+          {address && <span>{address}</span>}
+          {phones.map((p) => <a key={p} href={`tel:${p.replace(/[^+\d]/g, '')}`}>{p}</a>)}
+          {email && <a href={`mailto:${email}`}>{email}</a>}
+          <Link href="/contacts" className="mt-3 flex h-12 w-fit items-center rounded-full bg-sky-950 px-6 font-medium text-white transition-colors hover:bg-sky-800">Написать</Link>
         </div>
       </div>
       {/* Соцсети — значками в нижней строке ✳ 20.12.2026 (просьба владельца продукта). */}

@@ -11,8 +11,8 @@ import type { LandingLeader } from '@/server/site/landing';
 import { placeholderFigure } from '@/shared/lib/figure';
 
 import { dateTile } from '../format';
-import { IconLive, IconMen, IconNext, IconOpen, IconPlace, IconPrev, IconRating, IconTeam, IconTrophy, IconWomen } from './courtIcons';
-import { H2, H2_SIZE, Head, HEAD_ICON, HEAD_LINK, INNER, Round, stepRow, Strip } from './courtKit';
+import { IconNext, IconOpen, IconPrev, IconTrophy } from './courtIcons';
+import { H2, H2_SIZE, Head, HEAD_LINK, INNER, Round, stepRow, Strip } from './courtKit';
 import { IMG, type DesignProps } from './parts';
 
 /* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
@@ -45,7 +45,7 @@ export function Events({ list, today }: { list: Event[]; today: string }) {
   const live = (t: Event) => t.status === 'in_progress' || (!!t.startsOn && t.startsOn <= today && (t.endsOn ?? t.startsOn) >= today);
   return (
     <section className={`${INNER} pt-14 md:pt-24`} data-testid="preview-events">
-      <Head icon={<IconTrophy className={HEAD_ICON} />} title="Соревнования"><Link href="/calendar" className={HEAD_LINK}>Календарь</Link></Head>
+      <Head title="Соревнования"><Link href="/calendar" className={HEAD_LINK}>Календарь</Link></Head>
       <ul className="m-0 flex list-none flex-col p-0" onMouseLeave={() => setOn(0)}>
         {list.slice(0, EVENTS).map((t, i) => {
           const lit = i === on;
@@ -62,15 +62,15 @@ export function Events({ list, today }: { list: Event[]; today: string }) {
                 <When t={t} />
                 <span className="flex min-w-0 flex-col gap-1.5 max-md:order-last max-md:col-span-2">
                   <span className="line-clamp-2 pb-0.5 text-[22px] leading-[1.14] font-medium tracking-[-0.035em] text-balance md:text-[32px]">{t.name}</span>
-                  {t.city && <span className="flex items-center gap-1.5 text-[16px]"><IconPlace />{t.city}</span>}
+                  {t.city && <span className="text-[16px]">{t.city}</span>}
                 </span>
                 <span className="flex items-center gap-5 max-md:hidden">
-                  {live(t) && <span className="inline-flex items-center gap-1.5 rounded-full bg-(--pv-second) py-1.5 pr-3.5 pl-2.5 text-[14px] leading-none font-semibold text-(--pv-on-second) [--ball:var(--color-sky-950)]"><IconLive className="size-4.5" />Идёт</span>}
+                  {live(t) && <span className="rounded-full bg-(--pv-second) px-3.5 py-1.5 text-[14px] leading-none font-semibold text-(--pv-on-second)">Идёт</span>}
                   <span className={`relative hidden h-32 overflow-hidden rounded-[16px] transition-[width,opacity] duration-300 motion-reduce:transition-none lg:block ${lit ? 'w-52 opacity-100' : 'w-0 opacity-0'}`}><img src={t.cover ?? PHOTOS[i % PHOTOS.length]} alt="" loading="lazy" className="absolute top-0 right-0 h-full w-52 max-w-none object-cover" /></span>
                 </span>
                 <span className="flex items-center gap-2.5">
-                  {live(t) && <span className="inline-flex items-center gap-1.5 rounded-full bg-(--pv-second) py-1.5 pr-3 pl-2 text-[13px] leading-none font-semibold text-(--pv-on-second) [--ball:var(--color-sky-950)] md:hidden"><IconLive className="size-4" />Идёт</span>}
-                  <Round dark={!lit} size="size-11 md:size-14"><IconOpen className="size-6 md:size-7" /></Round>
+                  {live(t) && <span className="rounded-full bg-(--pv-second) px-3 py-1.5 text-[13px] leading-none font-semibold text-(--pv-on-second) md:hidden">Идёт</span>}
+                  <Round dark={!lit} size="size-11 md:size-14"><IconOpen className="size-5 md:size-6" /></Round>
                 </span>
               </Link>
             </li>
@@ -93,7 +93,7 @@ function Five({ title, list }: { title: string; list: LandingLeader[] }) {
     <div className="flex min-w-0 flex-col rounded-[28px] bg-white p-3 text-sky-950" data-testid="preview-five">
       <Link href={`/rating/${first.id}`} className="group flex flex-col gap-8 rounded-[20px] bg-(--pv-accent) p-5 text-(--pv-on) outline-offset-2 outline-(--pv-accent) focus-visible:outline-2" data-testid="preview-first">
         <span className="flex items-start justify-between gap-3"><span className="text-[17px]">{title}</span><span className="text-[40px] leading-[.85] font-medium tracking-[-0.05em] tabular-nums">{num2(first.value)}</span></span>
-        <span className="flex items-end justify-between gap-3"><span className="flex min-w-0 flex-col gap-1"><span className="flex items-center gap-1.5 text-[15px]"><IconTrophy />1 место{first.region && ` · ${first.region}`}</span><span className="text-[26px] leading-[1.08] font-medium tracking-[-0.04em] text-balance">{first.name}</span></span><Round dark={false}><IconOpen /></Round></span>
+        <span className="flex items-end justify-between gap-3"><span className="flex min-w-0 flex-col gap-1"><span className="text-[15px]">1 место{first.region && ` · ${first.region}`}</span><span className="text-[26px] leading-[1.08] font-medium tracking-[-0.04em] text-balance">{first.name}</span></span></span>
       </Link>
       <ol start={2} className="m-0 flex flex-1 list-none flex-col p-0 px-2 pt-1">
         {rest.map((l, i) => (
@@ -115,7 +115,7 @@ export function Rating({ data }: DesignProps) {
   if (!men.length && !women.length) return null;
   return (
     <section className={`${INNER} pt-16 md:pt-28`} data-testid="preview-rating">
-      <Head icon={<IconRating className={HEAD_ICON} />} title="Рейтинг"><Link href="/rating/referees" className={`${HEAD_LINK} max-sm:hidden`}>Судьи</Link><Link href="/rating" className={HEAD_LINK}>Весь рейтинг</Link></Head>
+      <Head title="Рейтинг"><Link href="/rating/referees" className={`${HEAD_LINK} max-sm:hidden`}>Судьи</Link><Link href="/rating" className={HEAD_LINK}>Весь рейтинг</Link></Head>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,.82fr)_minmax(0,1fr)]">
         <Five title="Мужчины" list={men} />
         <span className="relative hidden overflow-hidden rounded-[28px] bg-sky-950 lg:block"><img src={`${IMG}/rating.webp`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[46%_50%]" /></span>
@@ -145,15 +145,13 @@ function Player({ a }: { a: Athlete }) {
   );
 }
 
-/** Половина сборной: значок цветом её карточек, подпись и стрелка; листает ленту в свою сторону. */
+/** Половина сборной: подпись и стрелка; листает ленту в свою сторону. */
 function Side({ women = false, onPress }: { women?: boolean; onPress: () => void }) {
-  const Sign = women ? IconWomen : IconMen;
   const Arrow = women ? IconNext : IconPrev;
   return (
-    <button type="button" onClick={onPress} className={`group flex h-13 w-fit cursor-pointer items-center gap-3 rounded-full border-0 bg-white p-1.5 text-[16px] font-medium tracking-[-0.02em] text-sky-950 outline-offset-2 outline-(--pv-accent) transition-shadow hover:shadow-[0_12px_30px_-14px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)] focus-visible:outline-2 md:h-15 md:gap-4 md:text-[19px] ${women ? 'flex-row justify-self-end' : 'flex-row-reverse justify-self-start'}`} data-testid={women ? 'preview-women' : 'preview-men'}>
-      <span className={`flex size-10 items-center justify-center rounded-full md:size-12 bg-sky-950 text-white`}><Sign className="size-6 md:size-7" /></span>
-      <span className={women ? 'max-sm:pr-3.5' : 'max-sm:pl-3.5'}>{women ? 'Женщины' : 'Мужчины'}</span>
-      <Arrow className={`mx-2 size-6 max-sm:hidden transition-transform md:mx-3 ${women ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1'}`} />
+    <button type="button" onClick={onPress} className={`group flex h-12 w-fit cursor-pointer items-center gap-3 rounded-full border-0 bg-white px-5 text-[16px] font-medium tracking-[-0.02em] text-sky-950 outline-offset-2 outline-(--pv-accent) transition-shadow hover:shadow-[0_12px_30px_-14px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)] focus-visible:outline-2 md:h-14 md:gap-4 md:px-6 md:text-[18px] ${women ? 'flex-row justify-self-end' : 'flex-row-reverse justify-self-start'}`} data-testid={women ? 'preview-women' : 'preview-men'}>
+      {women ? 'Женщины' : 'Мужчины'}
+      <Arrow className={`size-5 transition-transform ${women ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1'}`} />
     </button>
   );
 }
@@ -181,9 +179,8 @@ export function Team({ data }: DesignProps) {
       >
         {men.map((a) => <Player key={a.id} a={a} />)}
         <Link href="/teams" data-center="" className={`${CARD} flex flex-col items-center justify-center gap-5 bg-(--pv-second) p-5 text-center text-(--pv-on-second) outline-offset-2 outline-(--pv-accent) focus-visible:outline-2`}>
-          <span className="flex size-16 items-center justify-center rounded-full bg-sky-950 text-white"><IconTeam className="size-8" /></span>
           <span className="text-[22px] leading-[1.15] font-medium tracking-[-0.03em]">Все составы<br />сборных</span>
-          <span className="inline-flex h-11 items-center gap-3 rounded-full border border-current px-5 text-[15px]">Смотреть <IconOpen /></span>
+          <span className="inline-flex h-11 items-center gap-3 rounded-full border border-current px-6 text-[15px]">Смотреть</span>
         </Link>
         {women.map((a) => <Player key={a.id} a={a} />)}
       </Strip>
