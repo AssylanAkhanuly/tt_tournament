@@ -42,7 +42,7 @@ export function TablePagination({
   page: number;
   pages: number;
   onPage: (page: number) => void;
-  /** Страница сайта: номера крупнее, текущий — тёмно-синий. */
+  /** Страница сайта: номера крупнее, текущий — акцентом палитры. */
   site?: boolean;
 }) {
   if (pages <= 1) return null;
@@ -50,7 +50,7 @@ export function TablePagination({
     <div
       className={
         site
-          ? 'flex shrink-0 justify-center px-6 pt-10 [&_button]:text-[16px] [&_button]:text-sky-950 [&_button:hover]:bg-white [&_[aria-current=page]]:bg-sky-950! [&_[aria-current=page]]:text-white! [&_[data-active=true]]:bg-sky-950! [&_[data-active=true]]:text-white!'
+          ? 'flex shrink-0 justify-center px-6 pt-10 [&_button]:text-[16px] [&_button]:text-sky-950 [&_button:hover]:bg-white [&_[aria-current=page]]:bg-(--pv-accent)! [&_[aria-current=page]]:text-(--pv-on)! [&_[data-active=true]]:bg-(--pv-accent)! [&_[data-active=true]]:text-(--pv-on)!'
           : 'flex shrink-0 justify-center px-6 py-2'
       }
     >

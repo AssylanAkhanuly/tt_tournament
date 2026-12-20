@@ -132,7 +132,7 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
     row.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const arrow = 'flex size-9 items-center justify-center rounded-full bg-neutral-100 text-sky-950 outline-offset-2 outline-sky-950 transition-colors hover:bg-sky-950 hover:text-white focus-visible:outline-2';
+  const arrow = 'flex size-9 items-center justify-center rounded-full bg-neutral-100 text-sky-950 outline-offset-2 outline-sky-950 transition-colors hover:bg-(--pv-accent) hover:text-(--pv-on) focus-visible:outline-2';
   return (
     <section className="rounded-[26px] bg-white p-6 text-sky-950" data-testid="calendar-grid">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -166,7 +166,7 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
         {marks.map((at, k) => (
           <span
             key={k}
-            className={`absolute size-10 rounded-full bg-sky-950 transition-[left,top,opacity,scale] ${EASE} ${at < 0 ? 'scale-50 opacity-0' : ''}`}
+            className={`absolute size-10 rounded-full bg-(--pv-accent) transition-[left,top,opacity,scale] ${EASE} ${at < 0 ? 'scale-50 opacity-0' : ''}`}
             style={at < 0 ? undefined : { left: `calc(${((at % 7) + 0.5) * COL}% - 1.25rem)`, top: `${Math.floor(at / 7) * ROW}rem` }}
             aria-hidden
           />
@@ -177,7 +177,7 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
             const here = inMonth ? items.filter((i) => covers(i, day)) : [];
             const on = marks.includes(n);
             const cell = `relative flex size-10 items-center justify-center justify-self-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sky-950 ${EASE} ${
-              on ? 'font-semibold text-white' : inMonth ? 'text-sky-950' : 'text-neutral-400'
+              on ? 'font-semibold text-(--pv-on)' : inMonth ? 'text-sky-950' : 'text-neutral-400'
             } ${day === today && !on ? 'ring-1 ring-sky-950 ring-inset' : ''}`;
             const data = { 'data-testid': 'calendar-day', 'data-day': day, 'data-count': here.length, 'data-selected': on || undefined, 'data-range': (n >= span.from && n <= span.to) || undefined };
             const own = here.find((i) => i.startsOn === day) ?? here[0];
@@ -188,7 +188,7 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
                 onClick={(e) => pick(e, day, own)}
                 title={here.map((i) => i.title).join('\n')}
                 aria-current={day === today ? 'date' : undefined}
-                className={`${cell} font-semibold ${on ? 'text-white' : 'hover:bg-sky-950/10'}`}
+                className={`${cell} font-semibold ${on ? 'text-(--pv-on)' : 'hover:bg-sky-950/10'}`}
                 {...data}
               >
                 {Number(day.slice(8))}

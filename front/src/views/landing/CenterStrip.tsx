@@ -10,7 +10,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 /** Стрелка поверх полосы — непрозрачная, чтобы пункты под ней не просвечивали. */
-const ARROW = 'absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-sky-950 p-0 text-white hover:bg-sky-900 md:flex';
+const ARROW = 'absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-(--pv-accent) p-0 text-(--pv-on) hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)] md:flex';
 
 export function CenterStrip({ label, first, current, testId, children }: {
   label: string;

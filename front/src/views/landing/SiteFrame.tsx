@@ -13,10 +13,10 @@ export function SiteFrame({ testId, children }: { testId: string; children: Reac
   return <div data-testid={testId}>{children}</div>;
 }
 
-/** «Таблетка» отбора под первым экраном: выбранная тёмно-синяя, остальные белые. */
+/** «Таблетка» отбора под первым экраном: выбранная — акцентом палитры, остальные белые. */
 export const PILL = 'inline-flex h-11 shrink-0 items-center rounded-full px-5 text-[15px] font-medium whitespace-nowrap outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2';
-export const PILL_ON = 'bg-sky-950 text-white';
-export const PILL_OFF = 'bg-white text-sky-950 hover:bg-sky-950 hover:text-white';
+export const PILL_ON = 'bg-(--pv-accent) text-(--pv-on)';
+export const PILL_OFF = 'bg-white text-sky-950 hover:bg-(--pv-accent) hover:text-(--pv-on)';
 
 /** Вкладка раздела поверх снимка первого экрана: выбранная белая, остальные стеклянные. */
 export const GLASS = 'inline-flex h-11 shrink-0 items-center rounded-full border px-5 text-[15px] font-medium whitespace-nowrap outline-offset-2 outline-white transition-colors focus-visible:outline-2';

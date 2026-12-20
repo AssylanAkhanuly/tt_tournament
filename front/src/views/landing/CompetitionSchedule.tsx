@@ -128,7 +128,7 @@ function MatchItem({ m, onWatch }: { m: CompetitionMatch; onWatch?: () => void }
           <button
             type="button"
             onClick={onWatch}
-            className="inline-flex items-center gap-1.5 cursor-pointer rounded-full border-0 bg-sky-950 px-3.5 py-2 text-sm leading-none font-medium text-white hover:bg-sky-900"
+            className="inline-flex items-center gap-1.5 cursor-pointer rounded-full border-0 bg-(--pv-accent) text-(--pv-on) px-3.5 py-2 text-sm leading-none font-medium hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)]"
             data-testid="competition-match-watch"
           >
             <span className="flex size-4 items-center justify-center rounded-full bg-white text-sky-950">
@@ -212,7 +212,7 @@ export function CompetitionSchedule({
               onClick={() => setPicked(d)}
               className={
                 'flex min-w-16 shrink-0 flex-col items-center gap-0.5 rounded-[18px] px-3 py-2.5 cursor-pointer border-0 outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2 md:min-w-20 ' +
-                (on ? 'bg-sky-950 text-white' : 'bg-white text-sky-950 hover:bg-neutral-100')
+                (on ? 'bg-(--pv-accent) text-(--pv-on)' : 'bg-white text-sky-950 hover:bg-neutral-100')
               }
               data-testid="competition-day"
               data-day={d}

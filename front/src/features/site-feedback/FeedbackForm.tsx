@@ -92,7 +92,7 @@ export function FeedbackForm() {
       <button
         type="submit"
         disabled={busy}
-        className="h-12 cursor-pointer self-start rounded-full border-0 bg-neutral-900 px-8 font-[inherit] text-[15px] font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-default disabled:opacity-60"
+        className="h-12 cursor-pointer self-start rounded-full border-0 bg-(--pv-accent) text-(--pv-on) px-8 font-[inherit] text-[15px] font-semibold transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)] disabled:cursor-default disabled:opacity-60"
         data-testid="feedback-submit"
       >
         Отправить

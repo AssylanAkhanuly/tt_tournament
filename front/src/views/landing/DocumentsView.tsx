@@ -101,7 +101,7 @@ function DocumentRow({ d }: { d: DocumentItem }) {
           href={d.url}
           aria-label={'Скачать: ' + d.title}
           title="Скачать"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-950 text-white outline-offset-2 outline-sky-950 transition-colors hover:bg-sky-900 focus-visible:outline-2"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--pv-accent) text-(--pv-on) outline-offset-2 outline-sky-950 transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)] focus-visible:outline-2"
           data-testid="doc-item-download"
         >
           <Download className="size-[1.125rem]" aria-hidden />
@@ -138,7 +138,7 @@ export function DocumentsView({ page, filter }: { page: DocumentsPage; filter: D
                   scroll={false}
                   aria-current={on ? 'true' : undefined}
                   data-near={on && category ? '' : undefined}
-                  className={`${FOCUS} flex w-44 shrink-0 flex-col gap-4 rounded-[22px] p-5 text-left transition-colors md:w-56 ${on ? 'bg-sky-950 text-white [&_.text-neutral-500]:text-white/80 [&_.text-neutral-900]:text-white [&_.rounded-full]:bg-white/20 [&_.rounded-full]:text-white' : 'bg-white hover:bg-neutral-100'}`}
+                  className={`${FOCUS} flex w-44 shrink-0 flex-col gap-4 rounded-[22px] p-5 text-left transition-colors md:w-56 ${on ? 'bg-(--pv-accent) text-(--pv-on) [&_.text-neutral-500]:text-white/80 [&_.text-neutral-900]:text-white [&_.rounded-full]:bg-white/20 [&_.rounded-full]:text-white' : 'bg-white hover:bg-neutral-100'}`}
                   data-testid={'docs-category-' + f.category}
                   data-active={String(on)}
                 >

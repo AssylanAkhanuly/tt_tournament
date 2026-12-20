@@ -32,7 +32,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           {address && <span>{address}</span>}
           {phones.map((p) => <a key={p} href={`tel:${p.replace(/[^+\d]/g, '')}`}>{p}</a>)}
           {email && <a href={`mailto:${email}`}>{email}</a>}
-          <Link href="/contacts" className="mt-3 flex h-12 w-fit items-center rounded-full bg-sky-950 px-6 font-medium text-white transition-colors hover:bg-sky-800">Написать</Link>
+          <Link href="/contacts" className="mt-3 flex h-12 w-fit items-center rounded-full bg-(--pv-accent) text-(--pv-on) px-6 font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)]">Написать</Link>
         </div>
       </div>
       {/* Соцсети — значками в нижней строке ✳ 20.12.2026 (просьба владельца продукта). */}

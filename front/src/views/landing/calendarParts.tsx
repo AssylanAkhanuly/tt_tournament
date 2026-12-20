@@ -36,7 +36,7 @@ export function FilterChips({ label, name, options, base, params, testId }: {
         href={hrefWith(base, params, { [name]: value, page: undefined })}
         scroll={false}
         aria-current={on ? 'true' : undefined}
-        className={`rounded-full px-4 py-2 text-[14px] font-medium outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2 ${on ? 'bg-sky-950 text-white' : 'bg-neutral-100 text-sky-950 hover:bg-neutral-200'}`}
+        className={`rounded-full px-4 py-2 text-[14px] font-medium outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2 ${on ? 'bg-qtt-teal text-white' : 'bg-neutral-100 text-sky-950 hover:bg-neutral-200'}`}
         data-testid={testId}
         data-value={value ?? ''}
       >

@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 
 import { FILL, INNER } from './court/courtStyles';
 import { Tongue } from './court/Tongue';
-import { DARK_BUTTON } from './landingStyles';
+import { MAIN_BUTTON } from './landingStyles';
 import { GLASS, GLASS_OFF, GLASS_ON } from './SiteFrame';
 import { SITE_NAV } from './siteNav';
 
@@ -99,7 +99,7 @@ export function HeroSearch({ action, q, placeholder, testId, submitTestId, keep 
     <form action={action} method="get" role="search" className="flex h-14 w-full min-w-0 flex-1 items-center gap-2 rounded-full bg-white pr-1 pl-6 outline-offset-2 outline-sky-950 focus-within:outline-2 md:max-w-md md:flex-1">
       {Object.entries(keep).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
       <input name="q" defaultValue={q} placeholder={placeholder} aria-label={placeholder} maxLength={200} className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-base text-ellipsis text-sky-950 outline-none placeholder:text-neutral-600" data-testid={testId} />
-      <button type="submit" className={DARK_BUTTON} data-testid={submitTestId}>Найти</button>
+      <button type="submit" className={MAIN_BUTTON} data-testid={submitTestId}>Найти</button>
     </form>
   );
 }

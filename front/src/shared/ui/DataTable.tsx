@@ -170,7 +170,7 @@ export function DataTable<T>({
     <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare || site ? '' : 'gap-3 md:m-3')} data-testid={testId}>
       {site && (search || filters || actions) ? (
         // ✳ 20.12.2026 — новый вид сайта: поиск и кнопки белыми таблетками, как у календаря и документов (`HeroSearch`).
-        <div className="flex shrink-0 items-center gap-2 px-3 pt-4 pb-8 md:flex-wrap md:px-8 md:pt-5 md:pb-10 [&>:not(form)_button]:h-14 [&>:not(form)_button]:rounded-full [&>:not(form)_button]:border-0 [&>:not(form)_button]:bg-white max-md:[&>:not(form)_button]:w-14 max-md:[&>:not(form)_button]:min-w-14 max-md:[&>:not(form)_button]:p-0 md:[&>:not(form)_button]:px-6 [&>:not(form)_button]:text-[15px] [&>:not(form)_button]:text-sky-950 [&>:not(form)_button]:hover:bg-sky-950 [&>:not(form)_button]:hover:text-white [&>button]:h-14 [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-white max-md:[&>button]:w-14 max-md:[&>button]:min-w-14 max-md:[&>button]:p-0 md:[&>button]:px-6 [&>button]:text-[15px] [&>button]:text-sky-950 [&>button]:hover:bg-sky-950 [&>button]:hover:text-white" data-testid="table-site-bar">
+        <div className="flex shrink-0 items-center gap-2 px-3 pt-4 pb-8 md:flex-wrap md:px-8 md:pt-5 md:pb-10 [&>:not(form)_button]:h-14 [&>:not(form)_button]:rounded-full [&>:not(form)_button]:border-0 [&>:not(form)_button]:bg-white max-md:[&>:not(form)_button]:w-14 max-md:[&>:not(form)_button]:min-w-14 max-md:[&>:not(form)_button]:p-0 md:[&>:not(form)_button]:px-6 [&>:not(form)_button]:text-[15px] [&>:not(form)_button]:text-sky-950 [&>:not(form)_button]:hover:bg-(--pv-accent) [&>:not(form)_button]:hover:text-(--pv-on) [&>:not(form)_button_svg]:text-(--pv-accent) [&>:not(form)_button:hover_svg]:text-(--pv-on) [&>button]:h-14 [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-white max-md:[&>button]:w-14 max-md:[&>button]:min-w-14 max-md:[&>button]:p-0 md:[&>button]:px-6 [&>button]:text-[15px] [&>button]:text-sky-950 [&>button]:hover:bg-(--pv-accent) [&>button]:hover:text-(--pv-on) [&>button_svg]:text-(--pv-accent) [&>button:hover_svg]:text-(--pv-on)" data-testid="table-site-bar">
           {search && (
             <form
               role="search"
@@ -189,7 +189,7 @@ export function DataTable<T>({
                 className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-base text-ellipsis text-sky-950 outline-none placeholder:text-neutral-600"
                 data-testid={search.testId}
               />
-              <button type="submit" className="h-12 shrink-0 cursor-pointer rounded-full border-0 bg-sky-950 px-6 font-[inherit] text-[15px] font-medium text-white transition-colors hover:bg-sky-900">
+              <button type="submit" className="h-12 shrink-0 cursor-pointer rounded-full border-0 bg-(--pv-accent) text-(--pv-on) px-6 font-[inherit] text-[15px] font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)]">
                 Найти
               </button>
             </form>
