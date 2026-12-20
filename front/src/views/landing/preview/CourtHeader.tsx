@@ -73,9 +73,9 @@ export function CourtHeader() {
         <span className="flex items-center gap-1.5">
           <Link href={CONTACTS[0]} className={`hidden lg:inline-flex ${LINK} ${look}`}>{CONTACTS[1]}</Link>
           {/* На телефоне вверху — только значок: рядом язычок со знаком. */}
-          <Link href="/login" aria-label="Войти" className={`inline-flex h-10 items-center justify-center rounded-full bg-sky-950 text-[14px] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 ${stuck ? 'px-5' : 'max-md:w-10 md:px-5'}`}>
+          <Link href="/login" aria-label="Войти" className={`inline-flex h-10 items-center justify-center gap-2 rounded-full bg-sky-950 text-[14px] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 ${stuck ? 'pr-5 pl-4' : 'max-md:w-10 md:pr-5 md:pl-4'}`}>
+            <IconUser className="size-4.5" />
             <span className={stuck ? undefined : 'max-md:hidden'}>Войти</span>
-            {!stuck && <IconUser className="size-5 md:hidden" />}
           </Link>
         </span>
       </nav>

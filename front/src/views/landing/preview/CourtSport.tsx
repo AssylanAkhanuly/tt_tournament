@@ -11,7 +11,7 @@ import type { LandingLeader } from '@/server/site/landing';
 import { placeholderFigure } from '@/shared/lib/figure';
 
 import { dateTile } from '../format';
-import { IconNext, IconOpen, IconPrev, IconTrophy } from './courtIcons';
+import { IconNext, IconOpen, IconPrev, IconTeam } from './courtIcons';
 import { H2, H2_SIZE, Head, HEAD_LINK, INNER, Round, stepRow, Strip } from './courtKit';
 import { IMG, type DesignProps } from './parts';
 
@@ -139,7 +139,6 @@ function Player({ a }: { a: Athlete }) {
     // не загрузил бы, и карточка осталась бы пустой.
     <Link href={`/rating/${a.id}`} className={`${CARD} group block bg-linear-to-b text-white outline-offset-2 outline-(--pv-accent) focus-visible:outline-2 ${a.sex === 'f' ? 'from-qtt-sky to-sky-600' : 'from-sky-600 to-sky-950'}`} data-testid="preview-player" data-sex={a.sex} data-place={a.listPlace ?? ''}>
       <img src={a.figure || a.photo || placeholderFigure(a.id, a.sex)} alt="" fetchPriority="low" className="absolute inset-x-0 bottom-0 -z-10 mx-auto h-[94%] w-auto max-w-none object-contain object-bottom transition-transform duration-500 group-hover:scale-[1.04]" />
-      {a.listPlace && <span className="absolute top-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-white pr-3.5 pl-2 text-[17px] font-semibold tracking-[-0.03em] text-sky-950 tabular-nums" title="Место в рейтинг-листе"><IconTrophy />{a.listPlace}</span>}
       <span className="absolute inset-x-2 bottom-2 flex flex-col items-center rounded-[16px] bg-sky-950/45 px-3 py-2.5 text-center backdrop-blur-md"><span className="w-full truncate text-[18px] leading-tight font-medium tracking-[-0.02em]">{a.name.split(/\s+/).slice(0, 2).join(' ')}</span><span className="text-[13px] text-white/85">{a.region}</span></span>
     </Link>
   );
@@ -157,7 +156,7 @@ function Side({ women = false, onPress }: { women?: boolean; onPress: () => void
 }
 
 /** Сборная ✳ 20.12.2026 (просьба владельца продукта): слева мужчины, справа женщины, у середины — сильнейшие; лента
- *  открывается на середине. Цифра — место в рейтинг-листе. */
+ *  открывается на середине. */
 export function Team({ data }: DesignProps) {
   const row = useRef<HTMLDivElement>(null);
   const athletes = data.sport.teams[0]?.athletes ?? [];
@@ -179,6 +178,7 @@ export function Team({ data }: DesignProps) {
       >
         {men.map((a) => <Player key={a.id} a={a} />)}
         <Link href="/teams" data-center="" className={`${CARD} flex flex-col items-center justify-center gap-5 bg-(--pv-second) p-5 text-center text-(--pv-on-second) outline-offset-2 outline-(--pv-accent) focus-visible:outline-2`}>
+          <IconTeam className="size-14" />
           <span className="text-[22px] leading-[1.15] font-medium tracking-[-0.03em]">Все составы<br />сборных</span>
           <span className="inline-flex h-11 items-center gap-3 rounded-full border border-current px-6 text-[15px]">Смотреть</span>
         </Link>

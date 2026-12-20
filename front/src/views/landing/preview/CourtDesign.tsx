@@ -20,9 +20,8 @@ import { THEMES, themeStyle } from './themes';
 
 function Button({ href, children, light = false }: { href: string; children: ReactNode; light?: boolean }) {
   return (
-    <Link href={href} className={`group inline-flex h-12 w-fit shrink-0 items-center gap-4 rounded-full pr-1.5 pl-5 whitespace-nowrap text-[15px] font-medium transition-colors ${light ? 'bg-white text-sky-950 hover:bg-neutral-100' : 'bg-sky-950 text-white hover:bg-sky-900'}`}>
+    <Link href={href} className={`group inline-flex h-12 w-fit shrink-0 items-center rounded-full px-6 whitespace-nowrap text-[15px] font-medium transition-colors ${light ? 'bg-white text-sky-950 hover:bg-neutral-100' : 'bg-sky-950 text-white hover:bg-sky-900'}`}>
       {children}
-     
     </Link>
   );
 }
@@ -159,8 +158,8 @@ function Footer({ settings }: DesignProps) {
       {/* Соцсети — значками в нижней строке ✳ 20.12.2026 (просьба владельца продукта). */}
       <div className="mt-10 flex flex-col items-center gap-5 border-t border-sky-950/12 pt-6 text-center text-[13px] text-neutral-600 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:text-left">
         <span className="max-lg:order-last">© {new Date().getFullYear()} Федерация настольного тенниса Республики Казахстан</span>
-        <span className="flex gap-2 max-lg:order-first" data-testid="preview-socials">
-          {links.map((k) => <a key={k} href={settings.social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} title={SOCIAL_LABEL[k]} className="flex size-12 items-center justify-center rounded-full bg-sky-950 text-white outline-offset-2 outline-sky-950 transition-colors hover:bg-sky-400 hover:text-sky-950 focus-visible:outline-2"><SocialIcon name={k} className="size-6" /></a>)}
+        <span className="flex gap-1 max-lg:order-first" data-testid="preview-socials">
+          {links.map((k) => <a key={k} href={settings.social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} title={SOCIAL_LABEL[k]} className="flex size-11 items-center justify-center rounded-full text-sky-950 outline-sky-950 transition-colors hover:text-(--pv-hover) focus-visible:outline-2"><SocialIcon name={k} className="size-7" /></a>)}
         </span>
         <Link href="/privacy" className="hover:text-sky-950 lg:justify-self-end">Политика конфиденциальности</Link>
       </div>
