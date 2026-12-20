@@ -101,6 +101,6 @@ export function PlayerRegisterForm() {
 /** Новой вкладкой: введённое и выбранный файл живут на этой странице. */
 export const PrivacyLink = () => (
   <a href="/privacy" target="_blank" rel="noopener" className="text-center text-[12.5px] font-semibold text-brand-700 hover:underline" data-testid="privacy-link">
-    Как мы защищаем ваши данные
+    Политика конфиденциальности
   </a>
 );

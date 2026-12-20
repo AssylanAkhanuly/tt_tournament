@@ -124,9 +124,9 @@ test('до подтверждения турнир закрыт, после — 
   }
 });
 
-test('страница о защите данных открыта гостю и доступна с регистрации', async ({ page }) => {
+test('политика конфиденциальности открыта гостю и доступна с регистрации', async ({ page }) => {
   await page.goto('/register');
   await expect(page.getByTestId('privacy-link')).toHaveAttribute('href', '/privacy');
   await page.goto('/privacy');
-  await expect(page.getByTestId('site-page-title')).toHaveText('Защита персональных данных');
+  await expect(page.getByTestId('site-page-title')).toHaveText('Политика конфиденциальности');
 });
