@@ -195,7 +195,7 @@ function Ring({ value }: { value: number }) {
   return (
     <svg viewBox="0 0 100 100" className="w-full max-w-[170px]" aria-hidden>
       <circle cx="50" cy="50" r="42" fill="none" strokeWidth="11" className="stroke-neutral-100" />
-      <circle cx="50" cy="50" r="42" fill="none" strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(Math.min(value, 100) / 100) * c} ${c}`} transform="rotate(-90 50 50)" className="stroke-(--pv-accent)" />
+      <circle cx="50" cy="50" r="42" fill="none" strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(Math.min(value, 100) / 100) * c} ${c}`} transform="rotate(-90 50 50)" className="stroke-(--pv-pair)" />
       <text x="50" y="56" textAnchor="middle" className="fill-sky-950 text-[17px] font-semibold tracking-tight">{num2(value)}</text>
     </svg>
   );
@@ -228,7 +228,7 @@ function Rating({ data }: DesignProps) {
           <span className="absolute bottom-4 left-5 text-[20px] font-medium tracking-[-0.03em]">Судьи</span>
         </Link>
         {video && (
-          <a href={`https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[190px] flex-col justify-between rounded-[24px] bg-(--pv-accent) p-5 text-(--pv-on) sm:max-lg:col-span-2"><span className="text-[20px] leading-[1.1] font-medium tracking-[-0.03em]">Видео</span><span className="self-end"><Round dark={false}><ArrowUpRight className="size-4" aria-hidden /></Round></span></a>
+          <a href={`https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[190px] flex-col justify-between rounded-[24px] bg-(--pv-second) p-5 text-(--pv-on-second) sm:max-lg:col-span-2"><span className="text-[20px] leading-[1.1] font-medium tracking-[-0.03em]">Видео</span><span className="self-end"><Round dark={false}><ArrowUpRight className="size-4" aria-hidden /></Round></span></a>
         )}
         <p className="m-0 self-end text-[22px] leading-[1.45] font-medium tracking-[-0.03em] sm:col-span-2 lg:col-span-3 lg:pl-8">
           Единый лист <Link href="/rating" className={MARK}>спортсменов</Link> и <Link href="/rating/referees" className={MARK}>судей</Link> всей страны
@@ -281,7 +281,7 @@ function Team({ data }: DesignProps) {
     </Link>
   ));
   cards.splice(2, 0, (
-    <Link key="all" href="/teams" className={`${CARD} flex flex-col items-center justify-center gap-7 bg-(--pv-accent) p-5 text-center text-(--pv-on)`}>
+    <Link key="all" href="/teams" className={`${CARD} flex flex-col items-center justify-center gap-7 bg-(--pv-second) p-5 text-center text-(--pv-on-second)`}>
       <span className="text-[22px] leading-[1.15] font-medium tracking-[-0.03em]">Все составы<br />сборных</span>
       <span className="inline-flex h-11 items-center gap-3 rounded-full border border-current px-5 text-[15px]">Смотреть <ArrowUpRight className="size-4" aria-hidden /></span>
     </Link>

@@ -9,7 +9,7 @@ import { CourtDesign } from '@/views/landing/preview/CourtDesign';
 import { PanDesign } from '@/views/landing/preview/PanDesign';
 
 /* Варианты главной на выбор ✳ (20.12.2026, просьба владельца продукта: «скопировать эти два образца»): `/preview/1` и
-   `/preview/2`, на живых данных главной; цвета первого — `?c=1…8` (`themes.ts`). На проде страниц нет: выбранный вариант станет главной, второй удаляется. */
+   `/preview/2`, на живых данных главной; цвета первого — `?c=1…7` (`themes.ts`). На проде страниц нет: выбранный вариант станет главной, второй удаляется. */
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Вариант главной', robots: { index: false, follow: false } };
