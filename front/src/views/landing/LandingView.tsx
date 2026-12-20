@@ -12,8 +12,7 @@
    пока «Тулуза». */
 
 import type { LandingBanner } from '@/server/site/banners';
-import type { LandingData } from '@/server/site/landing';
-import type { NewsCard } from '@/server/site/news';
+import type { LandingData, LandingTournament } from '@/server/site/landing';
 import type { PartnerGroup } from '@/server/site/partners';
 import type { SiteSettings } from '@/server/site/settings';
 
@@ -23,27 +22,24 @@ import { LandingEvents, LandingFollow, LandingGallery, LandingNews, LandingPartn
 
 /** Сколько видео в блоке. */
 const VIDEOS = 8;
-/** Новостей в первом экране, пока администратор не опубликовал баннеры. */
-const HERO_NEWS = 3;
-
-/** Слайды первого экрана после слайда федерации ✳ 20.12.2026: баннеры администратора, нет их — новости с обложкой. */
-function heroSlides(banners: LandingBanner[], news: NewsCard[]): HeroSlide[] {
+/** Слайды первого экрана после слайда федерации ✳ 20.12.2026: баннеры администратора; нет их — ближайший турнир и сборные.
+ *  Новостей здесь нет: их обложки — афиши с текстом, заголовок поверх не читается, а сами новости — сразу ниже. */
+function heroSlides(banners: LandingBanner[], next: LandingTournament | undefined): HeroSlide[] {
   if (banners.length) return banners.map((b) => ({ id: b.id, title: b.title, image: b.image ?? hallPhoto(b.id), href: b.linkUrl, label: b.linkLabel || 'Подробнее' }));
-  return news.flatMap((n) => (n.cover ? [{ id: n.slug, title: n.title, image: n.cover, href: `/news/${n.slug}`, label: 'Подробнее' }] : [])).slice(0, HERO_NEWS);
+  return [
+    ...(next ? [{ id: next.id, title: next.name, image: '/landing/hero/rally.webp', href: `/competitions/${next.id}`, label: 'О турнире', focus: '86%' }] : []),
+    { id: 'teams', title: 'Сборные Казахстана', image: '/landing/hero/back.webp', href: '/teams', label: 'Составы', focus: '76%' },
+  ];
 }
 
 export function LandingView({ data, banners, partners, settings }: { data: LandingData; banners: LandingBanner[]; partners: PartnerGroup[]; settings: SiteSettings }) {
   const { sport, media, news, nextMatch } = data;
   // Отменённый в блок не попадает ✳ 30.11.2026 — в календаре он остаётся с отметкой.
   const open = sport.upcoming.filter((t) => t.status !== 'cancelled');
-  const slides = heroSlides(banners, news);
-  // Новость из первого экрана ниже не повторяется; кроме неё ничего нет — показывается всё равно.
-  const shown = new Set(slides.map((s) => s.id));
-  const fresh = news.filter((n) => !shown.has(n.slug));
   return (
     <div className="relative isolate text-white" data-testid="site-landing">
-      <LandingHero slides={slides} />
-      <LandingNews news={fresh.length ? fresh : news} />
+      <LandingHero slides={heroSlides(banners, open[0])} />
+      <LandingNews news={news} />
       <LandingEvents list={open} match={nextMatch} />
       <LandingTeams teams={sport.teams} leaders={sport.leaders} />
       <LandingVideos videos={media.videos.slice(0, VIDEOS)} />

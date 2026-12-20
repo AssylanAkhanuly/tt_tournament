@@ -11,9 +11,9 @@ test('корень — главная сайта: первый экран, бл�
 
   await page.goto('/');
   await expect(page).toHaveURL((url) => url.pathname === '/');
-  // Первый экран — карусель, первым слайдом название федерации; обычных шапки и подвала сайта нет, навигация — полоса снизу.
+  // Первый экран — карусель, первым слайдом название федерации; разделы — в шапке, полоса снизу — на телефоне.
   await expect(page.getByTestId('landing-hero').getByRole('heading', { level: 1 })).toContainText('настольного тенниса');
-  await expect(page.getByTestId('site-header')).toHaveCount(0);
+  await expect(page.getByTestId('site-header')).toBeVisible();
   await expect(page.getByTestId('site-footer')).toHaveCount(0);
   await expect(page.getByTestId('dock-tab')).toHaveCount(4);
   await expect(page.getByTestId('landing-footer')).toBeAttached();
@@ -28,9 +28,7 @@ test('корень — главная сайта: первый экран, бл�
   await page.getByTestId('leaders-all').click();
   await page.waitForURL((url) => url.pathname === '/rating');
   await page.goto('/');
-  // Вход — в «Ещё» плавающей полосы ✳ 20.12.2026: шапки у сайта пока нет.
-  await page.getByTestId('dock-more').click();
-  await page.getByTestId('dock-menu').getByRole('link', { name: 'Войти' }).click();
+  await page.getByTestId('site-login').click();
   await page.waitForURL((url) => url.pathname === '/login');
   await expect(page.getByLabel('Эл. почта')).toBeVisible();
 });

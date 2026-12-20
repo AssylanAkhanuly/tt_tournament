@@ -15,7 +15,7 @@ import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 /* Плавающая навигация главной ✳ (16.12.2026, образец — toulousefc.com: жёлтая полоса снизу по центру «Home · Match ·
    Play · Équipes · Plus» и блок «Prochain match» рядом). Висит над страницей при прокрутке, обычной шапки на главной
    нет. «Ещё» раскрывает разделы сайта окном HeroUI над полосой (✳ 16.12.2026 — как «Plus sur le club» образца, см. ниже).
-   Справа — ближайший турнир. */
+   Справа — ближайший турнир. ✳ 20.12.2026 только на телефоне и планшете: на широком экране разделы — в шапке. */
 
 const TABS = [
   { href: '/', label: 'Главная', Icon: House },
@@ -53,7 +53,7 @@ export function LandingDock({ next, partners = [], social }: { next: LandingTour
   const path = usePathname() ?? '/';
   const current = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
   return (
-    <nav aria-label="Разделы" className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-2 md:bottom-5" data-testid="landing-dock">
+    <nav aria-label="Разделы" className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-2 md:bottom-5 lg:hidden" data-testid="landing-dock">
       <div className="flex items-stretch overflow-hidden rounded-2xl shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_70%,transparent)]">
         <div className="flex items-center gap-0.5 bg-yellow-400 px-1.5 py-1 text-sky-950">
           {TABS.map(({ href, label, Icon }) => (

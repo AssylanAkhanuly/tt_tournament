@@ -5,8 +5,9 @@
    к краям и вниз темнеет до цвета страницы, поэтому шва с блоком ниже нет; слева крупный заголовок прописными без плашки
    и под ним широкая стеклянная кнопка; внизу по центру тонкие штрихи слайдов, у текущего — заполняется до смены.
 
-   Слайды: первый — федерация (шесть игроков сборной студийной серией; снимки — SITE.md), за ним — опубликованные баннеры
-   администратора в его порядке. Баннеров нет — последние новости с обложкой (собирает `LandingView`). Цвета — сайта. */
+   Слайды: первый — федерация (сборная одним снимком), за ним — опубликованные баннеры администратора в его порядке.
+   Баннеров нет — ближайший турнир и сборные со своими снимками (собирает `LandingView`). Снимки созданы нейросетью
+   (SITE.md «Первый экран»). Цвета — сайта. */
 
 import Link from 'next/link';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -17,21 +18,11 @@ import 'swiper/css';
 
 import { CONDENSED } from './landingStyles';
 
-export type HeroSlide = { id: string; title: string; image: string; href: string; label: string };
+/** `focus` — где на снимке герой, доля ширины: на телефоне виден только столбец снимка. Нет — середина. */
+export type HeroSlide = { id: string; title: string; image: string; href: string; label: string; focus?: string };
 
 /** Сколько стоит слайд, мс — как у образца. */
 const DELAY = 5000;
-
-/** Сборная на первом слайде: место по ширине и высота — доли баннера (наши). На широком экране — группой справа от
- *  заголовка, на узком — трое по центру над ним. */
-const GROUP: { src: string; name: string; x: number; h: number; z: number; narrow?: { x: number; h: number } }[] = [
-  { src: 'romanovskaya', name: 'Ангелина Романовская', x: 56, h: 68, z: 1 },
-  { src: 'torshayeva', name: 'Гузель Торшаева', x: 95, h: 68, z: 1 },
-  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', x: 63.5, h: 77, z: 2, narrow: { x: 20, h: 84 } },
-  { src: 'kharki', name: 'Искендер Харки', x: 88, h: 77, z: 2, narrow: { x: 80, h: 84 } },
-  { src: 'gerassimenko', name: 'Кирилл Герасименко', x: 71.5, h: 84, z: 3, narrow: { x: 50, h: 95 } },
-  { src: 'zhubanov', name: 'Санжар Жубанов', x: 80.5, h: 84, z: 3 },
-];
 
 /** Шторка образца: светлое пятно справа от центра, к краям — до цвета страницы; снизу — растворяется в ней. */
 function Shade() {
@@ -60,24 +51,19 @@ function SlideText({ children, href, label }: { children: ReactNode; href: strin
 
 const TITLE = `${CONDENSED} m-0 text-[32px] leading-[1.15] text-balance break-words text-white`;
 
-/** Первый слайд: сборная на ровном тёмном фоне с мягким светом за спинами. */
+/** Первый слайд: сборная одним снимком; на телефоне — трое в центре, лицами выше заголовка. */
 function FederationSlide() {
   return (
     <>
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,var(--color-sky-600)_0%,var(--color-sky-900)_45%,var(--color-sky-950)_80%)] lg:bg-[radial-gradient(ellipse_at_76%_40%,var(--color-sky-600)_0%,var(--color-sky-900)_45%,var(--color-sky-950)_80%)]" aria-hidden />
-      {GROUP.map((p) => (
-        // eslint-disable-next-line @next/next/no-img-element -- снимок из public
-        <img
-          key={p.src}
-          src={`/landing/hero/${p.src}-studio.webp`}
-          alt={p.name}
-          fetchPriority={p.src === 'gerassimenko' ? 'high' : 'auto'}
-          className={`absolute bottom-0 left-[var(--nx)] h-[var(--nh)] w-auto max-w-none -translate-x-1/2 lg:left-[var(--x)] lg:h-[var(--h)] ${p.narrow ? '' : 'max-lg:hidden'}`}
-          style={{ '--x': `${p.x}%`, '--h': `${p.h}%`, '--nx': `${p.narrow?.x ?? 0}%`, '--nh': `${p.narrow?.h ?? 0}%`, zIndex: p.z } as CSSProperties}
-        />
-      ))}
-      {/* Игроки светлее снимков: у них только низ растворяется в странице. */}
-      <div className="absolute inset-x-0 bottom-0 z-[5] h-3/5 bg-[linear-gradient(to_top,var(--color-sky-950)_6%,color-mix(in_srgb,var(--color-sky-950)_55%,transparent)_45%,transparent)] lg:h-2/5 lg:bg-[linear-gradient(to_top,var(--color-sky-950)_6%,transparent)]" aria-hidden />
+      <picture>
+        <source media="(min-width: 768px)" srcSet="/landing/hero/team-wide.webp" />
+        <img src="/landing/hero/team-phone.webp" alt="Сборная Казахстана: Санжар Жубанов, Гузель Торшаева, Кирилл Герасименко, Ангелина Романовская, Айдос Кенжигулов, Искендер Харки" fetchPriority="high" className="absolute inset-x-0 top-0 h-auto w-full md:inset-x-auto md:top-auto md:right-0 md:bottom-0 md:h-[min(51vw,92%)] md:w-auto md:max-w-none" />
+      </picture>
+      {/* На широком экране снимок стоит у правого нижнего угла и меньше экрана: так первый игрок — за заголовком, а не под
+          ним. Края снимка слева, сверху и снизу растворяются в странице, сами игроки не притемнены. */}
+      <div className="absolute inset-0 z-[5] bg-[linear-gradient(to_top,var(--color-sky-950)_14%,color-mix(in_srgb,var(--color-sky-950)_55%,transparent)_45%,transparent_65%)] md:bg-[linear-gradient(to_right,var(--color-sky-950)_18%,transparent_42%)]" aria-hidden />
+      <div className="absolute inset-0 z-[5] hidden bg-[linear-gradient(to_bottom,var(--color-sky-950)_32%,transparent_44%)] md:block xl:bg-[linear-gradient(to_bottom,var(--color-sky-950)_18%,transparent_36%)]" aria-hidden />
+      <div className="absolute inset-x-0 bottom-0 z-[5] hidden h-1/3 bg-[linear-gradient(to_top,var(--color-sky-950)_4%,transparent)] md:block" aria-hidden />
       <SlideText href="/federation" label="Подробнее">
         {/* Название федерации — замечание федерации «Это сюда» ✳ 17.12.2026 (docs/refs/zamechaniya-sayt-2026-12-17.md). */}
         <h1 className={`${TITLE} md:max-w-[30rem] md:text-5xl md:leading-[1.15] xl:text-6xl xl:leading-[1.15]`}>
@@ -92,7 +78,7 @@ function PhotoSlide({ slide }: { slide: HeroSlide }) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища */}
-      <img src={slide.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      <img src={slide.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[var(--focus)_50%] md:object-center" style={{ '--focus': slide.focus ?? '50%' } as CSSProperties} />
       <Shade />
       <SlideText href={slide.href} label={slide.label}>
         <h2 className={`${TITLE} line-clamp-5 ${slide.title.length > 60 ? 'md:text-[42px] md:leading-[1.2]' : 'md:text-5xl md:leading-[1.2] xl:text-6xl xl:leading-[1.25]'}`} data-testid="hero-title">{slide.title}</h2>
@@ -143,7 +129,7 @@ export function LandingHero({ slides }: { slides: HeroSlide[] }) {
       {/* Штрихи образца 32×4; у нас выше — под ними плавающая полоса разделов. Кнопка крупнее штриха: в него пальцем не
           попасть. */}
       {count > 1 && (
-        <div ref={dashes} className="absolute inset-x-0 bottom-5 z-20 flex justify-center md:bottom-28" data-testid="hero-controls">
+        <div ref={dashes} className="absolute inset-x-0 bottom-5 z-20 flex justify-center md:bottom-28 lg:bottom-10" data-testid="hero-controls">
           {Array.from({ length: count }, (_, i) => (
             <button
               key={i}

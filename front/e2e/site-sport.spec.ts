@@ -221,7 +221,7 @@ test('гость видит рейтинг в рамке сайта: шапка 
   await expect(page.getByTestId('site-chrome')).toBeVisible();
   await expect(page.getByTestId('rating-site-body')).toBeVisible();
   await expect(page.getByTestId('login-link')).toHaveCount(0);
-  await expect(page.locator('[data-testid="dock-tab"][aria-current="page"]')).toHaveText('Рейтинг');
+  await expect(page.getByTestId('site-nav-group').filter({ hasText: 'Рейтинг' })).toHaveClass(/bg-yellow-400/);
   await page.getByTestId('rating-card').first().click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId('site-chrome')).toBeVisible();

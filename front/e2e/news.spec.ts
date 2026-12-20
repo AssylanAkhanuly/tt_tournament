@@ -62,10 +62,9 @@ test('черновик не виден гостю; опубликованная 
   const href = await page.getByTestId('news-open-site').getAttribute('href');
   expect(href).toMatch(/^\/news\/e2e-novost-\d+$/);
 
-  // Главная: новость — слайдом первого экрана, а когда там баннеры администратора — крупной в «Новостях» ✳ 20.12.2026.
+  // Главная: новость — крупной, первой в «Новостях» ✳ 20.12.2026.
   await guest.goto('/');
-  const newest = guest.getByTestId('hero-title').or(guest.getByTestId('landing-news-title')).filter({ hasText: title });
-  await expect(newest.first()).toBeAttached();
+  await expect(guest.getByTestId('landing-news-title').first()).toHaveText(title);
   // Лента: первой, с анонсом.
   await guest.goto('/news');
   await expect(guest.getByTestId('news-card-title').first()).toHaveText(title);
