@@ -207,9 +207,6 @@ describe('invitations', () => {
 });
 
 describe('self registration', () => {
-  const signup = (body: Record<string, unknown>) =>
-    call(signupRoute, { body: { name: 'Иванов Иван', email: 'ivan@fnt.kz', password: 'Ivan-2026!', confirm_password: 'Ivan-2026!', consent: true, ...body } });
-
   it('an athlete gets the player role and is signed in; the same email cannot register twice', async () => {
     const r = await call(signupRoute, { form: signupForm() });
     expect(r.status).toBe(201);
@@ -220,10 +217,12 @@ describe('self registration', () => {
     expect((await entries()).map((e) => [e.action, e.actorRole])).toEqual([['registered', 'player']]);
   });
 
-  it('a referee must name the region, which is kept on the role; consent is required', async () => {
-    expect((await (await signup({ as: 'referee' })).json()).region).toEqual(['Выберите регион.']);
-    expect((await (await signup({ as: 'referee', region: 'Алматы', consent: false })).json()).consent).toBeTruthy();
-    const r = await signup({ as: 'referee', region: 'Алматы', email: 'ref@fnt.kz' });
+  it('a referee goes through the same steps with a document; the region is Kazakh and kept on the role; consent is required', async () => {
+    const referee = (fields: Record<string, string> = {}) => call(signupRoute, { form: signupForm({ as: 'referee', ...fields }) });
+    expect((await (await referee({ region: 'Москва' })).json()).region).toEqual(['Выберите регион Казахстана.']);
+    expect((await (await referee({ consent: 'false' })).json()).consent).toBeTruthy();
+    expect((await (await referee({ truthful: 'false' })).json()).truthful).toBeTruthy();
+    const r = await referee({ email: 'ref@fnt.kz' });
     expect(r.status).toBe(201);
     const [u] = await db().select().from(usersUser).where(eq(usersUser.email, 'ref@fnt.kz'));
     expect((await rolesOf(u.id)).map((x) => [x.kind, x.region])).toEqual([['referee', 'Алматы']]);

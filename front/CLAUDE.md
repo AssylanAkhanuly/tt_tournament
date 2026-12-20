@@ -796,22 +796,22 @@ TypeScript-копия движка удалена вместе с её тест�
 
 **Регистрация и приглашение** ✳ (30.11.2026, flows/00 Э0.5–Э0.7; ACCESS.md) —
 титульные страницы на `AuthScreen`, как вход (`views/access`): `/register` и
-`/register/referee` (`RegisterView`, у судьи `judge` — своя окраска; `register-form`,
+`/register/referee` (`RegisterView`; ✳ 21.12.2026 окраски судьи нет, выбор — плитки `register-as-player|referee` с `aria-checked`; `register-form`,
 регион судьи `register-region`, согласие `register-consent`, ошибки полей
 `error-<поле>`), `/invite/<ссылка>` (`InviteView`: что указали — `invite-card`, на
 чтение; принять — вошедшим одной кнопкой, новой учёткой или входом в свою; «Это не
 я»; закрытое — `invite-closed`). Поля учётки — `AccountFields`. После регистрации
 и принятия — сразу в кабинет роли (`afterSignIn`; сессию перечитывает
 `useSession().reload`, учётку из ответа разбирает `toUser`). На входе — ссылки
-«Зарегистрироваться» и «Стать судьёй» (`register-links`). Вход по ИИН и коду не
+«Регистрация» (`register-links`) — ✳ 21.12.2026 внизу половины с формой (`footer` у `AuthScreen`, `auth-footer`), там же у регистрации «Войти» и политика. Вход по ИИН и коду не
 сделан — QUESTIONS 19. Проверка — `e2e/access.spec.ts`.
 
 **Регистрация спортсмена с документом** ✳ (20.12.2026, роль 26; ACCESS.md «Регистрация спортсмена»): `/register` спортсмена —
-шаги `PlayerRegisterForm` (`register-steps` с `data-step`; поля `register-birth|sex|region`, файл `identity-input`, снимок
+шаги `RegisterForm` (✳ 21.12.2026 — и судьи, `as`; `register-steps` с `data-step`; поля `register-birth|sex|region`, файл `identity-input`, снимок
 `identity-preview`, отметки `register-consent` и `register-truthful`; «Далее» и «Зарегистрироваться» — один
 `register-submit`, неактивен, пока шаг не заполнен). Поля и документ — `features/player-registration`, ими же правят
 возвращённое на `/player/registration` (`my-registration` с `data-status`, `registration-comment`, форма
-`registration-fix`, `registration-resubmit`). Пометка — `registration-notice` (`data-status`): полоса `notice` у `AppShell`,
+`registration-fix`, `registration-resubmit`); у судьи — `/referee/registration`, полоса — в `RefereeShell`. Пометка — `registration-notice` (`data-status`): полоса `notice` у `AppShell`,
 над рабочей областью каждой страницы кабинета; её передаёт `playerMenuShell` и кабинет `player` сборной, состояние — в
 сессии (`user.registration`). **`/technician`** — технический специалист (`views/technician`, `widgets/registration`,
 транспорт `entities/access/registration.ts`): таблица `registrations` (`registration-row` с `data-name` / `data-status`,

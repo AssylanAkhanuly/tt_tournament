@@ -1,6 +1,6 @@
 'use client';
 
-/* Своя регистрация спортсмена ✳ (20.12.2026, ACCESS.md «Регистрация спортсмена»): состояние и отправленные данные; у
+/* Своя регистрация спортсмена (✳ 21.12.2026 — и судьи) ✳ (20.12.2026, ACCESS.md «Регистрация спортсмена»): состояние и отправленные данные; у
    возвращённой — что исправить и форма с прежними значениями. Отправил — снова на проверке, правка закрыта. */
 
 import { Button, Chip, Spinner } from '@heroui/react';
@@ -14,7 +14,7 @@ import { IdentityDocument, RegistrationFacts } from './RegistrationFacts';
 
 const PANEL = 'flex min-w-0 flex-col rounded-2xl border border-neutral-200/80 bg-shell-page p-5';
 
-export function MyRegistration() {
+export function MyRegistration({ as = 'player' }: { as?: 'player' | 'referee' }) {
   const mine = useMyRegistration();
   const { reload } = useSession();
   if (mine.error) return <p className="m-0 p-6 text-[13px] text-red-600">{mine.error}</p>;
@@ -35,6 +35,7 @@ export function MyRegistration() {
           )}
           {r.status === 'changes' ? (
             <FixForm
+              as={as}
               r={r}
               onSent={() => {
                 mine.reload();
@@ -55,7 +56,7 @@ export function MyRegistration() {
   );
 }
 
-function FixForm({ r, onSent }: { r: Registration; onSent: () => void }) {
+function FixForm({ r, onSent, as }: { r: Registration; onSent: () => void; as: 'player' | 'referee' }) {
   const [personal, setPersonal] = useState<PersonalData>({ name: r.name, birthDate: r.birthDate, sex: r.sex, region: r.region });
   const [identity, setIdentity] = useState<File | null>(null);
   const [truthful, setTruthful] = useState(false);
@@ -83,7 +84,7 @@ function FixForm({ r, onSent }: { r: Registration; onSent: () => void }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="registration-fix">
-      <PersonalFields value={personal} onChange={setPersonal} errors={errors} />
+      <PersonalFields as={as} value={personal} onChange={setPersonal} errors={errors} />
       <IdentityField file={identity} onPick={pickIdentity} error={errors.identity} current={{ url: r.fileUrl, pdf: r.filePdf }} />
       <Tick on={truthful} onChange={setTruthful} error={errors.truthful} testId="register-truthful">
         Подтверждаю, что указанные данные достоверны

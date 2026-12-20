@@ -1,6 +1,7 @@
 'use client';
 
-/* Регистрация спортсмена по шагам ✳ (20.12.2026, просьба владельца продукта; ACCESS.md «Регистрация спортсмена»):
+/* Регистрация по шагам ✳ (20.12.2026, просьба владельца продукта; ACCESS.md «Регистрация спортсмена»; ✳ 21.12.2026 — и судьи,
+   те же шаги):
    данные о себе → документ → вход и две отметки — согласие на обработку данных и достоверность. Проверяет сервер, один раз
    в конце: ошибка возвращает на шаг, где её поле. После — сразу в кабинет, с полосой «профиль не подтверждён». */
 
@@ -8,7 +9,7 @@ import { Button } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
-import { signupPlayer, type AccessError, type NewAccount, type PersonalData } from '@/entities/access';
+import { signup, type AccessError, type NewAccount, type PersonalData } from '@/entities/access';
 import { afterSignIn, toUser, useSession } from '@/entities/session';
 import { IdentityField, PersonalFields, Tick } from '@/features/player-registration';
 import { Stepper } from '@/shared/ui/Stepper';
@@ -23,7 +24,7 @@ const stepOf = (fields: Record<string, string>) => {
   return i < 0 ? STEPS.length - 1 : i;
 };
 
-export function PlayerRegisterForm() {
+export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
   const router = useRouter();
   const { reload } = useSession();
   const [step, setStep] = useState(0);
@@ -54,7 +55,7 @@ export function PlayerRegisterForm() {
     setBusy(true);
     setErrors({});
     try {
-      const user = toUser(await signupPlayer({ personal, identity, account, consent, truthful }));
+      const user = toUser(await signup({ as, personal, identity, account, consent, truthful }));
       await reload();
       router.push(afterSignIn(user, null));
     } catch (e) {
@@ -68,11 +69,11 @@ export function PlayerRegisterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="register-form" data-as="player">
+    <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="register-form" data-as={as}>
       <div className="mb-2">
         <Stepper steps={STEPS} current={step} onPick={setStep} testId="register-steps" />
       </div>
-      {step === 0 && <PersonalFields value={personal} onChange={setPersonal} errors={errors} />}
+      {step === 0 && <PersonalFields as={as} value={personal} onChange={setPersonal} errors={errors} />}
       {step === 1 && <IdentityField file={identity} onPick={pickIdentity} error={errors.identity} />}
       {last && (
         <>
@@ -90,17 +91,16 @@ export function PlayerRegisterForm() {
           {errors.form}
         </div>
       )}
-      <Button type="submit" variant="primary" className="mt-1 w-full rounded-xl" isDisabled={busy || !ready} data-testid="register-submit">
+      <Button type="submit" variant="primary" className="mt-2 h-12 w-full text-[15px]" isDisabled={busy || !ready} data-testid="register-submit">
         {busy ? 'Регистрируем…' : last ? 'Зарегистрироваться' : 'Далее'}
       </Button>
-      <PrivacyLink />
     </form>
   );
 }
 
 /** Новой вкладкой: введённое и выбранный файл живут на этой странице. */
 export const PrivacyLink = () => (
-  <a href="/privacy" target="_blank" rel="noopener" className="text-center text-[12.5px] font-semibold text-brand-700 hover:underline" data-testid="privacy-link">
+  <a href="/privacy" target="_blank" rel="noopener" className="text-[14px] text-neutral-700 underline decoration-1 underline-offset-4 hover:text-sky-950" data-testid="privacy-link">
     Политика конфиденциальности
   </a>
 );

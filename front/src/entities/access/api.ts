@@ -222,13 +222,6 @@ export const declineInvitation = (token: string) =>
 
 export type SignupAs = 'player' | 'referee';
 
-/** Регионы для формы судьи — с сервера, где стоит и проверка. */
-export const fetchSignupRegions = async () => (await request<{ regions: string[] }>('/api/auth/signup/')).regions;
-
-/** Регистрация судьи; ответ — учётка, сессия уже в куках. Спортсмена регистрирует `signupPlayer` (`registration.ts`). */
-export const signupReferee = (d: NewAccount & { name: string; region: string; consent: boolean }) =>
-  send<Raw>('/api/auth/signup/', 'POST', { as: 'referee', name: d.name, region: d.region, consent: d.consent, ...accountBody(d) });
-
 // ── Журнал ──
 
 export type AuditQuery = { category?: string; period?: string; person?: string; q?: string; page: number; pageSize: number };

@@ -1,9 +1,9 @@
 'use client';
 
-/* Данные спортсмена о себе ✳ (20.12.2026): ФИО, дата рождения, пол, регион — одни поля на регистрацию и на исправление
-   возвращённого. */
+/* Данные о себе ✳ (20.12.2026): ФИО, дата рождения, пол, регион — одни поля на регистрацию и на исправление возвращённого;
+   у судьи ✳ 21.12.2026 регионы — только Казахстана. */
 
-import { SEX_LABEL, useAthleteRegions, type PersonalData, type Sex } from '@/entities/access';
+import { SEX_LABEL, useSignupRegions, type PersonalData, type Sex } from '@/entities/access';
 import { TextInput } from '@/shared/kit/app';
 import { DateInput } from '@/shared/ui/DateInput';
 import { FieldError } from '@/shared/ui/FieldError';
@@ -11,8 +11,8 @@ import { Picker } from '@/shared/ui/Picker';
 
 const SEXES = (Object.keys(SEX_LABEL) as Sex[]).map((id) => ({ id, label: SEX_LABEL[id] }));
 
-export function PersonalFields({ value, onChange, errors }: { value: PersonalData; onChange: (v: PersonalData) => void; errors: Record<string, string> }) {
-  const regions = useAthleteRegions();
+export function PersonalFields({ value, onChange, errors, as = 'player' }: { value: PersonalData; onChange: (v: PersonalData) => void; errors: Record<string, string>; as?: 'player' | 'referee' }) {
+  const regions = useSignupRegions(as);
   const set = (patch: Partial<PersonalData>) => onChange({ ...value, ...patch });
   return (
     <>

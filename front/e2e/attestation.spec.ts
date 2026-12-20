@@ -1,6 +1,7 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
 
 import { E2E_ADMIN } from './global-setup';
+import { signupReferee } from './signup';
 
 /* Аттестация судей ✳ (08.12.2026; REFEREES.md «Аттестация», flows/00j Э0.14). Администратор федерации заводит тему
    и вопрос окнами «Вопросов»; новый судья сдаёт тест (верные ответы проверка знает из базы администратора) — «Сдан»,
@@ -29,8 +30,7 @@ async function newReferee(page: Page, label: string) {
   const stamp = Date.now();
   const name = `[e2e] ${label} ${stamp}`;
   const email = `e2e-att-${label.length}-${stamp}@fnt.kz`;
-  const r = await page.request.post('/api/auth/signup/', { data: { as: 'referee', name, email, password: PASSWORD, confirm_password: PASSWORD, consent: true, region: 'Алматы' } });
-  expect(r.status(), await r.text()).toBe(201);
+  await signupReferee(page.request, { name, email, password: PASSWORD });
   return { name, email };
 }
 

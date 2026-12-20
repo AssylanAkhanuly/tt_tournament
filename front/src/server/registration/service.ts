@@ -1,7 +1,7 @@
 import 'server-only';
 
-/* Регистрация спортсмена с документом ✳ (20.12.2026, просьба владельца продукта; ACCESS.md «Регистрация спортсмена»).
-   Спортсмен указывает данные о себе, прикладывает документ и входит сразу — с пометкой «не подтверждён». Технический
+/* Регистрация с документом ✳ (20.12.2026, просьба владельца продукта; ACCESS.md «Регистрация спортсмена»; ✳ 21.12.2026 — и
+   судьи). Человек указывает данные о себе, прикладывает документ и входит сразу — с пометкой «не подтверждён». Технический
    специалист сверяет данные с документом: подтверждает или просит исправить; исправленное снова уходит на проверку.
    Файл документа — в закрытом хранилище, отдаёт его только своя ручка: самому человеку и техническому специалисту. */
 
@@ -13,7 +13,7 @@ import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import { audit, type Change } from '../audit/log';
 import type { User } from '../auth/session';
 import type { Exec } from '../db/client';
-import { notificationsNotification as notes, playerRegistration as registrations, usersUser as users } from '../db/schema';
+import { notificationsNotification as notes, playerRegistration as registrations, usersRole, usersUser as users } from '../db/schema';
 import { fileUrl, save } from '../files/storage';
 import { isoPy, nowMicro } from '../http/drf';
 import { SEX_LABEL, STATUS_LABEL, type Decision, type Identity, type Personal, type Status } from './rules';
@@ -64,7 +64,7 @@ const dmy = (d: string) => d.split('-').reverse().join('.');
 
 /** Исправленные данные — снова на проверку. Правится только возвращённое: то, что сейчас смотрит проверяющий, под ним не
  *  меняется. Возвращает прежний файл, если его заменили, — убирает вызывающий, когда транзакция прошла. */
-export async function resubmit(x: Exec, user: User, name: string, p: Personal, newFile: string | null): Promise<string | null> {
+export async function resubmit(x: Exec, user: User, name: string, p: Personal, newFile: string | null, role: 'player' | 'referee' = 'player'): Promise<string | null> {
   const row = await locked(x, user.id);
   if (row.status !== 'changes') throw new RegistrationError('Данные сейчас не правятся.');
   const details: Change[] = [];
@@ -78,7 +78,9 @@ export async function resubmit(x: Exec, user: User, name: string, p: Personal, n
   await x.update(registrations)
     .set({ ...p, identityFile: newFile ?? row.identityFile, status: 'pending', comment: '', truthConfirmedAt: now, submittedAt: now, decidedAt: null, decidedById: null })
     .where(eq(registrations.userId, user.id));
-  await audit(x, { actor: user, role: 'player', action: 'registration_resubmitted', object: { type: 'user', id: user.id, label: name }, subjectId: user.id, details });
+  // Регион судьи — поле его роли «Судья» (`users/signup.ts`): исправили регион — меняется и он.
+  if (role === 'referee') await x.update(usersRole).set({ region: p.region }).where(and(eq(usersRole.userId, user.id), eq(usersRole.kind, 'referee')));
+  await audit(x, { actor: user, role, action: 'registration_resubmitted', object: { type: 'user', id: user.id, label: name }, subjectId: user.id, details });
   return newFile ? row.identityFile : null;
 }
 

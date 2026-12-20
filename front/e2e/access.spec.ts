@@ -197,18 +197,27 @@ test('регистрация: судья с регионом попадает в
   await page.waitForURL('**/register');
   await page.getByTestId('register-as-referee').click();
   await expect(page.getByTestId('register-form')).toHaveAttribute('data-as', 'referee');
+  // Судья — теми же шагами, что спортсмен ✳ 21.12.2026: данные, документ, вход.
   await page.getByLabel('Фамилия, имя, отчество').fill(`[e2e] Судья ${stamp}`);
+  await page.getByTestId('register-birth').getByRole('spinbutton').first().click();
+  await page.keyboard.type('02051990');
+  await pick(page, 'register-sex', 'Женский');
+  await find(page, 'register-region', 'Караганд', 'Карагандинская область');
+  await page.getByTestId('register-submit').click();
+  await expect(page.getByTestId('register-steps')).toHaveAttribute('data-step', '1');
+  await expect(page.getByTestId('register-submit')).toBeDisabled();
+  await page.getByTestId('identity-input').setInputFiles(DOCUMENT);
+  await page.getByTestId('register-submit').click();
   await page.getByLabel('Эл. почта').fill(`e2e-ref-${stamp}@fnt.kz`);
   await page.getByLabel('Пароль', { exact: true }).fill('Referee-2026!');
   await page.getByLabel('Пароль ещё раз').fill('Referee-2026!');
-  await expect(page.getByTestId('register-submit')).toBeDisabled();
   await page.getByTestId('register-consent').click();
-  await page.getByTestId('register-submit').click();
-  await expect(page.getByTestId('error-region')).toHaveText('Выберите регион.');
-  await find(page, 'register-region', 'Караганд', 'Карагандинская область');
+  await expect(page.getByTestId('register-submit')).toBeDisabled();
+  await page.getByTestId('register-truthful').click();
   await page.screenshot({ path: DIR + 'register-referee.png' });
   await page.getByTestId('register-submit').click();
   await page.waitForURL((url) => url.pathname.startsWith('/referee'));
+  await expect(page.getByTestId('registration-notice')).toHaveAttribute('data-status', 'pending');
   await ctx.close();
 
   const ctx2 = await fresh(browser);

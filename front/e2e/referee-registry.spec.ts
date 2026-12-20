@@ -1,6 +1,7 @@
 import { expect as baseExpect, test, type Browser, type Locator, type Page } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_GSK } from './global-setup';
+import { signupReferee } from './signup';
 
 /* Реестр судей и документы на проверке ✳ (30.11.2026; REFEREES.md, flows/05 Э5.5, Э5.6, Э5.12, flows/00j
    Э0.8, Э0.11). Сквозной путь двумя людьми: новый судья (заводит себя сам, региона «Алматы») добавляет
@@ -66,11 +67,7 @@ test('судья подаёт документы, председатель ре�
   const certificate = `Удостоверение № ${stamp}`;
   const seminar = `Семинар ${stamp}`;
 
-  const signup = await page.request.post('/api/auth/signup/', {
-    data: { as: 'referee', name, email, password: PASSWORD, confirm_password: PASSWORD, consent: true, region: 'Алматы' },
-  });
-  expect(signup.status(), await signup.text()).toBe(201);
-  const { id } = (await signup.json()) as { id: string };
+  const { id } = await signupReferee(page.request, { name, email, password: PASSWORD });
 
   // Судья: строка реестра без категории, два документа черновиками, подача.
   const judge = await as(browser, email, PASSWORD, '/referee');

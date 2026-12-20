@@ -24,6 +24,7 @@ import { MyDataBoard } from '@/widgets/my-data';
 import { MyDocumentsBoard } from '@/widgets/referees';
 import { IndicatorTile, RefereeHistory, RefereeProfile, SegmentBar, TickArc, type IndicatorTone } from '@/widgets/national';
 
+import { MyRegistration } from '@/widgets/registration';
 import { REFEREE_PROFILE, RefereeShell } from './RefereeShell';
 
 const REFEREE_DATA = '/referee/data';
@@ -184,6 +185,16 @@ export function RefereeHistoryView() {
       <div className="h-full min-h-0 overflow-y-auto p-4 ">
         {profile.data ? <RefereeHistory profile={profile.data} tournamentHref={(id) => tournamentHref('referee', id)} /> : <Spinner className="m-6" />}
       </div>
+    </RefereeShell>
+  );
+}
+
+/** Своя регистрация судьи ✳ 21.12.2026: на проверке, подтверждена или что исправить — как у спортсмена. */
+export function RefereeRegistrationView() {
+  const router = useRouter();
+  return (
+    <RefereeShell active="" title="Регистрация" back={{ label: 'Профиль', onPress: () => router.push(REFEREE_PROFILE) }}>
+      <MyRegistration as="referee" />
     </RefereeShell>
   );
 }

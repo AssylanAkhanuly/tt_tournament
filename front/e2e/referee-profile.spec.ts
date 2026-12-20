@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_REFEREE } from './global-setup';
+import { signupReferee } from './signup';
 
 /* Своя карточка судьи ✳ (30.11.2026, flows/00j Э0.8): «Профиль» в меню человека кабинета судьи ведёт на
    `/referee/profile` — тот же вид, что у администратора на `/people/<id>` (шапка, показатели, «История
@@ -49,11 +50,7 @@ test('судья меняет себе телефон — сохранено и 
   test.setTimeout(60_000);
   const stamp = Date.now();
   const email = `e2e-ref-${stamp}@fnt.kz`;
-  const r = await page.request.post('/api/auth/signup/', {
-    data: { as: 'referee', name: `[e2e] Судья данных ${stamp}`, email, password: 'E2e-Ref-2026', confirm_password: 'E2e-Ref-2026', consent: true, region: 'Алматы' },
-  });
-  expect(r.status(), await r.text()).toBe(201);
-  const { id } = (await r.json()) as { id: string };
+  const { id } = await signupReferee(page.request, { name: `[e2e] Судья данных ${stamp}`, email, password: 'E2e-Ref-2026' });
 
   await page.goto('/referee/data');
   await expect(page.getByTestId('contacts-email')).toHaveValue(email);

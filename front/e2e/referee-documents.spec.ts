@@ -1,6 +1,7 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
 
 import { E2E_GSK } from './global-setup';
+import { signupReferee } from './signup';
 
 /* Документы судьи — из профиля, решение — в карточке ✳ (08.12.2026, решение владельца продукта; REFEREES.md «Рейтинг
    судей» → «Меню»). Новый судья в своём профиле загружает удостоверение и подаёт его; председатель ГСК видит в
@@ -35,11 +36,7 @@ test('судья подаёт удостоверение из профиля, п
   const name = `[e2e] Судья документов ${stamp}`;
   const email = `e2e-doc-${stamp}@fnt.kz`;
   const certificate = `Удостоверение № ${stamp}`;
-  const signup = await page.request.post('/api/auth/signup/', {
-    data: { as: 'referee', name, email, password: PASSWORD, confirm_password: PASSWORD, consent: true, region: 'Алматы' },
-  });
-  expect(signup.status(), await signup.text()).toBe(201);
-  const { id } = (await signup.json()) as { id: string };
+  const { id } = await signupReferee(page.request, { name, email, password: PASSWORD });
 
   // Судья: «Документы» — пункт меню и плитка своего профиля.
   const judge = await as(browser, email, PASSWORD);

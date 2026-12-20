@@ -1,9 +1,9 @@
 'use client';
 
 /* Регистрация спортсмена (`/register`, flows/00 Э0.5) и судьи (`/register/referee`, Э0.7) ✳ (30.11.2026;
-   ACCESS.md «Регистрация»). Та же титульная страница, что вход (`AuthScreen`); у судьи своя окраска
-   формы (`judge`) — формы похожи, и цвет говорит, какую открыли, раньше заголовка. Кто регистрируется — выбор
-   «Спортсмен | Судья» над формой ✳ (13.12.2026, просьба владельца продукта: на входе одна ссылка «Регистрация»);
+   ACCESS.md «Регистрация»). Та же титульная страница, что вход (`AuthScreen`; ✳ 21.12.2026 окраски формы судьи больше нет — просьба
+   владельца продукта). Кто регистрируется — выбор
+   «Спортсмен | Судья» над формой (✳ 21.12.2026 — две плитки со значками) ✳ (13.12.2026, просьба владельца продукта: на входе одна ссылка «Регистрация»);
    `/register/referee` открывает её с выбранным судьёй — туда ведут «Стать судьёй» публичных страниц.
 
    По флоу три шага — ИИН, код из SMS, анкета, и пароля нет. Smart Bridge не подключён (QUESTIONS 19),
@@ -11,111 +11,81 @@
    обработку персональных данных — отдельной строкой; второго согласия (на запрос в Smart Bridge) нет,
    как нет и запроса. Судье — регион постоянного учёта (Э0.7). После регистрации — сразу в кабинет.
 
-   Спортсмен ✳ (20.12.2026) регистрируется по шагам и с документом — `PlayerRegisterForm`; у судьи форма прежняя. */
+   Спортсмен ✳ (20.12.2026) и судья ✳ (21.12.2026) — по шагам и с документом, одной формой `RegisterForm`. «Войти» и политика —
+   внизу страницы, отдельно от главной кнопки ✳ 21.12.2026 (просьба владельца продукта). */
 
-import { Button, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useState } from 'react';
 
-import { fetchSignupRegions, signupReferee, type AccessError, type NewAccount, type SignupAs } from '@/entities/access';
-import { afterSignIn, toUser, useSession } from '@/entities/session';
-import { Tick } from '@/features/player-registration';
-import { AuthScreen, FullScreen, TextInput } from '@/shared/kit/app';
+import type { SignupAs } from '@/entities/access';
+import { AuthScreen, FullScreen } from '@/shared/kit/app';
 import { AuthTop } from '@/views/landing/court/AuthTop';
-import { useLoad } from '@/shared/lib/useLoad';
-import { FieldError } from '@/shared/ui/FieldError';
-import { Picker } from '@/shared/ui/Picker';
 
-import { AccountFields, EMPTY_ACCOUNT } from './AccountFields';
-import { PlayerRegisterForm, PrivacyLink } from './PlayerRegisterForm';
+import { PrivacyLink, RegisterForm } from './RegisterForm';
+
+/** Картинки — объёмные значки fal.ai (21.12.2026, nano-banana 2.1, фон снят BiRefNet), в цветах брендбука. */
+const ROLES: { id: SignupAs; label: string; image: string }[] = [
+  { id: 'player', label: 'Спортсмен', image: '/register/player.webp' },
+  { id: 'referee', label: 'Судья', image: '/register/referee.webp' },
+];
 
 export function RegisterView({ as: initial }: { as: SignupAs }) {
-  const router = useRouter();
   const [as, setAs] = useState<SignupAs>(initial);
   return (
     <FullScreen>
-      <AuthScreen judge={as === 'referee'} header={<AuthTop />}>
+      <AuthScreen
+        header={<AuthTop />}
+        footer={
+          <>
+            <Link href="/login" className="text-[14px] font-medium text-sky-950 underline decoration-1 underline-offset-4 hover:no-underline">Уже есть аккаунт? Войти</Link>
+            <PrivacyLink />
+          </>
+        }
+      >
         <div className="mb-5 text-center text-2xl font-semibold tracking-tight" data-testid="register-title">
           Регистрация
         </div>
-        <ToggleButtonGroup
-          aria-label="Кто регистрируется"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[as]}
-          onSelectionChange={(keys) => setAs([...keys][0] === 'referee' ? 'referee' : 'player')}
-          className="mb-5 w-full [&>*]:flex-1 [&>*:not([data-selected])]:bg-white [&>[data-selected]]:bg-neutral-900 [&>[data-selected]]:text-white"
-          data-testid="register-as"
-        >
-          <ToggleButton id="player" data-testid="register-as-player">
-            Спортсмен
-          </ToggleButton>
-          <ToggleButton id="referee" data-testid="register-as-referee">
-            Судья
-          </ToggleButton>
-        </ToggleButtonGroup>
-        {as === 'referee' ? <RefereeRegisterForm /> : <PlayerRegisterForm />}
-        <Button variant="ghost" className="mt-3 w-full rounded-xl" onPress={() => router.push('/login')}>
-          Войти
-        </Button>
+        <div role="radiogroup" aria-label="Кто регистрируется" className="mb-6 grid grid-cols-2 gap-3" data-testid="register-as">
+          {ROLES.map((r) => {
+            const on = r.id === as;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setAs(r.id)}
+                className={
+                  'group relative isolate flex h-40 flex-col justify-end overflow-hidden rounded-3xl border-2 p-4 text-left outline-offset-2 outline-(--accent) transition-colors duration-300 focus-visible:outline-2 ' +
+                  (on ? 'border-(--accent) bg-(--accent) text-white' : 'border-neutral-200 bg-(--bg) text-sky-950 hover:border-neutral-300')
+                }
+                data-testid={'register-as-' + r.id}
+              >
+                {/* Картинка — фоном плитки: крупно, уходит за правый и нижний край; под подписью — шторка. */}
+                <img
+                  src={r.image}
+                  alt=""
+                  aria-hidden
+                  className={
+                    'pointer-events-none absolute -right-4 -bottom-5 -z-10 h-[118%] w-auto max-w-none drop-shadow-[0_14px_18px_rgb(0_0_0/0.25)] transition-transform duration-500 ' +
+                    (on ? '-rotate-6 scale-105' : 'rotate-0 scale-95 group-hover:-rotate-3')
+                  }
+                />
+                <span
+                  aria-hidden
+                  className={
+                    'absolute inset-0 -z-10 transition-colors duration-300 ' +
+                    (on ? 'bg-[linear-gradient(90deg,var(--accent)_22%,transparent_62%)]' : 'bg-[linear-gradient(90deg,var(--bg)_22%,transparent_62%)]')
+                  }
+                />
+                <span className="relative text-[17px] font-semibold max-md:text-[15px]">{r.label}</span>
+                <span aria-hidden className={'mt-2 h-1 rounded-full transition-all duration-300 ' + (on ? 'w-10 bg-white' : 'w-5 bg-neutral-300')} />
+              </button>
+            );
+          })}
+        </div>
+        <RegisterForm as={as} />
       </AuthScreen>
     </FullScreen>
-  );
-}
-
-function RefereeRegisterForm() {
-  const router = useRouter();
-  const { reload } = useSession();
-  const regions = useLoad(fetchSignupRegions, 'signup-regions');
-  const [name, setName] = useState('');
-  const [region, setRegion] = useState('');
-  const [account, setAccount] = useState<NewAccount>(EMPTY_ACCOUNT);
-  const [consent, setConsent] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setErrors({});
-    try {
-      const user = toUser(await signupReferee({ ...account, name, region, consent }));
-      await reload();
-      router.push(afterSignIn(user, null));
-    } catch (e) {
-      const err = e as AccessError;
-      setErrors(Object.keys(err.fields ?? {}).length ? err.fields : { form: err.message });
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="register-form" data-as="referee">
-      <TextInput label="Фамилия, имя, отчество" autoComplete="name" value={name} onChange={setName} bad={!!errors.name} />
-      <FieldError text={errors.name} testId="error-name" />
-      <AccountFields value={account} onChange={setAccount} errors={errors} />
-      <Picker
-        label="Регион"
-        showLabel
-        search
-        testId="register-region"
-        value={region || null}
-        options={(regions.data ?? []).map((r) => ({ id: r, label: r }))}
-        onChange={setRegion}
-      />
-      <FieldError text={errors.region} testId="error-region" />
-      <Tick on={consent} onChange={setConsent} error={errors.consent} testId="register-consent">
-        Согласен на обработку персональных данных
-      </Tick>
-      {errors.form && (
-        <div role="alert" className="text-center text-xs text-red-600" data-testid="register-error">
-          {errors.form}
-        </div>
-      )}
-      <Button type="submit" variant="primary" className="mt-1 w-full rounded-xl" isDisabled={busy || !consent} data-testid="register-submit">
-        {busy ? 'Регистрируем…' : 'Зарегистрироваться судьёй'}
-      </Button>
-      <PrivacyLink />
-    </form>
   );
 }

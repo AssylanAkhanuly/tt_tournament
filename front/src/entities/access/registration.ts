@@ -48,17 +48,21 @@ async function formOf(p: PersonalData, identity: File | null, truthful: boolean)
   return form;
 }
 
-/** Зарегистрировать спортсмена; ответ — учётка, сессия уже в куках. */
-export async function signupPlayer(d: { personal: PersonalData; identity: File | null; account: NewAccount; consent: boolean; truthful: boolean }) {
+/** Зарегистрировать спортсмена или судью — теми же шагами ✳ 21.12.2026; ответ — учётка, сессия уже в куках. */
+export async function signup(d: { as: 'player' | 'referee'; personal: PersonalData; identity: File | null; account: NewAccount; consent: boolean; truthful: boolean }) {
   const form = await formOf(d.personal, d.identity, d.truthful);
-  form.set('as', 'player');
+  form.set('as', d.as);
   form.set('consent', String(d.consent));
   for (const [k, v] of Object.entries(accountBody(d.account))) form.set(k, v);
   return request<Raw>('/api/auth/signup/', { method: 'POST', body: form });
 }
 
-/** Регионы спортсмена — с сервера, где стоит и проверка. */
-export const useAthleteRegions = () => useLoad(async () => (await request<{ athlete_regions: string[] }>('/api/auth/signup/')).athlete_regions, 'athlete-regions');
+/** Регионы — с сервера, где стоит и проверка: спортсмену — ещё и страны СНГ, судье — только Казахстан. */
+export const useSignupRegions = (as: 'player' | 'referee' = 'player') =>
+  useLoad(async () => {
+    const r = await request<{ regions: string[]; athlete_regions: string[] }>('/api/auth/signup/');
+    return as === 'referee' ? r.regions : r.athlete_regions;
+  }, 'signup-regions-' + as);
 
 const MINE = '/api/auth/me/registration/';
 export const useMyRegistration = () => useLoad(() => request<{ registration: Registration | null }>(MINE), 'my-registration');

@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 
 import { ROLE_REFEREE } from '@/entities/session';
+import { RegistrationNotice } from '@/features/player-registration';
 import { REFEREE_NAV as NAV, REFEREE_PROFILE, RoleShell, type RoleNavItem } from '@/views/workspace';
 import type { ShellSubItem } from '@/widgets/app-shell';
 
@@ -43,7 +44,7 @@ export function RefereeShell({
   return (
     <RoleShell sub={sub} kind={ROLE_REFEREE} title="Судья" nav={nav} context={context}
       home={home} active={active} bleed={bleed} phoneBare={phoneBare} actions={actions}
-      pageTitle={title} sections={title ? [] : undefined} back={back} profileHref={REFEREE_PROFILE}>
+      pageTitle={title} sections={title ? [] : undefined} back={back} profileHref={REFEREE_PROFILE} notice={<RegistrationNotice />}>
       {children}
     </RoleShell>
   );

@@ -12,16 +12,19 @@ export const DOCUMENT = {
   buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
 };
 
-export async function signupPlayer(request: APIRequestContext, who: { name: string; email: string; password: string }): Promise<{ id: string }> {
+export async function signupPlayer(request: APIRequestContext, who: { name: string; email: string; password: string }, as: 'player' | 'referee' = 'player'): Promise<{ id: string }> {
   const r = await request.post('/api/auth/signup/', {
     multipart: {
-      as: 'player', name: who.name, email: who.email, password: who.password, confirm_password: who.password,
+      as, name: who.name, email: who.email, password: who.password, confirm_password: who.password,
       birth_date: '2008-03-14', sex: 'm', region: 'Алматы', consent: 'true', truthful: 'true', identity: DOCUMENT,
     },
   });
   expect(r.status(), await r.text()).toBe(201);
   return (await r.json()) as { id: string };
 }
+
+/** Судья регистрируется теми же шагами и с документом ✳ 21.12.2026. */
+export const signupReferee = (request: APIRequestContext, who: { name: string; email: string; password: string }) => signupPlayer(request, who, 'referee');
 
 /** Подтвердить регистрацию от имени технического специалиста: до этого в турниры спортсмена не добавить. */
 export async function confirmPlayer(id: string) {

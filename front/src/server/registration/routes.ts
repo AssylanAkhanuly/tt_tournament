@@ -9,6 +9,7 @@ import { denied, hasRole, withLogin, type User } from '../auth/session';
 import { db, type Exec } from '../db/client';
 import { read, remove } from '../files/storage';
 import { isUuid, json, notFound, readData, type FieldErrors } from '../http/drf';
+import { REGIONS } from '../rating/regions';
 import { MIME, readDecision, readIdentity, readPersonal, type Upload } from './rules';
 import * as svc from './service';
 
@@ -75,6 +76,9 @@ export const myPostRoute = withLogin(async (request, _ctx, user) => {
   const upload = await uploadFrom(data.identity);
   const identity = upload ? readIdentity(upload) : { value: null, errors: {} };
   const errors: FieldErrors = { ...personal.errors, ...identity.errors };
+  // Судья без роли спортсмена исправляет регион учёта — только Казахстан, как при регистрации (`users/signup.ts`).
+  const role = (await hasRole(user, 'referee')) && !(await hasRole(user, 'player')) ? 'referee' : 'player';
+  if (role === 'referee' && personal.value && !REGIONS.includes(personal.value.region)) errors.region = ['Выберите регион Казахстана.'];
   if (!name) errors.name = ['Укажите фамилию, имя и отчество.'];
   else if (name.length > 150) errors.name = ['Не длиннее 150 знаков.'];
   if (Object.keys(errors).length) return json(errors, { status: 400 });
@@ -83,7 +87,7 @@ export const myPostRoute = withLogin(async (request, _ctx, user) => {
     const row = await svc.registrationOf(db(), user.id);
     if (row?.status !== 'changes') throw new svc.RegistrationError('Данные сейчас не правятся.');
     if (identity.value) stored = await svc.storeIdentity(identity.value);
-    const old = await db().transaction((raw) => svc.resubmit(raw as unknown as Exec, user, name, personal.value!, stored));
+    const old = await db().transaction((raw) => svc.resubmit(raw as unknown as Exec, user, name, personal.value!, stored, role));
     await remove(old);
   } catch (e) {
     await remove(stored);
