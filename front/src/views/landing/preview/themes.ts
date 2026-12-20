@@ -41,6 +41,8 @@ export const themeStyle = (t: Theme) =>
     '--pv-page': t.page,
     '--pv-pair': t.pair,
     '--pv-accent': t.accent[0],
+    // Подсказка под мышью на белом: светлым акцентом текст не читается — тогда тёмно-синий.
+    '--pv-hover': t.accent[1] === 'white' ? t.accent[0] : NAVY,
     '--pv-on': t.accent[1],
     '--pv-second': t.second[0],
     '--pv-on-second': t.second[1],

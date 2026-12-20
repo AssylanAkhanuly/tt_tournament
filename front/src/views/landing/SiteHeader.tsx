@@ -50,7 +50,7 @@ export function SiteHeader() {
     <header className="fixed inset-x-0 top-2 z-40 mx-auto max-w-7xl px-4 lg:top-4 lg:px-8" data-testid="site-header">
       <nav aria-label="Разделы сайта" className={`flex h-14 items-center justify-between gap-4 rounded-full border pr-2 pl-5 shadow-[0_12px_32px_-16px_color-mix(in_srgb,black_45%,transparent)] backdrop-blur-2xl lg:h-20 lg:pr-5 lg:pl-8 ${glass}`}>
         <Link href="/" aria-label="На главную" className="shrink-0">
-          <QttLogoAnimated className="h-8 w-auto lg:h-11" />
+          <QttLogoAnimated light={path === '/'} className="h-8 w-auto lg:h-11" />
         </Link>
         <div className="hidden items-center gap-1 lg:flex">
           {SITE_NAV.map((item) => item.items

@@ -28,7 +28,12 @@ const TAIL = `M ${TIP.x} ${TIP.y} L ${BALL.cx} ${BALL.cy}`;
 /** Секунды — значения наши: буквы, путь мяча, хвост. */
 const T = { letters: 0.4, path: 1.7, tail: 0.3 };
 
-export function QttLogoAnimated({ className = '' }: { className?: string }) {
+/** `light` — знак на светлом, как на стр. 1 брендбука: дуга тёмно-синяя, мяч голубой (на тёмном — наоборот: голубая дуга,
+ *  белый мяч). Под мышью заставка играет ещё раз ✳ 20.12.2026. */
+export function QttLogoAnimated({ className = '', light = false }: { className?: string; light?: boolean }) {
+  const CYAN = 'var(--color-sky-400)';
+  const [arcFill, ballFill] = light ? ['currentColor', CYAN] : [CYAN, 'currentColor'];
+  const play = useRef<gsap.core.Timeline | null>(null);
   const id = 'ql' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const letters = useRef<SVGGElement>(null);
   const stroke = useRef<SVGPathElement>(null);
@@ -41,6 +46,7 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline();
+      play.current = tl;
       tl.set(stroke.current, { drawSVG: '0%' })
         .set(tail.current, { drawSVG: '0% 100%', opacity: 1 })
         // Мяч — в начало координат: MotionPath ведёт от текущего места, а путь записан в координатах знака.
@@ -56,7 +62,7 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
   }, []);
 
   return (
-    <svg viewBox={LOGO_VIEWBOX} role="img" aria-label="QAZ TABLE TENNIS" className={`overflow-visible ${className}`} data-testid="landing-topbar-logo">
+    <svg viewBox={LOGO_VIEWBOX} role="img" aria-label="QAZ TABLE TENNIS" onMouseEnter={() => !play.current?.isActive() && play.current?.restart()} className={`overflow-visible ${className}`} data-testid="landing-topbar-logo">
       <defs>
         {/* Дуга проявляется по штриху маски вдоль того же пути, что у мяча. */}
         <mask id={`${id}-arc`} maskUnits="userSpaceOnUse">
@@ -69,11 +75,11 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
       </g>
       {/* Маска — на группе: у дуги своё преобразование, и маска ушла бы вместе с ним. */}
       <g mask={`url(#${id}-arc)`}>
-        <path transform={ARC.transform} d={ARC.d} fill="var(--color-sky-400)" />
-        <path ref={tail} d={TAIL} fill="none" stroke="var(--color-sky-400)" strokeWidth={TIP.width} strokeLinecap="butt" opacity={0} />
+        <path transform={ARC.transform} d={ARC.d} fill={arcFill} />
+        <path ref={tail} d={TAIL} fill="none" stroke={arcFill} strokeWidth={TIP.width} strokeLinecap="butt" opacity={0} />
       </g>
       {/* Мяч стоит на своём месте; во время заставки GSAP ведёт его по пути. */}
-      <circle ref={ball} r={BALL.r} cx={BALL.cx} cy={BALL.cy} fill="currentColor" />
+      <circle ref={ball} r={BALL.r} cx={BALL.cx} cy={BALL.cy} fill={ballFill} />
     </svg>
   );
 }

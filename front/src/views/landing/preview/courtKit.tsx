@@ -1,0 +1,56 @@
+'use client';
+
+/* Общие детали варианта 1: кружок со стрелкой, кнопки листания, лента во всю ширину, размеры заголовков ✳ 20.12.2026. */
+
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+
+export const INNER = 'px-3 md:px-8';
+export const H2 = 'm-0 font-medium tracking-[-0.045em] text-balance text-sky-950';
+export const H2_SIZE = 'text-[30px] leading-[1.06] md:text-[48px]';
+export const PILL = 'inline-flex h-8 w-fit items-center rounded-full border px-3 text-[13px] leading-none';
+/** Ссылка на раздел справа от заголовка блока. */
+export const HEAD_LINK = `${PILL} border-sky-950/25 whitespace-nowrap text-sky-950 transition-colors hover:bg-sky-950 hover:text-white`;
+export const FILL = 'absolute inset-0 size-full object-cover';
+/** Блок или лента во всю ширину экрана из колонки страницы. */
+export const WIDE = 'ml-[calc(50%-50vw)] w-screen';
+/** Карточки ленты уходят за оба края окна, а первая в покое стоит по левому краю колонки. */
+const EDGE = 'scroll-px-[max(1.25rem,calc(50vw-42.25rem))] px-[max(1.25rem,calc(50vw-42.25rem))] md:scroll-px-[max(2.75rem,calc(50vw-42.25rem))] md:px-[max(2.75rem,calc(50vw-42.25rem))]';
+const SCROLL = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+
+export function Round({ children, dark = true, size = 'size-9' }: { children: ReactNode; dark?: boolean; size?: string }) {
+  return <span className={`flex shrink-0 items-center justify-center rounded-full transition-colors ${size} ${dark ? 'bg-sky-950 text-white' : 'bg-white text-sky-950'}`}>{children}</span>;
+}
+
+function Arrows({ onStep, testId }: { onStep: (d: 1 | -1) => void; testId?: string }) {
+  const base = 'flex size-11 cursor-pointer items-center justify-center rounded-full border p-0 outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2';
+  return (
+    <div className="flex gap-2" data-testid={testId}>
+      <button type="button" aria-label="Назад" onClick={() => onStep(-1)} className={`${base} border-sky-950/40 bg-transparent text-sky-950 hover:bg-white`}><ArrowLeft className="size-5" aria-hidden /></button>
+      <button type="button" aria-label="Вперёд" onClick={() => onStep(1)} className={`${base} border-sky-950 bg-sky-950 text-white hover:bg-sky-900`}><ArrowRight className="size-5" aria-hidden /></button>
+    </div>
+  );
+}
+
+/** Лента карточек со стрелками — сборная и альбомы (просьба владельца продукта: «прокрутка во всю ширину»). `centered` —
+ *  открывается на карточке с `data-center` посередине экрана. */
+export function Strip({ children, label, testId, centered = false }: { children: ReactNode; label: string; testId: string; centered?: boolean }) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = row.current;
+    const mid = centered ? el?.querySelector<HTMLElement>('[data-center]') : null;
+    if (!el || !mid) return;
+    const place = () => {
+      el.scrollLeft = mid.offsetLeft + mid.offsetWidth / 2 - el.clientWidth / 2;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [centered]);
+  return (
+    <>
+      <div ref={row} role="group" aria-label={label} className={`${WIDE} ${EDGE} ${SCROLL} relative flex snap-x gap-3 overflow-x-auto py-1.5`} data-testid={testId}>{children}</div>
+      <div className={`mt-5 flex px-3 md:px-8 ${centered ? 'justify-center' : 'justify-end'}`}><Arrows onStep={(d) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.6, behavior: 'smooth' })} testId={`${testId}-arrows`} /></div>
+    </>
+  );
+}
