@@ -14,8 +14,9 @@ import { House, Newspaper, PenLine, Trophy } from 'lucide-react';
 
 import { HeroLink } from '@/shared/ui/HeroLink';
 import type { RoleNavItem } from '@/views/workspace';
+import { mvpOnly } from '@/shared/config/mvp';
 
-export const PLAYER_NAV: RoleNavItem[] = [
+const FULL_PLAYER_NAV: RoleNavItem[] = [
   // Главная ✳ (30.11.2026, решение владельца продукта: образцы «Let's make today productive» и HomeLuxe).
   // Календаря у спортсмена нет (решение владельца продукта): турниры — с главной.
   { label: 'Главная', href: '/player/home', icon: <House size={16} /> },
@@ -26,6 +27,9 @@ export const PLAYER_NAV: RoleNavItem[] = [
   // Взносы ✳ (08.12.2026, роль 2 и flows/14 Э14.7; FEES.md) — не в сайдбаре ✳ 16.12.2026 (просьба владельца продукта): строкой
   // группы «Аккаунт» меню под карточкой человека и «Меню» телефона (`useProfileGroups`).
 ];
+
+/** В MVP — «Главная» и «Турниры» ✳ 21.12.2026: новости скрыты. */
+export const PLAYER_NAV = mvpOnly(FULL_PLAYER_NAV, (n) => n.label !== 'Новости');
 
 /** Свой профиль — пункт «Профиль» в меню человека. */
 export const PLAYER_PROFILE = '/player';

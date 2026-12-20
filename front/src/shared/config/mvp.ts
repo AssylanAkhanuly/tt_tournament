@@ -1,0 +1,26 @@
+/* MVP для показа на stage ✳ (21.12.2026, решение владельца продукта: «скрыть часть функций; у ГСК — календарь и турниры,
+   и только; судья, спортсмен, технический специалист, старший тренер региона; остальное — невидимо»). Одно место на
+   всё приложение: выключить — `MVP = false`, и всё скрытое вернётся. Скрыто из меню и из «Работать как»; страницы и ручки
+   не удалены — по адресу открываются. Список — ACCESS.md «MVP». */
+
+export const MVP = true;
+
+/** Кабинеты, что видны в MVP. Администратор федерации — целиком (учётки, роли, сайт); должности турнира (главный судья,
+ *  секретарь, заместитель) — внутри кабинета судьи. */
+export const MVP_CABINETS = new Set([
+  'federation_admin',
+  'gsk_chairman',
+  'technician',
+  'referee',
+  'chief_referee',
+  'chief_secretary',
+  'deputy_chief_referee',
+  'regional_head_coach',
+  'player',
+]);
+
+/** Виден ли кабинет роли. */
+export const cabinetShown = (kind: string) => !MVP || MVP_CABINETS.has(kind);
+
+/** Отбор пунктов меню: в MVP — только перечисленные. */
+export const mvpOnly = <T,>(items: T[], keep: (item: T) => boolean) => (MVP ? items.filter(keep) : items);

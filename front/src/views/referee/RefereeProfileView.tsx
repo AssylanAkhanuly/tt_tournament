@@ -26,6 +26,7 @@ import { IndicatorTile, RefereeHistory, RefereeProfile, SegmentBar, TickArc, typ
 
 import { MyRegistration } from '@/widgets/registration';
 import { REFEREE_PROFILE, RefereeShell } from './RefereeShell';
+import { MVP } from '@/shared/config/mvp';
 
 const REFEREE_DATA = '/referee/data';
 const REFEREE_DOCUMENTS = '/referee/documents';
@@ -91,7 +92,8 @@ function useTiles() {
       testId="profile-section-documents"
     />
   );
-  return { attestation, documents, journalHref: REFEREE_JOURNAL, historyHref: REFEREE_HISTORY };
+  // В MVP аттестация и документы скрыты ✳ 21.12.2026 (`shared/config/mvp.ts`).
+  return { attestation: MVP ? null : attestation, documents: MVP ? null : documents, journalHref: REFEREE_JOURNAL, historyHref: REFEREE_HISTORY };
 }
 
 export function RefereeProfileView() {

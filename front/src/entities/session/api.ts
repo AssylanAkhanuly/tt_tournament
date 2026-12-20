@@ -7,6 +7,8 @@
    у кого есть роль. Токены живут в httpOnly-куках первой стороны, поэтому здесь
    нет ни одного токена: браузер отправляет куки сам. */
 
+import { cabinetShown, MVP } from '@/shared/config/mvp';
+
 export const ROLE_GSK_CHAIRMAN = 'gsk_chairman';
 /** Администратор федерации, роль 1 ✳ (28.10.2026). Кабинет — `/dashboard`. */
 export const ROLE_FEDERATION_ADMIN = 'federation_admin';
@@ -64,7 +66,8 @@ export const ROLE_TECHNICIAN = 'technician';
  *  кабинетом — строка здесь. */
 const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_FEDERATION_ADMIN, title: 'Администратор федерации', to: '/dashboard' },
-  { kind: ROLE_GSK_CHAIRMAN, title: 'Председатель ГСК', to: '/gsk' },
+  // В MVP главная ГСК — календарь: рейтинг-лист скрыт (`shared/config/mvp.ts`).
+  { kind: ROLE_GSK_CHAIRMAN, title: 'Председатель ГСК', to: MVP ? '/gsk/calendar' : '/gsk' },
   // Роли 3–4, 15, 25 ✳ (30.11.2026) — выше судьи: у председателя коллегии региона роль «Судья» обычно тоже есть,
   // а работает он в своём кабинете.
   { kind: ROLE_SPORTS_MANAGER, title: 'Менеджер по спортивной работе', to: '/manager' },
@@ -104,7 +107,7 @@ const REFEREE_POSITIONS = new Set([ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROL
 /** Роли человека, между которыми можно переключаться в меню профиля. */
 export function workspacesOf(user: SessionUser | null): { kind: string; title: string; to: string }[] {
   const referee = !!user?.roles.some((r) => r.kind === ROLE_REFEREE);
-  return WORKSPACES.filter((w) => user?.roles.some((r) => r.kind === w.kind) && !(referee && REFEREE_POSITIONS.has(w.kind))).map(({ kind, title, to }) => ({
+  return WORKSPACES.filter((w) => cabinetShown(w.kind) && user?.roles.some((r) => r.kind === w.kind) && !(referee && REFEREE_POSITIONS.has(w.kind))).map(({ kind, title, to }) => ({
     kind,
     title,
     to,

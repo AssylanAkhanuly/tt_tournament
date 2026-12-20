@@ -27,6 +27,7 @@ import { useSession, workspacesOf } from '@/entities/session';
 import { FullScreen, SiteHeader } from '@/shared/kit/app';
 import { useInSiteFrame } from '@/shared/lib/siteFrame';
 import { AppShell, type ShellSubItem } from '@/widgets/app-shell';
+import { mvpOnly } from '@/shared/config/mvp';
 
 /** Разделы кабинета председателя. «Выпуски», «Апелляции», «Журнал» и
     «Калибровка» сняты ✳ (11.09.2026); «Журнал» и «Калибровка» возвращены в
@@ -40,7 +41,7 @@ export type RatingNavItem = [string, string, ReactNode, ShellSubItem[]?];
    «как у остальных ролей» — `/dashboard`, `/chief`, `/coach`…). Прежние
    `/rating/journal`, `/rating/calibration`, `/calendar` перенаправляются
    (`next.config.ts`); `/rating` и карточка `/rating/<id>` — публичные. */
-const NAV: RatingNavItem[] = [
+const FULL_NAV: RatingNavItem[] = [
   ['Рейтинг игроков', '/gsk', <BarChart3 size={16} key="r" />],
   ['Журнал', '/gsk/journal', <ScrollText size={16} key="j" />],
   ['Калибровка', '/gsk/calibration', <SlidersHorizontal size={16} key="k" />],
@@ -51,6 +52,9 @@ const NAV: RatingNavItem[] = [
   // карточку; страницы `/gsk/referees` и `/gsk/documents` остались по адресу.
   ['Рейтинг судей', '/gsk/referee-rating', <Trophy size={16} key="t" />],
 ];
+
+/** В MVP у ГСК — только «Календарь» (и турниры из него) ✳ 21.12.2026. */
+const NAV = mvpOnly(FULL_NAV, ([label]) => label === 'Календарь');
 
 /** Второстепенные разделы: на телефоне — в «Меню», а не во вкладках ✳ (23.11.2026). */
 const SECONDARY = new Set(['Журнал', 'Калибровка']);

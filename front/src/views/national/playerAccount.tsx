@@ -24,6 +24,7 @@ import { ImageDialog } from '@/widgets/national';
 import type { ShellMemory } from '@/views/workspace';
 
 import { PLAYER_DATA, PLAYER_NAV, PLAYER_PROFILE } from './playerNav';
+import { MVP } from '@/shared/config/mvp';
 
 /** Цифры спортсмена на «Меню» телефона ✳ (13.12.2026): рейтинг, матчи, победы — те же, что на главной. Грузятся, только когда
  *  «Меню» открыто: узел монтируется вместе со страницей. */
@@ -162,7 +163,8 @@ function useProfileGroups(): ProfileGroup[] | null {
         { label: t('points'), href: page('points'), icon: <ListChecks />, show: !!m?.access.plans },
         { label: t('medical'), href: `${PLAYER_PROFILE}/members/${id}/medical`, icon: <HeartPulse />, show: !!m && m.access.medical !== null },
       ]
-        .filter((i) => i.show)
+        // Сборная в MVP скрыта ✳ 21.12.2026.
+        .filter((i) => i.show && !MVP)
         .map(({ label, href, icon }) => ({ label, href, icon })),
     },
     {
@@ -171,7 +173,8 @@ function useProfileGroups(): ProfileGroup[] | null {
         { label: t('my_data'), href: PLAYER_DATA, icon: <PenLine /> },
         // Только у того, кто регистрировался сам ✳ 20.12.2026.
         ...(user?.registration ? [{ label: t('registration'), href: REGISTRATION_PATH, icon: <IdCard /> }] : []),
-        { label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
+        // Взносы в MVP скрыты ✳ 21.12.2026.
+        ...(MVP ? [] : [{ label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> }]),
       ],
     },
   ];
@@ -182,7 +185,7 @@ export function PlayerProfileLinks() {
   if (!groups) return null;
   return (
     <>
-      {groups.map((g) => (
+      {groups.filter((g) => g.items.length).map((g) => (
         <AccountLinks key={g.title} title={g.title} items={g.items} />
       ))}
       <PlayerSettings />

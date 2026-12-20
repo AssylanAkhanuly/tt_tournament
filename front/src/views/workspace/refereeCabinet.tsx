@@ -9,9 +9,10 @@ import { CalendarDays, ClipboardCheck, ClipboardList, FileText, Gavel, Table2, U
 import { ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROLE_DEPUTY_CHIEF_REFEREE, ROLE_REFEREE, type SessionUser } from '@/entities/session';
 
 import type { RoleNavItem } from './RoleShell';
+import { mvpOnly } from '@/shared/config/mvp';
 
 /** Разделы кабинета. Новый раздел — строка здесь. */
-export const REFEREE_NAV: RoleNavItem[] = [
+const FULL_REFEREE_NAV: RoleNavItem[] = [
   // В меню — только календарь, аттестация и документы ✳ 17.12.2026 (просьба владельца продукта). Главная (`/referee`,
   // матч стола и назначения), рейтинг судей, журнал начислений, история судейства и `/referee/league` остались по адресу;
   // на журнал и историю ведут плитки своего профиля.
@@ -21,6 +22,9 @@ export const REFEREE_NAV: RoleNavItem[] = [
   { label: 'Аттестация', href: '/referee/attestation', icon: <ClipboardCheck size={16} /> },
   { label: 'Документы', href: '/referee/documents', icon: <FileText size={16} /> },
 ];
+
+/** В MVP — только «Календарь» ✳ 21.12.2026: аттестация и документы скрыты. */
+export const REFEREE_NAV = mvpOnly(FULL_REFEREE_NAV, (n) => n.label === 'Календарь');
 
 /** Своя карточка судьи (Э0.8) — пункт «Профиль» в меню человека ✳ (30.11.2026), как у спортсмена. */
 export const REFEREE_PROFILE = '/referee/profile';

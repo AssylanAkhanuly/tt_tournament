@@ -10,14 +10,18 @@ import type { ReactNode } from 'react';
 import { ROLE_REGIONAL_HEAD_COACH } from '@/entities/session';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 import type { ShellSubItem } from '@/widgets/app-shell';
+import { mvpOnly } from '@/shared/config/mvp';
 
 /** Разделы кабинета. Новый раздел — строка здесь. */
-const NAV: RoleNavItem[] = [
+const FULL_NAV: RoleNavItem[] = [
   { label: 'Соревнования', href: '/coach', icon: <CalendarDays size={16} /> },
   // Спортсмены своего региона ✳ (09.12.2026, просьба владельца продукта).
   { label: 'Спортсмены', href: '/coach/players', icon: <UsersRound size={16} /> },
   // «Рапорты» из меню сняты ✳ (09.12.2026, просьба владельца продукта); страница `/coach/reports` — по адресу.
 ];
+
+/** В MVP — только «Соревнования» ✳ 21.12.2026: «Спортсмены» (рейтинг-лист региона) скрыты. */
+const NAV = mvpOnly(FULL_NAV, (n) => n.label === 'Соревнования');
 
 export function CoachShell({
   active,

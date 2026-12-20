@@ -713,6 +713,8 @@ TypeScript-копия движка удалена вместе с её тест�
 - `aria-label` и `data-testid` — часть контракта: на них держатся e2e.
   Переименовали — почините спеки в том же изменении, а не «потом».
 
+**MVP на stage** ✳ (21.12.2026): переключатель `src/shared/config/mvp.ts` — `MVP`, `cabinetShown(kind)` (фильтр `workspacesOf`), `mvpOnly(items, keep)` (меню кабинетов: `RatingShell`, `REFEREE_NAV`, `PLAYER_NAV`, `CoachShell`). Что видно — [ACCESS.md](../ACCESS.md) «MVP на stage». Новое скрытие — через эти два помощника, не своим условием.
+
 ## Кабинет администратора федерации (`/dashboard`) ✳ (28.10.2026)
 
 Роль 1 (ROLES.md), `federation_admin`. Разделы задаёт владелец продукта; пока
