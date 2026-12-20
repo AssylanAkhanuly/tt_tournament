@@ -1,10 +1,10 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { hasRole, withLogin } from '../auth/session';
 import { db, type Exec } from '../db/client';
-import { usersRole } from '../db/schema';
+import { usersRole, usersUser } from '../db/schema';
 import { audit } from '../audit/log';
 import { remove } from '../files/storage';
 import { json, readData, type FieldErrors } from '../http/drf';
@@ -12,7 +12,7 @@ import { ATHLETE_REGIONS, REGIONS } from '../rating/regions';
 import { uploadFrom } from '../registration/routes';
 import { readIdentity, readPersonal, ticked } from '../registration/rules';
 import { createRegistration, registrationOf, storeIdentity } from '../registration/service';
-import { createAccount, readAccount, signedIn } from './accounts';
+import { createAccount, readAccount, samePhone, signedIn } from './accounts';
 import { grantRole } from './grants';
 import { roleLabel, serializeUser, userById } from './service';
 
@@ -112,3 +112,20 @@ export const addRoleRoute = withLogin(async (request, _ctx, user) => {
   });
   return json(await serializeUser((await userById(user.id))!, request));
 });
+
+/** POST /api/auth/signup/check/ {email, phone} — заняты ли почта и телефон ✳ (21.12.2026): шаг «Вход» говорит об этом сразу,
+ *  а не после документа и согласия, и ведёт войти — дальше вторая роль добавляется к той же учётке (`addRoleRoute`). Нового
+ *  ручка не раскрывает: то же сама регистрация отвечает на занятую почту. Тексты — как у `readAccount`. */
+export async function signupCheckRoute(request: Request) {
+  const data = await readData(request);
+  const email = String(data.email ?? '').trim();
+  const phone = String(data.phone ?? '').replace(/[\s()-]/g, '');
+  const errors: FieldErrors = {};
+  if (email && (await db().select({ id: usersUser.id }).from(usersUser).where(sql`upper(${usersUser.email}) = upper(${email})`).limit(1)).length) {
+    errors.email = ['Учётная запись с этой почтой уже есть — войдите.'];
+  }
+  if (phone && (await db().select({ id: usersUser.id }).from(usersUser).where(samePhone(phone)).limit(1)).length) {
+    errors.phone = ['Учётная запись с этим телефоном уже есть — войдите.'];
+  }
+  return json(errors);
+}

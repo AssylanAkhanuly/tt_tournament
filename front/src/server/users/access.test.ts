@@ -18,7 +18,7 @@ import { GrantError, grantRole, revokeRole, scopeFor, TOURNAMENT_ONLY } from './
 import {
   invitationAcceptRoute, invitationCreateRoute, invitationDeclineRoute, invitationPublicRoute, invitationRevokeRoute, invitationsListRoute, stateOf,
 } from './invitations';
-import { addRoleRoute, signupRoute } from './signup';
+import { addRoleRoute, signupCheckRoute, signupRoute } from './signup';
 
 /* Пользователи и роли, приглашения, регистрация, журнал действий ✳ (30.11.2026, ACCESS.md). Правила
    выдачи ролей — по образцу команд обслуживания; ручки — только администратору федерации; каждое
@@ -263,6 +263,19 @@ describe('adding the second self-service role', () => {
     full.set('as', 'player');
     expect((await callJson(addRoleRoute, { user: invited.id, form: full })).status).toBe(200);
     expect(await db().select().from(playerRegistration).where(eq(playerRegistration.userId, invited.id))).toHaveLength(1);
+  });
+
+  it('the sign-in step learns at once that the email or phone is taken', async () => {
+    await callJson(signupRoute, { form: signupForm({ email: 'pl@fnt.kz' }) });
+    const phone = signupForm({ email: 'pl@fnt.kz' }).get('phone') as string;
+    expect((await callJson(signupCheckRoute, { body: { email: 'PL@fnt.kz', phone } })).data).toEqual({
+      email: ['Учётная запись с этой почтой уже есть — войдите.'], phone: ['Учётная запись с этим телефоном уже есть — войдите.'],
+    });
+    // Тот же номер, записанный через 8 и с пробелами, — тоже занят.
+    expect((await callJson(signupCheckRoute, { body: { email: 'free@fnt.kz', phone: '8' + phone.slice(2, 5) + ' ' + phone.slice(5) } })).data).toEqual({
+      phone: ['Учётная запись с этим телефоном уже есть — войдите.'],
+    });
+    expect((await callJson(signupCheckRoute, { body: { email: 'free@fnt.kz', phone: '+77770000000' } })).data).toEqual({});
   });
 
   it('a guest cannot add a role', async () => {

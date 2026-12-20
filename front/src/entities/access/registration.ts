@@ -67,6 +67,9 @@ export async function signup(d: { as: 'player' | 'referee'; personal: PersonalDa
   return request<Raw>('/api/auth/signup/', { method: 'POST', body: form });
 }
 
+/** Заняты ли почта и телефон — ошибки полей, как у регистрации; свободны — пусто. */
+export const checkAccountTaken = (a: NewAccount) => send<Record<string, string[]>>('/api/auth/signup/check/', 'POST', { email: a.email, phone: a.phone });
+
 /** Добавить себе вторую роль — вошедшему ✳ 21.12.2026. Есть регистрация — только роль, регион судьи и согласие; нет —
  *  ещё данные и документ (`personal`). Ответ — учётка с новой ролью. */
 export async function addRole(d: { as: 'player' | 'referee'; region: string; personal: PersonalData | null; identity: File | null; consent: boolean; truthful: boolean }) {

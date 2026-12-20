@@ -7,10 +7,11 @@
    возвращает на шаг, где её поле. После — сразу в кабинет, с полосой «профиль не подтверждён». */
 
 import { Button } from '@heroui/react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
-import { signup, type AccessError, type NewAccount, type PersonalData } from '@/entities/access';
+import { checkAccountTaken, signup, type AccessError, type NewAccount, type PersonalData } from '@/entities/access';
 import { afterSignIn, toUser, useSession } from '@/entities/session';
 import { IdentityField, PersonalFields, Tick } from '@/features/player-registration';
 import { Stepper } from '@/shared/ui/Stepper';
@@ -60,6 +61,17 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
       setTried(new Set(tried).add(step));
       return;
     }
+    if (step === 3) {
+      // Почта или телефон заняты — сказать сейчас, а не после согласия; ведёт войти и добавить роль к своей учётке.
+      setBusy(true);
+      const taken = await checkAccountTaken(account).catch(() => ({}) as Record<string, string[]>);
+      setBusy(false);
+      const fields = Object.fromEntries(Object.entries(taken).map(([k, v]) => [k, v[0]]));
+      if (Object.keys(fields).length) {
+        setErrors(fields);
+        return;
+      }
+    }
     if (!last) {
       setStep(step + 1);
       return;
@@ -88,6 +100,15 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
       {step < 2 && <PersonalFields as={as} part={step === 0 ? 'name' : 'about'} value={personal} onChange={setPersonal} errors={shown} />}
       {step === 2 && <IdentityField file={identity} onPick={pickIdentity} error={shown.identity} />}
       {step === 3 && <AccountFields value={account} onChange={setAccount} errors={shown} />}
+      {step === 3 && [shown.email, shown.phone].some((t) => t?.includes('уже есть')) && (
+        <Link
+          href={'/login?next=' + encodeURIComponent(as === 'referee' ? '/register/referee' : '/register')}
+          className="self-start text-[14px] font-semibold text-(--accent) underline decoration-1 underline-offset-4"
+          data-testid="register-sign-in-instead"
+        >
+          {as === 'referee' ? 'Войти и стать судьёй' : 'Войти и стать спортсменом'}
+        </Link>
+      )}
       {last && (
         <>
           <Tick on={consent} onChange={setConsent} error={shown.consent} testId="register-consent">

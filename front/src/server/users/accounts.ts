@@ -11,6 +11,22 @@ import { makePassword } from '../auth/password';
 import type { FieldErrors } from '../http/drf';
 import type { User } from '../auth/session';
 
+/** Номер телефона цифрами, как его могли записать: «+7 701…», «8 701…» и «7701…» — один номер ✳ 21.12.2026. */
+export function phoneVariants(login: string): string[] {
+  const digits = login.replace(/\D/g, '');
+  if (digits.length < 10) return [];
+  if (digits.length === 11 && (digits[0] === '7' || digits[0] === '8')) return ['7' + digits.slice(1), '8' + digits.slice(1)];
+  return [digits];
+}
+
+/** Условие «у учётки этот номер» — в любой записи. `\\D` в шаблоне: одинарная обратная черта в нём пропала бы. */
+export const samePhone = (phone: string) => {
+  const variants = phoneVariants(phone);
+  return variants.length
+    ? sql`regexp_replace(${usersUser.phone}, '\\D', '', 'g') in (${sql.join(variants.map((v) => sql`${v}`), sql`, `)})`
+    : sql`false`;
+};
+
 /* Заведение учётки самим человеком ✳ (30.11.2026, ACCESS.md «Регистрация»): регистрация спортсмена и
    судьи (flows/00 Э0.5, Э0.7) и принятие приглашения (Э0.6). По флоу человек подтверждает себя ИИН и
    кодом из SMS (Smart Bridge, QUESTIONS 19), но сервис не подключён — до него вход по почте и паролю,
@@ -43,7 +59,7 @@ export async function readAccount(x: Exec, data: Record<string, unknown>, name?:
   }
   if (value.phone) {
     if (!/^\+?\d{10,15}$/.test(value.phone)) errors.phone = ['Телефон — цифрами, например +77011234567.'];
-    else if ((await x.select({ id: usersUser.id }).from(usersUser).where(eq(usersUser.phone, value.phone)).limit(1)).length) {
+    else if ((await x.select({ id: usersUser.id }).from(usersUser).where(samePhone(value.phone)).limit(1)).length) {
       errors.phone = ['Учётная запись с этим телефоном уже есть — войдите.'];
     }
   }
