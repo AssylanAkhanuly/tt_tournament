@@ -17,6 +17,9 @@ export function dateRange(start: string | null, end: string | null): string {
   return `${day.format(a)}–${strip(full.format(b))}`;
 }
 
+/** Дни турнира без года — строка списка на главной: «20–22 декабря». */
+export const dayRange = (start: string | null, end: string | null) => dateRange(start, end).replace(/ \d{4}/g, '');
+
 /** Плашка даты в карточке: число крупно, месяц коротко. */
 export function dateTile(start: string | null): { day: string; month: string } | null {
   if (!start) return null;

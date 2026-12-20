@@ -65,7 +65,7 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
         </mask>
       </defs>
       <g ref={letters}>
-        {LETTERS.map((p, i) => <path key={i} transform={p.transform} d={p.d} fill="white" />)}
+        {LETTERS.map((p, i) => <path key={i} transform={p.transform} d={p.d} fill="currentColor" />)}
       </g>
       {/* Маска — на группе: у дуги своё преобразование, и маска ушла бы вместе с ним. */}
       <g mask={`url(#${id}-arc)`}>
@@ -73,7 +73,7 @@ export function QttLogoAnimated({ className = '' }: { className?: string }) {
         <path ref={tail} d={TAIL} fill="none" stroke="var(--color-sky-400)" strokeWidth={TIP.width} strokeLinecap="butt" opacity={0} />
       </g>
       {/* Мяч стоит на своём месте; во время заставки GSAP ведёт его по пути. */}
-      <circle ref={ball} r={BALL.r} cx={BALL.cx} cy={BALL.cy} fill="white" />
+      <circle ref={ball} r={BALL.r} cx={BALL.cx} cy={BALL.cy} fill="currentColor" />
     </svg>
   );
 }

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-/* Главная сайта ✳ (30.11.2026, SITE.md; ✳ 16.12.2026 — копия toulousefc.com): корень — лендинг федерации на живых
+/* Главная сайта ✳ (30.11.2026, SITE.md; ✳ 20.12.2026 — на песочном фоне): корень — лендинг федерации на живых
    данных платформы. Лидеры сверяются с публичной ручкой рейтинг-листа, а не с собой. */
 
 type ListAnswer = { count: number; results: { user_id: string }[] };
 
-test('корень — главная сайта: первый экран, блоки образца, лидеры совпадают с рейтинг-листом, переходы ведут куда надо', async ({ page, request }) => {
-  const men = (await (await request.get('/api/rating/?sex=m&page_size=2')).json()) as ListAnswer;
+test('корень — главная сайта: первый экран, блоки, лидеры совпадают с рейтинг-листом, переходы ведут куда надо', async ({ page, request }) => {
+  const men = (await (await request.get('/api/rating/?sex=m&page_size=5')).json()) as ListAnswer;
   const women = (await (await request.get('/api/rating/?sex=f&page_size=1')).json()) as ListAnswer;
 
   await page.goto('/');
@@ -17,10 +17,17 @@ test('корень — главная сайта: первый экран, бл�
   await expect(page.getByTestId('site-footer')).toHaveCount(0);
   await expect(page.getByTestId('dock-tab')).toHaveCount(4);
   await expect(page.getByTestId('landing-footer')).toBeAttached();
+  // У каждого слайда, когда он показан, загружен свой снимок: отложенный у второго не грузился бы никогда.
+  const slides = page.getByTestId('hero-slide');
+  for (let i = 0; i < (await slides.count()); i++) {
+    await page.getByTestId('hero-dot').nth(i).click();
+    await expect(slides.nth(i)).toHaveCSS('opacity', '1');
+    await expect.poll(() => slides.nth(i).locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
   // Новости — крупная и до трёх рядом, каждая ведёт на свою новость.
   const cards = page.getByTestId('landing-news-card');
   await expect(cards.first()).toHaveAttribute('href', /^\/news\/.+/);
-  // «Рейтинг» в блоке сборных: первые двое мужчин и первая женщина — по листу.
+  // «Рейтинг»: первые пятеро мужчин и первая женщина — по листу.
   const leaders = page.getByTestId('site-leaders').getByTestId('landing-leader');
   for (const [i, r] of men.results.entries()) await expect(leaders.nth(i)).toHaveAttribute('href', `/rating/${r.user_id}`);
   if (women.results[0]) await expect(leaders.nth(men.results.length)).toHaveAttribute('href', `/rating/${women.results[0].user_id}`);
