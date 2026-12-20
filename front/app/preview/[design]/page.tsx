@@ -9,17 +9,15 @@ import { CourtDesign } from '@/views/landing/preview/CourtDesign';
 import { PanDesign } from '@/views/landing/preview/PanDesign';
 
 /* Варианты главной на выбор ✳ (20.12.2026, просьба владельца продукта: «скопировать эти два образца»): `/preview/1` и
-   `/preview/2`, на живых данных главной. На проде страниц нет: выбранный вариант станет главной, второй удаляется. */
+   `/preview/2`, на живых данных главной; цвета первого — `?c=1…8` (`themes.ts`). На проде страниц нет: выбранный вариант станет главной, второй удаляется. */
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Вариант главной', robots: { index: false, follow: false } };
 
-const DESIGNS = { '1': CourtDesign, '2': PanDesign };
-
-export default async function Preview({ params }: { params: Promise<{ design: string }> }) {
+export default async function Preview({ params, searchParams }: { params: Promise<{ design: string }>; searchParams: Promise<{ c?: string }> }) {
   const { design } = await params;
-  const View = DESIGNS[design as keyof typeof DESIGNS];
-  if (!View || process.env.VERCEL_ENV === 'production') notFound();
+  if (!['1', '2'].includes(design) || process.env.VERCEL_ENV === 'production') notFound();
   const [data, partners, settings] = await Promise.all([landingData(), publishedPartners(db()), siteSettings()]);
-  return <View data={data} partners={partners} settings={settings} />;
+  const props = { data, partners, settings };
+  return design === '1' ? <CourtDesign {...props} color={Number((await searchParams).c) || 1} /> : <PanDesign {...props} />;
 }

@@ -15,6 +15,7 @@ import { placeholderFigure } from '@/shared/lib/figure';
 import { newsDate } from '../format';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
 import { coverOf, days, IMG, LOGO, LOGO_INVERSE, PartnerRow, type DesignProps } from './parts';
+import { PATTERN, THEMES, themeStyle } from './themes';
 
 /* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
 
@@ -59,7 +60,7 @@ function Hero({ next }: { next: Event | undefined }) {
       <img src={`${IMG}/court.webp`} alt="" fetchPriority="high" className={`${FILL} -z-20 object-[52%_50%] md:object-[70%_100%]`} />
       <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_72%,transparent),transparent_60%)] md:bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_76%,transparent),transparent_36%)]" aria-hidden />
       {/* «Язычок» образца: страница заходит на снимок сверху посередине, в нём знак. */}
-      <svg viewBox="0 0 300 78" className="absolute top-0 left-1/2 h-[62px] w-auto -translate-x-1/2 text-neutral-100 md:h-[78px]" aria-hidden><path fill="currentColor" d="M0 0h300c-26 0-34 12-44 34-12 28-24 44-52 44H96C68 78 56 62 44 34 34 12 26 0 0 0Z" /></svg>
+      <svg viewBox="0 0 300 78" className="absolute top-0 left-1/2 h-[62px] w-auto -translate-x-1/2 text-(--pv-page) md:h-[78px]" aria-hidden><path fill="currentColor" d="M0 0h300c-26 0-34 12-44 34-12 28-24 44-52 44H96C68 78 56 62 44 34 34 12 26 0 0 0Z" /></svg>
       <Link href="/" aria-label="На главную" className="absolute top-2 left-1/2 -translate-x-1/2 md:top-2.5"><img src={LOGO} alt="QAZ TABLE TENNIS" className="h-9 w-auto md:h-12" /></Link>
       <nav aria-label="Разделы сайта" className="absolute inset-x-4 top-4 flex items-center justify-between md:inset-x-6 md:top-5">
         <div className="hidden gap-1.5 lg:flex">
@@ -144,12 +145,12 @@ function Events({ list, social }: { list: Event[]; social: DesignProps['settings
           </div>
           <div className="flex flex-col gap-5">
             {t ? (
-              <Link href={`/competitions/${t.id}`} className="grid min-h-[360px] gap-6 rounded-[24px] bg-qtt-coral p-4 text-sky-950 sm:grid-cols-[minmax(0,.82fr)_minmax(0,1fr)] md:p-5" data-testid="preview-event">
+              <Link href={`/competitions/${t.id}`} className="grid min-h-[360px] gap-6 rounded-[24px] bg-(--pv-accent) p-4 text-(--pv-on) sm:grid-cols-[minmax(0,.82fr)_minmax(0,1fr)] md:p-5" data-testid="preview-event">
                 <span className="relative min-h-56 overflow-hidden rounded-[16px]"><img src={EVENT_PHOTOS[i % 2]} alt="" className={`${FILL} object-[62%_40%]`} /></span>
                 <span className="flex flex-col gap-4 p-1 md:p-3">
                   <span className="text-[26px] leading-[1.12] font-medium tracking-[-0.04em] md:text-[32px]">{t.name}</span>
                   <span className="text-[16px]">{[days(t.startsOn, t.endsOn), t.city].filter(Boolean).join(' · ')}</span>
-                  <span className="mt-3 inline-flex h-12 w-fit items-center gap-4 rounded-full bg-sky-950 pr-1.5 pl-5 text-[15px] font-medium text-white">О турнире <Round dark={false}><ArrowUpRight className="size-4" aria-hidden /></Round></span>
+                  <span className="mt-3 inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white pr-1.5 pl-5 text-[15px] font-medium text-sky-950">О турнире <Round><ArrowUpRight className="size-4" aria-hidden /></Round></span>
                   <span className="mt-auto self-end text-[15px] tabular-nums">{(i % count) + 1} / {shown.length}</span>
                 </span>
               </Link>
@@ -194,13 +195,13 @@ function Ring({ value }: { value: number }) {
   return (
     <svg viewBox="0 0 100 100" className="w-full max-w-[170px]" aria-hidden>
       <circle cx="50" cy="50" r="42" fill="none" strokeWidth="11" className="stroke-neutral-100" />
-      <circle cx="50" cy="50" r="42" fill="none" strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(Math.min(value, 100) / 100) * c} ${c}`} transform="rotate(-90 50 50)" className="stroke-qtt-coral" />
+      <circle cx="50" cy="50" r="42" fill="none" strokeWidth="11" strokeLinecap="round" strokeDasharray={`${(Math.min(value, 100) / 100) * c} ${c}`} transform="rotate(-90 50 50)" className="stroke-(--pv-accent)" />
       <text x="50" y="56" textAnchor="middle" className="fill-sky-950 text-[17px] font-semibold tracking-tight">{num2(value)}</text>
     </svg>
   );
 }
 
-const MARK = 'rounded-full bg-qtt-teal px-3 text-white';
+const MARK = 'rounded-full bg-(--pv-mark) px-3 text-(--pv-on-mark)';
 const DARK_UP = 'absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_78%,transparent),transparent_58%)]';
 
 function Rating({ data }: DesignProps) {
@@ -227,7 +228,7 @@ function Rating({ data }: DesignProps) {
           <span className="absolute bottom-4 left-5 text-[20px] font-medium tracking-[-0.03em]">Судьи</span>
         </Link>
         {video && (
-          <a href={`https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[190px] flex-col justify-between rounded-[24px] bg-qtt-coral p-5 text-sky-950 sm:max-lg:col-span-2"><span className="text-[20px] leading-[1.1] font-medium tracking-[-0.03em]">Видео</span><span className="self-end"><Round><ArrowUpRight className="size-4" aria-hidden /></Round></span></a>
+          <a href={`https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[190px] flex-col justify-between rounded-[24px] bg-(--pv-accent) p-5 text-(--pv-on) sm:max-lg:col-span-2"><span className="text-[20px] leading-[1.1] font-medium tracking-[-0.03em]">Видео</span><span className="self-end"><Round dark={false}><ArrowUpRight className="size-4" aria-hidden /></Round></span></a>
         )}
         <p className="m-0 self-end text-[22px] leading-[1.45] font-medium tracking-[-0.03em] sm:col-span-2 lg:col-span-3 lg:pl-8">
           Единый лист <Link href="/rating" className={MARK}>спортсменов</Link> и <Link href="/rating/referees" className={MARK}>судей</Link> всей страны
@@ -246,7 +247,7 @@ function Leaders({ data }: DesignProps) {
       <h2 className={`${H2} ${H2_SIZE} text-center`}>Лидеры<br />рейтинга</h2>
       <div className="mt-8 grid gap-3 md:mt-12 md:grid-cols-2">
         {cards.map(({ label, l, photo }) => (
-          <Link key={label} href={`/rating/${l.id}`} className={`group relative isolate flex min-h-[380px] flex-col items-center justify-center gap-5 overflow-hidden rounded-[28px] p-6 text-center md:min-h-[470px] ${photo ? 'text-white' : 'bg-qtt-coral text-sky-950'}`} data-testid="preview-leader">
+          <Link key={label} href={`/rating/${l.id}`} className={`group relative isolate flex min-h-[380px] flex-col items-center justify-center gap-5 overflow-hidden rounded-[28px] p-6 text-center md:min-h-[470px] ${photo ? 'text-white' : 'bg-(--pv-accent) text-(--pv-on)'}`} data-testid="preview-leader">
             {photo ? (
               <>
                 <img src={photo} alt="" loading="lazy" className={`${FILL} -z-20 transition-transform duration-500 group-hover:scale-[1.03]`} />
@@ -258,7 +259,7 @@ function Leaders({ data }: DesignProps) {
             <span className={`${PILL} border-current`}>{label}</span>
             <span className="text-[34px] leading-[1.06] font-medium tracking-[-0.045em] text-balance md:text-[48px]">{l.name}</span>
             <span className="text-[16px]">{l.region}</span>
-            <span className="rounded-full bg-sky-950 px-9 py-4 text-[26px] leading-none font-semibold text-white tabular-nums">{num2(l.value)}</span>
+            <span className="rounded-full bg-white px-9 py-4 text-[26px] leading-none font-semibold text-sky-950 tabular-nums">{num2(l.value)}</span>
             <span className="absolute right-6 bottom-6"><Round dark={false} size="size-14"><ArrowUpRight className="size-6" aria-hidden /></Round></span>
           </Link>
         ))}
@@ -268,7 +269,7 @@ function Leaders({ data }: DesignProps) {
 }
 
 const CARD = 'relative isolate aspect-[.96] w-[62vw] max-w-[270px] shrink-0 snap-start overflow-hidden rounded-[22px]';
-const TONES = ['from-sky-600 to-sky-950', 'from-qtt-sky to-sky-600', 'from-qtt-teal to-sky-950'];
+const TONES = ['from-sky-600 to-sky-950', 'from-qtt-sky to-sky-600', 'from-sky-800 to-sky-950'];
 
 function Team({ data }: DesignProps) {
   const athletes = data.sport.teams[0]?.athletes ?? [];
@@ -280,9 +281,9 @@ function Team({ data }: DesignProps) {
     </Link>
   ));
   cards.splice(2, 0, (
-    <Link key="all" href="/teams" className={`${CARD} flex flex-col items-center justify-center gap-7 bg-qtt-coral p-5 text-center text-sky-950`}>
+    <Link key="all" href="/teams" className={`${CARD} flex flex-col items-center justify-center gap-7 bg-(--pv-accent) p-5 text-center text-(--pv-on)`}>
       <span className="text-[22px] leading-[1.15] font-medium tracking-[-0.03em]">Все составы<br />сборных</span>
-      <span className="inline-flex h-11 items-center gap-3 rounded-full border border-sky-950 px-5 text-[15px]">Смотреть <ArrowUpRight className="size-4" aria-hidden /></span>
+      <span className="inline-flex h-11 items-center gap-3 rounded-full border border-current px-5 text-[15px]">Смотреть <ArrowUpRight className="size-4" aria-hidden /></span>
     </Link>
   ));
   return (
@@ -323,10 +324,18 @@ function Footer({ settings }: DesignProps) {
   );
 }
 
-export function CourtDesign(props: DesignProps) {
+export function CourtDesign({ color, ...props }: DesignProps & { color: number }) {
+  const theme = THEMES[color - 1] ?? THEMES[0];
   const open = props.data.sport.upcoming.filter((t) => t.status !== 'cancelled');
   return (
-    <div className="site-palette min-h-screen overflow-x-clip bg-neutral-100 py-2 text-sky-950 md:py-3" data-testid="preview-court">
+    <div className="site-palette relative isolate min-h-screen overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(theme)} data-testid="preview-court">
+      <div className={`pointer-events-none fixed inset-0 -z-10 ${PATTERN[theme.pattern]}`} aria-hidden />
+      {/* Выбор схемы — только у варианта на просмотр. */}
+      <nav aria-label="Цвета" className="fixed top-1/2 left-2 z-50 flex -translate-y-1/2 flex-col gap-1 rounded-full bg-white p-1.5 shadow-[0_14px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)]" data-testid="preview-colors">
+        {THEMES.map((x, i) => (
+          <Link key={i} href={`?c=${i + 1}`} scroll={false} replace aria-label={`Цвета ${i + 1}`} aria-current={x === theme ? 'true' : undefined} className="flex size-9 items-center justify-center rounded-full text-[14px] font-semibold aria-[current=true]:bg-sky-950 aria-[current=true]:text-white">{i + 1}</Link>
+        ))}
+      </nav>
       <div className="mx-auto w-full max-w-[1440px] px-2 md:px-3">
         <Hero next={open[0]} />
         <Welcome news={props.data.news} />
