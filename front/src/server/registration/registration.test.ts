@@ -10,13 +10,16 @@ import { call, callJson } from '../testing/http';
 import { PNG, signupForm } from '../testing/registration';
 import { meRoute } from '../users/routes';
 import { signupRoute } from '../users/signup';
+import { applicationsRoute, participantAddRoute } from '../tournaments/roster';
+import { myEntryRoute } from '../tournaments/myEntry';
+import { RATING_TABLES, tournament } from '../testing/rating';
 import { decideRoute, fileRoute, listRoute, myPostRoute, myRoute } from './routes';
 import { extensionOf, FILE_MAX, readIdentity, readPersonal } from './rules';
 
 /* Регистрация спортсмена с документом ✳ (20.12.2026, ACCESS.md «Регистрация спортсмена»): спортсмен входит сразу, но не
    подтверждён; решает только технический специалист и только ту подачу, которую видел; документ видят двое. */
 
-withTestDatabase(['users_user', 'users_role', 'player_registration', 'audit_entry', 'notifications_notification']);
+withTestDatabase([...RATING_TABLES, 'player_registration', 'audit_entry', 'notifications_notification', 'tournaments_publication']);
 
 const register = async (fields: Record<string, string | File> = {}) => callJson(signupRoute, { form: signupForm(fields) });
 const registered = async (email = 'player@fnt.kz') => (await register({ email })).data.id as string;
@@ -79,6 +82,28 @@ describe('the document and the queue', () => {
     expect((await callJson(listRoute, { user: admin.id })).status).toBe(403);
     expect((await listed(tech.id)).map((r) => r.id)).toEqual([id, other]);
     expect((await decide(id, id, { decision: 'confirm' })).status).toBe(403);
+  });
+});
+
+describe('tournaments before the approval', () => {
+  it('are closed: neither the player nor the organiser enters him; after the approval he applies', async () => {
+    const admin = await makeUser({ roles: ['federation_admin'], isStaff: true });
+    const t = await tournament(admin.id, { status: 'open', applicantKinds: ['self'], playerRecruitmentOpen: true });
+    const id = await registered();
+    const tech = await technician();
+    const apply = () => callJson(applicationsRoute, { user: id, params: { pk: t.id }, body: { as: 'self', athlete_ids: [id] } });
+    const entry = async () => (await callJson(myEntryRoute, { user: id, params: { pk: t.id } })).data;
+
+    expect(await entry()).toMatchObject({ can_apply: false, closed: 'Профиль не подтверждён.' });
+    const refused = await apply();
+    expect([refused.status, refused.data.errors.map((e: { detail: string }) => e.detail)]).toEqual([400, ['Профиль не подтверждён.']]);
+    const added = await callJson(participantAddRoute, { user: admin.id, params: { pk: t.id }, body: { user_id: id } });
+    expect([added.status, added.data.detail]).toEqual([400, 'Профиль не подтверждён.']);
+
+    const [{ submittedAt }] = await listed(tech.id);
+    await decide(tech.id, id, { decision: 'confirm', submittedAt });
+    expect((await entry()).can_apply).toBe(true);
+    expect((await apply()).status).toBe(201);
   });
 });
 

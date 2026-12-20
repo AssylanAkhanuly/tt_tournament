@@ -13,6 +13,7 @@ import { isGskChairman, type User } from '../auth/session';
 import { localToday, nowMicro } from '../http/drf';
 import { pyInt, pyStr, truthy } from '../http/py';
 import { isClubHead } from '../organization/scope';
+import { isUnconfirmed } from '../registration/service';
 import * as engine from './engine';
 
 /* Правила Евразийской лиги над базой ✳ (перенос back/league/services.py — 29.11.2026; LEAGUE.md). Ручки
@@ -218,6 +219,7 @@ export async function addMember(x: Exec, c: TeamContext, user: typeof usersUser.
   if (n >= rules.squadMax) throw new LeagueError(`В составе на сезон — не больше ${rules.squadMax} игроков.`);
   const other = (await seasonPlayers(x, c.season.id)).find((p) => p.u === user.id);
   if (other) throw new LeagueError(`${user.name} уже в составе команды «${other.team}» этого сезона.`);
+  if (await isUnconfirmed(x, user.id)) throw new LeagueError(`${user.name}: профиль не подтверждён.`);
   await x.insert(members).values({ teamId: c.team.id, userId: user.id, createdAt: nowMicro() });
 }
 

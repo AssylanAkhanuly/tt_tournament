@@ -1,4 +1,6 @@
-import { expect, type APIRequestContext } from '@playwright/test';
+import { expect, request as api, test, type APIRequestContext } from '@playwright/test';
+
+import { E2E_TECHNICIAN } from './global-setup';
 
 /* Регистрация спортсмена запросом ✳ (20.12.2026): с датой рождения, полом, регионом и документом — сервер без них
    учётку не заводит. Вход остаётся в контексте запроса. */
@@ -19,4 +21,15 @@ export async function signupPlayer(request: APIRequestContext, who: { name: stri
   });
   expect(r.status(), await r.text()).toBe(201);
   return (await r.json()) as { id: string };
+}
+
+/** Подтвердить регистрацию от имени технического специалиста: до этого в турниры спортсмена не добавить. */
+export async function confirmPlayer(id: string) {
+  const technician = await api.newContext({ baseURL: test.info().project.use.baseURL });
+  expect((await technician.post('/api/auth/login/email/', { data: E2E_TECHNICIAN })).status()).toBe(200);
+  const all = (await (await technician.get('/api/auth/registrations/')).json()) as { id: string; submittedAt: string }[];
+  const submittedAt = all.find((r) => r.id === id)?.submittedAt;
+  const r = await technician.post(`/api/auth/registrations/${id}/decide/`, { data: { decision: 'confirm', submittedAt } });
+  expect(r.status(), await r.text()).toBe(200);
+  await technician.dispose();
 }

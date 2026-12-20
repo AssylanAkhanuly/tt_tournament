@@ -4,6 +4,7 @@ import { and, count, eq, gte, inArray, isNull, lte, ne, type SQL } from 'drizzle
 
 import type { Exec } from '../db/client';
 import { unpaidRequired } from '../fees/service';
+import { UNCONFIRMED, unconfirmedAmong } from '../registration/service';
 import { missingFor } from './applicationDocuments';
 import {
   ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentgroup as groups,
@@ -242,8 +243,14 @@ const annualFee: Check = async (x, t, athletes) => {
   return athletes.filter((a) => unpaid.has(a.id)).map((a) => athleteError(a, `Не оплачен регистрационный взнос за ${year} год.`));
 };
 
+/** Регистрация подтверждена техническим специалистом ✳ (20.12.2026, ACCESS.md «Регистрация спортсмена»). */
+const confirmed: Check = async (x, _t, athletes) => {
+  const waiting = await unconfirmedAmong(x, athletes.map((a) => a.id));
+  return athletes.filter((a) => waiting.has(a.id)).map((a) => athleteError(a, UNCONFIRMED));
+};
+
 /** Порядок — порядок сообщений на экране. */
-export const CHECKS: Check[] = [annualFee, age, sex, ratingCutoff, participantLimit, regionQuota];
+export const CHECKS: Check[] = [confirmed, annualFee, age, sex, ratingCutoff, participantLimit, regionQuota];
 
 /** Карточки, проходящие условия турнира, которые от состава не зависят: пол, ценз, возраст. */
 export async function eligibleWhere(x: Exec, t: Tournament): Promise<SQL[]> {

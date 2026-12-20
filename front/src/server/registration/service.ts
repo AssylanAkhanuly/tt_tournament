@@ -8,7 +8,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 
 import { audit, type Change } from '../audit/log';
 import type { User } from '../auth/session';
@@ -40,6 +40,19 @@ export async function createRegistration(x: Exec, userId: string, p: Personal, i
 export async function registrationOf(x: Exec, userId: string): Promise<Registration | null> {
   return (await x.select().from(registrations).where(eq(registrations.userId, userId)))[0] ?? null;
 }
+
+/** В турнир — только подтверждённым ✳ (20.12.2026, решение владельца продукта). Одно правило на все входы: заявка сам и
+ *  за других (`tournaments/admission.ts`), добавление организатором (`tournaments/roster.ts`), состав команды Лиги
+ *  (`league/services.ts`). Нет строки регистрации — подтверждать нечего, такой спортсмен проходит. */
+export const UNCONFIRMED = 'Профиль не подтверждён.';
+
+export async function unconfirmedAmong(x: Exec, userIds: string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const rows = await x.select({ id: registrations.userId }).from(registrations).where(and(inArray(registrations.userId, userIds), ne(registrations.status, 'confirmed')));
+  return new Set(rows.map((r) => r.id));
+}
+
+export const isUnconfirmed = async (x: Exec, userId: string) => (await unconfirmedAmong(x, [userId])).size > 0;
 
 const locked = async (x: Exec, userId: string) => {
   const [row] = await x.select().from(registrations).where(eq(registrations.userId, userId)).for('update');

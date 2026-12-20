@@ -2,11 +2,11 @@ import 'server-only';
 
 import { randomInt, randomUUID } from 'node:crypto';
 
-import { and, asc, count, desc, eq, ilike, inArray, max, ne, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, max, ne, notExists, notInArray, or, type SQL } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
-  ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts,
+  playerRegistration, ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts,
   tournamentsMatch as matches, tournamentsRefereeapplication as applications, tournamentsTournament as tournaments,
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, usersRole, usersUser,
 } from '../db/schema';
@@ -25,6 +25,7 @@ import {
   AdmissionError, apply, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament, feeYearOf,
 } from './admission';
 import { feeStatuses } from '../fees/service';
+import { isUnconfirmed, UNCONFIRMED } from '../registration/service';
 import { requiresAdmission } from './medical';
 import { canManage } from './core';
 import { freshParticipant } from './model';
@@ -79,6 +80,7 @@ export async function addParticipantRule(x: Exec, t: Tournament, userId: string)
   if ((await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.userId, userId))).limit(1)).length) {
     throw new RosterError('Спортсмен уже в турнире.');
   }
+  if (await isUnconfirmed(x, userId)) throw new RosterError(UNCONFIRMED);
   const [p] = await x.insert(participants).values(freshParticipant({ tournamentId: t.id, userId, joinedAt: nowMicro() })).returning();
   return p;
 }
@@ -306,6 +308,7 @@ export const addByPhoneRoute = withLogin<PkCtx>(async (request, { params }, user
   }
   let [p] = await x.select().from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.userId, target.id)));
   const joined = !p;
+  if (joined && (await isUnconfirmed(x, target.id))) return bad(UNCONFIRMED);
   if (!p) [p] = await x.insert(participants).values(freshParticipant({ tournamentId: t.id, userId: target.id, joinedAt: nowMicro() })).returning();
   if (joined && stage) await seatInGroup(x, t, target.id);
   const out: Record<string, unknown> = (await serializeParticipants(x, [p]))[0];
@@ -540,6 +543,8 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
   }
   const text = (q.get('q') ?? '').trim();
   if (text) where.push(ilike(usersUser.name, `%${text.replace(/[\\%_]/g, (c) => '\\' + c)}%`));
+  // Неподтверждённых тренеру не предлагаем ✳ (20.12.2026): заявка с ними не пройдёт.
+  where.push(notExists(x.select({ id: playerRegistration.userId }).from(playerRegistration).where(and(eq(playerRegistration.userId, usersUser.id), ne(playerRegistration.status, 'confirmed')))));
   const rows = await x.select({ u: usersUser, card: profiles }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id))
     .where(and(...where)).orderBy(asc(usersUser.name), asc(usersUser.id)).limit(50);
   // Взнос года у каждого ✳ (09.12.2026, TZ §9.2) — только у турнира с флагом «годовой взнос» и заданным взносом года.

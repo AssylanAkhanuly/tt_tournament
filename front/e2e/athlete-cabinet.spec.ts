@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 import { E2E_ADMIN, E2E_PLAYER, E2E_REFEREE } from './global-setup';
-import { signupPlayer } from './signup';
+import { confirmPlayer, signupPlayer } from './signup';
 
 /* Кабинет спортсмена ✳ (30.11.2026, flows/14 Э14.3–Э14.6, Э14.9).
 
@@ -190,6 +190,7 @@ test('«Аналитика»: показатели, сила соперника 
   const { id } = (await created.json()) as { id: string };
   let finished = false;
   try {
+    await confirmPlayer(me.id);
     for (const uid of [me.id, strong, equal]) expect((await request.post(`/api/tournaments/${id}/participants/`, { data: { user_id: uid } })).status()).toBe(201);
     expect((await request.post(`/api/tournaments/${id}/schedule/manual/`, { data: { on: true } })).status()).toBe(200);
     for (const [a, b, sa, sb] of [[me.id, strong, 3, 2], [me.id, equal, 1, 3]] as const) {

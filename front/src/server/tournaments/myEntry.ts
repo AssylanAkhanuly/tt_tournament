@@ -7,6 +7,7 @@ import { tournamentsTournamentparticipant as participants, usersUser } from '../
 import { withLogin, type User } from '../auth/session';
 import { isoDateTime, json, notFound } from '../http/drf';
 import { AdmissionError, gate, kindsOf, labels, playersOpen, withdrawRefusal, type Tournament } from './admission';
+import { isUnconfirmed, UNCONFIRMED } from '../registration/service';
 import { requiresAdmission } from './medical';
 import { visible } from './publication';
 import { tournamentRow } from './wire';
@@ -32,7 +33,7 @@ export type MyEntry = {
   self_allowed: boolean;
   /** Кто подаёт заявку на этот турнир — подпись, когда не я сам. */
   applicants_label: string;
-  /** Можно подать прямо сейчас; нет — `closed` говорит почему (приём закрыт, не опубликован, начат). */
+  /** Можно подать прямо сейчас; нет — `closed` говорит почему (приём закрыт, не опубликован, начат, я не подтверждён). */
   can_apply: boolean;
   closed: string | null;
   recruitment: { active: boolean; until: string | null };
@@ -48,6 +49,8 @@ export async function myEntry(x: Exec, t: Tournament, user: User): Promise<MyEnt
     if (!(e instanceof AdmissionError)) throw e;
     closed = e.detail;
   }
+  // Приём идёт, но спортсмен не подтверждён ✳ (20.12.2026) — кнопки нет, причина видна сразу, а не отказом.
+  if (!closed && !row && (await isUnconfirmed(x, user.id))) closed = UNCONFIRMED;
   const selfAllowed = kindsOf(t).includes('self');
   return {
     entry: row ? {

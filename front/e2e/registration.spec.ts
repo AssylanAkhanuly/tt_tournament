@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-import { E2E_TECHNICIAN } from './global-setup';
-import { DOCUMENT } from './signup';
+import { E2E_ADMIN, E2E_TECHNICIAN } from './global-setup';
+import { confirmPlayer, DOCUMENT, signupPlayer } from './signup';
 
 /* Регистрация спортсмена с документом ✳ (20.12.2026, ACCESS.md «Регистрация спортсмена», flows/26): спортсмен входит
    сразу с пометкой «не подтверждён», технический специалист возвращает с замечанием, спортсмен исправляет, специалист
@@ -95,6 +95,33 @@ test('спортсмен регистрируется, исправляет во
   await player.goto('/player/home');
   await expect(player.getByTestId('home-link')).toBeVisible();
   await expect(notice).toHaveCount(0);
+});
+
+test('до подтверждения турнир закрыт, после — заявка подаётся', async ({ page, request }) => {
+  const stamp = Date.now();
+  expect((await request.post('/api/auth/login/email/', { data: E2E_ADMIN })).status()).toBe(200);
+  const created = await request.post('/api/tournaments/', {
+    data: { name: `[e2e] Подтверждённым ${stamp}`, starts_at: new Date(stamp + 30 * 86_400_000).toISOString(), format: 'single_elimination', template: 'open' },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  try {
+    expect((await request.patch(`/api/tournaments/${id}/player-recruitment/`, { data: { open: true, until: null } })).status()).toBe(200);
+    expect((await request.post(`/api/tournaments/${id}/publish/`, { data: {} })).status()).toBe(201);
+    const me = await signupPlayer(page.request, { name: `[e2e] Ждущий ${stamp}`, email: `e2e-wait-${stamp}@fnt.kz`, password: 'Athlete-2026!' });
+    await page.goto(`/player/tournaments/${id}`);
+    await expect(page.getByTestId('self-closed')).toHaveText('Профиль не подтверждён.');
+    await expect(page.getByTestId('self-apply')).toHaveCount(0);
+    const added = await request.post(`/api/tournaments/${id}/participants/`, { data: { user_id: me.id } });
+    expect([added.status(), ((await added.json()) as { detail: string }).detail]).toEqual([400, 'Профиль не подтверждён.']);
+
+    await confirmPlayer(me.id);
+    await page.reload();
+    await page.getByTestId('self-apply').click();
+    await expect(page.getByTestId('self-application')).toHaveAttribute('data-state', 'entered');
+  } finally {
+    await request.delete(`/api/tournaments/${id}/update/`);
+  }
 });
 
 test('страница о защите данных открыта гостю и доступна с регистрации', async ({ page }) => {
