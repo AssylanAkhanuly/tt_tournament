@@ -28,7 +28,9 @@ test('корень — главная сайта: первый экран, бл�
   await page.getByTestId('leaders-all').click();
   await page.waitForURL((url) => url.pathname === '/rating');
   await page.goto('/');
-  await page.getByTestId('landing-login').click();
+  // Вход — в «Ещё» плавающей полосы ✳ 20.12.2026: шапки у сайта пока нет.
+  await page.getByTestId('dock-more').click();
+  await page.getByTestId('dock-menu').getByRole('link', { name: 'Войти' }).click();
   await page.waitForURL((url) => url.pathname === '/login');
   await expect(page.getByLabel('Эл. почта')).toBeVisible();
 });

@@ -8,7 +8,7 @@
    — с 16.12.2026 одна на все страницы. Прежняя раскладка «Shot News» (10.12.2026) снята
    целиком. Цвета — голубой и золотой флага (палитра Tailwind), не брендбук. Разбор — SITE.md «Главная».
 
-   ✳ 20.12.2026 первый экран — по образцу fie.org, «Новости» и «Соревнования» — по образцу ijf.org; остальные блоки —
+   ✳ 20.12.2026 первый экран — по образцу uww.org, «Новости» и «Соревнования» — по образцу ijf.org; остальные блоки —
    пока «Тулуза». */
 
 import type { LandingBanner } from '@/server/site/banners';
@@ -42,7 +42,7 @@ export function LandingView({ data, banners, partners, settings }: { data: Landi
   const fresh = news.filter((n) => !shown.has(n.slug));
   return (
     <div className="relative isolate text-white" data-testid="site-landing">
-      <LandingHero slides={slides} social={settings.social} />
+      <LandingHero slides={slides} />
       <LandingNews news={fresh.length ? fresh : news} />
       <LandingEvents list={open} match={nextMatch} />
       <LandingTeams teams={sport.teams} leaders={sport.leaders} />

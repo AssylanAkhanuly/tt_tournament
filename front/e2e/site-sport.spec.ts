@@ -218,13 +218,13 @@ test('календарь сайта — опубликованный «Кале�
 
 test('гость видит рейтинг в рамке сайта: шапка и подвал сайта, без шапки кита', async ({ page }) => {
   await page.goto('/rating');
-  await expect(page.getByTestId('site-top-strip')).toBeVisible();
+  await expect(page.getByTestId('site-chrome')).toBeVisible();
   await expect(page.getByTestId('rating-site-body')).toBeVisible();
   await expect(page.getByTestId('login-link')).toHaveCount(0);
   await expect(page.locator('[data-testid="dock-tab"][aria-current="page"]')).toHaveText('Рейтинг');
   await page.getByTestId('rating-card').first().click();
   await page.waitForURL(/\/rating\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId('site-top-strip')).toBeVisible();
+  await expect(page.getByTestId('site-chrome')).toBeVisible();
   await expect(page.locator('footer')).toBeVisible();
 });
 
@@ -246,7 +246,7 @@ test.describe('телефон', () => {
   test('разделы сайта не шире экрана; календарь на телефоне — списком', async ({ page }) => {
     for (const url of ['/competitions', '/calendar', '/teams', '/rating']) {
       await page.goto(url);
-      await expect(page.getByTestId('site-top-strip')).toBeVisible();
+      await expect(page.getByTestId('site-chrome')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(390);
     }
     await page.goto(`/calendar?month=${dayFromNow(10).slice(0, 7)}`);
