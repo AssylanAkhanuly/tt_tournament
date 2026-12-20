@@ -24,7 +24,7 @@ const TABS = [
   { href: '/rating', label: 'Рейтинг', Icon: TrendingUp },
 ];
 
-const TAB = 'flex w-14 flex-col items-center gap-1 rounded-xl py-1.5 font-[family-name:var(--font-poster)] text-[11px] font-bold uppercase transition-colors hover:bg-sky-950/10 md:w-16 md:text-xs';
+const TAB = 'flex w-14 flex-col items-center gap-1 rounded-xl py-1.5 font-[family-name:var(--font-poster)] text-[11px] font-bold uppercase transition-colors hover:bg-current/10 md:w-16 md:text-xs';
 
 const day = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 
@@ -54,10 +54,10 @@ export function LandingDock({ next, partners = [], social }: { next: LandingTour
   const current = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
   return (
     <nav aria-label="Разделы" className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-2 md:bottom-5 lg:hidden" data-testid="landing-dock">
-      <div className="flex items-stretch overflow-hidden rounded-2xl shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_70%,transparent)]">
-        <div className="flex items-center gap-0.5 bg-sky-400 px-1.5 py-1 text-sky-950">
+      <div className="flex items-stretch overflow-hidden rounded-2xl group-has-data-sand/site:ring-1 group-has-data-sand/site:ring-white/25 shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_70%,transparent)]">
+        <div className="flex items-center gap-0.5 bg-sky-400 px-1.5 py-1 text-sky-950 group-has-data-sand/site:bg-sky-950 group-has-data-sand/site:text-white">
           {TABS.map(({ href, label, Icon }) => (
-            <Link key={href} href={href} className={`${TAB} ${current(href) ? 'after:mt-0.5 after:h-0.5 after:w-4 after:rounded-full after:bg-sky-950' : ''}`} aria-current={current(href) ? 'page' : undefined} data-testid="dock-tab">
+            <Link key={href} href={href} className={`${TAB} ${current(href) ? 'after:mt-0.5 after:h-0.5 after:w-4 after:rounded-full after:bg-current' : ''}`} aria-current={current(href) ? 'page' : undefined} data-testid="dock-tab">
               <Icon className="size-5" strokeWidth={1.75} aria-hidden />
               {label}
             </Link>

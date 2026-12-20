@@ -52,12 +52,12 @@ export function BigTitle({ children, tone = 'text-white', className = '' }: { ch
   );
 }
 
-/** Шапка блока ✳ 20.12.2026 (образец — ijf.org): заголовок слева, оранжевая «таблетка» со ссылкой на раздел справа. */
+/** Шапка блока ✳ 20.12.2026 (образец — ijf.org): заголовок слева, тёмно-синяя «таблетка» со ссылкой на раздел справа. */
 export function BlockHead({ title, href, label, testId }: { title: string; href: string; label: string; testId?: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <h2 className={`${CONDENSED} m-0 min-w-0 text-[26px] leading-none text-sky-950 md:text-5xl`}>{title}</h2>
-      <Link href={href} aria-label={label} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-yellow-400 px-4 text-sm font-semibold text-sky-950 transition-colors hover:bg-yellow-300" data-testid={testId}>
+      <Link href={href} aria-label={label} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-sky-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-sky-800" data-testid={testId}>
         <span className="max-sm:hidden">{label}</span>
         <span className="sm:hidden">Все</span>
         <ArrowUpRight className="size-4" aria-hidden />
@@ -72,7 +72,7 @@ export function PanelHead({ title, href, testId }: { title: string; href?: strin
     <div className="flex items-center justify-between gap-4">
       <h3 className={`${CONDENSED} m-0 text-2xl text-sky-950 md:text-3xl`}>{title}</h3>
       {href && (
-        <Link href={href} className={`${CONDENSED} rounded-full bg-yellow-400 px-4 py-2 text-xs tracking-wide text-sky-950 transition hover:bg-yellow-300`} data-testid={testId}>
+        <Link href={href} className={`${CONDENSED} rounded-full bg-sky-950 px-4 py-2 text-xs tracking-wide text-white transition hover:bg-sky-800`} data-testid={testId}>
           Все
         </Link>
       )}
@@ -141,7 +141,7 @@ export function Carousel({ children, testId, bleed = false, arrows = 'text-yello
   );
 }
 
-/** Метка на снимке турнира: «Через 26 д 17 ч», начался — красное «Идёт» (`live` — турнир уже ведут). */
+/** Метка на снимке турнира: «Через 26 д 17 ч», начался — оранжевое «Идёт» (`live` — турнир уже ведут). */
 export function StartTag({ at, live }: { at: string | null; live: boolean }) {
   const [now, setNow] = useState<number | null>(null);
   // Время — только в браузере (на сервере отсчёта нет, иначе разметка разойдётся); первый тик — сразу после монтирования.
@@ -160,7 +160,7 @@ export function StartTag({ at, live }: { at: string | null; live: boolean }) {
   const h = Math.floor(((left ?? 0) % 86_400_000) / 3_600_000);
   const m = Math.floor(((left ?? 0) % 3_600_000) / 60_000);
   return (
-    <span className={`${CONDENSED} m-1 w-fit rounded-full px-3 py-1.5 text-xs text-white tabular-nums ${on ? 'bg-rose-600' : 'bg-sky-950/80'}`}>
+    <span className={`${CONDENSED} m-1 w-fit rounded-full px-3 py-1.5 text-xs tabular-nums ${on ? 'bg-qtt-peach text-sky-950' : 'bg-sky-950/80 text-white'}`}>
       {on ? 'Идёт' : left === null ? 'Скоро' : d ? `Через ${d} д ${h} ч` : `Через ${h} ч ${m} мин`}
     </span>
   );
