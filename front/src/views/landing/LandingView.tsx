@@ -6,7 +6,10 @@
    игроками и рейтингом, видео, галерея, жёлтая полоса с соцсетями и партнёры (`LandingSections`). Тёмную страницу с
    узором, тонкую полосу, закреплённые партнёры и знак, плавающую навигацию и подвал кладёт рамка сайта (`SiteChrome`)
    — с 16.12.2026 одна на все страницы. Прежняя раскладка «Shot News» (10.12.2026) снята
-   целиком. Цвета — голубой и золотой флага (палитра Tailwind), не брендбук. Разбор — SITE.md «Главная». */
+   целиком. Цвета — голубой и золотой флага (палитра Tailwind), не брендбук. Разбор — SITE.md «Главная».
+
+   ✳ 20.12.2026 первый экран — по образцу fie.org, «Новости» и «Соревнования» — по образцу ijf.org; остальные блоки —
+   пока «Тулуза». */
 
 import type { LandingBanner } from '@/server/site/banners';
 import type { LandingData } from '@/server/site/landing';
@@ -16,11 +19,9 @@ import type { SiteSettings } from '@/server/site/settings';
 
 import { hallPhoto } from './calendarParts';
 import { LandingHero, type HeroSlide } from './LandingHero';
-import { LandingFollow, LandingGallery, LandingNews, LandingNextMatch, LandingPartners, LandingTeams, LandingUpcoming, LandingVideos } from './LandingSections';
+import { LandingEvents, LandingFollow, LandingGallery, LandingNews, LandingPartners, LandingTeams, LandingVideos } from './LandingSections';
 
-/** Сколько в блоках: новостей в карусели, турниров в «Других», видео. */
-const NEWS = 12;
-const OTHER = 2;
+/** Сколько видео в блоке. */
 const VIDEOS = 8;
 /** Новостей в первом экране, пока администратор не опубликовал баннеры. */
 const HERO_NEWS = 3;
@@ -33,17 +34,17 @@ function heroSlides(banners: LandingBanner[], news: NewsCard[]): HeroSlide[] {
 
 export function LandingView({ data, banners, partners, settings }: { data: LandingData; banners: LandingBanner[]; partners: PartnerGroup[]; settings: SiteSettings }) {
   const { sport, media, news, nextMatch } = data;
-  // Отменённый на место ближайшего не встаёт ✳ 30.11.2026 — в календаре он остаётся с отметкой.
+  // Отменённый в блок не попадает ✳ 30.11.2026 — в календаре он остаётся с отметкой.
   const open = sport.upcoming.filter((t) => t.status !== 'cancelled');
-  const featured = open[0] ?? null;
-  // «Другие турниры»: следующие после ближайшего (если ближайший показан матчем — с него самого).
-  const others = (nextMatch ? open.filter((t) => t.id !== nextMatch.tournamentId) : open.slice(1)).slice(0, OTHER);
+  const slides = heroSlides(banners, news);
+  // Новость из первого экрана ниже не повторяется; кроме неё ничего нет — показывается всё равно.
+  const shown = new Set(slides.map((s) => s.id));
+  const fresh = news.filter((n) => !shown.has(n.slug));
   return (
     <div className="relative isolate text-white" data-testid="site-landing">
-      <LandingHero slides={heroSlides(banners, news)} social={settings.social} />
-      <LandingNews news={news.slice(0, NEWS)} />
-      <LandingNextMatch match={nextMatch} tournament={featured} />
-      <LandingUpcoming list={others} />
+      <LandingHero slides={slides} social={settings.social} />
+      <LandingNews news={fresh.length ? fresh : news} />
+      <LandingEvents list={open} match={nextMatch} />
       <LandingTeams teams={sport.teams} leaders={sport.leaders} />
       <LandingVideos videos={media.videos.slice(0, VIDEOS)} />
       <LandingGallery album={media.albums[0] ?? null} mosaic={media.mosaic} />

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -49,6 +49,20 @@ export function BigTitle({ children, gold = false, className = '' }: { children:
     <h2 ref={ref} className={`${CONDENSED} relative z-0 m-0 text-center text-[clamp(44px,8vw,120px)] leading-[0.9] will-change-transform ${gold ? 'text-yellow-400' : 'text-white'} ${className}`}>
       {children}
     </h2>
+  );
+}
+
+/** Шапка блока ✳ 20.12.2026 (образец — ijf.org): заголовок слева, оранжевая «таблетка» со ссылкой на раздел справа. */
+export function BlockHead({ title, href, label, testId }: { title: string; href: string; label: string; testId?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <h2 className={`${CONDENSED} m-0 min-w-0 text-[26px] leading-none text-white md:text-5xl`}>{title}</h2>
+      <Link href={href} aria-label={label} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-yellow-400 px-4 text-sm font-semibold text-sky-950 transition-colors hover:bg-yellow-300" data-testid={testId}>
+        <span className="max-sm:hidden">{label}</span>
+        <span className="sm:hidden">Все</span>
+        <ArrowUpRight className="size-4" aria-hidden />
+      </Link>
+    </div>
   );
 }
 
@@ -127,8 +141,8 @@ export function Carousel({ children, testId, bleed = false }: { children: ReactN
   );
 }
 
-/** Обратный отсчёт «Начнётся через 2Д:6Ч:4МИН» — как «Débute dans» у образца; началось — «Идёт». */
-export function Countdown({ at, className = '' }: { at: string | null; className?: string }) {
+/** Метка на снимке турнира: «Через 26 д 17 ч», начался — красное «Идёт» (`live` — турнир уже ведут). */
+export function StartTag({ at, live }: { at: string | null; live: boolean }) {
   const [now, setNow] = useState<number | null>(null);
   // Время — только в браузере (на сервере отсчёта нет, иначе разметка разойдётся); первый тик — сразу после монтирования.
   useEffect(() => {
@@ -140,16 +154,14 @@ export function Countdown({ at, className = '' }: { at: string | null; className
       window.clearInterval(id);
     };
   }, []);
-  if (!at || now === null) return null;
-  const left = new Date(at).getTime() - now;
-  if (left <= 0) return <span className={`${CONDENSED} text-yellow-400 ${className}`}>Идёт</span>;
-  const d = Math.floor(left / 86_400_000);
-  const h = Math.floor((left % 86_400_000) / 3_600_000);
-  const m = Math.floor((left % 3_600_000) / 60_000);
+  const left = at && now !== null ? new Date(at).getTime() - now : null;
+  const on = live || (left !== null && left <= 0);
+  const d = Math.floor((left ?? 0) / 86_400_000);
+  const h = Math.floor(((left ?? 0) % 86_400_000) / 3_600_000);
+  const m = Math.floor(((left ?? 0) % 3_600_000) / 60_000);
   return (
-    <span className={`flex flex-col items-center ${className}`}>
-      <span className={`${CONDENSED} text-xs text-white/80`}>Начнётся через</span>
-      <span className={`${CONDENSED} text-xl text-yellow-400 tabular-nums`}>{`${d}Д:${h}Ч:${m}МИН`}</span>
+    <span className={`${CONDENSED} m-1 w-fit rounded-full px-3 py-1.5 text-xs text-white tabular-nums ${on ? 'bg-rose-600' : 'bg-sky-950/80'}`}>
+      {on ? 'Идёт' : left === null ? 'Скоро' : d ? `Через ${d} д ${h} ч` : `Через ${h} ч ${m} мин`}
     </span>
   );
 }

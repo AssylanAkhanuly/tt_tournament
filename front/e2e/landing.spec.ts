@@ -17,7 +17,7 @@ test('корень — главная сайта: первый экран, бл�
   await expect(page.getByTestId('site-footer')).toHaveCount(0);
   await expect(page.getByTestId('dock-tab')).toHaveCount(4);
   await expect(page.getByTestId('landing-footer')).toBeAttached();
-  // Новости — каруселью карточек, каждая ведёт на свою новость.
+  // Новости — крупная и до трёх рядом, каждая ведёт на свою новость.
   const cards = page.getByTestId('landing-news-card');
   await expect(cards.first()).toHaveAttribute('href', /^\/news\/.+/);
   // «Рейтинг» в блоке сборных: первые двое мужчин и первая женщина — по листу.

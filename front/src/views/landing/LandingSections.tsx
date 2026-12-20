@@ -1,14 +1,13 @@
 'use client';
 
 import { CardFoot } from '@/shared/ui/SiteKit';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 
 import type { NewsCard } from '@/server/site/news';
 import type { AlbumCard, VideoCard } from '@/server/site/gallery';
 import type { LandingLeader, LandingMatch, LandingTeam, LandingTournament } from '@/server/site/landing';
-import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
 import type { PartnerGroup } from '@/server/site/partners';
 import type { SiteSettings } from '@/server/site/settings';
 import logoInverse from '@/shared/kit/brand/qtt-logo-inverse.svg';
@@ -17,8 +16,8 @@ import { youtubeThumbUrl } from '@/shared/lib/siteMedia';
 import { placeholderFigure } from '@/shared/lib/figure';
 
 import { hallPhoto } from './calendarParts';
-import { dateRange, matchTime, newsDate } from './format';
-import { BigTitle, Carousel, CONDENSED, COLUMN, Countdown, GoldButton, PanelHead, Tag, TUCK } from './landingKit';
+import { dateTile, matchTime, newsDate } from './format';
+import { BigTitle, BlockHead, Carousel, CONDENSED, COLUMN, GoldButton, PanelHead, StartTag, Tag, TUCK } from './landingKit';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 
 /* Блоки главной ниже первого экрана — по образцу toulousefc.com, блок в блок ✳ (16.12.2026, решение владельца
@@ -34,150 +33,135 @@ const LOGO_INVERSE = assetUrl(logoInverse);
 
 /* ——— Новости ——— */
 
+/** Новости ✳ 20.12.2026 — раскладка блока «Latest news» ijf.org (решение владельца продукта: «попробуй»; замечание
+ *  федерации 17.12.2026 — «одну большую и рядом дальше мелкие»): слева крупная — снимок и под ним плашка с заголовком,
+ *  справа три строки «снимок — заголовок». Прежде — карусель одинаковых карточек. */
+const SIDE_NEWS = 3;
+
+function NewsTile({ n, lead = false }: { n: NewsCard; lead?: boolean }) {
+  return (
+    <Link
+      href={`/news/${n.slug}`}
+      className={`group grid h-full overflow-hidden rounded-2xl bg-sky-900 text-white transition-colors hover:bg-sky-800 ${lead ? 'grid-rows-[minmax(220px,1fr)_auto]' : 'grid-cols-[42%_minmax(0,1fr)]'}`}
+      data-testid="landing-news-card"
+    >
+      <span className={`relative overflow-hidden ${lead ? '' : 'min-h-32'}`}>
+        <img src={n.cover ?? hallPhoto(n.slug)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_15%] transition duration-500 group-hover:scale-105" />
+      </span>
+      <span className={`flex min-w-0 flex-col gap-2 ${lead ? 'p-5 md:p-6' : 'p-4'}`}>
+        <span className={`font-semibold text-pretty ${lead ? 'line-clamp-3 text-xl leading-tight md:text-2xl' : 'line-clamp-3 text-[15px] leading-snug'}`} data-testid="landing-news-title">{n.title}</span>
+        <span className="mt-auto flex items-center justify-between gap-3 pt-1 text-xs text-white/60">
+          {newsDate(n.publishedOn)}
+          <ArrowUpRight className="size-4 shrink-0 text-yellow-400" aria-hidden />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 export function LandingNews({ news }: { news: NewsCard[] }) {
   if (!news.length) return null;
+  const [lead, ...rest] = news;
+  const side = rest.slice(0, SIDE_NEWS);
   return (
-    <section className="flex flex-col gap-8 pt-24 md:pt-32" data-testid="landing-news">
-      <BigTitle>
-        Новости
-        <br />
-        федерации
-      </BigTitle>
-      <div className={TUCK}>
-      <Carousel testId="landing-news-row">
-        {news.map((n) => (
-          <Link
-            key={n.slug}
-            href={`/news/${n.slug}`}
-            className="group relative flex h-[440px] w-[78vw] max-w-[300px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-sky-900 p-4 md:h-[460px]"
-            data-testid="landing-news-card"
-          >
-            {n.cover && <img src={n.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105" />}
-            <span className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-sky-950)_8%,color-mix(in_srgb,var(--color-sky-950)_55%,transparent)_45%,transparent_75%)]" aria-hidden />
-            <span className="relative flex flex-col gap-2">
-              <Tag tone="red">Новость · {newsDate(n.publishedOn)}</Tag>
-              <span className={`${CONDENSED} line-clamp-3 text-xl leading-[1.05] text-white`} data-testid="landing-news-title">{n.title}</span>
-              <CardFoot label="Читать" />
-            </span>
-          </Link>
-        ))}
-      </Carousel>
-      </div>
-      <div className="flex justify-center">
-        <GoldButton href="/news" testId="news-all">Все новости</GoldButton>
+    <section className={`${COLUMN} flex flex-col gap-6 pt-20 md:gap-8 md:pt-24`} data-testid="landing-news">
+      <BlockHead title="Новости" href="/news" label="Все новости" testId="news-all" />
+      <div className={`grid gap-4 ${side.length ? 'lg:grid-cols-2' : ''}`}>
+        <NewsTile n={lead} lead />
+        {side.length > 0 && (
+          <div className="grid auto-rows-fr gap-4">
+            {side.map((n) => <NewsTile key={n.slug} n={n} />)}
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-/* ——— Ближайший матч ——— */
+/* ——— Соревнования ——— */
 
-/** «Эмблема» встречи — как гербы клубов у образца: снимок игрока или обложка турнира. Без снимка у игрока — аватар,
- *  как везде на сайте (фигура-заглушка его пола, `placeholderFigure`, ✳ 16.12.2026 вместо инициалов — просьба владельца
- *  продукта), у турнира — снимок зала, как в календаре (`hallPhoto`). */
-function Face({ name, photo, cup = false, id, sex }: { name: string; photo: string | null; cup?: boolean; id?: string; sex?: string | null }) {
+/** Соревнования ✳ 20.12.2026 — раскладка блока «Calendar» ijf.org: два ближайших турнира высокими снимками с плашкой
+ *  (место, название, дни), рядом список следующих — день, место, название. Один блок вместо двух («Готовы к ближайшему
+ *  матчу?» и «Другие турниры»); ближайший матч — строкой в плашке своего турнира. */
+const BIG_EVENTS = 2;
+const EVENT_ROWS = 4;
+
+/** Фамилия игрока — в строке ближайшего матча. */
+const surname = (name: string) => name.split(/\s+/)[0];
+
+function DateTile({ on }: { on: string | null }) {
+  const d = dateTile(on);
+  if (!d) return null;
   return (
-    <span className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-[linear-gradient(180deg,var(--color-sky-300),var(--color-sky-600))] ring-4 ring-white/15 md:size-28" title={name}>
-      {photo ? (
-        <img src={photo} alt={name} className="size-full object-cover" />
-      ) : cup ? (
-        <img src={hallPhoto(id ?? name)} alt="" className="size-full object-cover" />
-      ) : (
-        <img src={placeholderFigure(id ?? name, sex)} alt={name} className="size-full origin-top scale-[1.2] object-cover object-top" />
-      )}
+    <span className="flex flex-col items-center leading-none">
+      <span className={`${CONDENSED} text-2xl text-white tabular-nums`}>{d.day}</span>
+      <span className="mt-1 text-xs text-white/70">{d.month}</span>
     </span>
   );
 }
 
-/** Фамилия игрока — на карточке встречи, как короткие названия клубов у образца. */
-const surname = (name: string) => name.split(/\s+/)[0];
-const categoryOf = (t: LandingTournament) => SITE_CATEGORY_LABEL[t.siteCategory];
-
-/** Карточка встречи — шапка с турниром и «Скоро», две «эмблемы», названия, отсчёт и кнопки, как у образца. */
-function EventCard({ head, sub, faces, lines, at, href, light = false, testId }: {
-  head: string; sub: string; faces: { name: string; photo: string | null; cup?: boolean; id?: string; sex?: string | null }[]; lines: string[]; at: string | null; href: string; light?: boolean; testId?: string;
-}) {
+function EventBig({ t, match }: { t: LandingTournament; match: LandingMatch | null }) {
   return (
-    <article className={`flex w-full max-w-[480px] flex-col items-center gap-5 rounded-3xl p-5 text-center text-white md:p-6 ${light ? 'bg-sky-700' : 'bg-sky-800'}`} data-testid={testId}>
-      <div className="flex w-full items-start justify-between gap-3 text-left">
-        <span className="flex min-w-0 flex-col">
-          <span className={`${CONDENSED} truncate text-sm text-yellow-400`}>{head}</span>
-          <span className={`${CONDENSED} text-xs text-white/80`}>{sub}</span>
+    <Link href={`/competitions/${t.id}`} className="group relative isolate flex h-[420px] flex-col justify-between overflow-hidden rounded-2xl bg-sky-900 p-2 text-white lg:h-[480px]" data-testid="landing-tournament-card">
+      <img src={t.cover ?? hallPhoto(t.id)} alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
+      <StartTag at={t.startsAt} live={t.status === 'in_progress'} />
+      <span className="flex flex-col gap-3 rounded-xl bg-sky-950/70 p-4 backdrop-blur-md">
+        <span className="flex items-center justify-between gap-4">
+          <span className="flex min-w-0 flex-col gap-1">
+            {t.city && <span className="truncate text-sm text-white/70">{t.city}</span>}
+            <span className={`${CONDENSED} line-clamp-3 text-lg leading-[1.05]`}>{t.name}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <DateTile on={t.startsOn} />
+            {t.endsOn && t.endsOn !== t.startsOn && (
+              <>
+                <ArrowRight className="size-3.5 text-white/50" aria-hidden />
+                <DateTile on={t.endsOn} />
+              </>
+            )}
+          </span>
         </span>
-        <span className={`${CONDENSED} shrink-0 rounded bg-yellow-400 px-1.5 py-0.5 text-[11px] text-sky-950`}>Скоро</span>
-      </div>
-      <div className="flex -space-x-5">
-        {faces.map((f, i) => <Face key={i} {...f} />)}
-      </div>
-      <div className={`${CONDENSED} flex flex-col text-[clamp(28px,4vw,40px)] leading-[0.95]`}>
-        {lines.map((l, i) => <span key={i} className="line-clamp-2">{l}</span>)}
-      </div>
-      <Countdown at={at} />
-      <GoldButton href={href}>Подробнее</GoldButton>
-    </article>
+        {match && (
+          <span className="flex flex-col gap-1 border-t border-white/15 pt-3" data-testid="landing-next-match">
+            <span className="text-xs text-yellow-400">{match.live ? 'Идёт матч' : ['Ближайший матч', match.at ? matchTime(match.at) : match.label].filter(Boolean).join(' · ')}</span>
+            <span className="text-sm font-semibold">{surname(match.player1.name)} – {surname(match.player2.name)}</span>
+          </span>
+        )}
+      </span>
+    </Link>
   );
 }
 
-export function LandingNextMatch({ match, tournament }: { match: LandingMatch | null; tournament: LandingTournament | null }) {
-  if (!match && !tournament) return null;
-  return (
-    <section className={`${COLUMN} flex flex-col items-center gap-8 pt-24 md:pt-32`} data-testid="landing-next">
-      <BigTitle gold>
-        Готовы
-        <br />к ближайшему матчу?
-      </BigTitle>
-      <div className={`${TUCK} flex w-full justify-center`}>
-      {match ? (
-        <EventCard
-          head={match.tournamentName}
-          sub={[match.at ? matchTime(match.at) : null, match.label].filter(Boolean).join(' · ')}
-          faces={[match.player1, match.player2].map((p) => ({ name: p.name, photo: p.photo, id: p.id, sex: p.sex }))}
-          lines={[surname(match.player1.name), surname(match.player2.name)]}
-          at={match.at}
-          href={`/competitions/${match.tournamentId}`}
-          light
-          testId="landing-next-match"
-        />
-      ) : (
-        <EventCard
-          head={categoryOf(tournament!)}
-          sub={[dateRange(tournament!.startsOn, tournament!.endsOn), tournament!.city].filter(Boolean).join(' · ')}
-          faces={[{ name: tournament!.name, photo: tournament!.cover, cup: true, id: tournament!.id }]}
-          lines={[tournament!.name]}
-          at={tournament!.startsAt}
-          href={`/competitions/${tournament!.id}`}
-          light
-          testId="landing-next-match"
-        />
-      )}
-      </div>
-    </section>
-  );
-}
-
-/* ——— Другие турниры ——— */
-
-export function LandingUpcoming({ list }: { list: LandingTournament[] }) {
+export function LandingEvents({ list, match }: { list: LandingTournament[]; match: LandingMatch | null }) {
   if (!list.length) return null;
+  const big = list.slice(0, BIG_EVENTS);
+  const rows = list.slice(BIG_EVENTS, BIG_EVENTS + EVENT_ROWS);
   return (
-    <section className={`${COLUMN} flex flex-col items-center gap-8 pt-24 md:pt-32`} data-testid="landing-upcoming">
-      <BigTitle gold className="!text-[clamp(36px,5vw,64px)]">Другие турниры</BigTitle>
-      <div className={`${TUCK} grid w-full justify-items-center gap-4 md:grid-cols-2 md:justify-items-stretch [&>article]:md:max-w-none`}>
-        {list.map((t, i) => (
-          <EventCard
-            key={t.id}
-            head={categoryOf(t)}
-            sub={[dateRange(t.startsOn, t.endsOn), t.city].filter(Boolean).join(' · ')}
-            faces={[{ name: t.name, photo: t.cover, cup: true, id: t.id }]}
-            lines={[t.name]}
-            at={t.startsAt}
-            href={`/competitions/${t.id}`}
-            light={i % 2 === 1}
-            testId="landing-upcoming-card"
-          />
-        ))}
+    <section className={`${COLUMN} flex flex-col gap-6 pt-20 md:gap-8 md:pt-24`} data-testid="landing-tournaments">
+      <BlockHead title="Соревнования" href="/competitions" label="Все соревнования" testId="tournaments-all" />
+      <div className={`grid gap-4 ${rows.length ? 'lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]' : ''}`}>
+        <div className={`grid gap-4 ${big.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+          {big.map((t) => <EventBig key={t.id} t={t} match={match?.tournamentId === t.id ? match : null} />)}
+        </div>
+        {rows.length > 0 && (
+          <ul className={`m-0 grid list-none gap-3 p-0 ${rows.length > 2 ? 'lg:auto-rows-fr' : 'content-start'}`}>
+            {rows.map((t) => (
+              <li key={t.id} className="min-w-0">
+                <Link href={`/competitions/${t.id}`} className="group flex h-full items-center gap-4 rounded-2xl bg-sky-900 p-3 text-white transition-colors hover:bg-sky-800" data-testid="landing-tournament-row">
+                  <span className="flex h-full min-h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                    <DateTile on={t.startsOn} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    {t.city && <span className="truncate text-xs text-white/60">{t.city}</span>}
+                    <span className={`${CONDENSED} line-clamp-2 text-[15px] leading-tight`}>{t.name}</span>
+                  </span>
+                  <ArrowUpRight className="size-4 shrink-0 text-yellow-400" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <GoldButton href="/competitions" testId="tournaments-all">Все соревнования</GoldButton>
     </section>
   );
 }
