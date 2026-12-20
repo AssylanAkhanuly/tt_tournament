@@ -2,6 +2,7 @@ import 'server-only';
 
 import { eq } from 'drizzle-orm';
 
+import { hasRole, withLogin } from '../auth/session';
 import { db, type Exec } from '../db/client';
 import { usersRole } from '../db/schema';
 import { audit } from '../audit/log';
@@ -10,10 +11,10 @@ import { json, readData, type FieldErrors } from '../http/drf';
 import { ATHLETE_REGIONS, REGIONS } from '../rating/regions';
 import { uploadFrom } from '../registration/routes';
 import { readIdentity, readPersonal, ticked } from '../registration/rules';
-import { createRegistration, storeIdentity } from '../registration/service';
+import { createRegistration, registrationOf, storeIdentity } from '../registration/service';
 import { createAccount, readAccount, signedIn } from './accounts';
 import { grantRole } from './grants';
-import { roleLabel, serializeUser } from './service';
+import { roleLabel, serializeUser, userById } from './service';
 
 /* Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7; ACCESS.md «Регистрация»). Два пути,
    где человек приходит в систему сам; остальных приглашают (Э1.10). Учётка открывается сразу и сразу
@@ -72,3 +73,42 @@ export async function signupRoute(request: Request) {
   if ('errors' in result) return json(result.errors, { status: 400 });
   return signedIn(await serializeUser(result.user, request), result.user.id, 201);
 }
+
+/** POST /api/auth/signup/role/ (вошедшему, формой) {as, region, consent; без регистрации — ещё birth_date, sex, truthful,
+ *  identity} — добавить себе вторую роль из двух, что заводятся самостоятельно ✳ (21.12.2026, просьба владельца продукта:
+ *  «зарегистрироваться и судьёй, и спортсменом»). Вторая регистрация той же почтой упиралась бы в «учётка уже есть», а
+ *  вторая учётка не переключается из «Работать как». Данные и документ берутся из прежней регистрации — на проверке они
+ *  одни на человека; нет её (учётка по приглашению) — их присылают здесь же, как при регистрации. */
+export const addRoleRoute = withLogin(async (request, _ctx, user) => {
+  const data = await readData(request);
+  const kind = AS[String(data.as ?? '')];
+  if (!kind) return json({ as: ['Спортсмен или судья.'] }, { status: 400 });
+  if (await hasRole(user, kind)) return json({ as: ['Эта роль у вас уже есть.'] }, { status: 400 });
+  const x = db();
+  const existing = await registrationOf(x, user.id);
+  const personal = existing ? null : readPersonal(data);
+  const identity = existing ? null : readIdentity(await uploadFrom(data.identity));
+  const errors: FieldErrors = { ...personal?.errors, ...identity?.errors };
+  const region = String(data.region ?? '').trim();
+  if (kind === 'referee' && !REGIONS.includes(region)) errors.region = ['Выберите регион Казахстана.'];
+  if (!ticked(data.consent)) errors.consent = ['Нужно согласие на обработку персональных данных.'];
+  if (Object.keys(errors).length) return json(errors, { status: 400 });
+  let stored: string | null = null;
+  await x.transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    const { role } = await grantRole(tx, user.id, { kind }, null);
+    if (kind === 'referee') await tx.update(usersRole).set({ region }).where(eq(usersRole.id, role.id));
+    if (!existing) {
+      stored = await storeIdentity(identity!.value!);
+      await createRegistration(tx, user.id, personal!.value!, stored);
+    }
+    await audit(tx, {
+      actor: user, role: kind, action: 'registered', object: { type: 'user', id: user.id, label: user.name }, subjectId: user.id,
+      details: [{ label: 'Роль', before: null, after: kind === 'referee' ? `${roleLabel(kind)} · ${region}` : roleLabel(kind) }],
+    });
+  }).catch(async (e) => {
+    await remove(stored);
+    throw e;
+  });
+  return json(await serializeUser((await userById(user.id))!, request));
+});

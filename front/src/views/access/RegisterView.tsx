@@ -18,9 +18,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import type { SignupAs } from '@/entities/access';
+import { useSession } from '@/entities/session';
 import { AuthScreen, FullScreen } from '@/shared/kit/app';
 import { AuthTop } from '@/views/landing/court/AuthTop';
 
+import { AddRoleForm } from './AddRoleForm';
 import { PrivacyLink, RegisterForm } from './RegisterForm';
 
 /** Снимки в духе агентского репортажа — сгенерированы fal.ai (21.12.2026, nano-banana 2.1; просьба владельца продукта: «не
@@ -31,14 +33,21 @@ const ROLES: { id: SignupAs; label: string; image: string; focus: string }[] = [
 ];
 
 export function RegisterView({ as: initial }: { as: SignupAs }) {
-  const [as, setAs] = useState<SignupAs>(initial);
+  const [picked, setAs] = useState<SignupAs>(initial);
+  // Вошедший добавляет себе вторую роль ✳ 21.12.2026 (`AddRoleForm`): своя роль на плитке помечена и не выбирается.
+  const { user } = useSession();
+  const held = new Set((user?.roles ?? []).map((r) => r.kind).filter((k): k is SignupAs => k === 'player' || k === 'referee'));
+  const free = ROLES.find((r) => !held.has(r.id))?.id ?? null;
+  const as = held.has(picked) && free ? free : picked;
   return (
     <FullScreen>
       <AuthScreen
         header={<AuthTop />}
         footer={
           <>
-            <Link href="/login" className="text-[14px] font-medium text-sky-950 underline decoration-1 underline-offset-4 hover:no-underline">Уже есть аккаунт? Войти</Link>
+            {!user && (
+              <Link href="/login" className="text-[14px] font-medium text-sky-950 underline decoration-1 underline-offset-4 hover:no-underline">Уже есть аккаунт? Войти</Link>
+            )}
             <PrivacyLink />
           </>
         }
@@ -49,17 +58,20 @@ export function RegisterView({ as: initial }: { as: SignupAs }) {
         <div role="radiogroup" aria-label="Кто регистрируется" className="mb-6 grid grid-cols-2 gap-3" data-testid="register-as">
           {ROLES.map((r) => {
             const on = r.id === as;
+            const mine = held.has(r.id);
             return (
               <button
                 key={r.id}
                 type="button"
                 role="radio"
                 aria-checked={on}
+                disabled={mine}
                 onClick={() => setAs(r.id)}
                 className={
                   'group relative isolate flex h-40 flex-col justify-end overflow-hidden rounded-3xl bg-sky-950 p-4 text-left text-white outline-offset-2 outline-(--accent) focus-visible:outline-2'
                 }
                 data-testid={'register-as-' + r.id}
+                data-held={mine || undefined}
               >
                 {/* Снимок фоном, в своих цветах; выбранный чуть приближается и сдвигается. */}
                 <img
@@ -69,17 +81,24 @@ export function RegisterView({ as: initial }: { as: SignupAs }) {
                   className={
                     'pointer-events-none absolute inset-0 -z-10 size-full object-cover transition-[transform,filter] duration-700 ease-out ' +
                     r.focus +
-                    (on ? ' scale-110 -translate-x-[3%]' : ' scale-100 brightness-75 group-hover:brightness-90')
+                    (on ? ' scale-110 -translate-x-[3%]' : mine ? ' scale-100 brightness-50 grayscale' : ' scale-100 brightness-75 group-hover:brightness-90')
                   }
                 />
                 <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(12_20_57/0.85),transparent_65%)]" />
                 <span aria-hidden className={'pointer-events-none absolute inset-0 rounded-3xl border-3 transition-colors duration-300 ' + (on ? 'border-(--accent)' : 'border-transparent')} />
+                {mine && <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-semibold text-sky-950">Уже есть</span>}
                 <span className="relative text-[17px] font-semibold max-md:text-[15px]">{r.label}</span>
               </button>
             );
           })}
         </div>
-        <RegisterForm as={as} />
+        {!user ? (
+          <RegisterForm as={as} />
+        ) : free ? (
+          <AddRoleForm key={as} as={as} />
+        ) : (
+          <p className="m-0 text-center text-[14px] text-neutral-500" data-testid="add-role-done">Обе роли уже есть</p>
+        )}
       </AuthScreen>
     </FullScreen>
   );

@@ -67,6 +67,16 @@ export async function signup(d: { as: 'player' | 'referee'; personal: PersonalDa
   return request<Raw>('/api/auth/signup/', { method: 'POST', body: form });
 }
 
+/** Добавить себе вторую роль — вошедшему ✳ 21.12.2026. Есть регистрация — только роль, регион судьи и согласие; нет —
+ *  ещё данные и документ (`personal`). Ответ — учётка с новой ролью. */
+export async function addRole(d: { as: 'player' | 'referee'; region: string; personal: PersonalData | null; identity: File | null; consent: boolean; truthful: boolean }) {
+  const form = d.personal ? await formOf(d.personal, d.identity, d.truthful) : new FormData();
+  form.set('as', d.as);
+  form.set('consent', String(d.consent));
+  if (d.region) form.set('region', d.region);
+  return request<Raw>('/api/auth/signup/role/', { method: 'POST', body: form });
+}
+
 /** Регионы — с сервера, где стоит и проверка: спортсмену — ещё и страны СНГ, судье — только Казахстан. */
 export const useSignupRegions = (as: 'player' | 'referee' = 'player') =>
   useLoad(async () => {

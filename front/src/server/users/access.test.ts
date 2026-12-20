@@ -4,7 +4,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { db, type Exec } from '../db/client';
-import { auditEntry, clubsClub, clubsClubadmin, tournamentsTournament, usersInvitation, usersRole, usersUser } from '../db/schema';
+import { auditEntry, clubsClub, clubsClubadmin, playerRegistration, tournamentsTournament, usersInvitation, usersRole, usersUser } from '../db/schema';
 import { listAudit } from '../audit/log';
 import { auditListRoute } from '../audit/routes';
 import { meRoute } from '../users/routes';
@@ -18,13 +18,13 @@ import { GrantError, grantRole, revokeRole, scopeFor, TOURNAMENT_ONLY } from './
 import {
   invitationAcceptRoute, invitationCreateRoute, invitationDeclineRoute, invitationPublicRoute, invitationRevokeRoute, invitationsListRoute, stateOf,
 } from './invitations';
-import { signupRoute } from './signup';
+import { addRoleRoute, signupRoute } from './signup';
 
 /* Пользователи и роли, приглашения, регистрация, журнал действий ✳ (30.11.2026, ACCESS.md). Правила
    выдачи ролей — по образцу команд обслуживания; ручки — только администратору федерации; каждое
    действие оставляет строку журнала, а журнал не правится. */
 
-withTestDatabase(['users_user', 'users_role', 'clubs_clubadmin', 'clubs_club', 'users_invitation', 'audit_entry', 'tournaments_tournament']);
+withTestDatabase(['users_user', 'users_role', 'clubs_clubadmin', 'clubs_club', 'users_invitation', 'audit_entry', 'tournaments_tournament', 'player_registration']);
 
 const admin = () => makeUser({ name: 'Админ Федерации', email: `adm-${randomUUID().slice(0, 6)}@fnt.kz`, roles: ['federation_admin'] });
 const club = async (name = 'Клуб «Тест»') =>
@@ -227,6 +227,46 @@ describe('self registration', () => {
     const [u] = await db().select().from(usersUser).where(eq(usersUser.email, 'ref@fnt.kz'));
     expect((await rolesOf(u.id)).map((x) => [x.kind, x.region])).toEqual([['referee', 'Алматы']]);
     expect(await db().select().from(usersUser)).toHaveLength(1);
+  });
+});
+
+describe('adding the second self-service role', () => {
+  const form = (fields: Record<string, string | File>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(fields)) f.set(k, v);
+    return f;
+  };
+  const add = (user: string, fields: Record<string, string | File>) => callJson(addRoleRoute, { user, form: form(fields) });
+
+  it('a referee becomes a player too: same account, same registration, no second document', async () => {
+    const id = (await callJson(signupRoute, { form: signupForm({ as: 'referee', email: 'ref@fnt.kz' }) })).data.id as string;
+    const r = await add(id, { as: 'player', consent: 'true' });
+    expect(r.status).toBe(200);
+    expect(r.data.roles.map((x: { kind: string }) => x.kind).sort()).toEqual(['player', 'referee']);
+    expect(await db().select().from(playerRegistration).where(eq(playerRegistration.userId, id))).toHaveLength(1);
+    expect((await add(id, { as: 'player', consent: 'true' })).data.as).toEqual(['Эта роль у вас уже есть.']);
+  });
+
+  it('a player becomes a referee only with a Kazakh region, kept on the referee role', async () => {
+    const id = (await callJson(signupRoute, { form: signupForm({ email: 'pl@fnt.kz' }) })).data.id as string;
+    expect((await add(id, { as: 'referee', region: 'Москва', consent: 'true' })).data.region).toEqual(['Выберите регион Казахстана.']);
+    expect((await add(id, { as: 'referee', region: 'Алматы', consent: 'false' })).data.consent).toBeTruthy();
+    expect((await add(id, { as: 'referee', region: 'Алматы', consent: 'true' })).status).toBe(200);
+    expect((await rolesOf(id)).map((x) => [x.kind, x.region || '']).sort()).toEqual([['player', ''], ['referee', 'Алматы']]);
+  });
+
+  it('an account without a registration sends the details and the document here', async () => {
+    const invited = await makeUser({ email: 'inv@fnt.kz', roles: ['coach'] });
+    const bare = await add(invited.id, { as: 'player', consent: 'true' });
+    expect(Object.keys(bare.data).sort()).toEqual(['birth_date', 'identity', 'region', 'sex', 'truthful']);
+    const full = signupForm({ email: 'inv@fnt.kz' });
+    full.set('as', 'player');
+    expect((await callJson(addRoleRoute, { user: invited.id, form: full })).status).toBe(200);
+    expect(await db().select().from(playerRegistration).where(eq(playerRegistration.userId, invited.id))).toHaveLength(1);
+  });
+
+  it('a guest cannot add a role', async () => {
+    expect((await add('', { as: 'player', consent: 'true' })).status).toBe(401);
   });
 });
 
