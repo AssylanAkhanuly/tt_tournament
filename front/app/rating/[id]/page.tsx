@@ -5,6 +5,8 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { signedIn } from '@/server/auth/signedIn';
+import { BackLink, PageHero } from '@/views/landing/PageHero';
+import { SiteFrame } from '@/views/landing/SiteFrame';
 import { PlayerCardView } from '@/views/rating';
 
 export const metadata: Metadata = {
@@ -15,5 +17,10 @@ export const metadata: Metadata = {
 export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!(await signedIn())) redirect('/login?next=' + encodeURIComponent('/rating/' + id));
-  return <PlayerCardView userId={id} />;
+  return (
+    <SiteFrame testId="site-player">
+      <PageHero title="Карточка спортсмена" kicker={<BackLink href="/rating">Весь рейтинг</BackLink>} long tabs={false} />
+      <PlayerCardView userId={id} />
+    </SiteFrame>
+  );
 }

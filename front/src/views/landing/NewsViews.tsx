@@ -8,11 +8,9 @@
    `/news/<slug>` — заголовок, дата, автор (если есть), обложка, анонс, текст (готовый очищенный HTML с
    сервера), ниже — ещё три новости. Данные — с сервера готовыми (`app/news/…`).
 
-   ✳ 16.12.2026 (рамка сайта — по образцу toulousefc.com, как календарь): обе страницы тёмные — огромный узкий заголовок,
-   тёмный поиск, «Ранее» — золотым заголовком без своей полосы, текст новости белым, комментарии — светлой карточкой. */
+   ✳ 20.12.2026 — новый вид сайта: светлые карточки на песочном, шапка-снимок с «язычком»; у новости снимок шапки — её же
+   обложка размытой подложкой, сама обложка — целиком в начале статьи. */
 
-import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 
 import { Loading } from '@/shared/ui/Loading';
@@ -21,14 +19,13 @@ import type { NewsArticle, NewsCard } from '@/server/site/news';
 
 import { newsDate } from './format';
 import { LeadCard, NewsCardItem, SideCard } from './NewsCards';
-import { NewsCover, WholeCover } from './NewsCover';
+import { INNER } from './court/courtStyles';
 import { NewsReader } from './NewsReader';
 import { Comments } from '@/features/site-comments';
 import { TEXT_COLOR_CLASSES } from '@/shared/lib/textColors';
-import { CONDENSED } from './landingStyles';
-import { CONTAINER } from './shot';
-import { HeroSearch, PageHero } from './PageHero';
-import { SiteFrame } from './SiteFrame';
+import { EMPTY } from './landingStyles';
+import { BackLink, HeroSearch, PageHero, Toolbar } from './PageHero';
+import { HEADING, SiteFrame } from './SiteFrame';
 
 /** Лента дочитывается сама ✳ (11.12.2026, просьба владельца продукта: бесконечная прокрутка вместо страниц).
     Метка под лентой попадает в окно (с запасом в экран) — запрашивается следующая порция
@@ -87,34 +84,33 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
   if (front) for (let i = 0; i < items.length; i += 4) blocks.push(items.slice(i, i + 4));
   const rest = front ? [] : items;
   return (
-    <SiteFrame testId="site-news-feed" dark>
-      <PageHero title="Новости" dark>
-        <HeroSearch action="/news" q={q} placeholder="Поиск по заголовку" testId="news-feed-search" dark />
-      </PageHero>
+    <SiteFrame testId="site-news-feed">
+      <PageHero title="Новости" />
+      <Toolbar><HeroSearch action="/news" q={q} placeholder="Поиск по заголовку" testId="news-feed-search" /></Toolbar>
 
       {!items.length && (
-        <div className={`${CONTAINER} pb-16`}>
-          <p className="m-0 rounded-3xl border border-dashed border-white/20 px-6 py-10 text-center text-white/60" data-testid="news-feed-empty">
+        <div className={`${INNER} pt-6`}>
+          <p className={EMPTY} data-testid="news-feed-empty">
             {q ? 'По запросу новостей нет' : 'Новостей пока нет'}
           </p>
         </div>
       )}
 
       {front && (
-        <div className={`${CONTAINER} flex flex-col gap-10 pb-14 md:gap-14 md:pb-20`}>
+        <div className={`${INNER} flex flex-col gap-4 pt-5 md:pt-6`}>
           {blocks.map(([lead, ...side], k) => (
             <ul
               key={lead.slug}
               className={
-                'm-0 grid list-none gap-8 p-0 ' +
+                'm-0 grid list-none gap-4 p-0 ' +
                 (side.length ? (k % 2 ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:[&>li:first-child]:order-2' : 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]') : '')
               }
               data-testid="news-block"
             >
-              <LeadCard n={lead} />
+              <LeadCard n={lead} accent={k === 0} />
               {side.length > 0 && (
                 <li className="flex">
-                  <ul className="m-0 flex w-full list-none flex-col justify-start gap-6 p-0">
+                  <ul className="m-0 flex w-full list-none flex-col gap-4 p-0">
                     {side.map((n) => (
                       <SideCard key={n.slug} n={n} />
                     ))}
@@ -128,8 +124,8 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
 
       {rest.length > 0 && (
         <section>
-          <div className={`${CONTAINER} pb-14 md:pb-20`}>
-            <ul className="m-0 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`${INNER} pt-6 md:pt-8`}>
+            <ul className="m-0 grid list-none gap-x-4 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map((n) => (
                 <NewsCardItem key={n.slug} n={n} />
               ))}
@@ -140,9 +136,9 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
 
       {items.length < count && (
         <div>
-          <div ref={sentinel} className="flex justify-center pt-2 pb-16" data-testid="news-more">
+          <div ref={sentinel} className="flex justify-center pt-8" data-testid="news-more">
             {failed ? (
-              <span className="text-sm text-white/60" data-testid="news-more-failed">
+              <span className="text-[15px] text-neutral-700" data-testid="news-more-failed">
                 Не удалось загрузить
               </span>
             ) : (
@@ -158,71 +154,41 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
 /** Типографика текста новости: HTML приходит готовым, поэтому оформление — на родителе. */
 const PROSE = [
   TEXT_COLOR_CLASSES,
-  'text-[17px] leading-[1.7] text-white/85 break-words',
-  '[&_p]:my-4 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-white [&_h3]:text-white [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h4]:mt-6 [&_h4]:font-semibold',
-  '[&_a]:text-yellow-400 [&_a]:underline [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_li_p]:my-0',
-  '[&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-yellow-400 [&_blockquote]:pl-4 [&_blockquote]:text-white/70',
+  'text-[17px] leading-[1.7] text-sky-950 break-words',
+  '[&_p]:my-4 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h4]:mt-6 [&_h4]:font-semibold',
+  '[&_a]:underline [&_a]:underline-offset-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_li_p]:my-0',
+  '[&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-(--pv-accent) [&_blockquote]:pl-5',
   '[&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_iframe]:my-6 [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:rounded-2xl [&_iframe]:border-0',
-  '[&_table]:my-6 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[15px] [&_td]:border [&_td]:border-white/15 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-white/15 [&_th]:px-3 [&_th]:py-2',
+  '[&_table]:my-6 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[15px] [&_td]:border [&_td]:border-sky-950/15 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-sky-950/15 [&_th]:px-3 [&_th]:py-2',
 ].join(' ');
 
 export function NewsArticleView({ article, more }: { article: NewsArticle; more: NewsCard[] }) {
   const href = '/news/' + article.slug;
   const meta = (
     <>
-      <time dateTime={article.publishedOn} data-testid="news-article-date">
-        {newsDate(article.publishedOn)}
-      </time>
+      <time dateTime={article.publishedOn} data-testid="news-article-date">{newsDate(article.publishedOn)}</time>
       {article.author ? ' · ' + article.author : ''}
     </>
   );
-  // «Назад» — в левом верхнем углу, с обложкой и без неё ✳ 12.12.2026, просьба владельца продукта.
-  const back = (on: string) => (
-    <Link href="/news" className={`${CONDENSED} inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm ${on}`} data-testid="news-back">
-      <ArrowLeft className="size-4" aria-hidden /> Новости
-    </Link>
-  );
   return (
-    <SiteFrame testId="site-news-article" dark>
-      {article.cover ? (
-        <NewsCover src={article.cover} back={back('bg-white/15 text-white backdrop-blur-sm hover:bg-white/25')}>
-          <h1 className={`${CONDENSED} m-0 max-w-5xl text-[clamp(32px,4.6vw,72px)] leading-[0.95] break-words`} data-testid="site-page-title">
-            {article.title}
-          </h1>
-          <p className="m-0 text-[15px] text-white/80">{meta}</p>
-        </NewsCover>
-      ) : (
-        <div className="relative">
-          <div className={`${CONTAINER} absolute inset-x-0 top-0 z-10`}>{back('bg-white/10 text-white hover:bg-white/20')}</div>
-          <PageHero title={article.title} dark>
-            <p className="m-0 text-sm text-white/60">{meta}</p>
-          </PageHero>
+    <SiteFrame testId="site-news-article">
+      <PageHero title={article.title} note={meta} kicker={<BackLink href="/news" testId="news-back">Все новости</BackLink>} photo={article.cover ?? undefined} soft={!!article.cover} long tabs={false} />
+      <div className={`${INNER} flex flex-col gap-4 pt-4 md:pt-6`}>
+        <article className="mx-auto w-full max-w-[60rem] rounded-[28px] bg-white px-5 py-6 text-sky-950 md:px-16 md:py-14">
+          {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
+          {article.cover && <img src={article.cover} alt="" className="mb-8 block h-auto w-full rounded-[18px] md:mb-10" data-testid="news-article-cover" />}
+          {article.lead && <p className="m-0 mb-6 text-[21px] leading-[1.45] font-medium tracking-[-0.02em] md:text-[24px]" data-testid="news-article-lead">{article.lead}</p>}
+          <div className={PROSE} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
+        </article>
+        <div className="mx-auto w-full max-w-[60rem] rounded-[28px] bg-white px-5 py-6 text-neutral-900 md:px-16 md:py-10">
+          <Comments news={article.id} look="site" back={href + '#comments'} />
         </div>
-      )}
-      <article className="mx-auto max-w-3xl px-4 pt-10 pb-12 md:px-8 md:pt-14 md:pb-16">
-        {article.cover && <WholeCover src={article.cover} />}
-        {article.lead && (
-          <p className="m-0 mb-6 text-xl leading-relaxed font-medium text-white" data-testid="news-article-lead">
-            {article.lead}
-          </p>
-        )}
-        <div className={PROSE} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
-      </article>
-      {/* Комментарии — в тёмной теме платформы поддеревом (`data-theme-scope`) ✳ 16.12.2026: поля и кнопки общие с кабинетами. */}
-      <div data-theme-scope="dark" className="mx-auto mb-14 max-w-3xl rounded-3xl bg-white/[0.06] px-4 py-6 text-neutral-900 ring-1 ring-white/10 md:mb-20 md:px-8 md:py-8">
-        <Comments news={article.id} look="site" back={href + '#comments'} />
       </div>
       <NewsReader slug={article.slug} />
       {more.length > 0 && (
-        <section className="border-t border-white/10">
-          <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
-            <h2 className={`${CONDENSED} m-0 text-3xl text-yellow-400 md:text-4xl`}>Ещё новости</h2>
-            <ul className="mt-8 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
-              {more.map((n) => (
-                <NewsCardItem key={n.slug} n={n} />
-              ))}
-            </ul>
-          </div>
+        <section className={`${INNER} pt-14 md:pt-20`}>
+          <h2 className={`${HEADING} m-0 mb-6 md:mb-9`}>Ещё новости</h2>
+          <ul className="m-0 grid list-none gap-x-4 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">{more.map((n) => <NewsCardItem key={n.slug} n={n} />)}</ul>
         </section>
       )}
     </SiteFrame>

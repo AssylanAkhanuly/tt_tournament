@@ -37,20 +37,20 @@ export function TablePagination({
   page,
   pages,
   onPage,
-  dark = false,
+  site = false,
 }: {
   page: number;
   pages: number;
   onPage: (page: number) => void;
-  /** Тёмная страница сайта ✳ 16.12.2026: без черты, номера белые, текущий — золотой. */
-  dark?: boolean;
+  /** Страница сайта: номера крупнее, текущий — тёмно-синий. */
+  site?: boolean;
 }) {
   if (pages <= 1) return null;
   return (
     <div
       className={
-        dark
-          ? 'flex shrink-0 justify-center px-6 pt-2 pb-6 [&_button]:text-white [&_button:hover]:bg-white/10 [&_[aria-current=page]]:bg-yellow-400! [&_[aria-current=page]]:text-sky-950! [&_[data-active=true]]:bg-yellow-400! [&_[data-active=true]]:text-sky-950!'
+        site
+          ? 'flex shrink-0 justify-center px-6 pt-10 [&_button]:text-[16px] [&_button]:text-sky-950 [&_button:hover]:bg-white [&_[aria-current=page]]:bg-sky-950! [&_[aria-current=page]]:text-white! [&_[data-active=true]]:bg-sky-950! [&_[data-active=true]]:text-white!'
           : 'flex shrink-0 justify-center px-6 py-2'
       }
     >

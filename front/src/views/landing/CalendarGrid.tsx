@@ -132,14 +132,14 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
     row.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const arrow = 'flex size-9 items-center justify-center rounded-full text-yellow-400 ring-1 ring-white/20 hover:bg-white/10';
+  const arrow = 'flex size-9 items-center justify-center rounded-full bg-neutral-100 text-sky-950 outline-offset-2 outline-sky-950 transition-colors hover:bg-sky-950 hover:text-white focus-visible:outline-2';
   return (
-    <section className="rounded-3xl bg-sky-900/80 p-5 text-white ring-1 ring-white/10 ring-inset" data-testid="calendar-grid">
+    <section className="rounded-[26px] bg-white p-6 text-sky-950" data-testid="calendar-grid">
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, -1) })} scroll={false} aria-label="Предыдущий месяц" className={arrow} data-testid="calendar-prev">
           <ChevronLeft className="size-4" aria-hidden />
         </Link>
-        <span className="font-[family-name:var(--font-poster)] text-lg font-bold uppercase" data-testid="calendar-month" data-month={shown}>
+        <span className="text-[20px] font-medium tracking-[-0.035em]" data-testid="calendar-month" data-month={shown}>
           {monthLabel(shown)}
         </span>
         <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, 1) })} scroll={false} aria-label="Следующий месяц" className={arrow} data-testid="calendar-next">
@@ -148,7 +148,7 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
       </div>
       <div className="grid grid-cols-7 text-center">
         {WEEKDAYS.map((d) => (
-          <span key={d} className="pb-2 text-xs font-medium text-white/50">{d}</span>
+          <span key={d} className="pb-2 text-xs font-medium text-neutral-700">{d}</span>
         ))}
       </div>
       {/* Полоса и круги лежат отдельным слоем под числами и переезжают на новое место, а не гаснут и загораются заново
@@ -161,12 +161,12 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
           // Край полосы — по кругу у начала и конца, до края клетки — внутри.
           const left = has ? (from === span.from && starts ? `calc(${((from % 7) + 0.5) * COL}% - 1.25rem)` : `${(from % 7) * COL}%`) : `${3 * COL}%`;
           const right = has ? (to === span.to && ends ? `calc(${(6.5 - (to % 7)) * COL}% - 1.25rem)` : `${(6 - (to % 7)) * COL}%`) : `${3 * COL}%`;
-          return <span key={w} className={`absolute h-10 rounded-full bg-white/10 transition-[left,right,opacity] ${EASE} ${has ? '' : 'opacity-0'}`} style={{ left, right, top: `${w * ROW}rem` }} aria-hidden />;
+          return <span key={w} className={`absolute h-10 rounded-full bg-(--pv-page) transition-[left,right,opacity] ${EASE} ${has ? '' : 'opacity-0'}`} style={{ left, right, top: `${w * ROW}rem` }} aria-hidden />;
         })}
         {marks.map((at, k) => (
           <span
             key={k}
-            className={`absolute size-10 rounded-full bg-yellow-400 transition-[left,top,opacity,scale] ${EASE} ${at < 0 ? 'scale-50 opacity-0' : ''}`}
+            className={`absolute size-10 rounded-full bg-sky-950 transition-[left,top,opacity,scale] ${EASE} ${at < 0 ? 'scale-50 opacity-0' : ''}`}
             style={at < 0 ? undefined : { left: `calc(${((at % 7) + 0.5) * COL}% - 1.25rem)`, top: `${Math.floor(at / 7) * ROW}rem` }}
             aria-hidden
           />
@@ -176,9 +176,9 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
             const inMonth = day.startsWith(shown);
             const here = inMonth ? items.filter((i) => covers(i, day)) : [];
             const on = marks.includes(n);
-            const cell = `relative flex size-10 items-center justify-center justify-self-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-yellow-400 ${EASE} ${
-              on ? 'font-semibold text-sky-950' : inMonth ? 'text-white' : 'text-white/30'
-            } ${day === today && !on ? 'ring-1 ring-neutral-900 ring-inset' : ''}`;
+            const cell = `relative flex size-10 items-center justify-center justify-self-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sky-950 ${EASE} ${
+              on ? 'font-semibold text-white' : inMonth ? 'text-sky-950' : 'text-neutral-400'
+            } ${day === today && !on ? 'ring-1 ring-sky-950 ring-inset' : ''}`;
             const data = { 'data-testid': 'calendar-day', 'data-day': day, 'data-count': here.length, 'data-selected': on || undefined, 'data-range': (n >= span.from && n <= span.to) || undefined };
             const own = here.find((i) => i.startsOn === day) ?? here[0];
             return own ? (
@@ -188,11 +188,11 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
                 onClick={(e) => pick(e, day, own)}
                 title={here.map((i) => i.title).join('\n')}
                 aria-current={day === today ? 'date' : undefined}
-                className={`${cell} font-semibold ${on ? 'text-sky-950' : 'hover:bg-white/15'}`}
+                className={`${cell} font-semibold ${on ? 'text-white' : 'hover:bg-sky-950/10'}`}
                 {...data}
               >
                 {Number(day.slice(8))}
-                <span className="absolute bottom-1 size-1 rounded-full bg-yellow-400" aria-hidden />
+                <span className="absolute bottom-1 size-1 rounded-full bg-(--pv-second)" aria-hidden />
               </Link>
             ) : (
               <span key={day} className={cell} aria-current={day === today ? 'date' : undefined} {...data}>

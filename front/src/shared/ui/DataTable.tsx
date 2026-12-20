@@ -169,28 +169,27 @@ export function DataTable<T>({
     // поиск, отбор и кнопки — отдельными элементами над узором, стеклом обёрнута только сама таблица.
     <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare || site ? '' : 'gap-3 md:m-3')} data-testid={testId}>
       {site && (search || filters || actions) ? (
-        // ✳ 16.12.2026 — тёмная, как поиск календаря (`HeroSearch dark`): кнопки отбора и выгрузки полупрозрачные.
-        <div className="flex shrink-0 items-center justify-center gap-2 px-5 pb-10 md:gap-3 md:pb-12 [&>:not(form)_button]:h-12 [&>:not(form)_button]:rounded-2xl [&>:not(form)_button]:border-0 [&>:not(form)_button]:bg-white/10 [&>:not(form)_button]:text-white [&>:not(form)_button]:hover:bg-white/20 [&>button]:h-12 [&>button]:rounded-2xl [&>button]:border-0 [&>button]:bg-white/10 [&>button]:text-white [&>button]:hover:bg-white/20" data-testid="table-site-bar">
+        // ✳ 20.12.2026 — новый вид сайта: поиск и кнопки белыми таблетками, как у календаря и документов (`HeroSearch`).
+        <div className="flex shrink-0 items-center gap-2 px-3 pt-4 pb-8 md:flex-wrap md:px-8 md:pt-5 md:pb-10 [&>:not(form)_button]:h-14 [&>:not(form)_button]:rounded-full [&>:not(form)_button]:border-0 [&>:not(form)_button]:bg-white max-md:[&>:not(form)_button]:w-14 max-md:[&>:not(form)_button]:min-w-14 max-md:[&>:not(form)_button]:p-0 md:[&>:not(form)_button]:px-6 [&>:not(form)_button]:text-[15px] [&>:not(form)_button]:text-sky-950 [&>:not(form)_button]:hover:bg-sky-950 [&>:not(form)_button]:hover:text-white [&>button]:h-14 [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-white max-md:[&>button]:w-14 max-md:[&>button]:min-w-14 max-md:[&>button]:p-0 md:[&>button]:px-6 [&>button]:text-[15px] [&>button]:text-sky-950 [&>button]:hover:bg-sky-950 [&>button]:hover:text-white" data-testid="table-site-bar">
           {search && (
             <form
               role="search"
-              className="flex w-full max-w-2xl min-w-0 items-center gap-2 rounded-2xl bg-sky-900/80 p-1.5 pl-5 ring-1 ring-white/10 focus-within:ring-yellow-400"
+              className="flex h-14 w-full min-w-0 flex-1 items-center gap-2 rounded-full bg-white pr-1 pl-6 outline-offset-2 outline-sky-950 focus-within:outline-2 md:max-w-md md:flex-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 // Отбор уже применён — на телефоне убираем клавиатуру, чтобы показать строки.
                 (document.activeElement as HTMLElement | null)?.blur();
               }}
             >
-              <Search className="size-5 shrink-0 text-yellow-400" aria-hidden />
               <input
                 value={query}
                 onChange={(e) => onQuery(e.target.value)}
                 placeholder={search.placeholder}
                 aria-label="Поиск"
-                className="h-11 min-w-0 flex-1 border-0 bg-transparent text-base text-ellipsis text-white outline-none placeholder:text-white/50"
+                className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-base text-ellipsis text-sky-950 outline-none placeholder:text-neutral-600"
                 data-testid={search.testId}
               />
-              <button type="submit" className="h-11 shrink-0 cursor-pointer rounded-xl border-0 bg-yellow-400 px-5 font-[family-name:var(--font-poster)] text-sm font-bold text-sky-950 uppercase hover:bg-yellow-300 md:px-7">
+              <button type="submit" className="h-12 shrink-0 cursor-pointer rounded-full border-0 bg-sky-950 px-6 font-[inherit] text-[15px] font-medium text-white transition-colors hover:bg-sky-900">
                 Найти
               </button>
             </form>
@@ -309,7 +308,7 @@ export function DataTable<T>({
         )}
         {/* Страницы — в самом конце списка, после последней строки, а не
             прибиты к низу области ✳ (03.11.2026, решение владельца продукта). */}
-        <TablePagination page={view.page} pages={view.pages} onPage={onPage} dark={site} />
+        <TablePagination page={view.page} pages={view.pages} onPage={onPage} site={site} />
       </div>
     </div>
   );

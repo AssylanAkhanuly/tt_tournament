@@ -22,7 +22,7 @@ function split(name: string): { surname: string; rest: string } {
 /** `photo` ✳ (09.12.2026) — снимок спортсмена; нет — заглушка фигуры своего пола. */
 export type RatingCardData = { userId: string; name: string; value: number | null; region: string; birthYear: number | null; sex: string; photo?: string | null; /** Снимок «в рост» без фона — вместо аватара ✳ (12.12.2026). */ figure?: string | null };
 
-export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card', dark = false }: { r: RatingCardData; place: number; onOpen: () => void; testId?: string; dark?: boolean }) {
+export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card', site = false }: { r: RatingCardData; place: number; onOpen: () => void; testId?: string; site?: boolean }) {
   const { surname, rest } = split(r.name);
   return (
     <PlayerCard
@@ -36,7 +36,7 @@ export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card', dar
         { label: 'Год', value: r.birthYear ? String(r.birthYear) : '—' },
       ]}
       onPress={onOpen}
-      dark={dark}
+      site={site}
       testId={testId}
       data={{ player: r.name }}
     />
@@ -44,13 +44,13 @@ export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card', dar
 }
 
 /** `site` — на странице сайта: без серой подложки, в колонке сайта. */
-export const SITE_CARDS = 'mx-auto grid w-full max-w-[1448px] gap-4 px-5 pb-14 sm:grid-cols-2 md:gap-5 md:px-8 xl:grid-cols-3 xl:px-16';
+export const SITE_CARDS = 'grid w-full gap-3 px-3 sm:grid-cols-2 md:gap-4 md:px-8 xl:grid-cols-3';
 
 export function RatingCards({ rows, first, onOpen, site }: { rows: RatingProfile[]; first: number; onOpen: (userId: string) => void; site?: boolean }) {
   return (
     <div className={site ? SITE_CARDS : 'grid gap-4 p-4 sm:grid-cols-2 2xl:grid-cols-3'} data-testid="rating-cards">
       {rows.map((r, i) => (
-        <RatingPlayerCard key={r.userId} r={r} place={first + i + 1} onOpen={() => onOpen(r.userId)} dark={site} />
+        <RatingPlayerCard key={r.userId} r={r} place={first + i + 1} onOpen={() => onOpen(r.userId)} site={site} />
       ))}
     </div>
   );

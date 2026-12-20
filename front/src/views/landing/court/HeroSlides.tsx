@@ -14,7 +14,7 @@ import { A11y, Autoplay, Keyboard } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
 
-import { FILL } from './courtKit';
+import { FILL } from './courtStyles';
 import { Tongue } from './Tongue';
 
 export type Slide = { id: string; title: string; note?: string; image: string; /** Какой частью снимка смотрит кадр: телефон и широкий экран. */ at?: string; href?: string; label?: string };

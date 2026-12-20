@@ -10,12 +10,12 @@ import { Fragment, type ReactNode } from 'react';
 
 import type { SiteSettings } from '@/server/site/settings';
 
+import { INNER } from './court/courtStyles';
 import { PageHero } from './PageHero';
-import { CONTAINER } from './shot';
 import { HEADING, SiteFrame } from './SiteFrame';
 
 const EDITION = '20 декабря 2026 года';
-const LINK = 'font-semibold text-yellow-400 hover:underline';
+const LINK = 'font-medium underline decoration-1 underline-offset-4 hover:no-underline';
 
 /** Пункт: текст, перечень под ним, подпункты (1.1.1) и абзацы после. */
 type Clause = { text: ReactNode; list?: string[]; sub?: Clause[]; after?: ReactNode[] };
@@ -187,11 +187,11 @@ function ClauseBody({ clause, no }: { clause: Clause; no: string }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0">
-        <span className="mr-2 font-semibold text-white">{no}.</span>
+        <span className="mr-2 font-semibold">{no}.</span>
         {clause.text}
       </p>
       {clause.list && (
-        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-6 marker:text-yellow-400">
+        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-6">
           {clause.list.map((item, i) => (
             <li key={item}>
               {item}
@@ -218,12 +218,10 @@ function ClauseBody({ clause, no }: { clause: Clause; no: string }) {
 
 export function PrivacyView({ contacts }: { contacts: SiteSettings['contacts'] }) {
   return (
-    <SiteFrame testId="site-privacy" dark>
-      <PageHero title="Политика конфиденциальности" dark>
-        <p className="m-0 text-sm text-white/60">Редакция от {EDITION}</p>
-      </PageHero>
-      <div className={CONTAINER}>
-        <div className="mx-auto flex max-w-3xl flex-col gap-4 pt-4 pb-14 text-base leading-relaxed text-white/80 md:pb-20">
+    <SiteFrame testId="site-privacy">
+      <PageHero title="Политика конфиденциальности" note={`Редакция от ${EDITION}`} long tabs={false} />
+      <div className={`${INNER} pt-8 md:pt-12`}>
+        <div className="mx-auto flex max-w-[60rem] flex-col gap-4 rounded-[28px] bg-white px-5 py-8 text-[16px] leading-[1.65] text-sky-950 md:px-16 md:py-14 md:text-[17px]">
           {INTRO.map((p) => (
             <p key={p} className="m-0">
               {p}
@@ -231,7 +229,7 @@ export function PrivacyView({ contacts }: { contacts: SiteSettings['contacts'] }
           ))}
           {sections(contactClause(contacts.email)).map((s, i) => (
             <Fragment key={s.title}>
-              <h2 className={`${HEADING} m-0 mt-8 text-white`}>
+              <h2 className={`${HEADING} m-0 mt-8`}>
                 {i + 1}. {s.title}
               </h2>
               {s.clauses.map((c, k) => (

@@ -24,7 +24,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { useSession, workspacesOf } from '@/entities/session';
-import { FullScreen, SiteHeader } from '@/shared/kit/app';
+import { FullScreen, SiteHeader, useNarrow } from '@/shared/kit/app';
 import { useInSiteFrame } from '@/shared/lib/siteFrame';
 import { AppShell, type ShellSubItem } from '@/widgets/app-shell';
 
@@ -73,7 +73,7 @@ export function RatingShell({
   home = '/gsk/calendar',
   sections,
   section,
-  dark = false,
+  plain = false,
   children,
 }: {
   /** Заголовок — только когда он и есть содержание (имя спортсмена). */
@@ -97,24 +97,24 @@ export function RatingShell({
    *  `sections` у `RoleShell`); `sub` тогда — виды выбранной вкладки. */
   sections?: { label: string; href: string; dot?: boolean; disabled?: boolean }[];
   section?: string;
-  /** На сайте — тёмная страница (лист рейтинга). */
-  dark?: boolean;
+  /** На сайте — без своей подложки (лист рейтинга). */
+  plain?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
   const path = usePathname() || '/rating';
   const { user, loading, isGskChairman, signOut } = useSession();
   const inSite = useInSiteFrame();
+  const narrow = useNarrow();
 
   // Рамка сайта ✳ (03.12.2026, SITE.md): шапку и подвал сайта положил макет маршрута (`app/rating/layout.tsx`),
   // здесь — только тело. С 04.12.2026 — для всех, вошедших тоже, и сессию не ждёт (решение владельца продукта:
   // «гость платформы не видит, в неё — только через вход»); тело — на всю ширину, без своей шапки; страница прокручивается целиком, как остальные страницы сайта.
   if (inSite) {
     return (
-      // ✳ 16.12.2026 (рамка сайта — по образцу toulousefc.com): лист — тёмная страница, как календарь (`dark`; отступы и
-      // белый текст — у `SiteFrame dark` страницы, вместе с шапкой раздела); карточка
-      // спортсмена пока светлая — белой скруглённой панелью под закреплённой полосой, как непереведённые страницы.
-      <div className={dark ? 'flex flex-col' : 'mx-2 mt-20 mb-28 flex flex-col overflow-hidden rounded-[28px] bg-white text-neutral-900 md:mx-6 md:mt-28 md:rounded-[40px]'} data-testid="rating-site-body">
+      // ✳ 20.12.2026 — новый вид сайта: лист (`plain`) лежит прямо на странице, карточка спортсмена — на широком экране
+      // тёмно-синей (`data-theme-scope`: её блоки — из кабинета, а он тёмный), на телефоне — белой.
+      <div data-theme-scope={plain || narrow ? undefined : 'dark'} className={plain ? 'flex flex-col' : 'mx-3 mt-4 flex flex-col overflow-hidden rounded-[28px] bg-white text-neutral-900 md:mx-8 md:mt-6 md:bg-sky-950'} data-testid="rating-site-body">
         {title && <h1 className="mx-auto w-full max-w-7xl px-4 pt-6 pb-4 text-xl font-semibold tracking-tight md:px-8">{title}</h1>}
         {children}
       </div>

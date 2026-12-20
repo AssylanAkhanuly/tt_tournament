@@ -1,7 +1,7 @@
 'use client';
 
 /* Полоса отбора под поиском шапки ✳ (12.12.2026, просьба владельца продукта; SITE.md «Шапка страницы») — месяцы
-   календаря, папки документов. Стоит по центру и растёт от середины до полной ширины страницы; не поместилась —
+   календаря, папки документов. Начинается от левого края; не поместилась —
    прокручивается, край тает с той стороны, куда ещё есть что листать, там же — стрелка (на телефоне листают пальцем).
    `first` — пункт, который не прокручивается («Предстоящие»). Внутри — ссылки с отбором: страницу рисует сервер.
    Пункт с `data-near` при открытии оказывается в видимой части. */
@@ -9,9 +9,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-/** Стрелка поверх полосы ✳ 16.12.2026 — тёмная (страницы с полосой — календарь и документы — тёмные): непрозрачная,
-    чтобы пункты под ней не просвечивали. */
-const ARROW = 'absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-sky-900 p-0 text-white ring-1 ring-white/15 hover:bg-sky-800 md:flex';
+/** Стрелка поверх полосы — непрозрачная, чтобы пункты под ней не просвечивали. */
+const ARROW = 'absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-sky-950 p-0 text-white hover:bg-sky-900 md:flex';
 
 export function CenterStrip({ label, first, current, testId, children }: {
   label: string;
@@ -41,7 +40,7 @@ export function CenterStrip({ label, first, current, testId, children }: {
 
   const go = (by: number) => track.current?.scrollBy({ left: by * track.current.clientWidth * 0.7, behavior: 'smooth' });
   return (
-    <nav aria-label={label} className="flex w-full items-center justify-center gap-2" data-testid={testId}>
+    <nav aria-label={label} className="flex w-full items-center gap-2" data-testid={testId}>
       {first}
       <div className="relative min-w-0">
         <div

@@ -37,7 +37,7 @@ function Card({ r }: { r: PublicReferee }) {
         { label: 'Рейтинг', value: pointsText(r.total), testId: 'public-referee-total' },
         { label: 'Категория', value: r.category?.replace(/^Судья\s+/i, '') ?? '—' },
       ]}
-      dark
+      site
       testId="public-referee-row"
       data={{ name: r.name }}
     />

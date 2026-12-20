@@ -16,7 +16,6 @@ export const metadata: Metadata = { title: 'Календарь — Федера�
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-const NEAREST = 3;
 
 /** Последний день месяца `ГГГГ-ММ`. */
 function lastDay(ym: string): string {
@@ -52,7 +51,6 @@ export default async function CalendarPage({ searchParams }: { searchParams: SP 
       gridMonth={gridMonth}
       items={month ? inMonth : ahead}
       gridItems={gridItems}
-      nearest={ahead.filter((i) => i.startsOn && i.startsOn >= today && !i.cancelled).slice(0, NEAREST)}
       months={months}
       regions={regionsOf(all)}
       params={{ category: f.category, region: f.region, q: f.q }}

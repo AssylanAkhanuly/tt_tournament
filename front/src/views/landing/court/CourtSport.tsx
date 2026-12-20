@@ -4,15 +4,16 @@
    две пятёрки вокруг снимка, сборная — мужчины слева, женщины справа. */
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 
 import { num2 } from '@/entities/rating/lib/format';
 import type { LandingLeader } from '@/server/site/landing';
 import { placeholderFigure } from '@/shared/lib/figure';
 
-import { dateTile } from '../format';
 import { IconNext, IconPrev, IconTeam } from './courtIcons';
-import { H2, H2_SIZE, Head, HEAD_LINK, INNER, stepRow, Strip } from './courtKit';
+import { Head, stepRow, Strip } from './courtKit';
+import { H2, H2_SIZE, HEAD_LINK, INNER } from './courtStyles';
+import { EventCard } from './EventCard';
 import { IMG, type DesignProps } from './parts';
 
 /* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
@@ -25,44 +26,11 @@ const EVENTS = 4;
 /** Своя обложка есть не у всех турниров — тогда снимки с соревнований федерации по кругу. */
 const PHOTOS = [`${IMG}/arena.webp`, '/landing/more/gallery.webp', `${IMG}/rally.webp`, '/landing/more/competitions.webp'];
 
-/** Дата крупно: «19–20 дек», «30 янв – 2 февр». */
-function When({ t }: { t: Event }) {
-  const [a, b] = [dateTile(t.startsOn), dateTile(t.endsOn)];
-  if (!a) return <span className="text-[16px]">Дата уточняется</span>;
-  const range = b && t.endsOn !== t.startsOn;
-  return (
-    <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className="text-[44px] leading-none font-medium tracking-[-0.06em] tabular-nums xl:text-[54px]">{a.day}{range && `–${b.day}`}</span>
-      <span className="text-[16px]">{range && b.month !== a.month ? `${a.month} – ${b.month}` : a.month}</span>
-    </span>
-  );
-}
+/** Начался ли уже: у турнира идут матчи или сегодня его день, а время начала прошло. */
+const liveOn = (t: Event, today: string) => t.status === 'in_progress' || (!!t.startsOn && t.startsOn <= today && (t.endsOn ?? t.startsOn) >= today);
 
-const MIN = 60_000;
-
-/** Отсчёт до начала (структура сайта федерации, 19.12.2026: «Ближайшие турниры, отсчёт до начала»): «Через 26 д 17 ч»,
- *  начался — «Идёт». Время — только в браузере: у сервера оно другое, и разметка разошлась бы. */
-function Countdown({ t, today }: { t: Event; today: string }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const first = window.setTimeout(tick, 0);
-    const id = window.setInterval(tick, MIN / 2);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(id);
-    };
-  }, []);
-  const left = t.startsAt && now !== null ? new Date(t.startsAt).getTime() - now : null;
-  const live = t.status === 'in_progress' || (!!t.startsOn && t.startsOn <= today && (t.endsOn ?? t.startsOn) >= today && (left === null || left <= 0));
-  if (!live && (left === null || left <= 0)) return null;
-  const m = Math.ceil((left ?? 0) / MIN);
-  const [d, h] = [Math.floor(m / 1440), Math.floor((m % 1440) / 60)];
-  return <span className={`absolute bottom-3.5 left-3.5 rounded-full px-3.5 py-2 text-[15px] leading-none font-semibold tabular-nums ${live ? 'bg-(--pv-second) text-(--pv-on-second)' : 'bg-white text-sky-950'}`} data-testid="preview-countdown">{live ? 'Идёт' : d ? `Через ${d} д ${h} ч` : `Через ${h} ч ${m % 60} мин`}</span>;
-}
-
-/** Соревнования ✳ 20.12.2026 (просьба владельца продукта: «переделай»): снимок во всю карточку, дата — в вырезе угла, как знак
- *  в «язычке» первого экрана; на снимке — отсчёт до начала. На телефоне карточки листаются. */
+/** Соревнования ✳ 20.12.2026 (просьба владельца продукта: «переделай»): четыре ближайших карточками (`EventCard`). На
+ *  телефоне карточки листаются. */
 export function Events({ list, today }: { list: Event[]; today: string }) {
   if (!list.length) return null;
   return (
@@ -71,19 +39,7 @@ export function Events({ list, today }: { list: Event[]; today: string }) {
       <ul className="m-0 -mx-5 flex list-none snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
         {list.slice(0, EVENTS).map((t, i) => (
           <li key={t.id} className="w-[76vw] max-w-[340px] shrink-0 snap-start lg:w-auto lg:max-w-none">
-            <Link href={`/competitions/${t.id}`} className="group flex flex-col gap-4 rounded-[26px] text-sky-950 outline-offset-6 outline-(--pv-accent) focus-visible:outline-2" data-testid="preview-event">
-              <span className="relative block aspect-[4/5] overflow-hidden rounded-[26px] rounded-tl-none bg-sky-950 [--r:26px]">
-                <img src={t.cover ?? PHOTOS[i % PHOTOS.length]} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-                {/* Вырез с датой: два обратных уголка — чтобы край снимка огибал его плавно. */}
-                <span className="absolute -top-px -left-px rounded-br-[var(--r)] bg-(--pv-page) pr-5 pb-4 pl-1">
-                  <When t={t} />
-                  <i className="absolute top-0 left-full size-(--r) bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--r)-.5px),var(--pv-page)_var(--r))]" aria-hidden />
-                  <i className="absolute top-full left-0 size-(--r) bg-[radial-gradient(circle_at_100%_100%,transparent_calc(var(--r)-.5px),var(--pv-page)_var(--r))]" aria-hidden />
-                </span>
-                <Countdown t={t} today={today} />
-              </span>
-              <span className="flex flex-col gap-1"><span className="line-clamp-3 text-[22px] leading-[1.15] font-medium tracking-[-0.035em] text-balance decoration-1 underline-offset-4 group-hover:underline xl:text-[25px]">{t.name}</span>{t.city && <span className="text-[16px] text-neutral-700">{t.city}</span>}</span>
-            </Link>
+            <EventCard href={`/competitions/${t.id}`} title={t.name} note={t.city || undefined} from={t.startsOn} to={t.endsOn} startsAt={t.startsAt} photo={t.cover ?? PHOTOS[i % PHOTOS.length]} state={liveOn(t, today) ? 'live' : 'upcoming'} testId="preview-event" />
           </li>
         ))}
       </ul>

@@ -1,7 +1,5 @@
 'use client';
 
-/* ✳ 16.12.2026 — снимки альбома и плитки видео под тёмную страницу (рамка сайта по образцу toulousefc.com). */
-
 /* Живые части галереи сайта ✳ (03.12.2026, SITE.md «Документы и галерея»): сетка фото альбома с просмотром на весь
    экран и плитка ролика YouTube.
 
@@ -41,13 +39,13 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
   const photo = open === null ? null : photos[open];
   return (
     <>
-      <ul className="m-0 list-none columns-2 gap-2 p-0 sm:columns-3 lg:columns-4 xl:columns-5 2xl:columns-6" data-testid="album-grid">
+      <ul className="m-0 list-none columns-2 gap-2 p-0 sm:columns-3 md:gap-3 lg:columns-4" data-testid="album-grid">
         {photos.map((p, i) => (
-          <li key={p.id} className="relative mb-2 break-inside-avoid">
+          <li key={p.id} className="relative mb-2 break-inside-avoid md:mb-3">
             <button
               type="button"
               onClick={() => setOpen(i)}
-              className="group block w-full overflow-hidden rounded-2xl bg-sky-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
+              className="group block w-full cursor-pointer overflow-hidden rounded-[18px] border-0 bg-sky-950/10 p-0 outline-offset-2 outline-(--pv-accent) focus-visible:outline-2"
               aria-label={p.caption || `${title}, фото ${i + 1}`}
               data-testid="album-photo-open"
             >
@@ -71,7 +69,7 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
                       <a
                         href={photo.url}
                         download
-                        className="inline-flex h-9 items-center gap-2 border border-white/30 px-3 text-sm font-semibold text-white hover:bg-white/10"
+                        className="inline-flex h-10 items-center gap-2 rounded-full border border-white/40 px-4 text-sm font-medium text-white hover:bg-white/10"
                         data-testid="lightbox-download"
                       >
                         <Download className="size-4" aria-hidden /> Скачать
@@ -114,7 +112,7 @@ export function VideoTile({ video }: { video: VideoCard }) {
   const [broken, setBroken] = useState(false);
   return (
     <li className="flex flex-col" data-testid="video-card" data-youtube-id={video.youtubeId}>
-      <div className="relative aspect-video overflow-hidden rounded-3xl bg-sky-900">
+      <div className="relative aspect-video overflow-hidden rounded-[22px] bg-sky-950">
         {playing ? (
           <iframe
             src={youtubeEmbedUrl(video.youtubeId, true)}
@@ -136,23 +134,23 @@ export function VideoTile({ video }: { video: VideoCard }) {
               onError={() => setBroken(true)}
             />
             <span className="absolute inset-0 flex items-center justify-center">
-              <span className="flex size-16 items-center justify-center rounded-full bg-yellow-400 text-sky-950 transition group-hover:scale-110">
+              <span className="flex size-16 items-center justify-center rounded-full bg-white text-sky-950 transition group-hover:scale-110">
                 <Play className="ml-1 size-7 fill-current" aria-hidden />
               </span>
             </span>
             {video.isLive && (
-              <span className="absolute top-3 left-3 rounded-md bg-rose-600 px-2 py-1 text-[11px] font-bold tracking-widest text-white uppercase" data-testid="video-live">
+              <span className="absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[14px] leading-none font-semibold text-(--pv-on-second)" data-testid="video-live">
                 Трансляция
               </span>
             )}
           </button>
         )}
       </div>
-      <div className="flex flex-col gap-1 py-3">
-        <time dateTime={video.publishedOn} className="text-xs font-semibold tracking-widest text-yellow-400 uppercase">
+      <div className="flex flex-col gap-1.5 pt-4">
+        <time dateTime={video.publishedOn} className="text-[14px] text-neutral-700">
           {newsDate(video.publishedOn)}
         </time>
-        <p className="m-0 font-[family-name:var(--font-poster)] text-xl leading-[1.05] font-bold text-white uppercase" data-testid="video-card-title">
+        <p className="m-0 text-[20px] leading-[1.2] font-medium tracking-[-0.035em] text-sky-950 md:text-[22px]" data-testid="video-card-title">
           {video.title}
         </p>
       </div>

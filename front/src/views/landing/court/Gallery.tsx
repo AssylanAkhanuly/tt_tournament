@@ -11,7 +11,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 
-import { FILL, Head, HEAD_LINK, INNER, WIDE } from './courtKit';
+import { Head } from './courtKit';
+import { FILL, HEAD_LINK, INNER, WIDE } from './courtStyles';
 import type { DesignProps } from './parts';
 
 type Album = DesignProps['data']['media']['albums'][number];

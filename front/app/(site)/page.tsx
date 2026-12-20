@@ -5,7 +5,8 @@ import { publishedBanners } from '@/server/site/banners';
 import { landingData } from '@/server/site/landing';
 import { publishedPartners } from '@/server/site/partners';
 import { siteSettings } from '@/server/site/settings';
-import { LandingView } from '@/views/landing/LandingView';
+import { localToday } from '@/server/http/drf';
+import { CourtHome } from '@/views/landing/court/CourtDesign';
 
 /* Корень — главная сайта федерации ✳ (30.11.2026; до того перенаправлял на /login). Данные — прямо из базы,
    страница пересобирается не чаще раза в пять минут: соревнования и рейтинг меняются по дням, а не по секундам. */
@@ -19,5 +20,5 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const [data, banners, partners, settings] = await Promise.all([landingData(), publishedBanners(db()), publishedPartners(db()), siteSettings()]);
-  return <LandingView data={data} banners={banners} partners={partners} settings={settings} />;
+  return <CourtHome data={data} banners={banners} partners={partners} settings={settings} today={localToday()} />;
 }

@@ -5,16 +5,8 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 
 import { IconNext, IconPrev } from './courtIcons';
+import { H2, H2_SIZE, WIDE } from './courtStyles';
 
-export const INNER = 'px-3 md:px-8';
-export const H2 = 'm-0 font-medium tracking-[-0.045em] text-balance text-sky-950';
-export const H2_SIZE = 'text-[30px] leading-[1.06] md:text-[48px]';
-export const PILL = 'inline-flex h-8 w-fit items-center rounded-full border px-3 text-[13px] leading-none';
-/** Ссылка на раздел справа от заголовка блока. */
-export const HEAD_LINK = `${PILL} border-sky-950/25 whitespace-nowrap text-sky-950 transition-colors hover:bg-sky-950 hover:text-white`;
-export const FILL = 'absolute inset-0 size-full object-cover';
-/** Блок или лента во всю ширину экрана из колонки страницы. */
-export const WIDE = 'ml-[calc(50%-50vw)] w-screen';
 /** Карточки ленты уходят за оба края окна, а первая в покое стоит по левому краю колонки. */
 const EDGE = 'scroll-px-[max(1.25rem,calc(50vw-42.25rem))] px-[max(1.25rem,calc(50vw-42.25rem))] md:scroll-px-[max(2.75rem,calc(50vw-42.25rem))] md:px-[max(2.75rem,calc(50vw-42.25rem))]';
 const SCROLL = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';

@@ -9,15 +9,16 @@
    на табло и вещательной сетке (своя палитра). */
 
 /** Где класса `dark` нет: сайт и вещание — разделом с подстраницами (`NOT_APP`) или ровно адресом (`NOT_APP_EXACT`).
- *  Карточка спортсмена `/rating/<id>` — для вошедших и собрана из виджетов кабинета: тема ей нужна. */
-export const NOT_APP = ['/calendar', '/competitions', '/news', '/gallery', '/teams', '/federation', '/documents', '/partners', '/contacts', '/privacy', '/preview', '/scoreboard', '/bracket'];
-export const NOT_APP_EXACT = ['/', '/rating', '/rating/referees'];
+ *  ✳ 20.12.2026 карточка спортсмена `/rating/<id>` — тоже страница сайта, а сайт светлый; в кабинете она — `/gsk/rating/<id>`. */
+export const NOT_APP = ['/calendar', '/competitions', '/news', '/gallery', '/teams', '/federation', '/documents', '/partners', '/contacts', '/privacy', '/rating', '/preview', '/scoreboard', '/bracket'];
+export const NOT_APP_EXACT = ['/'];
 
 export const darkReady = (path: string) => !NOT_APP_EXACT.includes(path) && !NOT_APP.some((p) => path === p || path.startsWith(p + '/'));
 
-/** Класс `dark` на `<html>` — по адресу: кабинет или нет. */
+/** Класс `dark` на `<html>` — по адресу: кабинет или нет. Страница «не найдено» бывает по любому адресу, а рамка у неё —
+ *  сайта (`data-site`): она светлая ✳ 21.12.2026. */
 export function applyTheme(path: string) {
-  document.documentElement.classList.toggle('dark', darkReady(path));
+  document.documentElement.classList.toggle('dark', darkReady(path) && !document.querySelector('[data-site]'));
 }
 
 /** Скрипт до первой отрисовки: без него тёмная страница мигала бы белым. Повторяет `applyTheme`. */
