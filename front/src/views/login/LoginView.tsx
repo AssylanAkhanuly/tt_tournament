@@ -120,7 +120,18 @@ export function LoginView() {
 
   return (
     <FullScreen>
-      <AuthScreen header={<AuthTop />}>
+      <AuthScreen
+        header={<AuthTop />}
+        footer={
+          // Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7): человек приходит сам; кто он — выбирает на самой
+          // регистрации. ✳ 21.12.2026 (просьбы владельца продукта) — всегда, внизу страницы, отдельно от «Войти»; «Выйти» со входа
+          // снято: выходят из меню человека в кабинете.
+          <span className="flex items-center gap-3 text-[15px]" data-testid="register-links">
+            Нет аккаунта?
+            <Link href="/register" className="inline-flex h-11 items-center rounded-full border border-neutral-300 px-5 font-medium outline-offset-2 outline-(--accent) transition-colors hover:bg-(--elevated) focus-visible:outline-2">Регистрация</Link>
+          </span>
+        }
+      >
         {/* Знак — на синей половине экрана ✳ (19.11.2026), у формы — только заголовок. */}
         <div className="mb-6">
           <div className="text-center text-2xl font-semibold tracking-tight">Вход в систему</div>
@@ -158,12 +169,6 @@ export function LoginView() {
               {busy ? 'Входим…' : 'Войти'}
             </Button>
           </form>
-          {/* Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7): человек приходит сам. Одна ссылка, кто он —
-              выбирает на самой регистрации. ✳ 21.12.2026 (просьба владельца продукта) — кнопкой и всегда; «Выйти» со входа
-              снято: выходят из меню человека в кабинете. */}
-          <div data-testid="register-links">
-            <Link href="/register" className="flex h-12 w-full items-center justify-center rounded-full border border-neutral-300 text-[15px] font-medium outline-offset-2 outline-(--accent) transition-colors hover:bg-(--elevated) focus-visible:outline-2">Регистрация</Link>
-          </div>
         </div>
       </AuthScreen>
     </FullScreen>
