@@ -14,7 +14,7 @@
    Подписей-заголовков в меню нет (решение владельца продукта, 28.10.2026). */
 
 import { Avatar, Button, Chip, Dropdown, Label, Modal, Separator, Tooltip, useOverlayState } from '@heroui/react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, User } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, LogOut, Plus, User } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -114,6 +114,7 @@ export function AppShell({
   onNavigate,
   onOpen,
   onSwitchRole,
+  addRoleHref,
   onSignOut,
   children,
 }: {
@@ -175,6 +176,8 @@ export function AppShell({
   /** Подпункт раздела — переход по его адресу. */
   onOpen?: (href: string) => void;
   onSwitchRole: (to: string) => void;
+  /** «+ Добавить роль» в «Работать как» ✳ 21.12.2026: адрес регистрации недостающей роли (спортсмен или судья); нет — пункта нет. */
+  addRoleHref?: string;
   onSignOut: () => void;
   children: ReactNode;
 }) {
@@ -295,7 +298,7 @@ export function AppShell({
                 <span className="truncate text-[11px] text-shell-muted">{role.title}</span>
               </span>
             </a>
-            {roles.length > 1 && (
+            {(roles.length > 1 || addRoleHref) && (
               <Dropdown>
                 <Dropdown.Trigger aria-label="Сменить роль" className="grid size-7 shrink-0 place-items-center rounded-md text-shell-faint hover:bg-shell-side-hover" data-testid="workspace-switch">
                   <ChevronsUpDown size={14} />
@@ -306,16 +309,20 @@ export function AppShell({
                     selectionMode="single"
                     selectedKeys={roles.filter((r) => r.title === role.title).map((r) => r.to)}
                     onAction={(key) => {
+                      if (key === ADD_ROLE && addRoleHref) return onSwitchRole(addRoleHref);
                       const picked = roles.find((r) => r.to === key);
                       if (picked && picked.title !== role.title) onSwitchRole(picked.to);
                     }}
                   >
-                    {roles.map((r) => (
-                      <Dropdown.Item key={r.to} id={r.to} textValue={r.title} className={RADIUS}>
-                        <Dropdown.ItemIndicator />
-                        <Label>{r.title}</Label>
-                      </Dropdown.Item>
-                    ))}
+                    {[
+                      ...roles.map((r) => (
+                        <Dropdown.Item key={r.to} id={r.to} textValue={r.title} className={RADIUS}>
+                          <Dropdown.ItemIndicator />
+                          <Label>{r.title}</Label>
+                        </Dropdown.Item>
+                      )),
+                      ...(addRoleHref ? [<AddRoleItem key={ADD_ROLE} />] : []),
+                    ]}
                   </Dropdown.Menu>
                 </Dropdown.Popover>
               </Dropdown>
@@ -457,16 +464,20 @@ export function AppShell({
                           selectionMode="single"
                           selectedKeys={roles.filter((r) => r.title === role.title).map((r) => r.to)}
                           onAction={(key) => {
+                            if (key === ADD_ROLE && addRoleHref) return onSwitchRole(addRoleHref);
                             const picked = roles.find((r) => r.to === key);
                             if (picked && picked.title !== role.title) onSwitchRole(picked.to);
                           }}
                         >
-                          {roles.map((r) => (
-                            <Dropdown.Item key={r.to} id={r.to} textValue={r.title} className={RADIUS}>
-                              <Dropdown.ItemIndicator />
-                              <Label>{r.title}</Label>
-                            </Dropdown.Item>
-                          ))}
+                          {[
+                            ...roles.map((r) => (
+                              <Dropdown.Item key={r.to} id={r.to} textValue={r.title} className={RADIUS}>
+                                <Dropdown.ItemIndicator />
+                                <Label>{r.title}</Label>
+                              </Dropdown.Item>
+                            )),
+                            ...(addRoleHref ? [<AddRoleItem key={ADD_ROLE} />] : []),
+                          ]}
                         </Dropdown.Menu>
                       </Dropdown.Popover>
                     </Dropdown.SubmenuTrigger>
@@ -656,6 +667,7 @@ export function AppShell({
                 role={role}
                 roles={roles}
                 onSwitchRole={onSwitchRole}
+                addRoleHref={addRoleHref}
                 onProfile={openProfile}
                 onSignOut={onSignOut}
                 extra={account}
@@ -833,7 +845,20 @@ export function AccountLinks({ title, items }: { title: string; items: { label: 
   );
 }
 
-function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRole, onProfile, onSignOut, extra, banner, avatarEdit, links }: {
+/** Ключ пункта «Добавить роль» в меню «Работать как». */
+const ADD_ROLE = '__add-role';
+
+/** «+ Добавить роль» — последней строкой меню ролей; ведёт на регистрацию недостающей роли. */
+function AddRoleItem() {
+  return (
+    <Dropdown.Item id={ADD_ROLE} textValue="Добавить роль" className={RADIUS} data-testid="add-role">
+      <Plus size={16} className="text-(--accent)" />
+      <Label>Добавить роль</Label>
+    </Dropdown.Item>
+  );
+}
+
+function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRole, addRoleHref, onProfile, onSignOut, extra, banner, avatarEdit, links }: {
   more: ShellNavItem[];
   active?: string;
   onNavigate: (label: string) => void;
@@ -841,6 +866,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
   role: { title: string };
   roles: ShellRole[];
   onSwitchRole: (to: string) => void;
+  addRoleHref?: string;
   onProfile: () => void;
   onSignOut: () => void;
   extra?: ReactNode;
@@ -904,7 +930,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
           </div>
         </section>
       )}
-      {roles.length > 1 && (
+      {(roles.length > 1 || addRoleHref) && (
         <section>
           <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Работать как</p>
           <div className="divide-y divide-shell-line border-y border-shell-line">
@@ -917,6 +943,12 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
                 </button>
               );
             })}
+            {addRoleHref && (
+              <button type="button" className={row} onClick={() => onSwitchRole(addRoleHref)} data-testid="add-role">
+                <Plus size={18} className="text-(--accent)" />
+                <span className="min-w-0 flex-1 truncate">Добавить роль</span>
+              </button>
+            )}
           </div>
         </section>
       )}

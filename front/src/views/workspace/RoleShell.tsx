@@ -130,6 +130,8 @@ export function RoleShell({
     <AppShell
       role={{ title }}
       roles={workspacesOf(user)}
+      // Недостающая роль из двух, что заводятся самостоятельно ✳ 21.12.2026: сначала судья, потом спортсмен.
+      addRoleHref={!user.roles.some((r) => r.kind === 'referee') ? '/register/referee' : !user.roles.some((r) => r.kind === 'player') ? '/register' : undefined}
       person={{ name: user.name, email: user.email, avatar: user.avatar }}
       nav={sub && !sections ? menu.map((n) => (n.label === active ? { ...n, children: sub } : n)) : menu}
       tabs={sections?.map((s) => ({
