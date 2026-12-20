@@ -11,8 +11,8 @@ test('корень — главная сайта: первый экран, бл�
 
   await page.goto('/');
   await expect(page).toHaveURL((url) => url.pathname === '/');
-  // Первый экран — двое игроков и заголовок; обычных шапки и подвала сайта нет, навигация — полоса снизу.
-  await expect(page.getByTestId('landing-hero').getByRole('heading', { level: 1 })).toContainText('Настольный');
+  // Первый экран — карусель, первым слайдом название федерации; обычных шапки и подвала сайта нет, навигация — полоса снизу.
+  await expect(page.getByTestId('landing-hero').getByRole('heading', { level: 1 })).toContainText('настольного тенниса');
   await expect(page.getByTestId('site-header')).toHaveCount(0);
   await expect(page.getByTestId('site-footer')).toHaveCount(0);
   await expect(page.getByTestId('dock-tab')).toHaveCount(4);

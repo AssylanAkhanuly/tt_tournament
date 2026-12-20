@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { db } from '@/server/db/client';
+import { publishedBanners } from '@/server/site/banners';
 import { landingData } from '@/server/site/landing';
 import { publishedPartners } from '@/server/site/partners';
 import { siteSettings } from '@/server/site/settings';
@@ -17,6 +18,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [data, partners, settings] = await Promise.all([landingData(), publishedPartners(db()), siteSettings()]);
-  return <LandingView data={data} partners={partners} settings={settings} />;
+  const [data, banners, partners, settings] = await Promise.all([landingData(), publishedBanners(db()), publishedPartners(db()), siteSettings()]);
+  return <LandingView data={data} banners={banners} partners={partners} settings={settings} />;
 }

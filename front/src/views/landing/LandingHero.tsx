@@ -1,67 +1,185 @@
-/* Первый экран главной ✳ (16.12.2026, решение владельца продукта: «скопировать образец» — toulousefc.com, первый
-   экран сайта «Тулузы»). Как у образца, блок в блок: тонкая полоса сверху (ссылки слева, подпись по центру, «Контакты»
-   справа), под ней большая скруглённая карточка на тёмном фоне страницы: двое игроков по центру и огромный заголовок в
-   две строки — белая и золотая — поверх их ног (у образца — «BIENVENUE / AU TÉFÉCÉ»). Плитки партнёров, знак QTT, поиск
-   и вход — закреплённая полоса над всей главной (`LandingTopBar`), навигация — плавающая полоса снизу (`LandingDock`);
-   обычной шапки на главной нет.
+'use client';
 
-   Цвета — роли образца, но не фиолетовый с жёлтым клуба, а голубой и золотой флага Казахстана (палитра Tailwind:
-   `sky`, `yellow`). Гарнитура заголовка — узкая Oswald (у образца — Formula Condensed, без кириллицы).
+/* Первый экран главной ✳ (20.12.2026, решение владельца продукта: «баннер — как у fie.org, первый раздел»; до того —
+   карточка с шестью игроками по образцу toulousefc.com). Устройство образца: карусель от края до края и до самого верха
+   (полоса со знаком лежит поверх снимка), у слайда — снимок во всю площадь, слева заголовок прописными на размытой
+   плашке и под ним белая кнопка; внизу по центру стеклянный переключатель (у текущего слайда — вытянутая точка, которая
+   заполняется до смены), а на нижней кромке — плашка соцсетей, наполовину ниже баннера.
 
-   Игроки — Кирилл Герасименко и Санжар Жубанов лицом к зрителю (✳ 16.12.2026, прежние снимки в ударе владельцу продукта
-   не понравились), WTT Contender Almaty 2026 (Flickr WTT, `wttglobal`, 1024 px), фон убран `rembg`; низ выреза закрыт
-   заголовком, как у образца. Файлы — `public/landing/hero/*-studio.webp`; права —
-   SITE.md. */
+   Слайды: первый — федерация (шесть игроков сборной студийной серией; снимки — SITE.md), за ним — опубликованные баннеры
+   администратора в его порядке. Баннеров нет — последние новости с обложкой (собирает `LandingView`). Цвета — сайта. */
 
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Swiper as SwiperClass } from 'swiper';
+import { A11y, Autoplay, Keyboard } from 'swiper/modules';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import 'swiper/css';
+
+import type { SiteSettings } from '@/server/site/settings';
 
 import { CONDENSED } from './landingStyles';
+import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 
-/** Кто на первом экране и где ✳ 16.12.2026: шесть игроков сборной одной студийной серией (просьба владельца продукта:
- *  «перегенерировать снимки игроков»): портреты сделаны fal (`google/nano-banana-2.1/edit`) из настоящих снимков каждого —
- *  то же лицо и форма, стоят прямо, руки скрещены, серый студийный фон; фон убран `rembg`, все срезаны по бёдра. Стоят на
- *  нижнем крае карточки одним рядом: двое в середине — рядом, одного роста и бок о бок, без нахлёста (просьба владельца
- *  продукта), к краям — дальше; внахлёст только плечи, лица — выше
- *  заголовка. Центр по ширине и высота — доли карточки (значения наши). На телефоне — трое. */
-const GROUP: { src: string; name: string; x: number; height: number; className: string }[] = [
-  { src: 'romanovskaya', name: 'Ангелина Романовская', x: 8.5, height: 70, className: 'z-[1] max-md:hidden' },
-  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', x: 24, height: 78, className: 'z-[2] max-md:left-[20%]! max-md:h-[58%]!' },
-  { src: 'gerassimenko', name: 'Кирилл Герасименко', x: 40, height: 84, className: 'z-[3] max-md:left-[50%]! max-md:h-[68%]! max-md:z-[3]' },
-  { src: 'zhubanov', name: 'Санжар Жубанов', x: 61.5, height: 84, className: 'z-[3] max-md:hidden' },
-  { src: 'kharki', name: 'Искендер Харки', x: 78, height: 78, className: 'z-[2] max-md:left-[80%]! max-md:h-[58%]!' },
-  { src: 'torshayeva', name: 'Гузель Торшаева', x: 92, height: 70, className: 'z-[1] max-md:hidden' },
+export type HeroSlide = { id: string; title: string; image: string; href: string; label: string };
+
+/** Сколько стоит слайд, мс — наше. */
+const DELAY = 6000;
+
+/** Сборная на первом слайде: место по ширине и высота — доли баннера (наши). На широком экране — группой справа от
+ *  заголовка, на узком — трое по центру над ним. */
+const GROUP: { src: string; name: string; x: number; h: number; z: number; narrow?: { x: number; h: number } }[] = [
+  { src: 'romanovskaya', name: 'Ангелина Романовская', x: 56, h: 68, z: 1 },
+  { src: 'torshayeva', name: 'Гузель Торшаева', x: 95, h: 68, z: 1 },
+  { src: 'kenzhigulov', name: 'Айдос Кенжигулов', x: 63.5, h: 77, z: 2, narrow: { x: 20, h: 66 } },
+  { src: 'kharki', name: 'Искендер Харки', x: 88, h: 77, z: 2, narrow: { x: 80, h: 66 } },
+  { src: 'gerassimenko', name: 'Кирилл Герасименко', x: 71.5, h: 84, z: 3, narrow: { x: 50, h: 76 } },
+  { src: 'zhubanov', name: 'Санжар Жубанов', x: 80.5, h: 84, z: 3 },
 ];
 
-export function LandingHero() {
+/** Плашка с заголовком и кнопка — одни на все слайды. */
+function SlideText({ children, href, label }: { children: ReactNode; href: string; label: string }) {
+  const button = 'mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-base font-medium text-sky-950 transition-colors hover:bg-yellow-400 lg:mt-12';
+  const inner = (
+    <>
+      {label} <ArrowUpRight className="size-5" aria-hidden />
+    </>
+  );
   return (
-    <section className="relative isolate px-2 pb-2 text-white md:px-6 md:pb-6" data-testid="landing-hero">
-      {/* Тонкая полоса сверху. */}
-      {/* Карточка первого экрана. */}
-      <div className="relative h-[calc(100svh-3rem)] min-h-[560px] overflow-hidden rounded-[28px] bg-[radial-gradient(ellipse_at_50%_35%,var(--color-sky-600)_0%,var(--color-sky-800)_45%,var(--color-sky-950)_100%)] md:h-[calc(100svh-4.5rem)] md:rounded-[40px]">
-        {/* Узор карточки — те же осколки, что у страницы, чуть заметнее. */}
-        <div className="absolute inset-0 bg-[url('/landing/pattern.svg')] bg-[length:120%_auto] bg-center bg-no-repeat opacity-[0.09] md:bg-cover" aria-hidden />
-
-        {/* Сборная группой ✳ 16.12.2026 (просьба владельца продукта: «первый экран — много людей», образец — обложка канала
-            WTT Contender Almaty 2026): трое сзади повыше, трое спереди пониже и внахлёст, заголовок — поверх переднего
-            ряда. На телефоне — трое (задний центр и двое спереди), иначе фигуры мельчат. */}
-        {GROUP.map((p) => (
-          <img
-            key={p.src}
-            src={`/landing/hero/${p.src}-studio.webp`}
-            alt={p.name}
-            fetchPriority={p.src === 'gerassimenko' ? 'high' : 'auto'}
-            className={`absolute bottom-0 w-auto max-w-none -translate-x-1/2 object-contain object-bottom ${p.className}`}
-            style={{ left: `${p.x}%`, height: `${p.height}%` }}
-          />
-        ))}
-
-        {/* Затемнения у низа карточки нет ✳ (16.12.2026, просьба владельца продукта). */}
-        {/* Заголовок поверх ног игроков: белая строка и акцентная. Название федерации ✳ 17.12.2026 (замечание федерации
-            «Это сюда» — название, как на прежнем сайте, вместо «Настольный теннис РК»; docs/refs/zamechaniya-sayt-2026-12-17.md). */}
-        <h1 className={`${CONDENSED} absolute inset-x-0 bottom-[16%] z-10 m-0 px-4 text-center text-[clamp(24px,3.7vw,72px)] leading-[0.98] tracking-[-0.01em] md:bottom-[13%]`}>
-          <span className="block text-white">Федерация настольного тенниса</span>
-          <span className="block text-yellow-400">Республики Казахстан</span>
-        </h1>
+    <div className="absolute inset-0 z-10">
+      <div className="mx-auto flex h-full w-full max-w-7xl items-end px-4 pb-32 sm:px-6 lg:items-center lg:px-8 lg:pb-0">
+        <div className="max-w-full lg:max-w-2xl">
+          <div className="w-fit max-w-full rounded-2xl bg-sky-950/50 p-5 backdrop-blur-md lg:p-6">{children}</div>
+          {href && (/^https?:/.test(href)
+            ? <a href={href} target="_blank" rel="noopener noreferrer" className={button} data-testid="hero-link">{inner}</a>
+            : <Link href={href} className={button} data-testid="hero-link">{inner}</Link>)}
+        </div>
       </div>
+    </div>
+  );
+}
+
+const TITLE = `${CONDENSED} m-0 text-[26px] leading-[0.95] text-balance break-words text-white sm:text-4xl`;
+
+/** Первый слайд: сборная в лучах света на кольце — мотив снимка образца, нарисован градиентами. */
+function FederationSlide() {
+  return (
+    <>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,var(--color-sky-400)_0%,var(--color-sky-700)_38%,var(--color-sky-950)_85%)] lg:bg-[radial-gradient(ellipse_at_76%_45%,var(--color-sky-400)_0%,var(--color-sky-700)_38%,var(--color-sky-950)_85%)]" aria-hidden />
+      <div className="absolute inset-0 bg-[repeating-conic-gradient(from_4deg_at_50%_55%,transparent_0deg,color-mix(in_srgb,var(--color-sky-100)_26%,transparent)_3deg,transparent_7deg,transparent_15deg)] [mask-image:radial-gradient(ellipse_at_50%_55%,black_10%,transparent_75%)] lg:bg-[repeating-conic-gradient(from_4deg_at_76%_55%,transparent_0deg,color-mix(in_srgb,var(--color-sky-100)_26%,transparent)_3deg,transparent_7deg,transparent_15deg)] lg:[mask-image:radial-gradient(ellipse_at_76%_55%,black_10%,transparent_75%)]" aria-hidden />
+      {GROUP.map((p) => (
+        // eslint-disable-next-line @next/next/no-img-element -- снимок из public
+        <img
+          key={p.src}
+          src={`/landing/hero/${p.src}-studio.webp`}
+          alt={p.name}
+          fetchPriority={p.src === 'gerassimenko' ? 'high' : 'auto'}
+          className={`absolute bottom-0 left-[var(--nx)] h-[var(--nh)] w-auto max-w-none -translate-x-1/2 lg:left-[var(--x)] lg:h-[var(--h)] ${p.narrow ? '' : 'max-lg:hidden'}`}
+          style={{ '--x': `${p.x}%`, '--h': `${p.h}%`, '--nx': `${p.narrow?.x ?? 0}%`, '--nh': `${p.narrow?.h ?? 0}%`, zIndex: p.z } as CSSProperties}
+        />
+      ))}
+      <SlideText href="/federation" label="Подробнее">
+        {/* Название федерации — замечание федерации «Это сюда» ✳ 17.12.2026 (docs/refs/zamechaniya-sayt-2026-12-17.md). */}
+        <h1 className={`${TITLE} lg:max-w-[26rem] lg:text-[52px]`}>
+          Федерация настольного тенниса <span className="text-yellow-400">Республики Казахстан</span>
+        </h1>
+      </SlideText>
+    </>
+  );
+}
+
+function PhotoSlide({ slide }: { slide: HeroSlide }) {
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища */}
+      <img src={slide.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      {/* Обложки новостей бывают белыми афишами: под заголовком и знаком — затемнение. */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--color-sky-950)_75%,transparent),transparent_35%)]" aria-hidden />
+      <div className="absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_80%,transparent),transparent_60%)] lg:bg-[linear-gradient(to_right,color-mix(in_srgb,var(--color-sky-950)_85%,transparent)_10%,transparent_70%)]" aria-hidden />
+      <SlideText href={slide.href} label={slide.label}>
+        <h2 className={`${TITLE} line-clamp-4 ${slide.title.length > 36 ? 'lg:text-[40px]' : 'lg:text-6xl'}`} data-testid="hero-title">{slide.title}</h2>
+      </SlideText>
+    </>
+  );
+}
+
+export function LandingHero({ slides, social }: { slides: HeroSlide[]; social: SiteSettings['social'] }) {
+  const [swiper, setSwiper] = useState<SwiperClass | null>(null);
+  const [active, setActive] = useState(0);
+  const controls = useRef<HTMLDivElement>(null);
+  const links = socialsOf(social);
+  const count = slides.length + 1;
+  const arrow = 'flex size-6 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-white transition hover:text-yellow-400';
+  return (
+    <section
+      className="relative -mt-10 text-white md:-mt-12"
+      aria-roledescription="карусель"
+      aria-label="Главный баннер"
+      onFocus={() => swiper?.autoplay.pause()}
+      onBlur={() => swiper?.autoplay.resume()}
+      data-testid="landing-hero"
+    >
+      {/* Высота образца — 800 px; ниже экран — баннер короче, чтобы полоса разделов снизу не легла на переключатель. */}
+      <div className="relative h-[min(50rem,calc(100svh-7.75rem))] min-h-[540px] overflow-hidden bg-sky-950">
+        <Swiper
+          modules={[A11y, Autoplay, Keyboard]}
+          className="h-full"
+          rewind
+          keyboard
+          speed={600}
+          autoplay={count > 1 ? { delay: DELAY, disableOnInteraction: false, pauseOnMouseEnter: true } : false}
+          a11y={{ slideLabelMessage: '{{index}} из {{slidesLength}}' }}
+          onSwiper={(s) => {
+            setSwiper(s);
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) s.autoplay.stop();
+          }}
+          onSlideChange={(s) => setActive(s.activeIndex)}
+          onAutoplayTimeLeft={(_, __, left) => controls.current?.style.setProperty('--left', `${Math.max(0, Math.min(1, left)) * 100}%`)}
+        >
+          <SwiperSlide className="relative h-full overflow-hidden" inert={active !== 0} data-testid="hero-slide">
+            <FederationSlide />
+          </SwiperSlide>
+          {slides.map((s, i) => (
+            <SwiperSlide key={s.id} className="relative h-full overflow-hidden" inert={active !== i + 1} data-testid="hero-slide">
+              <PhotoSlide slide={s} />
+            </SwiperSlide>
+          ))}
+        </Swiper>
+        {count > 1 && (
+          <div ref={controls} className="absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-sky-950/30 px-4 py-3 backdrop-blur-[48px]" data-testid="hero-controls">
+            <button type="button" aria-label="Назад" className={arrow} onClick={() => swiper?.slidePrev()}>
+              <ChevronLeft className="size-6" aria-hidden />
+            </button>
+            {Array.from({ length: count }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Слайд ${i + 1}`}
+                aria-current={i === active ? 'true' : undefined}
+                onClick={() => swiper?.slideTo(i)}
+                className={`relative h-5 cursor-pointer rounded-full border-2 bg-transparent p-0 transition-all duration-300 ${i === active ? 'w-10 border-white' : 'w-5 border-white/70 hover:border-white'}`}
+                data-testid="hero-dot"
+              >
+                {i === active && <span className="absolute inset-0.5 rounded-full bg-white [clip-path:inset(0_var(--left,0%)_0_0_round_9999px)]" aria-hidden />}
+              </button>
+            ))}
+            <button type="button" aria-label="Вперёд" className={arrow} onClick={() => swiper?.slideNext()}>
+              <ChevronRight className="size-6" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+      {links.length > 0 && (
+        <div className="absolute bottom-0 left-1/2 z-20 flex -translate-x-1/2 translate-y-1/2 items-center gap-5 rounded-full bg-sky-950 px-5 py-2.5 shadow-xl" data-testid="hero-social">
+          <span className="text-xs font-semibold tracking-wider whitespace-nowrap text-white/60 uppercase max-sm:hidden">Мы в соцсетях</span>
+          {links.map((k) => (
+            <a key={k} href={social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} className="text-yellow-400 transition-colors hover:text-white">
+              <SocialIcon name={k} className="size-[22px]" />
+            </a>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
