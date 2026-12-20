@@ -18,10 +18,10 @@ const PARALLAX = 0.08;
 const PARALLAX_UP = 24;
 const PARALLAX_DOWN = 12;
 
-/** Огромный заголовок блока по центру — белый или золотой, как у образца. С параллаксом ✳ (16.12.2026, просьба
+/** Огромный заголовок блока по центру — белый, золотой или цвета блока (`tone`). С параллаксом ✳ (16.12.2026, просьба
  *  владельца продукта): заголовок движется медленнее страницы — внизу экрана он глубже под карточками, к середине
  *  выходит на своё место, выше — поднимается из-за них. При «уменьшить движение» стоит. */
-export function BigTitle({ children, gold = false, className = '' }: { children: ReactNode; gold?: boolean; className?: string }) {
+export function BigTitle({ children, tone = 'text-white', className = '' }: { children: ReactNode; tone?: string; className?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -46,7 +46,7 @@ export function BigTitle({ children, gold = false, className = '' }: { children:
     };
   }, []);
   return (
-    <h2 ref={ref} className={`${CONDENSED} relative z-0 m-0 text-center text-[clamp(44px,8vw,120px)] leading-[0.9] will-change-transform ${gold ? 'text-yellow-400' : 'text-white'} ${className}`}>
+    <h2 ref={ref} className={`${CONDENSED} relative z-0 m-0 text-center text-[clamp(44px,8vw,120px)] leading-[0.9] will-change-transform ${tone} ${className}`}>
       {children}
     </h2>
   );
@@ -66,13 +66,13 @@ export function BlockHead({ title, href, label, testId }: { title: string; href:
   );
 }
 
-/** Подзаголовок внутри панели — золотой, слева, со ссылкой «Все» рамкой справа (как «Nos joueurs · Tout voir»). */
+/** Подзаголовок внутри светлой панели — тёмно-синий, слева, со ссылкой «Все» справа (как «Nos joueurs · Tout voir»). */
 export function PanelHead({ title, href, testId }: { title: string; href?: string; testId?: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <h3 className={`${CONDENSED} m-0 text-2xl text-yellow-400 md:text-3xl`}>{title}</h3>
+      <h3 className={`${CONDENSED} m-0 text-2xl text-sky-950 md:text-3xl`}>{title}</h3>
       {href && (
-        <Link href={href} className={`${CONDENSED} rounded-md border border-white/30 px-3 py-1.5 text-xs tracking-wide text-white/80 transition hover:border-yellow-400 hover:text-yellow-400`} data-testid={testId}>
+        <Link href={href} className={`${CONDENSED} rounded-full bg-yellow-400 px-4 py-2 text-xs tracking-wide text-sky-950 transition hover:bg-yellow-300`} data-testid={testId}>
           Все
         </Link>
       )}
@@ -107,7 +107,7 @@ const BLEED = 'max(0px, calc((100vw - 1220px) / 2 + 2rem))';
 
 /** Карусель карточек: лента с прокруткой и привязкой, стрелки справа снизу листают на ширину ленты. `bleed` — лента
  *  уходит за правый край панели до края экрана, как «Nos joueurs» у образца. */
-export function Carousel({ children, testId, bleed = false }: { children: ReactNode; testId?: string; bleed?: boolean }) {
+export function Carousel({ children, testId, bleed = false, arrows = 'text-yellow-400' }: { children: ReactNode; testId?: string; bleed?: boolean; arrows?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const update = () => {
@@ -130,10 +130,10 @@ export function Carousel({ children, testId, bleed = false }: { children: ReactN
         {children}
       </div>
       <div className="flex justify-end gap-3 px-4 md:px-8">
-        <button type="button" aria-label="Назад" disabled={edge.start} onClick={() => go(-1)} className="text-yellow-400 transition disabled:opacity-30">
+        <button type="button" aria-label="Назад" disabled={edge.start} onClick={() => go(-1)} className={`${arrows} transition disabled:opacity-30`}>
           <ArrowLeft className="size-6" aria-hidden />
         </button>
-        <button type="button" aria-label="Вперёд" disabled={edge.end} onClick={() => go(1)} className="text-yellow-400 transition disabled:opacity-30">
+        <button type="button" aria-label="Вперёд" disabled={edge.end} onClick={() => go(1)} className={`${arrows} transition disabled:opacity-30`}>
           <ArrowRight className="size-6" aria-hidden />
         </button>
       </div>

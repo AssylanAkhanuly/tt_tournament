@@ -55,7 +55,7 @@ export function LandingDock({ next, partners = [], social }: { next: LandingTour
   return (
     <nav aria-label="Разделы" className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-2 md:bottom-5 lg:hidden" data-testid="landing-dock">
       <div className="flex items-stretch overflow-hidden rounded-2xl shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_70%,transparent)]">
-        <div className="flex items-center gap-0.5 bg-yellow-400 px-1.5 py-1 text-sky-950">
+        <div className="flex items-center gap-0.5 bg-sky-400 px-1.5 py-1 text-sky-950">
           {TABS.map(({ href, label, Icon }) => (
             <Link key={href} href={href} className={`${TAB} ${current(href) ? 'after:mt-0.5 after:h-0.5 after:w-4 after:rounded-full after:bg-sky-950' : ''}`} aria-current={current(href) ? 'page' : undefined} data-testid="dock-tab">
               <Icon className="size-5" strokeWidth={1.75} aria-hidden />

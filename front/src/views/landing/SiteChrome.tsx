@@ -15,7 +15,7 @@ import { SiteHeader } from './SiteHeader';
 
 export function SiteChrome({ chrome, children }: { chrome: SiteChromeData; children: ReactNode }) {
   return (
-    <div className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-sky-950 text-white" data-testid="site-chrome">
+    <div className="site-palette relative isolate flex min-h-screen flex-col overflow-x-clip bg-sky-950 text-white" data-testid="site-chrome">
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <LandingFooter social={chrome.settings.social} />

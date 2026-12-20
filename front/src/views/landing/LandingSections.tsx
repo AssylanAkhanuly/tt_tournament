@@ -17,6 +17,7 @@ import { placeholderFigure } from '@/shared/lib/figure';
 
 import { hallPhoto } from './calendarParts';
 import { dateTile, matchTime, newsDate } from './format';
+import { SAND_ACCENT } from './landingStyles';
 import { BigTitle, BlockHead, Carousel, CONDENSED, COLUMN, GoldButton, PanelHead, StartTag, Tag, TUCK } from './landingKit';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 
@@ -34,7 +35,7 @@ const LOGO_INVERSE = assetUrl(logoInverse);
 /* ——— Новости ——— */
 
 /** Новости ✳ 20.12.2026 — раскладка блока «Latest news» ijf.org (решение владельца продукта: «попробуй»; замечание
- *  федерации 17.12.2026 — «одну большую и рядом дальше мелкие»): слева крупная — снимок и под ним плашка с заголовком,
+ *  федерации 17.12.2026 — «одну большую и рядом дальше мелкие»), сочетание — бирюзовый с песочным, акцент оранжевый: слева крупная — снимок и под ним плашка с заголовком,
  *  справа три строки «снимок — заголовок». Прежде — карусель одинаковых карточек. */
 const SIDE_NEWS = 3;
 
@@ -42,7 +43,7 @@ function NewsTile({ n, lead = false }: { n: NewsCard; lead?: boolean }) {
   return (
     <Link
       href={`/news/${n.slug}`}
-      className={`group grid h-full overflow-hidden rounded-2xl bg-sky-900 text-white transition-colors hover:bg-sky-800 ${lead ? 'grid-rows-[minmax(220px,1fr)_auto]' : 'grid-cols-[42%_minmax(0,1fr)]'}`}
+      className={`group grid h-full overflow-hidden rounded-2xl ${lead ? 'grid-rows-[minmax(220px,1fr)_auto] bg-qtt-sand text-sky-950' : 'grid-cols-[42%_minmax(0,1fr)] bg-qtt-teal text-white'}`}
       data-testid="landing-news-card"
     >
       <span className={`relative overflow-hidden ${lead ? '' : 'min-h-32'}`}>
@@ -50,9 +51,9 @@ function NewsTile({ n, lead = false }: { n: NewsCard; lead?: boolean }) {
       </span>
       <span className={`flex min-w-0 flex-col gap-2 ${lead ? 'p-5 md:p-6' : 'p-4'}`}>
         <span className={`font-semibold text-pretty ${lead ? 'line-clamp-3 text-xl leading-tight md:text-2xl' : 'line-clamp-3 text-[15px] leading-snug'}`} data-testid="landing-news-title">{n.title}</span>
-        <span className="mt-auto flex items-center justify-between gap-3 pt-1 text-xs text-white/60">
+        <span className={`mt-auto flex items-center justify-between gap-3 pt-1 text-xs ${lead ? 'text-sky-950/70' : 'text-white/75'}`}>
           {newsDate(n.publishedOn)}
-          <ArrowUpRight className="size-4 shrink-0 text-yellow-400" aria-hidden />
+          <ArrowUpRight className={`size-4 shrink-0 ${lead ? 'text-sky-950' : 'text-yellow-400'}`} aria-hidden />
         </span>
       </span>
     </Link>
@@ -82,7 +83,8 @@ export function LandingNews({ news }: { news: NewsCard[] }) {
 
 /** Соревнования ✳ 20.12.2026 — раскладка блока «Calendar» ijf.org: два ближайших турнира высокими снимками с плашкой
  *  (место, название, дни), рядом список следующих — день, место, название. Один блок вместо двух («Готовы к ближайшему
- *  матчу?» и «Другие турниры»); ближайший матч — строкой в плашке своего турнира. */
+ *  матчу?» и «Другие турниры»); ближайший матч — строкой в плашке своего турнира.
+ *  Сочетание — сливовый с оранжевым, акцент песочный. */
 const BIG_EVENTS = 2;
 const EVENT_ROWS = 4;
 
@@ -94,8 +96,8 @@ function DateTile({ on }: { on: string | null }) {
   if (!d) return null;
   return (
     <span className="flex flex-col items-center leading-none">
-      <span className={`${CONDENSED} text-2xl text-white tabular-nums`}>{d.day}</span>
-      <span className="mt-1 text-xs text-white/70">{d.month}</span>
+      <span className={`${CONDENSED} text-2xl tabular-nums`}>{d.day}</span>
+      <span className="mt-1 text-xs opacity-75">{d.month}</span>
     </span>
   );
 }
@@ -105,25 +107,25 @@ function EventBig({ t, match }: { t: LandingTournament; match: LandingMatch | nu
     <Link href={`/competitions/${t.id}`} className="group relative isolate flex h-[420px] flex-col justify-between overflow-hidden rounded-2xl bg-sky-900 p-2 text-white lg:h-[480px]" data-testid="landing-tournament-card">
       <img src={t.cover ?? hallPhoto(t.id)} alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover transition duration-500 group-hover:scale-105" />
       <StartTag at={t.startsAt} live={t.status === 'in_progress'} />
-      <span className="flex flex-col gap-3 rounded-xl bg-sky-950/70 p-4 backdrop-blur-md">
+      <span className="flex flex-col gap-3 rounded-xl bg-qtt-peach p-4 text-sky-950">
         <span className="flex items-center justify-between gap-4">
           <span className="flex min-w-0 flex-col gap-1">
-            {t.city && <span className="truncate text-sm text-white/70">{t.city}</span>}
+            {t.city && <span className="truncate text-sm text-sky-950/85">{t.city}</span>}
             <span className={`${CONDENSED} line-clamp-3 text-lg leading-[1.05]`}>{t.name}</span>
           </span>
           <span className="flex shrink-0 items-center gap-2">
             <DateTile on={t.startsOn} />
             {t.endsOn && t.endsOn !== t.startsOn && (
               <>
-                <ArrowRight className="size-3.5 text-white/50" aria-hidden />
+                <ArrowRight className="size-3.5 text-sky-950/60" aria-hidden />
                 <DateTile on={t.endsOn} />
               </>
             )}
           </span>
         </span>
         {match && (
-          <span className="flex flex-col gap-1 border-t border-white/15 pt-3" data-testid="landing-next-match">
-            <span className="text-xs text-yellow-400">{match.live ? 'Идёт матч' : ['Ближайший матч', match.at ? matchTime(match.at) : match.label].filter(Boolean).join(' · ')}</span>
+          <span className="flex flex-col gap-1 border-t border-sky-950/25 pt-3" data-testid="landing-next-match">
+            <span className="text-xs text-sky-950/85">{match.live ? 'Идёт матч' : ['Ближайший матч', match.at ? matchTime(match.at) : match.label].filter(Boolean).join(' · ')}</span>
             <span className="text-sm font-semibold">{surname(match.player1.name)} – {surname(match.player2.name)}</span>
           </span>
         )}
@@ -137,7 +139,7 @@ export function LandingEvents({ list, match }: { list: LandingTournament[]; matc
   const big = list.slice(0, BIG_EVENTS);
   const rows = list.slice(BIG_EVENTS, BIG_EVENTS + EVENT_ROWS);
   return (
-    <section className={`${COLUMN} flex flex-col gap-6 pt-20 md:gap-8 md:pt-24`} data-testid="landing-tournaments">
+    <section className={`${COLUMN} ${SAND_ACCENT} flex flex-col gap-6 pt-20 md:gap-8 md:pt-24`} data-testid="landing-tournaments">
       <BlockHead title="Соревнования" href="/competitions" label="Все соревнования" testId="tournaments-all" />
       <div className={`grid gap-4 ${rows.length ? 'lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]' : ''}`}>
         <div className={`grid gap-4 ${big.length > 1 ? 'sm:grid-cols-2' : ''}`}>
@@ -147,12 +149,12 @@ export function LandingEvents({ list, match }: { list: LandingTournament[]; matc
           <ul className={`m-0 grid list-none gap-3 p-0 ${rows.length > 2 ? 'lg:auto-rows-fr' : 'content-start'}`}>
             {rows.map((t) => (
               <li key={t.id} className="min-w-0">
-                <Link href={`/competitions/${t.id}`} className="group flex h-full items-center gap-4 rounded-2xl bg-sky-900 p-3 text-white transition-colors hover:bg-sky-800" data-testid="landing-tournament-row">
-                  <span className="flex h-full min-h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                <Link href={`/competitions/${t.id}`} className="group flex h-full items-center gap-4 rounded-2xl bg-qtt-plum p-3 text-white" data-testid="landing-tournament-row">
+                  <span className="flex h-full min-h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-qtt-sand text-sky-950">
                     <DateTile on={t.startsOn} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    {t.city && <span className="truncate text-xs text-white/60">{t.city}</span>}
+                    {t.city && <span className="truncate text-xs text-white/75">{t.city}</span>}
                     <span className={`${CONDENSED} line-clamp-2 text-[15px] leading-tight`}>{t.name}</span>
                   </span>
                   <ArrowUpRight className="size-4 shrink-0 text-yellow-400" aria-hidden />
@@ -168,6 +170,8 @@ export function LandingEvents({ list, match }: { list: LandingTournament[]; matc
 
 /* ——— Сборные ——— */
 
+/* Сочетание брендбука — светло-голубой со сливовым, акцент песочный ✳ 20.12.2026. */
+
 /** Слово по строкам: поровну, не больше четырёх букв в строке. */
 function chunks(word: string, most = 4): string[] {
   const lines = Math.max(1, Math.ceil(word.length / most));
@@ -181,7 +185,7 @@ function PlayerCard({ a, big = false }: { a: LandingTeam['athletes'][number]; bi
   return (
     <Link
       href={`/rating/${a.id}`}
-      className={`group relative flex shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-[linear-gradient(160deg,var(--color-sky-700),var(--color-sky-900))] p-4 text-white ${big ? 'h-[440px] w-[86vw] max-w-[460px]' : 'h-[440px] w-[62vw] max-w-[260px]'}`}
+      className={`group relative flex shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-qtt-plum p-4 text-white ${big ? 'h-[440px] w-[86vw] max-w-[460px]' : 'h-[440px] w-[62vw] max-w-[260px]'}`}
       data-testid="landing-player"
     >
       {/* Фамилия фоном — разбита по строкам на всю карточку ✳ 16.12.2026 (просьба владельца продукта): кусками до четырёх
@@ -225,7 +229,7 @@ function PlayerCard({ a, big = false }: { a: LandingTeam['athletes'][number]; bi
 
 function LeaderCard({ place, leader, label }: { place: number; leader: LandingLeader; label: string }) {
   return (
-    <Link href={`/rating/${leader.id}`} className="flex min-w-0 flex-col gap-2 rounded-2xl bg-sky-800 p-4 text-white transition hover:bg-sky-700" data-testid="landing-leader">
+    <Link href={`/rating/${leader.id}`} className="flex min-w-0 flex-col gap-2 rounded-2xl bg-sky-950 p-4 text-white transition hover:bg-sky-900" data-testid="landing-leader">
       <span className="flex items-start justify-between gap-3">
         <span className={`${CONDENSED} text-4xl leading-none text-yellow-400`}>
           {place}
@@ -245,14 +249,14 @@ export function LandingTeams({ teams, leaders }: { teams: LandingTeam[]; leaders
   const team = teams.find((t) => t.key === key) ?? teams[0];
   const top = [...leaders.men.slice(0, 2).map((l, i) => ({ l, i, label: 'Рейтинг-лист · мужчины' })), ...leaders.women.slice(0, 2).map((l, i) => ({ l, i, label: 'Рейтинг-лист · женщины' }))];
   return (
-    <section className="mx-auto mt-24 w-full max-w-[1220px] md:mt-32 md:px-8" data-testid="landing-teams">
-      <div className="flex flex-col gap-10 rounded-[32px] bg-sky-900/70 py-12 md:py-16">
+    <section className={`${SAND_ACCENT} mx-auto mt-24 w-full max-w-[1220px] md:mt-32 md:px-8`} data-testid="landing-teams">
+      <div className="flex flex-col gap-10 rounded-[32px] bg-qtt-sky py-12 md:py-16">
         <div className="flex flex-col items-center gap-6 px-4">
-          <BigTitle>Наши сборные</BigTitle>
+          <BigTitle tone="text-sky-950">Наши сборные</BigTitle>
           {teams.length > 1 && (
             <div className="flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Сборные">
               {teams.map((t) => (
-                <button key={t.key} type="button" role="tab" aria-selected={t.key === team?.key} onClick={() => setKey(t.key)} className={`${CONDENSED} rounded-md px-2.5 py-1 text-sm transition ${t.key === team?.key ? 'bg-rose-600 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'}`} data-testid="landing-team-tab">
+                <button key={t.key} type="button" role="tab" aria-selected={t.key === team?.key} onClick={() => setKey(t.key)} className={`${CONDENSED} rounded-md px-2.5 py-1 text-sm transition ${t.key === team?.key ? 'bg-rose-600 text-white' : 'bg-sky-950/10 text-sky-950 hover:bg-sky-950/20'}`} data-testid="landing-team-tab">
                   {t.title.replace(/ \(.*\)$/, '')}
                 </button>
               ))}
@@ -260,9 +264,9 @@ export function LandingTeams({ teams, leaders }: { teams: LandingTeam[]; leaders
           )}
         </div>
         {team && (
-          <div className="flex flex-col gap-6 border-t border-white/10 pt-8">
+          <div className="flex flex-col gap-6 border-t border-sky-950/15 pt-8">
             <div className="px-4 md:px-8"><PanelHead title="Наши игроки" href="/teams" testId="teams-all" /></div>
-            <Carousel testId="landing-players" bleed>
+            <Carousel testId="landing-players" bleed arrows="text-sky-950">
               {team.athletes.map((a, i) => <PlayerCard key={a.id} a={a} big={i === 0} />)}
             </Carousel>
           </div>
@@ -331,7 +335,7 @@ function VideoCardItem({ v }: { v: VideoCard }) {
           data-testid="landing-video-preview"
         />
       )}
-      <span className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-sky-950)_10%,transparent_70%)]" aria-hidden />
+      <span className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-sky-950)_10%,transparent_65%)]" aria-hidden />
       {/* «Плей» по центру: при показе ролика уходит, чтобы не закрывать кадр. */}
       <span className={`absolute top-1/2 left-1/2 flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-yellow-400 text-sky-950 shadow-[0_0_0_10px_color-mix(in_srgb,var(--color-yellow-400)_25%,transparent)] transition duration-300 group-hover:scale-110 ${preview ? 'scale-75 opacity-0' : ''}`} aria-hidden>
         <svg viewBox="0 0 24 24" className="ml-1 size-7" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
@@ -353,8 +357,9 @@ function VideoCardItem({ v }: { v: VideoCard }) {
 export function LandingVideos({ videos }: { videos: VideoCard[] }) {
   if (!videos.length) return null;
   return (
-    <section className="flex flex-col gap-8 pt-24 md:pt-32" data-testid="landing-videos">
-      <BigTitle>Видео</BigTitle>
+    <section className="mt-24 flex flex-col gap-8 bg-qtt-violet py-16 md:mt-32 md:py-20" data-testid="landing-videos">
+      {/* Сочетание брендбука — фиолетовый с песочным, акцент оранжевый ✳ 20.12.2026; полоса во всю ширину, без рамки. */}
+      <BigTitle tone="text-qtt-sand">Видео</BigTitle>
       <div className={TUCK}>
         <Carousel testId="landing-videos-row">
           {videos.map((v) => <VideoCardItem key={v.id} v={v} />)}
@@ -411,12 +416,12 @@ export function LandingFollow({ social }: { social: SiteSettings['social'] }) {
   const links = socialsOf(social);
   return (
     <section className={`${COLUMN} flex flex-col items-center gap-6 pt-24 md:pt-32`} data-testid="landing-follow">
-      <div className="flex w-full max-w-[640px] flex-col items-center justify-between gap-5 rounded-2xl bg-yellow-400 p-6 text-sky-950 sm:flex-row md:p-8">
+      <div className="flex w-full max-w-[640px] flex-col items-center justify-between gap-5 rounded-2xl bg-sky-400 p-6 text-sky-950 sm:flex-row md:p-8">
         <span className={`${CONDENSED} text-[clamp(28px,4vw,40px)] leading-[0.95]`}>
           Будьте
           <br />в центре событий!
         </span>
-        <Link href="/news" className={`${CONDENSED} inline-flex h-11 shrink-0 items-center gap-3 rounded-xl bg-rose-600 px-5 text-sm text-white transition hover:bg-rose-500`}>
+        <Link href="/news" className={`${CONDENSED} inline-flex h-11 shrink-0 items-center gap-3 rounded-xl bg-sky-950 px-5 text-sm text-white transition hover:bg-sky-900`}>
           Читать новости <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
