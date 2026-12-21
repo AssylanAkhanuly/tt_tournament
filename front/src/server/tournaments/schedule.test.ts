@@ -50,8 +50,8 @@ const PARAMS = { tables: 2, days: [DAY], match_minutes: 30 };
 const build = (over: Record<string, unknown> = {}, user = w.chief.id) =>
   callJson(routes.scheduleActionRoute('build'), { user, body: { ...PARAMS, ...over }, params: { pk: w.t.id } });
 const get = (user: string) => callJson(routes.scheduleRoute, { user, params: { pk: w.t.id } });
-const patch = (matchId: number, body: Record<string, unknown>) =>
-  callJson(routes.scheduleMatchRoute, { user: w.chief.id, method: 'PATCH', body, params: { pk: w.t.id, matchId: String(matchId) } });
+const patch = (matchId: number, body: Record<string, unknown>, user = w.chief.id) =>
+  callJson(routes.scheduleMatchRoute, { user, method: 'PATCH', body, params: { pk: w.t.id, matchId: String(matchId) } });
 const post = (action: 'move' | 'finalize' | 'submit' | 'return', body: Record<string, unknown> = {}, user = w.chief.id) =>
   callJson(routes.scheduleActionRoute(action), { user, body, params: { pk: w.t.id } });
 /** Согласование ✳ (01.12.2026): главный судья отправляет, председатель ГСК утверждает. */
@@ -86,18 +86,24 @@ describe('schedule', () => {
     expect((r.data.matches as SMatch[]).every((m) => table.has(m.referee.id))).toBe(true);
   });
 
-  it('only the chief referee builds', async () => {
-    for (const who of [w.admin.id, w.chair.id]) expect((await build({}, who)).status).toBe(403);
+  it('the federation admin does not build', async () => {
+    expect((await build({}, w.admin.id)).status).toBe(403);
     expect(await db().select().from(groups).where(eq(groups.tournamentId, w.t.id))).toHaveLength(0);
   });
 
-  it('admin and chairman see the schedule but do not edit', async () => {
+  it('the GSK chairman builds, edits and approves without sending it to himself', async () => {
+    const d = (await build({}, w.chair.id)).data;
+    expect([d.can_edit, d.can_submit, d.can_approve]).toEqual([true, false, true]);
+    expect((await patch((d.matches[0] as SMatch).id, { table: 2 }, w.chair.id)).status).toBe(200);
+    expect((await post('finalize', {}, w.chair.id)).status).toBe(200);
+    expect((await reload(w.t.id)).scheduleStatus).toBe('final');
+  });
+
+  it('the admin sees the schedule but does not edit; the chairman edits', async () => {
     await build();
-    for (const who of [w.admin.id, w.chair.id]) {
-      const r = await get(who);
-      expect(r.status).toBe(200);
-      expect(r.data.can_edit).toBe(false);
-    }
+    const r = await get(w.admin.id);
+    expect([r.status, r.data.can_edit]).toEqual([200, false]);
+    expect((await get(w.chair.id)).data.can_edit).toBe(true);
     expect((await get(w.chief.id)).data.can_edit).toBe(true);
     expect((await get(w.players[0].id)).status).toBe(403);
     expect((await get(w.refs[0].id)).status).toBe(403);
@@ -211,17 +217,17 @@ describe('schedule', () => {
     expect((await callJson(participantAddRoute, { user: w.admin.id, body: { user_id: late.id }, params: { pk: w.t.id } })).status).toBe(400);
   });
 
-  it('no approval without a draft or before it is sent; the chief does not approve', async () => {
+  it('no approval without a draft; the chief does not approve', async () => {
     expect((await post('finalize', {}, w.chair.id)).status).toBe(400);
     await build();
-    expect((await post('finalize', {}, w.chair.id)).status).toBe(400);
     await post('submit');
     expect((await post('finalize')).status).toBe(403);
   });
 
   it('the GSK chairman returns the schedule with a note; the chief sends it again', async () => {
     await build();
-    expect((await get(w.chair.id)).data.can_approve).toBe(false);
+    // ГСК может утвердить и не присланное ✳ 21.12.2026; здесь главный судья всё же присылает.
+    expect((await get(w.chair.id)).data.can_approve).toBe(true);
     const sent = await post('submit');
     expect([sent.status, sent.data.can_submit, sent.data.can_approve]).toEqual([200, false, false]);
     expect((await get(w.chair.id)).data.can_approve).toBe(true);

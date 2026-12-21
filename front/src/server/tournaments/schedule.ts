@@ -7,7 +7,7 @@ import {
   tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsMatch as bracketMatches, tournamentsTournament as tournaments,
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, usersUser,
 } from '../db/schema';
-import { isGskChairman, type User } from '../auth/session';
+import { hasRole, isGskChairman, type User } from '../auth/session';
 import { fileUrl } from '../files/storage';
 import { isoPy, localDateOf, localToday, nowMicro } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
@@ -178,7 +178,13 @@ export const aware = (local: string) => `${local}+05:00`;
 
 /** Собирать и править черновик ✳ (01.12.2026, решение владельца продукта): главный судья и тот, кому он передал
  *  полномочия во вкладке «Судьи» («Доступ к правке» — секретарь или заместитель). Утверждает — председатель ГСК. */
-export const canWork = async (x: Exec, t: Tournament, user: User | null) => (await isChief(x, t.id, user)) || (await holdsAuthority(x, t, user));
+/** Собирает и правит расписание главный судья (или тот, кому он передал полномочия) ✳ 21.12.2026 — и председатель ГСК
+ *  (просьба владельца продукта: «чтобы ГСК тоже мог составлять расписание»). Администратор федерации — только смотрит. */
+export const canWork = async (x: Exec, t: Tournament, user: User | null) =>
+  (await isChief(x, t.id, user)) || (await holdsAuthority(x, t, user)) || (await isGsk(user));
+
+/** Именно председатель ГСК: `isGskChairman` пускает и администратора федерации. */
+const isGsk = (user: User | null) => hasRole(user, 'gsk_chairman');
 
 /** Судьи стола турнира — они и судят матчи. */
 export const tableReferees = async (x: Exec, t: Tournament) => (await referees(x, t.id)).filter((r) => r.kind === 'referee').map((r) => r.user);
@@ -220,10 +226,10 @@ async function complete(x: Exec, t: Tournament) {
   }
 }
 
-/** Председатель ГСК утверждает присланное расписание — оно запирается, турнир начинается (`finalize`). */
+/** Председатель ГСК утверждает черновик — оно запирается, турнир начинается (`finalize`). ✳ 21.12.2026: и не присланное —
+ *  ГСК сам собирает расписание и сам себе его не отправляет; утверждать по-прежнему может только он (`scheduleRoutes`). */
 export async function approve(x: Exec, t: Tournament) {
   draftOnly(t);
-  if (t.scheduleSubmittedAt === null) throw new ScheduleError('Расписание ещё не отправлено на согласование.');
   await finalize(x, t);
 }
 
@@ -543,6 +549,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
   const canManual = t.scheduleStatus === 'none' && t.status !== 'finished' && (await manual.canEnter(x, t, user));
   const draft = t.scheduleStatus === DRAFT;
   const work = await canWork(x, t, user);
+  const gsk = (await isGsk(user)) && !(await isChief(x, t.id, user));
   // Плей-офф по итогам групп ✳ (30.11.2026): заведён — карта из настоящих матчей, их строки — к матчам групп.
   // Импорт по месту: `playoff.ts` сам берёт отсюда карту и раскладку.
   const { playoffView } = await import('./playoff');
@@ -555,9 +562,11 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     status: t.scheduleStatus,
     can_edit: t.scheduleStatus !== FINAL && work,
     // Согласование с ГСК ✳ (01.12.2026): отправляет собравший, утверждает или возвращает председатель ГСК.
-    can_approve: draft && t.scheduleSubmittedAt !== null && (await isGskChairman(user)),
+    // ГСК утверждает и присланное, и собранное им самим ✳ 21.12.2026.
+    can_approve: draft && (t.scheduleSubmittedAt !== null || gsk) && (await isGskChairman(user)),
     submitted_at: draft && t.scheduleSubmittedAt ? isoPy(t.scheduleSubmittedAt) : null,
-    can_submit: draft && t.scheduleSubmittedAt === null && work,
+    // Отправлять ГСК самому себе незачем — он утверждает сразу.
+    can_submit: draft && t.scheduleSubmittedAt === null && work && !gsk,
     // Замечание ГСК видит только тот, кто собирает ✳ (01.12.2026).
     return_note: draft && work && t.scheduleReturnNote ? t.scheduleReturnNote : null,
     can_run: t.scheduleStatus === FINAL && (await canRun(x, t, user)),

@@ -163,41 +163,44 @@ function Setting({ icon, label, hint, children }: { icon: ReactNode; label: stri
 }
 
 /** Председатель ГСК: «Вернуть» с замечанием и «Утвердить» ✳ (01.12.2026). */
-function ApproveActions({ busy, onReturn, onApprove }: { busy: boolean; onReturn: (note: string) => Promise<void>; onApprove: () => void }) {
+/** `onReturn` нет — расписание собрал сам председатель ГСК: возвращать некому ✳ 21.12.2026. */
+function ApproveActions({ busy, onReturn, onApprove }: { busy: boolean; onReturn?: (note: string) => Promise<void>; onApprove: () => void }) {
   const [note, setNote] = useState('');
   return (
     <>
-      <AlertDialog>
-        <Button variant="outline" className="rounded-xl" isDisabled={busy} data-testid="schedule-return">
-          <Undo2 size={16} /> Вернуть
-        </Button>
-        <AlertSheet className="rounded-xl" testId="schedule-return-dialog">
-          <AlertDialog.Header>
-            <AlertDialog.Heading>Вернуть расписание</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body>
-            <TextField value={note} onChange={setNote} autoFocus>
-              <Label>Что исправить</Label>
-              <TextArea className="rounded-xl" rows={3} data-testid="schedule-return-note" />
-            </TextField>
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary" className="rounded-xl">
-              Отмена
-            </Button>
-            <Button
-              slot="close"
-              variant="primary"
-              className="rounded-xl"
-              isDisabled={!note.trim()}
-              onPress={() => void onReturn(note.trim()).then(() => setNote(''))}
-              data-testid="schedule-return-send"
-            >
-              Вернуть
-            </Button>
-          </AlertDialog.Footer>
-        </AlertSheet>
-      </AlertDialog>
+      {onReturn && (
+        <AlertDialog>
+          <Button variant="outline" className="rounded-xl" isDisabled={busy} data-testid="schedule-return">
+            <Undo2 size={16} /> Вернуть
+          </Button>
+          <AlertSheet className="rounded-xl" testId="schedule-return-dialog">
+            <AlertDialog.Header>
+              <AlertDialog.Heading>Вернуть расписание</AlertDialog.Heading>
+            </AlertDialog.Header>
+            <AlertDialog.Body>
+              <TextField value={note} onChange={setNote} autoFocus>
+                <Label>Что исправить</Label>
+                <TextArea className="rounded-xl" rows={3} data-testid="schedule-return-note" />
+              </TextField>
+            </AlertDialog.Body>
+            <AlertDialog.Footer>
+              <Button slot="close" variant="tertiary" className="rounded-xl">
+                Отмена
+              </Button>
+              <Button
+                slot="close"
+                variant="primary"
+                className="rounded-xl"
+                isDisabled={!note.trim()}
+                onPress={() => void onReturn(note.trim()).then(() => setNote(''))}
+                data-testid="schedule-return-send"
+              >
+                Вернуть
+              </Button>
+            </AlertDialog.Footer>
+          </AlertSheet>
+        </AlertDialog>
+      )}
       <AlertDialog>
         <Button variant="primary" className="rounded-xl" isDisabled={busy} data-testid="schedule-approve">
           <CheckCircle2 size={16} /> Утвердить
@@ -722,7 +725,7 @@ export function ScheduleSection({
           {s.canApprove && (
             <ApproveActions
               busy={busy}
-              onReturn={(note) => run(() => returnSchedule(tournamentId, note))}
+              onReturn={s.submittedAt ? (note) => run(() => returnSchedule(tournamentId, note)) : undefined}
               onApprove={() => void run(() => finalizeSchedule(tournamentId))}
             />
           )}
