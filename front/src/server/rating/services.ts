@@ -17,6 +17,7 @@ import { fromCents, num, quantize, toCents } from './decimal';
 import * as engine from './engine';
 import { activeParams, toEngine } from './params';
 import { cleanRegion } from './regions';
+import { newPlayerStart } from '../../shared/lib/ratingStart';
 import { ORIGIN_LABELS, type EntryRow, type ProfileRow } from './wire';
 
 /* Сборка рейтинга ✳ (перенос back/rating/services.py, 29.11.2026): достать данные, позвать движок,
@@ -64,7 +65,7 @@ export async function getOrCreateProfile(x: Exec, userId: string, d: ProfileDefa
   const origin = d.origin ?? engine.ORIGIN_NEW;
   const start = origin === engine.ORIGIN_ITTF
     ? engine.fromIttfPosition(d.ittfPosition ?? 0, num(p.ittfRMax), num(p.ittfK))
-    : origin === engine.ORIGIN_LEGACY ? engine.fromLegacyRating(d.legacy ?? 1) : engine.newPlayerRating();
+    : origin === engine.ORIGIN_LEGACY ? engine.fromLegacyRating(d.legacy ?? 1) : engine.newPlayerRating(newPlayerStart());
   const startValue = quantize(start);
   const [created] = await x.insert(profiles).values({
     userId, origin, startValue, value: startValue, ittfPosition: d.ittfPosition ?? null,
