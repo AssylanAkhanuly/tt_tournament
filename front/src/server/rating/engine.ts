@@ -139,8 +139,9 @@ export function prizeFactor(place: number | null | undefined, p: Params, noThird
 
 // ── Стартовые значения (п. 6.1, 6.3, 17) ────────────────────────────
 
-/** п. 6.1: спортсмену без подтверждённой рейтинговой истории — 1,00. */
-export const newPlayerRating = () => 1.0;
+/** п. 6.1: спортсмену без подтверждённой рейтинговой истории — 1,00. Другое значение (на проде — 10,00 ✳ 22.12.2026)
+ *  передаёт сервис из окружения — `shared/lib/ratingStart.ts`; движок окружения не читает. */
+export const newPlayerRating = (start = 1.0) => start;
 
 /** п. 6.3: прежнее значение переносится один к одному. */
 export const fromLegacyRating = (legacy: number) => round2(legacy);
@@ -151,8 +152,8 @@ export function fromIttfPosition(position: number | null | undefined, rMax: numb
   return Math.max(1.0, round2(rMax - k * Math.log(position)));
 }
 
-export function startRating(player: LabPlayer, p: Params): number {
-  if (player.origin === ORIGIN_NEW) return newPlayerRating();
+export function startRating(player: LabPlayer, p: Params, newStart = 1.0): number {
+  if (player.origin === ORIGIN_NEW) return newPlayerRating(newStart);
   if (player.origin === ORIGIN_ITTF) return fromIttfPosition(player.ittfPosition ?? 0, p.ittfRMax, p.ittfK);
   return fromLegacyRating(player.start);
 }

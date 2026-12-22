@@ -6,7 +6,7 @@
    «Новый спортсмен» в участниках турнира вручную. Что делать с введённым,
    решает тот, кто открыл (`onSubmit`); диалог только собирает поля.
 
-   Старт по Положению: новый — 1,00 (п. 6.1), перенос прежнего рейтинга
+   Старт по Положению: новый — 1,00 (п. 6.1; на проде — 10,00 ✳ 22.12.2026, `shared/lib/ratingStart`), перенос прежнего рейтинга
    (п. 6.3), позиция ITTF (п. 17.4). Число считает сервер.
 
    Дата рождения, а не год ✳ (15.09.2026): возрастные категории соревнования —
@@ -22,12 +22,13 @@
 import { Button } from '@heroui/react';
 import { useState, type ReactNode } from 'react';
 
-import { useRegions, type NewAthlete, type RatingOrigin } from '@/entities/rating';
+import { num2, useRegions, type NewAthlete, type RatingOrigin } from '@/entities/rating';
 import { DateInput, FormGrid, InlineDialog, QuietAction, TextInput } from '@/shared/kit/app';
+import { newPlayerStart } from '@/shared/lib/ratingStart';
 import { FormError, parseNum, SelectField } from './fields';
 
 const ORIGINS: [RatingOrigin, string][] = [
-  ['new', 'Новый — 1,00'],
+  ['new', `Новый — ${num2(newPlayerStart())}`],
   ['legacy', 'Перенос прежнего рейтинга'],
   ['ittf', 'Позиция ITTF'],
 ];

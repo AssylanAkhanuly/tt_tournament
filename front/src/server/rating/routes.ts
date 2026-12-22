@@ -3,6 +3,7 @@ import 'server-only';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
+import { newPlayerStart } from '../../shared/lib/ratingStart';
 import { db, type Exec } from '../db/client';
 import {
   nationalNationalteammember as members, ratingRatingentry as entries, ratingRatingparams, ratingRatingprofile as profiles, tournamentsTournament as tournaments,
@@ -704,7 +705,7 @@ export const calibrationPreviewRoute = async (request: Request) => {
       start: Number(p.start ?? 1) || 1, played: Number(p.played ?? 0) || 0, ittfPosition: (p.ittf_position as number | null) ?? null,
     };
     // Стартовое значение выводится на сервере: формула п. 17.4 не должна жить в двух местах.
-    return { ...player, start: engine.startRating(player, used) };
+    return { ...player, start: engine.startRating(player, used, newPlayerStart()) };
   });
   const result = engine.runSeries(
     players,
