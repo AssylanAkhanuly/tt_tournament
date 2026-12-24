@@ -2,33 +2,35 @@
    SITE.md «Соревнования, календарь, результаты, сборные»). Без базы и без `server-only`: этими же подписями и
    правилами пользуются и сервер (`calendar.ts`), и страницы сайта.
 
-   - **Категории сайта** — список ТЗ сайта (Чемпионат РК, Кубок РК, TOP-12, молодёжные, международные, УТС) и
-     «Другие». У турнира платформы своей такой категории нет (TZ.md §4.1 — три вида), поэтому она выводится
-     из названия и возраста (`inferCategory`) — правило наше.
+   - **Категории сайта** ✳ 24.12.2026 — три из структуры сайта федерации от 19.12.2026 («Главные республиканские
+     турниры», «Открытые республиканские турниры», «Евразийская лига настольного тенниса») и «Другие» для того, что в них
+     не ложится (международные старты, УТС — открытый вопрос 3 в docs/refs/struktura-sayta-2026-12-19.md). Берётся из
+     вида соревнования турнира (ADMISSION.md: `main_start` → главные, `open` → открытые, `eurasian_league` → лига); у
+     турнира без вида — по названию (`inferCategory`, правило наше). До 24.12.2026 категорий было семь по ТЗ сайта.
+   - **Команда** — основная, пара или сурдо (`shared/lib/divisions`), поле турнира (миграция 0028).
    - **Возрастные группы фильтра** — по верхней границе возраста турнира. Границы наши (ТЗ сайта говорит только
-     «по возрастным группам»): до 13, до 15 (кадеты), до 19 (юниоры), до 21 (молодёжь), без верхней границы —
-     взрослые. Значение подлежит утверждению федерацией.
+     «по возрастным группам»): до 13, до 15 (кадеты), до 17, до 19 (юниоры), до 21 (молодёжь), без верхней границы —
+     взрослые; «до 17» добавлена 24.12.2026 по структуре сайта («до 19/17», «до 15/13»). Подлежит утверждению федерацией.
    - **Состояние** — «Предстоит», «Идёт», «Завершён»; отменённый — отдельной отметкой поверх состояния по датам. */
 
-export const SITE_CATEGORIES = ['championship', 'cup', 'top12', 'youth', 'international', 'camp', 'other'] as const;
+import { isDivision, type Division } from '../../shared/lib/divisions';
+
+export const SITE_CATEGORIES = ['main', 'open', 'league', 'other'] as const;
 export type SiteCategory = (typeof SITE_CATEGORIES)[number];
 
 export const SITE_CATEGORY_LABEL: Record<SiteCategory, string> = {
-  championship: 'Чемпионат РК',
-  cup: 'Кубок РК',
-  top12: 'TOP-12',
-  youth: 'Молодёжные',
-  international: 'Международные',
-  camp: 'УТС',
+  main: 'Главные республиканские',
+  open: 'Открытые республиканские',
+  league: 'Евразийская лига',
   other: 'Другие',
 };
 
 export const isSiteCategory = (v: unknown): v is SiteCategory => typeof v === 'string' && (SITE_CATEGORIES as readonly string[]).includes(v);
 
-export const AGE_BANDS = ['adult', 'u21', 'u19', 'u15', 'u13'] as const;
+export const AGE_BANDS = ['adult', 'u21', 'u19', 'u17', 'u15', 'u13'] as const;
 export type AgeBand = (typeof AGE_BANDS)[number];
 
-export const AGE_BAND_LABEL: Record<AgeBand, string> = { adult: 'Взрослые', u21: 'До 21', u19: 'До 19', u15: 'До 15', u13: 'До 13' };
+export const AGE_BAND_LABEL: Record<AgeBand, string> = { adult: 'Взрослые', u21: 'До 21', u19: 'До 19', u17: 'До 17', u15: 'До 15', u13: 'До 13' };
 
 export const isAgeBand = (v: unknown): v is AgeBand => typeof v === 'string' && (AGE_BANDS as readonly string[]).includes(v);
 
@@ -37,22 +39,27 @@ export function ageBandOf(ageMax: number | null | undefined): AgeBand {
   if (ageMax === null || ageMax === undefined) return 'adult';
   if (ageMax <= 13) return 'u13';
   if (ageMax <= 15) return 'u15';
+  if (ageMax <= 17) return 'u17';
   if (ageMax <= 19) return 'u19';
   if (ageMax <= 21) return 'u21';
   return 'adult';
 }
 
-/** Категория турнира платформы — по названию, затем по возрасту. Правило наше. */
-export function inferCategory(name: string, ageMax: number | null | undefined): SiteCategory {
+/** Категория вида соревнования (`tournament.category`: main · open · league) → категория сайта. */
+const BY_KIND: Record<string, SiteCategory> = { main: 'main', open: 'open', league: 'league' };
+
+/** Категория турнира: по виду соревнования, без вида — по названию. Правило по названию наше: чемпионаты, кубки, TOP-12 и
+ *  первенства РК — главные старты (ТЗ §8.2), «открытый» — открытые, «лига» — Евразийская лига, остальное — другие. */
+export function inferCategory(name: string, kindCategory = ''): SiteCategory {
+  if (BY_KIND[kindCategory]) return BY_KIND[kindCategory];
   const n = name.toLowerCase();
-  if (/(топ|top)\s*[-–—]?\s*12/.test(n)) return 'top12';
-  if (n.includes('чемпионат')) return 'championship';
-  if (n.includes('кубок')) return 'cup';
-  if (/\bутс\b|сбор/.test(n)) return 'camp';
-  if (n.includes('международн')) return 'international';
-  if (ageMax !== null && ageMax !== undefined && ageMax <= 21) return 'youth';
+  if (n.includes('лига')) return 'league';
+  if (n.includes('открыт')) return 'open';
+  if (/(топ|top)\s*[-–—]?\s*12|чемпионат|кубок|первенство|спартакиад/.test(n)) return 'main';
   return 'other';
 }
+
+export const divisionOf = (v: unknown): Division => (isDivision(v) ? v : 'main');
 
 export const SITE_STATUSES = ['upcoming', 'live', 'finished'] as const;
 export type SiteStatus = (typeof SITE_STATUSES)[number];
@@ -89,6 +96,7 @@ export type CalendarItem = {
   place: string;
   region: string;
   category: SiteCategory;
+  division: Division;
   status: SiteStatus;
   cancelled: boolean;
   ageBand: AgeBand;
@@ -102,6 +110,7 @@ export type CalendarFilter = {
   from?: string;
   to?: string;
   category?: SiteCategory;
+  division?: Division;
   age?: AgeBand;
   status?: SiteStatus;
   region?: string;
@@ -124,6 +133,8 @@ export function filterFromParams(p: Record<string, string | string[] | undefined
   if (isDay(to)) f.to = to;
   const category = one('category');
   if (isSiteCategory(category)) f.category = category;
+  const division = one('division');
+  if (isDivision(division)) f.division = division;
   const age = one('age');
   if (isAgeBand(age)) f.age = age;
   const status = one('status');
@@ -140,6 +151,7 @@ export function filterFromParams(p: Record<string, string | string[] | undefined
 /** Подходит ли строка под отбор. Даты — пересечение периода, а не только начало. */
 export function matches(item: CalendarItem, f: CalendarFilter): boolean {
   if (f.category && item.category !== f.category) return false;
+  if (f.division && item.division !== f.division) return false;
   if (f.age && item.ageBand !== f.age) return false;
   if (f.status && item.status !== f.status) return false;
   if (f.region && item.region !== f.region) return false;

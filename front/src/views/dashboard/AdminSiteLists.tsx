@@ -67,6 +67,7 @@ const BANNERS: CollectionConfig = {
     { key: 'description', label: 'Описание', kind: 'textarea', rows: 3, max: 1000 },
     { key: 'link_url', label: 'Ссылка', kind: 'text', max: 500, placeholder: '/competitions или https://' },
     { key: 'link_label', label: 'Подпись ссылки', kind: 'text', max: 100, placeholder: 'Подробнее' },
+    { key: 'video_url', label: 'Видео', kind: 'text', max: 500, placeholder: 'YouTube или https://….mp4' },
   ],
   title: (i) => str(i.title),
   subtitle: (i) => str(i.link_url),

@@ -36,12 +36,17 @@ export type LandingMatch = {
 
 /** Сколько ближайших турниров просматривается — у главной их до шести, расписание есть у идущих. */
 const LOOK_AHEAD = 3;
+/** Идущих турниров, чьи матчи смотрятся, — наше значение: больше в один день федерация не проводит. */
+const LIVE_TOURNAMENTS = 6;
 /** Матчей в полосе под шапкой (у образца — семь карточек в ряд). */
 const STRIP = 8;
 
 export async function matchesAhead(x: Exec, upcoming: LandingTournament[]): Promise<LandingMatch[]> {
   const found: (Omit<LandingMatch, 'player1' | 'player2'> & { p1: [string, string | null]; p2: [string, string | null]; who: Map<string, { region: string; sex: string }> })[] = [];
-  for (const t of upcoming.filter((u) => u.status !== 'cancelled').slice(0, LOOK_AHEAD)) {
+  // Идущие — все (их матчи — в «LIVE» главной ✳ 24.12.2026), к ним — ближайшие `LOOK_AHEAD` предстоящих.
+  const open = upcoming.filter((u) => u.status !== 'cancelled');
+  const look = [...open.filter((u) => u.status === 'in_progress').slice(0, LIVE_TOURNAMENTS), ...open.filter((u) => u.status !== 'in_progress').slice(0, LOOK_AHEAD)];
+  for (const t of look) {
     const c = await competition(x, t.id);
     if (!c) continue;
     const who = new Map(c.participants.map((p) => [p.id, { region: p.region, sex: p.sex }]));

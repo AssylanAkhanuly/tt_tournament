@@ -6,14 +6,26 @@ export type SiteLink = { href: string; label: string };
 export type SiteNavItem = SiteLink & { items?: SiteLink[] };
 
 export const SITE_NAV: SiteNavItem[] = [
+  // ✳ 24.12.2026 — разделы по структуре сайта федерации от 19.12.2026 (docs/refs/struktura-sayta-2026-12-19.md): «Федерация»
+  // (история, руководство, документы, контакты), «Новости / Media», «Мероприятия», «Спортсмены», «Рейтинг». Партнёры — на
+  // каждой странице (`PagePartners`) и своей страницей из подвала.
   {
     href: '/federation',
     label: 'Федерация',
     items: [
+      { href: '/federation/history', label: 'История' },
       { href: '/federation', label: 'Руководство' },
-      { href: '/news', label: 'Новости' },
       { href: '/documents', label: 'Документы' },
-      { href: '/partners', label: 'Партнёры' },
+      { href: '/contacts', label: 'Контакты' },
+    ],
+  },
+  {
+    href: '/news',
+    label: 'Новости',
+    items: [
+      { href: '/news', label: 'Статьи' },
+      { href: '/videos', label: 'Обзоры и видео' },
+      { href: '/gallery', label: 'Фотогалерея' },
     ],
   },
   {
@@ -24,18 +36,24 @@ export const SITE_NAV: SiteNavItem[] = [
       { href: '/competitions', label: 'Все соревнования' },
     ],
   },
-  { href: '/teams', label: 'Сборные' },
+  {
+    href: '/teams',
+    label: 'Спортсмены',
+    items: [
+      { href: '/teams', label: 'Национальная' },
+      { href: '/teams/para', label: 'Пара' },
+      { href: '/teams/deaf', label: 'Сурдо' },
+    ],
+  },
   {
     href: '/rating',
     label: 'Рейтинг',
     // ✳ 12.12.2026, просьба владельца продукта.
     items: [
-      { href: '/rating', label: 'Спортсмены' },
+      { href: '/rating', label: 'Игроки' },
       { href: '/rating/referees', label: 'Судьи' },
     ],
   },
-  { href: '/gallery', label: 'Галерея' },
-  { href: '/contacts', label: 'Контакты' },
 ];
 
 /** Активен ли раздел для адреса: сам адрес или вложенный (`/news/<slug>` — «Новости», значит и «Федерация»). */

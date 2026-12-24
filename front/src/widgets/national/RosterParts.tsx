@@ -26,6 +26,7 @@ import { num2 } from '@/entities/rating';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
+import { DIVISION_LABEL, DIVISIONS, type Division } from '@/shared/lib/divisions';
 import { placeholderFigure } from '@/shared/lib/figure';
 
 export function ClearanceChip({ clearance }: { clearance: Clearance }) {
@@ -41,6 +42,7 @@ export function ClearanceChip({ clearance }: { clearance: Clearance }) {
 
 const SQUADS = (Object.keys(SQUAD_LABEL) as Squad[]).map((s) => ({ id: s, label: SQUAD_LABEL[s] }));
 const AGE_GROUPS = (Object.keys(AGE_GROUP_LABEL) as AgeGroup[]).map((g) => ({ id: g, label: AGE_GROUP_LABEL[g] }));
+const DIVISION_OPTIONS = DIVISIONS.map((d) => ({ id: d, label: DIVISION_LABEL[d] }));
 export { AGE_GROUPS, SQUADS };
 
 export function AddMemberDialog({ onAdded }: { onAdded: () => void }) {
@@ -50,6 +52,7 @@ export function AddMemberDialog({ onAdded }: { onAdded: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [squad, setSquad] = useState<Squad>('main');
   const [ageGroup, setAgeGroup] = useState<AgeGroup>('adult');
+  const [division, setDivision] = useState<Division>('main');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -72,7 +75,7 @@ export function AddMemberDialog({ onAdded }: { onAdded: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await addMember(picked, squad, ageGroup);
+      await addMember(picked, squad, ageGroup, division);
       state.close();
       setPicked(null);
       setQ('');
@@ -128,7 +131,8 @@ export function AddMemberDialog({ onAdded }: { onAdded: () => void }) {
               </ListBox>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+            <Picker label="Команда" showLabel value={division} options={DIVISION_OPTIONS} onChange={(k) => setDivision(k as Division)} testId="member-division" />
             <Picker label="Состав" showLabel value={squad} options={SQUADS} onChange={(k) => setSquad(k as Squad)} testId="member-squad" />
             <Picker
               label="Возрастная группа"
@@ -200,6 +204,7 @@ export function RosterTable({ rows, onOpen }: { rows: NationalMember[]; onOpen: 
     },
     { id: 'squad', label: 'Состав', sortValue: (m) => m.squad, render: (m) => SQUAD_LABEL[m.squad] },
     { id: 'age', label: 'Группа', sortValue: (m) => m.ageGroup, render: (m) => AGE_GROUP_LABEL[m.ageGroup] },
+    { id: 'division', label: 'Команда', sortValue: (m) => m.division, render: (m) => DIVISION_LABEL[m.division] },
     { id: 'region', label: 'Регион', sortValue: (m) => m.person.region, render: (m) => m.person.region || '—' },
     {
       id: 'coach',

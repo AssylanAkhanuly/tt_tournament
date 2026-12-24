@@ -58,6 +58,7 @@ export const infoOf = (t: TournamentSummary): TournamentInfo => ({
   groupSize: t.groupSize,
   gamesToWin: t.gamesToWin,
   level: t.level,
+  division: t.division,
   isRating: t.isRating,
   template: t.kind?.code ?? '',
 });

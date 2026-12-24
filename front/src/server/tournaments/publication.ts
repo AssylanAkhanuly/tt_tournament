@@ -28,7 +28,7 @@ import type { Tournament } from './admission';
  *  снимок миграции `0003_tournament_publication.sql` (версии, снятые раньше, читаются как есть). */
 export const FIELDS = [
   ['name', 'name'], ['description', 'description'], ['starts_at', 'startsAt'], ['ends_at', 'endsAt'], ['region', 'region'], ['city', 'city'],
-  ['venue', 'venue'], ['format', 'format'], ['group_size', 'groupSize'], ['games_to_win', 'gamesToWin'], ['level', 'level'],
+  ['venue', 'venue'], ['format', 'format'], ['group_size', 'groupSize'], ['games_to_win', 'gamesToWin'], ['level', 'level'], ['division', 'division'],
   ['is_rating', 'isRating'], ['template_id', 'templateId'], ['category', 'category'], ['sex', 'sex'], ['age_min', 'ageMin'],
   ['age_max', 'ageMax'], ['rating_min', 'ratingMin'], ['rating_max', 'ratingMax'], ['applicant_kinds', 'applicantKinds'],
   ['participant_limit', 'participantLimit'], ['region_quota', 'regionQuota'], ['annual_fee_required', 'annualFeeRequired'], ['documents_required', 'documentsRequired'],

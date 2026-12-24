@@ -17,7 +17,7 @@ import { sportBlock, type SportBlock } from './sportBlock';
 
 export type { LandingAthlete, LandingLeader, LandingTeam, LandingTournament, SportBlock } from './sportBlock';
 
-export type { LandingMatch } from './nextMatch';
+export type { LandingMatch, MatchSide } from './nextMatch';
 
 export type LandingData = { sport: SportBlock; news: NewsCard[]; media: MediaBlock; matches: LandingMatch[]; nextMatch: LandingMatch | null };
 

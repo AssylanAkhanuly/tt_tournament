@@ -6,12 +6,14 @@ import Link from 'next/link';
 import type { SiteSettings } from '@/server/site/settings';
 
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
-import { NAV } from './nav';
 import { LOGO } from './parts';
 
 const MARK = 'rounded-full bg-(--pv-mark) px-3 text-(--pv-on-mark)';
 const FOOT_TITLE = 'mb-2 text-[18px] font-medium text-sky-950';
-const ABOUT = [['/federation', 'Руководство'], ['/news', 'Новости'], ['/documents', 'Документы'], ['/partners', 'Партнёры']];
+// ✳ 24.12.2026 — по структуре сайта федерации: «Федерация» — история, руководство, документы, партнёры; «Спорт» — новости и
+// медиа, мероприятия, спортсмены, рейтинг.
+const ABOUT = [['/federation/history', 'История'], ['/federation', 'Руководство'], ['/documents', 'Документы'], ['/partners', 'Партнёры']];
+const SPORT = [['/news', 'Новости'], ['/videos', 'Видео'], ['/gallery', 'Фотогалерея'], ['/competitions', 'Соревнования'], ['/teams', 'Спортсмены'], ['/rating', 'Рейтинг']];
 
 export function Footer({ settings }: { settings: SiteSettings }) {
   const links = socialsOf(settings.social);
@@ -25,7 +27,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           <img src={LOGO} alt="QAZ TABLE TENNIS" className="h-14 w-fit" />
           <p className="m-0 max-w-sm text-[26px] leading-[1.35] font-medium tracking-[-0.04em]"><span className={MARK}>Настольный теннис</span> Республики <span className={MARK}>Казахстан</span></p>
         </div>
-        <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{[...NAV.slice(2), ['/gallery', 'Галерея'] as const].map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
+        <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{SPORT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}>Федерация</span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <div className={list}>
           <span className={FOOT_TITLE}>Контакты</span>

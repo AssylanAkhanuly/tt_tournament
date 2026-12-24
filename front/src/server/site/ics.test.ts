@@ -8,7 +8,7 @@ import { buildIcs, escapeText, foldLine, nextDay } from './ics';
 
 const item = (over: Partial<CalendarItem> = {}): CalendarItem => ({
   key: 't-11111111-1111-1111-1111-111111111111', id: '11111111-1111-1111-1111-111111111111', title: 'Кубок РК',
-  startsOn: '2026-12-15', endsOn: '2026-12-17', place: 'Астана, Saryarka', region: 'Астана', category: 'cup', status: 'upcoming',
+  startsOn: '2026-12-15', endsOn: '2026-12-17', place: 'Астана, Saryarka', region: 'Астана', category: 'main', division: 'main', status: 'upcoming',
   cancelled: false, ageBand: 'adult', href: '/competitions/11111111-1111-1111-1111-111111111111', description: '', ...over,
 });
 

@@ -77,7 +77,7 @@ async function memberWire(x: Exec, m: s.Member, v: s.Viewer) {
   const c = await s.clearance(x, m);
   const acc = access(m, v);
   const data: Record<string, unknown> = {
-    id: m.id, person, squad: m.squad, age_group: m.ageGroup, avatar: avatarOf(m, u), figure: m.figure ? fileUrl(m.figure) : null,
+    id: m.id, person, squad: m.squad, age_group: m.ageGroup, division: m.division, avatar: avatarOf(m, u), figure: m.figure ? fileUrl(m.figure) : null,
     personal_coach: m.personalCoachId ? { id: m.personalCoachId, name: coach?.name } : null,
     clearance: { status: c.status, until: c.until }, limits: (await s.activeLimits(x, m)).length, access: acc,
   };
@@ -179,10 +179,10 @@ export const membersRoute = route(async (x, v) => {
   return json(out);
 });
 
-/** POST /api/national/members/ {user_id, squad, age_group} */
+/** POST /api/national/members/ {user_id, squad, age_group, division} */
 export const memberAddRoute = route(async (x, v, request) => {
   const d = await readData(request);
-  const m = await s.addMember(x, d.user_id, d.squad || 'main', d.age_group || 'adult', v);
+  const m = await s.addMember(x, d.user_id, d.squad || 'main', d.age_group || 'adult', v, d.division || 'main');
   return json(await memberWire(x, m, v), { status: 201 });
 }, true);
 
@@ -209,7 +209,7 @@ export const memberRoute = route(async (x, v, _r, ctx: Ctx) => {
   });
 });
 
-/** PATCH /api/national/members/<id>/ {squad, age_group, personal_coach_id} */
+/** PATCH /api/national/members/<id>/ {squad, age_group, division, personal_coach_id} */
 export const memberPatchRoute = route(async (x, v, request, ctx: Ctx) => {
   const m = await memberOr404(x, ctx);
   return json(await memberWire(x, await s.updateMember(x, m, await readData(request), v), v));

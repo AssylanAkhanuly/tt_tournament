@@ -3,7 +3,9 @@
    (`?view=video`, ролики YouTube); `/gallery/<slug>` — альбом: снимки сеткой и просмотр на весь экран. Данные — с
    сервера готовыми (`app/(site)/gallery`).
 
-   ✳ 20.12.2026 — новый вид сайта: снимок альбома и название под ним, «Фото · Видео» — вкладками на снимке шапки. */
+   ✳ 20.12.2026 — новый вид сайта: снимок альбома и название под ним.
+   ✳ 24.12.2026 — по структуре сайта федерации («Новости / Media»: статьи, обзоры и видео, фотогалерея) видео — своей
+   страницей `/videos`; переход между ними — вкладками раздела на снимке шапки (`SITE_NAV`). */
 
 import Link from 'next/link';
 
@@ -14,7 +16,7 @@ import { PhotoGrid, VideoTile } from './GalleryClient';
 import { FILL, INNER } from './court/courtStyles';
 import { EMPTY, FACE, FOCUS, LIGHT_BUTTON } from './landingStyles';
 import { BackLink, PageHero } from './PageHero';
-import { GLASS, GLASS_OFF, GLASS_ON, SiteFrame } from './SiteFrame';
+import { SiteFrame } from './SiteFrame';
 
 /** Карточка альбома: обложка в широком кадре, под ней дата, число снимков и название. */
 function AlbumTile({ a }: { a: AlbumCard }) {
@@ -36,31 +38,10 @@ function AlbumTile({ a }: { a: AlbumCard }) {
 
 const pageHref = (page: number) => '/gallery' + (page > 1 ? `?page=${page}` : '');
 
-function Tabs({ view }: { view: 'photo' | 'video' }) {
-  const tab = (href: string, on: boolean, label: string, testId: string) => (
-    <Link
-      href={href}
-      aria-current={on ? 'page' : undefined}
-      className={`${GLASS} ${on ? GLASS_ON : GLASS_OFF}`}
-      data-testid={testId}
-    >
-      {label}
-    </Link>
-  );
-  return (
-    <nav aria-label="Вид галереи" className="flex gap-2">
-      {tab('/gallery', view === 'photo', 'Фото', 'gallery-tab-photo')}
-      {tab('/gallery?view=video', view === 'video', 'Видео', 'gallery-tab-video')}
-    </nav>
-  );
-}
-
 export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: number; pages: number } | { view: 'video'; videos: VideoCard[] }) {
   return (
     <SiteFrame testId="site-gallery">
-      <PageHero title="Галерея">
-        <Tabs view={props.view} />
-      </PageHero>
+      <PageHero title={props.view === 'photo' ? 'Фотогалерея' : 'Обзоры и видео'} />
       <div className={`${INNER} pt-8 md:pt-12`}>
         {props.view === 'photo' ? (
           props.albums.length ? (

@@ -50,6 +50,7 @@ import { useNarrow } from '@/shared/kit/app';
 import { DateInput } from '@/shared/ui/DateInput';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
+import { DIVISION_LABEL, DIVISIONS, type Division } from '@/shared/lib/divisions';
 import { PageCorner, usePageTabs } from '@/widgets/app-shell';
 import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
 import { RatingPlayerCard, type RatingCardData } from '@/widgets/rating';
@@ -437,6 +438,15 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           testId="params-level"
         />
       )],
+      ['Команда', (
+        <Picker key="division"
+          label="Команда"
+          value={draft.division}
+          options={DIVISIONS.map((d) => ({ id: d, label: DIVISION_LABEL[d] }))}
+          onChange={(k) => set('division', k as Division)}
+          testId="params-division"
+        />
+      )],
       ['Рейтинговый', (
         <Switch key="rating" isSelected={draft.isRating} onChange={(v) => set('isRating', v)} aria-label="Рейтинговый">
           <Switch.Content>
@@ -552,6 +562,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       ['Вид', text(kindName)],
       editRows.general.find(([k]) => k === 'Статус')!,
       ['Уровень', text(LEVEL_LABEL[t.level] ?? t.level)],
+      ['Команда', text(DIVISION_LABEL[t.division])],
       ['Рейтинговый', text(t.isRating ? 'Да' : 'Нет')],
     ],
     format: [

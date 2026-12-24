@@ -36,6 +36,7 @@ export function seasonRow(s: Season): TournamentSummary {
     ageMin: null,
     ageMax: null,
     level: 'top',
+    division: 'main',
     gamesToWin: 0,
     isRating: false,
     groupSize: 0,

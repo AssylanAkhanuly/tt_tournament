@@ -830,6 +830,8 @@ export const nationalNationalteammember = pgTable("national_nationalteammember",
 	personalCoachId: uuid("personal_coach_id"),
 	avatar: varchar({ length: 100 }).notNull(),
 	figure: varchar({ length: 100 }).notNull(),
+	// Основная, пара или сурдо команда ✳ (24.12.2026, миграция 0028).
+	division: varchar({ length: 8 }).default('main').notNull(),
 }, (table) => [
 	index("national_nationalteammember_added_by_id_e6a648ac").using("btree", table.addedById.asc().nullsLast().op("uuid_ops")),
 	index("national_nationalteammember_personal_coach_id_de2b79e7").using("btree", table.personalCoachId.asc().nullsLast().op("uuid_ops")),
@@ -907,6 +909,8 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	annualFeeRequired: boolean("annual_fee_required").default(false).notNull(),
 	// Документы к заявке ✳ (09.12.2026, миграция 0022).
 	documentsRequired: boolean("documents_required").default(false).notNull(),
+	// Основная, пара или сурдо ✳ (24.12.2026, миграция 0028; структура сайта федерации).
+	division: varchar({ length: 8 }).default('main').notNull(),
 	brigadeRecruitmentPositions: jsonb("brigade_recruitment_positions").$type<string[]>().default([]).notNull(),
 	brigadeRecruitmentUntil: date("brigade_recruitment_until"),
 }, (table) => [
@@ -1641,6 +1645,8 @@ export const siteBanner = pgTable("site_banner", {
 	isPublished: boolean("is_published").default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	// Видео в первом экране ✳ (24.12.2026, миграция 0028): ролик YouTube или .mp4; пусто — снимок.
+	videoUrl: varchar("video_url", { length: 500 }).default('').notNull(),
 });
 
 export const siteLeader = pgTable("site_leader", {

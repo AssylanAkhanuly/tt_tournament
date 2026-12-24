@@ -35,6 +35,7 @@ type UserRow = typeof usersUser.$inferSelect;
 
 export const SQUADS = ['main', 'extended'];
 export const AGES = ['cadet', 'junior', 'adult'];
+export const DIVISIONS = ['main', 'para', 'deaf'];
 
 // ── Кто есть кто ─────────────────────────────────────────────────────
 
@@ -124,7 +125,8 @@ export async function requireMember(x: Exec, m: Member, v: Viewer) {
   }
 }
 
-export async function addMember(x: Exec, userId: unknown, squad: unknown, ageGroup: unknown, v: Viewer) {
+/** `division` — основная, пара или сурдо команда ✳ 24.12.2026 (миграция 0028); не прислали — основная. */
+export async function addMember(x: Exec, userId: unknown, squad: unknown, ageGroup: unknown, v: Viewer, division: unknown = 'main') {
   requireCoach(v);
   const [user] = typeof userId === 'string' && /^[0-9a-f-]{32,36}$/i.test(userId) ? await x.select().from(usersUser).where(eq(usersUser.id, userId)) : [];
   if (!user || !(await x.select({ id: profiles.id }).from(profiles).where(and(eq(profiles.userId, user.id), isNull(profiles.removedAt))).limit(1)).length) {
@@ -132,7 +134,7 @@ export async function addMember(x: Exec, userId: unknown, squad: unknown, ageGro
   }
   if ((await x.select({ id: members.id }).from(members).where(eq(members.userId, user.id)).limit(1)).length) throw new NationalError(`${user.name} уже в сборной.`);
   return (await x.insert(members).values({
-    id: randomUUID(), userId: user.id, squad: choice(squad, SQUADS, 'Состав'), ageGroup: choice(ageGroup, AGES, 'Возрастная группа'),
+    id: randomUUID(), userId: user.id, squad: choice(squad, SQUADS, 'Состав'), ageGroup: choice(ageGroup, AGES, 'Возрастная группа'), division: choice(division, DIVISIONS, 'Команда'),
     personalCoachId: null, addedById: v.user.id, addedAt: nowMicro(), avatar: '', figure: '',
   }).returning())[0];
 }
@@ -142,6 +144,7 @@ export async function updateMember(x: Exec, m: Member, data: Record<string, unkn
   const set: Partial<Member> = {};
   if ('squad' in data) set.squad = choice(data.squad, SQUADS, 'Состав');
   if ('age_group' in data) set.ageGroup = choice(data.age_group, AGES, 'Возрастная группа');
+  if ('division' in data) set.division = choice(data.division, DIVISIONS, 'Команда');
   if ('personal_coach_id' in data) {
     const id = data.personal_coach_id;
     if (id) {

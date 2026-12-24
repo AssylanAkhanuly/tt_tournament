@@ -30,6 +30,7 @@ const PHOTOS: [path: string, photo: Photo][] = [
   ['/calendar', { src: '/landing/more/gallery.webp', at: 'object-[50%_44%]' }],
   ['/teams', { src: '/landing/hero/slide-team.webp', at: 'object-[62%_6%] md:object-[50%_10%]' }],
   ['/gallery', { src: '/landing/page/focus.webp', at: 'object-[58%_44%]' }],
+  ['/videos', { src: '/landing/more/gallery.webp', at: 'object-[50%_44%]' }],
 ];
 const DEFAULT: Photo = { src: '/landing/page/rally.webp', at: 'object-[40%_40%]' };
 

@@ -1,4 +1,6 @@
 /* «Сборные» — `/teams` ✳ (03.12.2026, «ТЗ новый сайт» — «Сборные»: национальная, юношеская до 19, кадетская до 15;
+   ✳ 24.12.2026 — по структуре сайта федерации: три команды (`/teams`, `/teams/para`, `/teams/deaf`), в каждой — основная,
+   юношеская до 19/17 и кадетская до 15/13;
    тренерский состав; SITE.md). Три сборные — вкладками на снимке (`?team=junior`, по умолчанию национальная), ниже —
    тренеры, мужчины, женщины. Возраста и рейтинга здесь нет (решение владельца продукта 12.12.2026): они в карточке рейтинга,
    её открывает щелчок. Данные — `server/site/teams.ts`: только поля, названные ТЗ сайта.
@@ -6,7 +8,9 @@
 
 import Link from 'next/link';
 
-import type { Team, TeamKey } from '@/server/site/teams';
+import { db } from '@/server/db/client';
+import { DIVISION_TITLE, nationalTeams, TEAM_KEYS, type Team, type TeamKey } from '@/server/site/teams';
+import type { Division } from '@/shared/lib/divisions';
 import { placeholderFigure } from '@/shared/lib/figure';
 
 import { INNER } from './court/courtStyles';
@@ -16,10 +20,19 @@ import { GLASS, GLASS_OFF, GLASS_ON, HEADING, SiteFrame } from './SiteFrame';
 import { ofAthlete, ofCoach, type Person } from './teamPeople';
 
 const TABS: [TeamKey, string][] = [
-  ['adult', 'Национальная'],
-  ['junior', 'Юношеская (до 19)'],
-  ['cadet', 'Кадетская (до 15)'],
+  ['adult', 'Основная'],
+  ['junior', 'Юношеская (до 19/17)'],
+  ['cadet', 'Кадетская (до 15/13)'],
 ];
+
+const DIVISION_TABS: [Division, string][] = [
+  ['main', 'Национальная'],
+  ['para', 'Пара'],
+  ['deaf', 'Сурдо'],
+];
+
+/** Адрес команды: основная — `/teams`, пара и сурдо — `/teams/para`, `/teams/deaf`. */
+const pathOf = (d: Division) => (d === 'main' ? '/teams' : `/teams/${d}`);
 
 /** Сколько призовых мест под карточкой. */
 const ACHIEVEMENTS = 2;
@@ -65,14 +78,21 @@ export function TeamsView({ team }: { team: Team }) {
   ].filter((s) => s.people.length);
   return (
     <SiteFrame testId="site-teams">
-      <PageHero title="Сборные">
-        <nav aria-label="Сборные" className="-mx-5 flex max-w-[100vw] gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:px-0">
-          {TABS.map(([key, label]) => (
-            <Link key={key} href={key === 'adult' ? '/teams' : `/teams?team=${key}`} scroll={false} aria-current={team.key === key ? 'page' : undefined} className={`${GLASS} ${team.key === key ? GLASS_ON : GLASS_OFF}`} data-testid="team-tab" data-team={key}>{label}</Link>
-          ))}
-        </nav>
+      <PageHero title={DIVISION_TITLE[team.division]}>
+        <div className="flex flex-col gap-2.5 lg:items-end">
+          <nav aria-label="Команды" className="-mx-5 flex max-w-[100vw] gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:px-0">
+            {DIVISION_TABS.map(([d, label]) => (
+              <Link key={d} href={pathOf(d)} scroll={false} aria-current={team.division === d ? 'page' : undefined} className={`${GLASS} ${team.division === d ? GLASS_ON : GLASS_OFF}`} data-testid="team-division-tab" data-division={d}>{label}</Link>
+            ))}
+          </nav>
+          <nav aria-label="Возраст" className="-mx-5 flex max-w-[100vw] gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:px-0">
+            {TABS.map(([key, label]) => (
+              <Link key={key} href={key === 'adult' ? pathOf(team.division) : `${pathOf(team.division)}?team=${key}`} scroll={false} aria-current={team.key === key ? 'page' : undefined} className={`${GLASS} ${team.key === key ? GLASS_ON : GLASS_OFF}`} data-testid="team-tab" data-team={key}>{label}</Link>
+            ))}
+          </nav>
+        </div>
       </PageHero>
-      <div className={`${INNER} flex flex-col gap-14 pt-9 md:gap-20 md:pt-14`} data-testid="team" data-team={team.key}>
+      <div className={`${INNER} flex flex-col gap-14 pt-9 md:gap-20 md:pt-14`} data-testid="team" data-team={team.key} data-division={team.division}>
         {sections.map((s) => (
           <section key={s.testId} aria-label={s.title} data-testid={s.testId}>
             <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}>{s.title}</h2>
@@ -83,4 +103,12 @@ export function TeamsView({ team }: { team: Team }) {
       </div>
     </SiteFrame>
   );
+}
+
+/** Страница команды: `division` — из адреса, возраст — `?team=` (по умолчанию основная). Общая для `/teams` и
+ *  `/teams/<para|deaf>`. */
+export async function teamPage(division: Division, team: string | undefined) {
+  const key = (TEAM_KEYS as readonly string[]).includes(team ?? '') ? (team as TeamKey) : 'adult';
+  const teams = await nationalTeams(db(), division);
+  return <TeamsView team={teams.find((t) => t.key === key)!} />;
 }

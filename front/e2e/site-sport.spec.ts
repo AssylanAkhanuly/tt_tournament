@@ -54,10 +54,10 @@ test('«Соревнования»: состояние, категория, во
   await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(0);
   await expect(page.locator('[data-testid="competition-row"] [data-testid="calendar-status"]').first()).toHaveAttribute('data-status', 'finished');
 
-  await page.goto('/competitions?category=international');
+  await page.goto('/competitions?category=other');
   await expect(titles(page, 'competition-row').filter({ hasText: EVENT })).toHaveCount(1);
   await expect(titles(page, 'competition-row').filter({ hasText: CUP })).toHaveCount(0);
-  for (const c of await page.locator('[data-testid="competition-row"] [data-testid="calendar-category"]').all()) await expect(c).toHaveAttribute('data-category', 'international');
+  for (const c of await page.locator('[data-testid="competition-row"] [data-testid="calendar-category"]').all()) await expect(c).toHaveAttribute('data-category', 'other');
 
   // Возраст: предела нет — «взрослые».
   await page.goto('/competitions?age=u15');
@@ -101,17 +101,17 @@ test('«Календарь»: месяц листается в адресе, о�
   await expect(page.getByTestId('calendar-month')).toHaveAttribute('data-month', month);
 
   await page.getByTestId('calendar-filter').click();
-  await page.locator('[data-testid="filter-category"][data-value="cup"]').click();
-  await page.waitForURL((u) => u.searchParams.get('category') === 'cup' && u.searchParams.get('month') === month);
+  await page.locator('[data-testid="filter-category"][data-value="main"]').click();
+  await page.waitForURL((u) => u.searchParams.get('category') === 'main' && u.searchParams.get('month') === month);
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
-  await expect(page.locator('[data-testid="filter-category"][aria-current="true"]')).toHaveAttribute('data-value', 'cup');
-  await page.locator('[data-testid="filter-category"][data-value="international"]').click();
-  await page.waitForURL((u) => u.searchParams.get('category') === 'international');
+  await expect(page.locator('[data-testid="filter-category"][aria-current="true"]')).toHaveAttribute('data-value', 'main');
+  await page.locator('[data-testid="filter-category"][data-value="other"]').click();
+  await page.waitForURL((u) => u.searchParams.get('category') === 'other');
   await expect(page.getByTestId('calendar-filter')).toHaveAttribute('data-active', 'true');
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);
 
   // Файл .ics отбирает так же (ссылки на странице нет); файл — iCalendar с событием на весь день и исключительным концом.
-  const res = await request.get('/calendar.ics?category=international');
+  const res = await request.get('/calendar.ics?category=other');
   expect(res.headers()['content-type']).toBe('text/calendar; charset=utf-8');
   const text = await res.text();
   expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
@@ -172,7 +172,9 @@ test('«Сборные»: карточки по возрастным групп�
   await apiAs(request, E2E_NATIONAL_COACH);
   const cands = (await (await request.get('/api/national/members/candidates/?q=' + encodeURIComponent(String(stamp)))).json()) as { id: string; name: string }[];
   const user = cands.find((c) => c.name === athlete)!;
-  expect((await request.post('/api/national/members/', { data: { user_id: user.id, age_group: 'cadet' } })).status()).toBe(201);
+  const added = await request.post('/api/national/members/', { data: { user_id: user.id, age_group: 'cadet' } });
+  expect(added.status()).toBe(201);
+  const memberId = ((await added.json()) as { id: string }).id;
 
   await page.goto('/teams');
   await expect(page.getByTestId('team')).toHaveAttribute('data-team', 'adult');
@@ -193,6 +195,18 @@ test('«Сборные»: карточки по возрастным групп�
   await page.waitForURL((u) => u.searchParams.get('team') === 'junior');
   await expect(coach('Тренер юношей (проверки)')).toHaveCount(1);
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
+
+  // Пара-национальная команда ✳ 24.12.2026 (структура сайта федерации): спортсмен уходит из основной в «Пара».
+  expect((await request.patch(`/api/national/members/${memberId}/`, { data: { division: 'para' } })).status()).toBe(200);
+  await page.goto('/teams?team=cadet');
+  await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
+  await page.locator('[data-testid="team-division-tab"][data-division="para"]').click();
+  await page.waitForURL((u) => u.pathname === '/teams/para');
+  await page.locator('[data-testid="team-tab"][data-team="cadet"]').click();
+  await page.waitForURL((u) => u.pathname === '/teams/para' && u.searchParams.get('team') === 'cadet');
+  await expect(page.getByTestId('team')).toHaveAttribute('data-division', 'para');
+  await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(1);
+  await expect(page.getByTestId('team-coaches')).toHaveCount(0);
 });
 
 test('календарь сайта — опубликованный «Календарь»: отдельного раздела у администратора нет', async ({ page }) => {

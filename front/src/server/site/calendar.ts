@@ -6,14 +6,14 @@ import type { Exec } from '../db/client';
 import { tournamentsTournament as tournaments } from '../db/schema';
 import { localDateOf, localToday } from '../http/drf';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
-import { ageBandOf, inferCategory, matches, platformStatus, type CalendarFilter, type CalendarItem } from './calendarModel';
+import { ageBandOf, divisionOf, inferCategory, matches, platformStatus, type CalendarFilter, type CalendarItem } from './calendarModel';
 
 /* Календарь сайта ✳ (03.12.2026, «ТЗ новый сайт» — «Раздел соревнования», «Раздел Календарь»; SITE.md). Одна лента
    на три места: список соревнований, календарь и выгрузка .ics.
 
    Источник один — опубликованный календарь платформы ✳ (12.12.2026, решение владельца продукта): турниры, которые
    администратор или председатель ГСК опубликовали из «Календаря», в опубликованном виде (TZ.md §4.3; `publication.ts`).
-   Черновиков нет, отменённый остаётся с отметкой. Своих событий у сайта больше нет. Категория — по названию и возрасту
+   Черновиков нет, отменённый остаётся с отметкой. Своих событий у сайта больше нет. Категория — по виду соревнования, без вида — по названию
    (`inferCategory`).
 
    Отбор считает сервер: лента собирается целиком и фильтруется в памяти — турниров федерации десятки в год, а не
@@ -32,7 +32,7 @@ export async function calendarItems(x: Exec, today = localToday()): Promise<Cale
     const startsOn = localDateOf(t.startsAt);
     return [{
       key: 't-' + t.id, id: t.id, title: t.name, startsOn, endsOn: t.endsAt, place: placeOf(t.city, t.venue),
-      region: t.region, category: inferCategory(t.name, t.ageMax), status: platformStatus(live.status, startsOn, t.endsAt, today),
+      region: t.region, category: inferCategory(t.name, t.category), division: divisionOf(t.division), status: platformStatus(live.status, startsOn, t.endsAt, today),
       cancelled: live.status === 'cancelled', ageBand: ageBandOf(t.ageMax), href: `/competitions/${t.id}`, description: t.description,
     }];
   });

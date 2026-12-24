@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import type { Division } from '@/shared/lib/divisions';
 import { useLoad } from '@/shared/lib/useLoad';
 
 import type { SectionMatch } from '@/server/tournaments/bracketGraph';
@@ -48,6 +49,8 @@ export type TournamentSummary = {
   ageMin: number | null;
   ageMax: number | null;
   level: TournamentLevel;
+  /** Основная, пара или сурдо ✳ 24.12.2026. */
+  division: Division;
   gamesToWin: number;
   isRating: boolean;
   groupSize: number;
@@ -222,6 +225,7 @@ type Raw = {
   age_min: number | null;
   age_max: number | null;
   level: TournamentLevel;
+  division?: Division;
   games_to_win: number;
   is_rating: boolean;
   group_size: number;
@@ -285,6 +289,7 @@ const toSummary = (t: Raw): TournamentSummary => ({
   ageMin: t.age_min,
   ageMax: t.age_max,
   level: t.level,
+  division: t.division ?? 'main',
   gamesToWin: t.games_to_win,
   isRating: t.is_rating,
   groupSize: t.group_size,
@@ -323,6 +328,7 @@ export type TournamentInfo = {
   groupSize: number;
   gamesToWin: number;
   level: TournamentLevel;
+  division: Division;
   isRating: boolean;
   /** Код вида соревнования ✳ (19.11.2026); пусто — без вида. Смена вида засевает
    *  условия допуска заново — пока нет заявок, решает сервер. */
@@ -353,6 +359,7 @@ export async function updateTournament(id: string, info: TournamentInfo): Promis
       group_size: info.groupSize,
       games_to_win: info.gamesToWin,
       level: info.level,
+      division: info.division,
       is_rating: info.isRating,
       template: info.template,
     }),

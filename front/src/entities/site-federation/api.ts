@@ -64,14 +64,14 @@ export const PARTNER_CATEGORY_LABEL: Record<string, string> = {
 
 export type SiteContacts = { address: string; phones: string[]; email: string; lat: number | null; lng: number | null };
 export type SiteSocial = { facebook: string; instagram: string; youtube: string; telegram: string; tiktok: string };
-export type SiteSettings = { contacts: SiteContacts; social: SiteSocial };
+export type SiteSettings = { contacts: SiteContacts; social: SiteSocial; history: string };
 
 export const SOCIAL_LABEL: Record<keyof SiteSocial, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', telegram: 'Telegram', tiktok: 'TikTok' };
 
 export const fetchSettings = () => request<SiteSettings>('/api/site/settings/');
 
 /** Координаты уходят строками как набраны: сервер разбирает и «51,09», и «51.09», пустое — без точки. */
-export const saveSettings = (s: { contacts: Omit<SiteContacts, 'lat' | 'lng'> & { lat: string; lng: string }; social: SiteSocial }) =>
+export const saveSettings = (s: { contacts: Omit<SiteContacts, 'lat' | 'lng'> & { lat: string; lng: string }; social: SiteSocial; history: string }) =>
   request<SiteSettings>('/api/site/settings/', jsonInit('PUT', s));
 
 // ── Обращения ────────────────────────────────────────────────────────

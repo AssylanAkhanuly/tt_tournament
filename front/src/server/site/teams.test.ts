@@ -44,7 +44,7 @@ describe('national teams on the site', () => {
     await getOrCreateProfile(db(), u.id, { sex: 'm', region: 'Алматы', birthYear: 1999 });
     await db().update(profiles).set({ value: '50.00', status: 'active' }).where(eq(profiles.userId, u.id));
 
-    const teams = await nationalTeams(db(), TODAY);
+    const teams = await nationalTeams(db(), 'main', TODAY);
     expect(teams.map((t) => t.key)).toEqual(['adult', 'junior', 'cadet']);
     const [adult, junior, cadet] = teams;
     expect(adult.men.map((a) => [a.name, a.squad, a.rating, a.listPlace])).toEqual([
@@ -68,7 +68,7 @@ describe('national teams on the site', () => {
     await enroll(t2.id, a.id, 1);
     await enroll(t3.id, a.id, 5);
     await enroll(t4.id, a.id, 1);
-    const [adult] = await nationalTeams(db(), TODAY);
+    const [adult] = await nationalTeams(db(), 'main', TODAY);
     expect(adult.men[0].achievements.map((x) => [x.place, x.tournament, x.year])).toEqual([[1, 'Чемпионат РК', 2026], [2, 'Кубок РК', 2026]]);
   });
 
@@ -78,7 +78,7 @@ describe('national teams on the site', () => {
     const coach = await makeUser({ name: 'Тренер Юниоров' });
     await grant(coach.id, 'national_team_coach');
     await db().update(usersRole).set({ ageGroup: 'junior' }).where(eq(usersRole.userId, coach.id));
-    const teams = await nationalTeams(db(), TODAY);
+    const teams = await nationalTeams(db(), 'main', TODAY);
     expect(teams.map((t) => t.coaches.map((c) => [c.name, c.role]))).toEqual([
       [['Главный Тренер', 'Главный тренер']],
       [['Главный Тренер', 'Главный тренер'], ['Тренер Юниоров', 'Тренер сборной']],

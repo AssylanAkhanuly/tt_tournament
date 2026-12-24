@@ -14,10 +14,27 @@ import { A11y, Autoplay, Keyboard } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
 
+import type { BannerVideo } from '@/server/site/banners';
+import { youtubeEmbedUrl } from '@/shared/lib/siteMedia';
+
 import { FILL } from './courtStyles';
 import { Tongue } from './Tongue';
 
-export type Slide = { id: string; title: string; note?: string; image: string; /** Какой частью снимка смотрит кадр: телефон и широкий экран. */ at?: string; href?: string; label?: string };
+export type Slide = { id: string; title: string; note?: string; image: string; /** Какой частью снимка смотрит кадр: телефон и широкий экран. */ at?: string; href?: string; label?: string; /** Видео вместо снимка ✳ 24.12.2026; снимок — заставка. */ video?: BannerVideo };
+
+/** Ролик без звука по кругу во весь слайд: файл — `<video>`, YouTube — встраивание без управления (без куки), растянутое
+ *  с запасом, чтобы полосы плеера не попадали в кадр. При «уменьшить движение» видео нет — остаётся снимок. */
+function Video({ v }: { v: BannerVideo }) {
+  if (v.kind === 'file') {
+    return <video src={v.src} autoPlay muted loop playsInline aria-hidden className={`${FILL} -z-20 object-cover motion-reduce:hidden`} data-testid="hero-video" data-kind="file" />;
+  }
+  const src = `${youtubeEmbedUrl(v.id)}?autoplay=1&mute=1&loop=1&playlist=${v.id}&controls=0&disablekb=1&modestbranding=1&playsinline=1&rel=0`;
+  return (
+    <span className="pointer-events-none absolute inset-0 -z-20 overflow-hidden motion-reduce:hidden" aria-hidden>
+      <iframe src={src} title="" tabIndex={-1} allow="autoplay; encrypted-media" className="absolute top-1/2 left-1/2 aspect-video min-h-full min-w-full -translate-x-1/2 -translate-y-1/2 scale-[1.15] border-0" data-testid="hero-video" data-kind="youtube" />
+    </span>
+  );
+}
 
 const PAUSE_MS = 6000;
 
@@ -27,6 +44,7 @@ function Body({ s, first }: { s: Slide; first: boolean }) {
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- снимок из public или хранилища */}
       <img src={s.image} alt="" fetchPriority={first ? 'high' : 'low'} className={`${FILL} -z-20 ${s.at ?? 'object-center'}`} />
+      {s.video && <Video v={s.video} />}
       <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_82%,transparent),transparent_62%)] md:bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_88%,transparent),transparent_52%)]" aria-hidden />
       <div className="absolute inset-x-5 bottom-7 flex flex-col items-start gap-5 md:inset-x-12 md:bottom-12 md:gap-7">
         <div className="flex max-w-[44rem] flex-col gap-3 md:gap-4">

@@ -27,6 +27,7 @@ export function freshTournament(fields: Partial<TournamentInsert> & Pick<Tournam
     format: 'single_elimination',
     groupSize: 4,
     level: 'republic',
+    division: 'main',
     isRating: true,
     noThirdPlaceMatch: false,
     gamesToWin: 3,

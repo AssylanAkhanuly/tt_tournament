@@ -77,6 +77,7 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       age_min: t.ageMin,
       age_max: t.ageMax,
       level: t.level,
+      division: t.division,
       games_to_win: t.gamesToWin,
       is_rating: t.isRating,
       template: template ? { code: template.code, name: template.name } : null,

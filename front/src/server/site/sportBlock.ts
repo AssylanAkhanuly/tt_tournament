@@ -90,7 +90,7 @@ export const tournamentWire = (t: typeof tournaments.$inferSelect): LandingTourn
   city: t.city,
   venue: t.venue,
   category: t.category,
-  siteCategory: inferCategory(t.name, t.ageMax),
+  siteCategory: inferCategory(t.name, t.category),
   status: t.status,
   champion: null,
   cover: null,
@@ -106,7 +106,7 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
   const x = db();
   const all = await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
   // Гостю — только опубликованное и в опубликованном виде: черновиков нет, правка ждёт публикации ✳ 30.11.2026.
-  const [published, teams] = await Promise.all([latestOf(x, all.map((t) => t.id)), nationalTeams(x, today)]);
+  const [published, teams] = await Promise.all([latestOf(x, all.map((t) => t.id)), nationalTeams(x, 'main', today)]);
   const wired = all.flatMap((t) => {
     const p = published.get(t.id);
     return p ? [tournamentWire(overlay(t, p.data as Snapshot))] : [];
@@ -117,7 +117,8 @@ export async function sportBlock(today = localToday()): Promise<SportBlock> {
   // Отменённый остаётся в списке с отметкой ✳ 30.11.2026 (TZ.md §4.3), но в баннер не попадает (`LandingView`).
   const coverOf = async (id: string) => (await albumsOfTournament(x, id))[0]?.cover ?? null;
   const upcoming = await Promise.all(
-    wired.filter((t) => t.status !== 'finished' && (t.endsOn ?? t.startsOn ?? today) >= today).slice(0, UPCOMING)
+    // Идущий — ближайший и после дня окончания по календарю ✳ 24.12.2026: судьи ещё доигрывают, его матчи — в «LIVE».
+    wired.filter((t) => t.status !== 'finished' && (t.status === 'in_progress' || (t.endsOn ?? t.startsOn ?? today) >= today)).slice(0, UPCOMING)
       .map(async (t, i) => (i < COVERED ? { ...t, cover: await coverOf(t.id) } : t)),
   );
   const byId = new Map(all.map((t) => [t.id, t]));

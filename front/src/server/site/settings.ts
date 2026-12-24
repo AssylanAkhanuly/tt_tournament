@@ -24,7 +24,9 @@ export type SiteContacts = {
 
 export type SiteSocial = { facebook: string; instagram: string; youtube: string; telegram: string; tiktok: string };
 
-export type SiteSettings = { contacts: SiteContacts; social: SiteSocial };
+/** «История / О нас» ✳ 24.12.2026 (структура сайта федерации: «История создания федерации») — текст абзацами (пустая
+ *  строка между ними), без разметки. Пусто — страница говорит «Текст готовится»; писать историю за федерацию нельзя. */
+export type SiteSettings = { contacts: SiteContacts; social: SiteSocial; history: string };
 
 export const EMPTY_CONTACTS: SiteContacts = { address: '', phones: [], email: '', lat: null, lng: null };
 export const EMPTY_SOCIAL: SiteSocial = { facebook: '', instagram: '', youtube: '', telegram: '', tiktok: '' };
@@ -50,10 +52,12 @@ export function socialOf(v: unknown): SiteSocial {
   return { facebook: str(o.facebook), instagram: str(o.instagram), youtube: str(o.youtube), telegram: str(o.telegram), tiktok: str(o.tiktok) };
 }
 
+export const historyOf = (v: unknown): string => str((v as { text?: unknown } | null)?.text);
+
 export async function siteSettings(x: Exec = db()): Promise<SiteSettings> {
-  const rows = await x.select().from(siteSetting).where(inArray(siteSetting.key, ['contacts', 'social']));
+  const rows = await x.select().from(siteSetting).where(inArray(siteSetting.key, ['contacts', 'social', 'history']));
   const by = new Map(rows.map((r) => [r.key, r.value]));
-  return { contacts: contactsOf(by.get('contacts')), social: socialOf(by.get('social')) };
+  return { contacts: contactsOf(by.get('contacts')), social: socialOf(by.get('social')), history: historyOf(by.get('history')) };
 }
 
 // ── Правка ───────────────────────────────────────────────────────────
@@ -91,13 +95,24 @@ export function cleanSocial(data: Record<string, unknown>): SiteSocial {
   return out;
 }
 
+/** Предел наш: история федерации — несколько страниц текста. */
+const HISTORY_MAX = 20000;
+
+export function cleanHistory(v: unknown): string {
+  const s = typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim() : '';
+  if (s.length > HISTORY_MAX) throw new ContentError({ history: [`История — не длиннее ${HISTORY_MAX} знаков.`] });
+  return s;
+}
+
 const LABELS: Record<string, string> = {
+  history: 'История',
   address: 'Адрес', phones: 'Телефоны', email: 'Почта', point: 'Точка на карте',
   facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', telegram: 'Telegram', tiktok: 'TikTok',
 };
 
 function changes(before: SiteSettings, after: SiteSettings): Change[] {
   const flat = (s: SiteSettings): Record<string, string> => ({
+    history: s.history.length > 60 ? s.history.slice(0, 59) + '…' : s.history,
     address: s.contacts.address,
     phones: s.contacts.phones.join(', '),
     email: s.contacts.email,
@@ -124,12 +139,21 @@ export async function saveSettings(x: Exec, user: User, data: Record<string, unk
   };
   const contacts = attempt(() => cleanContacts(obj(data.contacts)), 'contacts');
   const social = attempt(() => cleanSocial(obj(data.social)), 'social');
-  if (!contacts || !social) throw new ContentError(errors);
+  let history: string | null = null;
+  try {
+    history = 'history' in data ? cleanHistory(data.history) : null;
+  } catch (e) {
+    if (!(e instanceof ContentError)) throw e;
+    Object.assign(errors, e.errors);
+  }
+  if (!contacts || !social || Object.keys(errors).length) throw new ContentError(errors);
   const before = await siteSettings(x);
-  const after = { contacts, social };
+  // История не прислана (старый клиент) — остаётся прежней.
+  const after = { contacts, social, history: history ?? before.history };
   const diff = changes(before, after);
   if (!diff.length) return before;
-  for (const [key, value] of Object.entries(after)) {
+  const values: Record<string, unknown> = { contacts, social, history: { text: after.history } };
+  for (const [key, value] of Object.entries(values)) {
     await x.insert(siteSetting).values({ key, value }).onConflictDoUpdate({ target: siteSetting.key, set: { value, updatedAt: sql`now()` } });
   }
   await audit(x, { actor: user, role: await actingRole(x, user, ['federation_admin']), action: 'site_contacts_changed', object: { type: 'site_setting', id: 'contacts', label: 'Контакты сайта' }, details: diff });

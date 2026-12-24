@@ -207,7 +207,7 @@ export const publicationsRoute = withUser<PkCtx>(async (_request, { params }, us
 const ADMISSION_FIELDS = ['applicant_kinds', 'participant_limit', 'region_quota', 'sex', 'rating_min', 'rating_max', 'annual_fee_required', 'documents_required'] as const;
 const CAMEL: Record<string, keyof Tournament> = {
   name: 'name', description: 'description', starts_at: 'startsAt', ends_at: 'endsAt', region: 'region', city: 'city', venue: 'venue',
-  age_min: 'ageMin', age_max: 'ageMax', format: 'format', group_size: 'groupSize', games_to_win: 'gamesToWin', level: 'level', is_rating: 'isRating', no_table_referees: 'noTableReferees',
+  age_min: 'ageMin', age_max: 'ageMax', format: 'format', group_size: 'groupSize', games_to_win: 'gamesToWin', level: 'level', division: 'division', is_rating: 'isRating', no_table_referees: 'noTableReferees',
   applicant_kinds: 'applicantKinds', participant_limit: 'participantLimit', region_quota: 'regionQuota', sex: 'sex', rating_min: 'ratingMin', rating_max: 'ratingMax', annual_fee_required: 'annualFeeRequired', documents_required: 'documentsRequired',
 };
 
@@ -230,7 +230,7 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   const spec = present({
     name: text(200), description: text(1_000_000), starts_at: nullable(datetime), ends_at: nullable(date), region: text(120), city: text(120),
     venue: text(200), age_min: ageCheck, age_max: ageCheck, format: choice(FORMATS), group_size: int(0, 2147483647),
-    games_to_win: int(0, 32767), level: choice(['top', 'republic', 'region', 'amateur']), is_rating: bool, no_table_referees: bool,
+    games_to_win: int(0, 32767), level: choice(['top', 'republic', 'region', 'amateur']), division: choice(['main', 'para', 'deaf']), is_rating: bool, no_table_referees: bool,
     applicant_kinds: (v: unknown) => ({ ok: true as const, value: v }), participant_limit: nullable(int(0, 2147483647)),
     region_quota: nullable(int(0, 32767)), sex: choice(['', 'm', 'f']), rating_min: nullable(decimal(6, 2)), rating_max: nullable(decimal(6, 2)), annual_fee_required: bool, documents_required: bool,
     template: (v: unknown) => (v === null ? { ok: false as const, error: 'Это поле не может быть пустым.' } : { ok: true as const, value: String(v).trim() }),

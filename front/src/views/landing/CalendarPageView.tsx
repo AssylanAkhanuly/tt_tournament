@@ -7,11 +7,11 @@
    белая карточка «дата — название — снимок», под мышью загорается цветом палитры; «Ближайших» отдельно нет: они и так
    первые в «Предстоящих». */
 
-import { AGE_BAND_LABEL, SITE_CATEGORIES, SITE_CATEGORY_LABEL, type CalendarItem } from '@/server/site/calendarModel';
+import type { CalendarItem } from '@/server/site/calendarModel';
 
 import { CalendarGrid, type GridItem } from './CalendarGrid';
 import { CalendarFilter } from './CalendarMonths';
-import { byMonth, ItemLink, ItemPhoto, monthLabel, whereOf, type Params } from './calendarParts';
+import { byMonth, ItemLink, ItemPhoto, monthLabel, noteOf, type Params } from './calendarParts';
 import { stateOf } from './CompetitionsListView';
 import { INNER } from './court/courtStyles';
 import { EventBadge, When } from './court/EventCard';
@@ -36,15 +36,15 @@ export function CalendarPageView({ month, gridMonth, items, gridItems, months, r
   params: Params;
   today: string;
 }) {
-  const keep = { category: params.category, region: params.region, q: params.q };
+  const keep = { category: params.category, division: params.division, age: params.age, region: params.region, q: params.q };
   // В выбранном месяце группа одна (событие могло начаться раньше), её подпись — заголовок списка.
   const groups: [string, CalendarItem[]][] = month ? (items.length ? [['', items]] : []) : byMonth(items);
   return (
     <SiteFrame testId="site-calendar">
       <PageHero title="Календарь" />
       <Toolbar>
-        <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Поиск по названию" testId="calendar-search" keep={{ category: keep.category, region: keep.region, month }} />
-        <CalendarFilter base={BASE} params={{ ...keep, month }} months={months} categories={SITE_CATEGORIES.map((c) => [c, SITE_CATEGORY_LABEL[c]])} regions={regions} />
+        <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Поиск по названию" testId="calendar-search" keep={{ ...keep, q: undefined, month }} />
+        <CalendarFilter base={BASE} params={{ ...keep, month }} months={months.map((ym) => [ym, monthLabel(ym)])} regions={regions} />
       </Toolbar>
       <div className={`${INNER} grid grid-cols-[minmax(0,1fr)] gap-8 pt-9 md:pt-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12`}>
         <div className="min-w-0">
@@ -82,7 +82,7 @@ function EventRow({ item }: { item: CalendarItem }) {
         <span className="flex min-w-0 flex-col items-start gap-1.5 max-md:col-span-2 max-md:row-start-2">
           <span className={`${FACE} pb-0.5 text-[20px] leading-[1.18] break-words md:text-[23px]`} data-testid="calendar-title">{item.title}</span>
           <span className="sr-only" data-testid="calendar-dates">{dateRange(item.startsOn, item.endsOn)}</span>
-          <span className="text-[15px] opacity-80" data-testid="calendar-category" data-category={item.category}>{[whereOf(item), SITE_CATEGORY_LABEL[item.category], AGE_BAND_LABEL[item.ageBand]].filter(Boolean).join(' · ')}</span>
+          <span className="text-[15px] opacity-80" data-testid="calendar-category" data-category={item.category}>{noteOf(item)}</span>
         </span>
         <span className="relative flex items-center justify-end max-md:col-start-2 max-md:row-start-1 md:h-28 md:overflow-hidden md:rounded-[16px]">
           <span className="absolute inset-0 hidden md:block"><ItemPhoto item={item} /></span>

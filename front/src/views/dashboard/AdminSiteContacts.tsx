@@ -34,7 +34,7 @@ import { Loading } from '@/shared/ui/Loading';
 
 // ── Контакты ─────────────────────────────────────────────────────────
 
-type Form = { address: string; phones: string; email: string; lat: string; lng: string } & SiteSocial;
+type Form = { address: string; phones: string; email: string; lat: string; lng: string; history: string } & SiteSocial;
 
 const formOf = (s: SiteSettings): Form => ({
   address: s.contacts.address,
@@ -42,6 +42,7 @@ const formOf = (s: SiteSettings): Form => ({
   email: s.contacts.email,
   lat: s.contacts.lat === null ? '' : String(s.contacts.lat),
   lng: s.contacts.lng === null ? '' : String(s.contacts.lng),
+  history: s.history,
   ...s.social,
 });
 
@@ -57,7 +58,7 @@ export function AdminContactsView() {
   return <ContactsForm initial={settings.data} />;
 }
 
-function Field({ k, label, form, set, errors, placeholder, multiline }: {
+function Field({ k, label, form, set, errors, placeholder, multiline, rows = 3 }: {
   k: keyof Form;
   label: string;
   form: Form;
@@ -65,13 +66,14 @@ function Field({ k, label, form, set, errors, placeholder, multiline }: {
   errors: Record<string, string>;
   placeholder?: string;
   multiline?: boolean;
+  rows?: number;
 }) {
-  const error = errors[`contacts.${k}`] ?? errors[`social.${k}`];
+  const error = errors[`contacts.${k}`] ?? errors[`social.${k}`] ?? errors[k];
   return (
     <TextField value={form[k]} onChange={(v) => set(k, v)} isInvalid={!!error}>
       <Label>{label}</Label>
       {multiline ? (
-        <TextArea className="rounded-xl" rows={3} placeholder={placeholder} data-testid={'contacts-field-' + k} />
+        <TextArea className="rounded-xl" rows={rows} placeholder={placeholder} data-testid={'contacts-field-' + k} />
       ) : (
         <Input className="rounded-xl" placeholder={placeholder} data-testid={'contacts-field-' + k} />
       )}
@@ -101,6 +103,7 @@ function ContactsForm({ initial }: { initial: SiteSettings }) {
       const next = await saveSettings({
         contacts: { address: form.address, phones: form.phones.split('\n').map((p) => p.trim()).filter(Boolean), email: form.email, lat: form.lat, lng: form.lng },
         social: { facebook: form.facebook, instagram: form.instagram, youtube: form.youtube, telegram: form.telegram, tiktok: form.tiktok },
+        history: form.history,
       });
       const f = formOf(next);
       setSaved(f);
@@ -126,6 +129,10 @@ function ContactsForm({ initial }: { initial: SiteSettings }) {
             <Field k="lat" label="Широта" placeholder="51.1" {...p} />
             <Field k="lng" label="Долгота" placeholder="71.4" {...p} />
           </div>
+        </section>
+        <section className="flex flex-col gap-4">
+          <h2 className="m-0 text-[15px] font-semibold">История федерации</h2>
+          <Field k="history" label="Текст" placeholder="Абзацы — через пустую строку" multiline rows={10} {...p} />
         </section>
         <section className="flex flex-col gap-4">
           <h2 className="m-0 text-[15px] font-semibold">Социальные сети</h2>

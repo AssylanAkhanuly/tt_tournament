@@ -713,6 +713,8 @@ TypeScript-копия движка удалена вместе с её тест�
 - `aria-label` и `data-testid` — часть контракта: на них держатся e2e.
   Переименовали — почините спеки в том же изменении, а не «потом».
 
+**Структура сайта федерации** ✳ (24.12.2026, [SITE.md](../SITE.md) «Структура сайта федерации»): разделы — `SITE_NAV` (`views/landing/siteNav.ts`) и `court/nav.ts`; новые страницы `/federation/history` (`HistoryView`, `history-text` / `history-empty`), `/videos`, `/teams/para`, `/teams/deaf` (`teamPage`, вкладки `team-division-tab` с `data-division`, у `team` — `data-division`); блок «Live» на главной (`court/LiveScores.tsx`, `site-live`, `live-match`); отборы «Фильтр» (`CalendarFilter`: `filter-category|division|age|region|status`); «Команда» турнира — `params-division`, члена сборной — `member-division`; видео баннера — `hero-video` (`data-kind`). Деление «основная / пара / сурдо» — только через `shared/lib/divisions.ts`.
+
 **MVP на stage** ✳ (21.12.2026): переключатель `src/shared/config/mvp.ts` — `MVP`, `cabinetShown(kind)` (фильтр `workspacesOf`), `mvpOnly(items, keep)` (меню кабинетов: `RatingShell`, `REFEREE_NAV`, `PLAYER_NAV`, `CoachShell`). Что видно — [ACCESS.md](../ACCESS.md) «MVP на stage». Новое скрытие — через эти два помощника, не своим условием.
 
 ## Кабинет администратора федерации (`/dashboard`) ✳ (28.10.2026)

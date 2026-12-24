@@ -68,7 +68,7 @@ test.describe('телефон', () => {
     await expect(page.getByTestId('preview-news')).toBeAttached();
     await page.getByTestId('site-menu').click();
     const menu = page.getByRole('dialog', { name: 'Разделы сайта' });
-    await expect(menu.getByRole('link')).toHaveText(['Главная', 'Федерация', 'Соревнования', 'Сборные', 'Рейтинг', 'Галерея', 'Контакты']);
+    await expect(menu.getByRole('link')).toHaveText(['Главная', 'Федерация', 'Новости', 'Соревнования', 'Спортсмены', 'Рейтинг']);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('site-login')).toHaveAttribute('href', '/login');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

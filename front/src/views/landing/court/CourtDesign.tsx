@@ -18,6 +18,7 @@ import { Events, Rating, Team } from './CourtSport';
 import { Footer } from './Footer';
 import { Gallery } from './Gallery';
 import { HeroSlides, type Slide } from './HeroSlides';
+import { LiveScores } from './LiveScores';
 import { coverOf, days, IMG, type DesignProps } from './parts';
 import { PagePartners } from './PagePartners';
 import { THEMES, themeStyle } from './themes';
@@ -27,7 +28,7 @@ import { THEMES, themeStyle } from './themes';
 /** Слайды первого экрана: федерация, затем баннеры администратора; нет их — ближайший турнир, сборная и рейтинг. */
 function heroSlides(banners: LandingBanner[], next: DesignProps['data']['sport']['upcoming'][number] | undefined): Slide[] {
   const first: Slide = { id: 'federation', title: 'Федерация настольного тенниса Республики Казахстан', image: `${IMG}/court.webp`, at: 'object-[52%_50%] md:object-[70%_100%]', href: '/federation', label: 'О федерации' };
-  if (banners.length) return [first, ...banners.map((b) => ({ id: b.id, title: b.title, note: b.description || undefined, image: b.image ?? hallPhoto(b.id), href: b.linkUrl || undefined, label: b.linkLabel || undefined }))];
+  if (banners.length) return [first, ...banners.map((b) => ({ id: b.id, title: b.title, note: b.description || undefined, image: b.image ?? hallPhoto(b.id), video: b.video ?? undefined, href: b.linkUrl || undefined, label: b.linkLabel || undefined }))];
   return [
     first,
     ...(next ? [{ id: 'next', title: next.name, note: [days(next.startsOn, next.endsOn), next.city].filter(Boolean).join(' · '), image: '/landing/hero/slide-hall.webp', at: 'object-[40%_50%] md:object-[50%_60%]', href: `/competitions/${next.id}`, label: 'О турнире' }] : []),
@@ -75,7 +76,7 @@ function Videos({ videos }: { videos: DesignProps['data']['media']['videos'] }) 
   if (!videos.length) return null;
   return (
     <section className={`${INNER} pt-16 md:pt-28`} data-testid="site-videos">
-      <Head title="Видео"><Link href="/gallery?view=video" className={HEAD_LINK}>Все видео</Link></Head>
+      <Head title="Видео"><Link href="/videos" className={HEAD_LINK}>Все видео</Link></Head>
       <ul className="m-0 grid list-none gap-x-4 gap-y-9 p-0 sm:grid-cols-2 lg:grid-cols-3">{videos.slice(0, VIDEOS).map((v) => <VideoTile key={v.id} video={v} />)}</ul>
     </section>
   );
@@ -90,6 +91,7 @@ export function CourtHome({ today, banners, ...props }: DesignProps & { today: s
       <HeroSlides slides={heroSlides(banners, open[0])} />
       <News news={props.data.news} />
       <Events list={open} today={today} />
+      <LiveScores matches={props.data.matches} />
       <Videos videos={props.data.media.videos} />
       <Gallery {...props} />
       <Rating {...props} />

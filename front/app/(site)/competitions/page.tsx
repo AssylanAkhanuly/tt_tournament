@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 
 import { db } from '@/server/db/client';
 import { localToday } from '@/server/http/drf';
-import { siteCalendar } from '@/server/site/calendar';
-import { filterFromParams } from '@/server/site/calendarModel';
+import { calendarItems, regionsOf } from '@/server/site/calendar';
+import { filterFromParams, matches } from '@/server/site/calendarModel';
 import { CompetitionsListView } from '@/views/landing/CompetitionsListView';
 
 /* Список соревнований ✳ (03.12.2026, SITE.md «Соревнования, календарь, результаты, сборные»). Отбор — из адреса,
@@ -23,8 +23,9 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
   // Без отбора по датам, состоянию и названию — текущий сезон (с 1 января): календарь старого сайта, перенесённый
   // целиком, — сотни строк за прошлые годы. Прошлые годы — периодом, «Завершёнными» или в «Результатах». Наше.
   const season = !f.from && !f.to && !f.q && !f.status && !f.year ? { from: `${localToday().slice(0, 4)}-01-01` } : {};
-  const items = await siteCalendar(db(), { ...f, ...season });
-  const params = { status: f.status, category: f.category, age: f.age, from: f.from, to: f.to, q: f.q };
+  const all = await calendarItems(db());
+  const items = all.filter((i) => matches(i, { ...f, ...season }));
+  const params = { status: f.status, category: f.category, division: f.division, age: f.age, region: f.region, from: f.from, to: f.to, q: f.q };
   // Завершённые — новые первыми: их смотрят как архив.
-  return <CompetitionsListView items={f.status === 'finished' ? [...items].reverse() : items} params={params} month={month} />;
+  return <CompetitionsListView items={f.status === 'finished' ? [...items].reverse() : items} params={params} month={month} regions={regionsOf(all)} />;
 }

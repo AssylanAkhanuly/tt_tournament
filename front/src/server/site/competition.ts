@@ -254,7 +254,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
   return {
     id: t.id, name: t.name, description: t.description, startsOn: localDateOf(t.startsAt), endsOn: t.endsAt, region: t.region, city: t.city,
     venue: t.venue, status: live.status, category: t.category || null,
-    siteCategory: inferCategory(t.name, t.ageMax), kind: kind?.name ?? null, format: t.format, groupSize: t.groupSize,
+    siteCategory: inferCategory(t.name, t.category), kind: kind?.name ?? null, format: t.format, groupSize: t.groupSize,
     gamesToWin: t.gamesToWin, level: t.level, isRating: t.isRating, sex: t.sex, ageMin: t.ageMin, ageMax: t.ageMax,
     ratingMin: t.ratingMin === null ? null : num(t.ratingMin), ratingMax: t.ratingMax === null ? null : num(t.ratingMax),
     participantLimit: t.participantLimit, regionQuota: t.regionQuota,

@@ -3,6 +3,8 @@
    сервер и сообщает их в ответе (`access`, `can*`): экраны показывают кнопки
    по ним, а не повторяют правила у себя. */
 
+import { isDivision, type Division } from '@/shared/lib/divisions';
+
 export { useLoad } from '@/shared/lib/useLoad';
 
 export type Squad = 'main' | 'extended';
@@ -69,6 +71,8 @@ export type NationalMember = {
   person: NationalPerson;
   squad: Squad;
   ageGroup: AgeGroup;
+  /** Основная, пара или сурдо команда ✳ 24.12.2026. */
+  division: Division;
   /** Фото спортсмена ✳ (22.11.2026): карточки состава. */
   avatar: string | null;
   /** Место в рейтинг-листе — только в списке состава ✳ (22.11.2026). */
@@ -226,6 +230,7 @@ const member = (m: Raw): NationalMember => {
     person: person(m.person as Raw),
     squad: m.squad as Squad,
     ageGroup: m.age_group as AgeGroup,
+    division: isDivision(m.division) ? m.division : 'main',
     avatar: (m.avatar as string | null | undefined) ?? null,
     place: (m.place as number | null | undefined) ?? undefined,
     figure: (m.figure as string | null | undefined) ?? null,
@@ -346,8 +351,8 @@ export const fetchMemberCandidates = async (q: string) =>
   (await request<Raw[]>(`/api/national/members/candidates/?q=${encodeURIComponent(q)}`)).map(person);
 export const fetchPersonalCoaches = async () =>
   (await request<Raw[]>('/api/national/members/personal-coaches/')).map((c) => ({ id: String(c.id), name: String(c.name) }));
-export const addMember = async (userId: string, squad: Squad, ageGroup: AgeGroup) =>
-  member(await send<Raw>('POST', '/api/national/members/', { user_id: userId, squad, age_group: ageGroup }));
+export const addMember = async (userId: string, squad: Squad, ageGroup: AgeGroup, division: Division = 'main') =>
+  member(await send<Raw>('POST', '/api/national/members/', { user_id: userId, squad, age_group: ageGroup, division }));
 export const updateMember = async (id: string, patch: { squad?: Squad; ageGroup?: AgeGroup; personalCoachId?: string | null }) =>
   member(
     await send<Raw>('PATCH', `/api/national/members/${id}/`, {

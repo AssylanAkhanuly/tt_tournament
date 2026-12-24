@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import type { CalendarItem } from '@/server/site/calendarModel';
+import { AGE_BAND_LABEL, SITE_CATEGORY_LABEL, type CalendarItem } from '@/server/site/calendarModel';
+import { DIVISION_LABEL } from '@/shared/lib/divisions';
 import { hallPhoto } from '@/shared/lib/hallPhoto';
 
 /* Общие части страниц «Соревнования», «Календарь», «Результаты» ✳ (03.12.2026, SITE.md «Соревнования,
@@ -92,3 +93,7 @@ export function byMonth(items: CalendarItem[]): [string, CalendarItem[]][] {
   }
   return [...out.entries()];
 }
+
+/** Подпись карточки: место, категория, команда (кроме основной — её не пишем) и возраст. */
+export const noteOf = (i: Pick<CalendarItem, 'place' | 'region' | 'category' | 'division' | 'ageBand'>) =>
+  [whereOf(i), SITE_CATEGORY_LABEL[i.category], i.division !== 'main' && DIVISION_LABEL[i.division], AGE_BAND_LABEL[i.ageBand]].filter(Boolean).join(' · ');

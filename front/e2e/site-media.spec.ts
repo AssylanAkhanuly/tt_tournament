@@ -264,7 +264,7 @@ test('видео: ссылка YouTube разбирается, гостю — к
   await expect(page.getByTestId('video-row').filter({ hasText: title })).toHaveAttribute('data-published', 'true');
 
   const guest = await (await browser.newContext({ baseURL: info.project.use.baseURL })).newPage();
-  await guest.goto('/gallery?view=video');
+  await guest.goto('/videos');
   const card = guest.getByTestId('video-card').filter({ hasText: title });
   await expect(card).toHaveAttribute('data-youtube-id', 'dQw4w9WgXcQ');
   await expect(card.getByTestId('video-live')).toBeVisible();
@@ -277,7 +277,7 @@ test('видео: ссылка YouTube разбирается, гостю — к
   await guest.waitForLoadState('networkidle');
   await guest.getByTestId('site-videos').screenshot({ path: SHOTS + 'landing-video.png' });
   await guest.setViewportSize({ width: 390, height: 844 });
-  await noOverflow(guest, '/gallery?view=video', 'videos-phone.png');
+  await noOverflow(guest, '/videos', 'videos-phone.png');
 
   await page.getByTestId('video-row').filter({ hasText: title }).click();
   await page.getByTestId('video-dialog').getByTestId('video-delete').click();

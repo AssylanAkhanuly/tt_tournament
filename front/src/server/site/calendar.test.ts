@@ -17,16 +17,19 @@ const TODAY = '2026-12-10';
 
 describe('calendar model', () => {
   it('age band comes from the upper age limit; no limit is adults', () => {
-    expect([null, 11, 13, 14, 15, 17, 19, 21, 23].map(ageBandOf)).toEqual(['adult', 'u13', 'u13', 'u15', 'u15', 'u19', 'u19', 'u21', 'adult']);
+    expect([null, 11, 13, 14, 15, 16, 17, 19, 21, 23].map(ageBandOf)).toEqual(['adult', 'u13', 'u13', 'u15', 'u15', 'u17', 'u17', 'u19', 'u21', 'adult']);
   });
 
-  it('a category is inferred from the name, then from the age', () => {
-    expect(inferCategory('Чемпионат РК 2026', null)).toBe('championship');
-    expect(inferCategory('Кубок Республики Казахстан', null)).toBe('cup');
-    expect(inferCategory('Турнир ТОП-12', null)).toBe('top12');
-    expect(inferCategory('УТС сборной', null)).toBe('camp');
-    expect(inferCategory('Первенство Алматы', 17)).toBe('youth');
-    expect(inferCategory('Первенство Алматы', null)).toBe('other');
+  it('a category comes from the competition kind, without a kind — from the name', () => {
+    expect(inferCategory('Любое название', 'main')).toBe('main');
+    expect(inferCategory('Чемпионат РК', 'open')).toBe('open');
+    expect(inferCategory('Тур 3', 'league')).toBe('league');
+    expect(inferCategory('Чемпионат РК 2026')).toBe('main');
+    expect(inferCategory('Кубок Республики Казахстан')).toBe('main');
+    expect(inferCategory('Турнир ТОП-12')).toBe('main');
+    expect(inferCategory('Открытый турнир Шымкента')).toBe('open');
+    expect(inferCategory('Евразийская лига, тур 2')).toBe('league');
+    expect(inferCategory('УТС сборной')).toBe('other');
   });
 
   it('status by dates and by the platform state', () => {
@@ -68,7 +71,8 @@ describe('site calendar', () => {
     await tournament(owner.id, { name: 'УТС в Китае', status: 'in_progress', startsAt: '2026-11-30T05:00:00Z', endsAt: '2026-12-12', region: 'Китай' });
     const titles = async (f: Parameters<typeof siteCalendar>[1]) => (await siteCalendar(db(), f, TODAY)).map((i) => i.title);
     expect(await titles({ from: '2026-12-10', to: '2026-12-31' })).toEqual(['УТС в Китае', 'Первенство до 15']);
-    expect(await titles({ category: 'cup' })).toEqual(['Прошлогодний кубок', 'Кубок отменённый']);
+    expect(await titles({ category: 'main' })).toEqual(['Прошлогодний кубок', 'Чемпионат РК', 'Первенство до 15', 'Кубок отменённый']);
+    expect(await titles({ category: 'other' })).toEqual(['УТС в Китае']);
     expect(await titles({ age: 'u15' })).toEqual(['Первенство до 15']);
     expect(await titles({ age: 'adult' })).toEqual(['Прошлогодний кубок', 'Чемпионат РК', 'УТС в Китае', 'Кубок отменённый']);
     expect(await titles({ status: 'live' })).toEqual(['УТС в Китае', 'Первенство до 15']);

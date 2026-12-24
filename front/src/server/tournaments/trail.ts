@@ -24,6 +24,7 @@ const LABELS: Partial<Record<keyof Tournament, string>> = {
   groupSize: 'Игроков в группе',
   gamesToWin: 'Матч до побед',
   level: 'Уровень',
+  division: 'Команда',
   isRating: 'Рейтинговый',
   ageMin: 'Возраст от',
   ageMax: 'Возраст до',

@@ -13,6 +13,7 @@ import { num } from '../rating/decimal';
 import * as engine from '../rating/engine';
 import { fio } from '../rating/routes';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
+import type { Division } from '../../shared/lib/divisions';
 
 /* Сборные на сайте — `/teams` ✳ (03.12.2026, «ТЗ новый сайт» — «Сборные»: национальная, юношеская до 19,
    кадетская до 15; структура, тренерский состав, достижения; карточка спортсмена — фото, ФИО, возраст, регион,
@@ -34,10 +35,19 @@ import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 export const TEAM_KEYS = ['adult', 'junior', 'cadet'] as const;
 export type TeamKey = (typeof TEAM_KEYS)[number];
 
+/* ✳ 24.12.2026 — структура сайта федерации от 19.12.2026: «Основная команда · Юношеская (до 19/17 лет) · Кадетская (до 15/13
+   лет)» и три команды — национальная, пара- и сурдо-национальная (`division` члена сборной, миграция 0028). «До 19/17» и
+   «до 15/13» читаем как одну команду с двумя возрастами — открытый вопрос 1 в docs/refs/struktura-sayta-2026-12-19.md. */
 export const TEAM_TITLE: Record<TeamKey, string> = {
-  adult: 'Национальная сборная',
-  junior: 'Юношеская сборная (до 19 лет)',
-  cadet: 'Кадетская сборная (до 15 лет)',
+  adult: 'Основная команда',
+  junior: 'Юношеская команда (до 19/17 лет)',
+  cadet: 'Кадетская команда (до 15/13 лет)',
+};
+
+export const DIVISION_TITLE: Record<Division, string> = {
+  main: 'Национальная команда',
+  para: 'Пара-национальная команда',
+  deaf: 'Сурдо-национальная команда',
 };
 
 export type TeamAchievement = { place: number; tournamentId: string; tournament: string; year: number | null };
@@ -59,7 +69,7 @@ export type TeamAthlete = {
 
 export type TeamCoach = { id: string; name: string; role: string; photo: string | null; /** Снимок «в рост» без фона ✳ 12.12.2026. */ figure: string | null };
 
-export type Team = { key: TeamKey; title: string; men: TeamAthlete[]; women: TeamAthlete[]; coaches: TeamCoach[] };
+export type Team = { key: TeamKey; division: Division; title: string; men: TeamAthlete[]; women: TeamAthlete[]; coaches: TeamCoach[] };
 
 const ACHIEVEMENTS = 5;
 
@@ -117,9 +127,11 @@ const COACH_ROLES: Record<string, string> = {
   national_team_coach: 'Тренер сборной',
 };
 
-export async function nationalTeams(x: Exec, today = localToday()): Promise<Team[]> {
+/** Сборные одной команды (`division`) по возрастам. Тренерский состав — у основной: тренерские роли платформы деления на
+ *  пара и сурдо не знают, приписать их туда значило бы выдумать состав. */
+export async function nationalTeams(x: Exec, division: Division = 'main', today = localToday()): Promise<Team[]> {
   const rows = await x.select({ m: members, u: usersUser, p: profiles }).from(members).innerJoin(usersUser, eq(usersUser.id, members.userId))
-    .leftJoin(profiles, eq(profiles.userId, members.userId)).orderBy(asc(usersUser.name));
+    .leftJoin(profiles, eq(profiles.userId, members.userId)).where(eq(members.division, division)).orderBy(asc(usersUser.name));
   const [places, achievements, roles] = await Promise.all([
     listPlaces(x),
     achievementsOf(x, rows.map((r) => r.m.userId)),
@@ -138,19 +150,19 @@ export async function nationalTeams(x: Exec, today = localToday()): Promise<Team
   // Основной состав раньше расширенного, внутри — по рейтингу.
   const order = (a: TeamAthlete, b: TeamAthlete) =>
     (a.squad === b.squad ? 0 : a.squad === 'main' ? -1 : 1) || (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name, 'ru');
-  const head = roles.filter(({ r }) => r.kind !== 'national_team_coach');
+  const head = division === 'main' ? roles.filter(({ r }) => r.kind !== 'national_team_coach') : [];
   return TEAM_KEYS.map((key) => {
     const mine = athletes.filter((a) => a.group === key).map(({ group: _g, ...a }) => a).sort(order);
     // Один человек — одна строка: роли через запятую (главный тренер бывает и тренером сборной).
     const coaches = new Map<string, TeamCoach>();
-    for (const { r, u } of [...head, ...roles.filter(({ r }) => r.kind === 'national_team_coach' && r.ageGroup === key)]) {
+    for (const { r, u } of [...head, ...(division === 'main' ? roles.filter(({ r }) => r.kind === 'national_team_coach' && r.ageGroup === key) : [])]) {
       const c = coaches.get(u.id);
       const role = COACH_ROLES[r.kind];
       if (!c) coaches.set(u.id, { id: u.id, name: u.name, role, photo: fileUrl(u.avatar || null), figure: fileUrl(u.figure || null) });
       else if (!c.role.toLowerCase().includes(role.toLowerCase())) c.role += ', ' + role.toLowerCase();
     }
     return {
-      key, title: TEAM_TITLE[key],
+      key, division, title: TEAM_TITLE[key],
       men: mine.filter((a) => a.sex !== 'f'), women: mine.filter((a) => a.sex === 'f'),
       coaches: [...coaches.values()],
     };
