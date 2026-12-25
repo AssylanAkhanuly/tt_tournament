@@ -219,7 +219,7 @@ function ClauseBody({ clause, no }: { clause: Clause; no: string }) {
 export function PrivacyView({ contacts }: { contacts: SiteSettings['contacts'] }) {
   return (
     <SiteFrame testId="site-privacy">
-      <PageHero title="Политика конфиденциальности" note={`Редакция от ${EDITION}`} long tabs={false} />
+      <PageHero title="Политика конфиденциальности" note={`Редакция от ${EDITION}`} long />
       <div className={`${INNER} pt-8 md:pt-12`}>
         <div className="mx-auto flex max-w-[60rem] flex-col gap-4 rounded-[28px] bg-white px-5 py-8 text-[16px] leading-[1.65] text-sky-950 md:px-16 md:py-14 md:text-[17px]">
           {INTRO.map((p) => (

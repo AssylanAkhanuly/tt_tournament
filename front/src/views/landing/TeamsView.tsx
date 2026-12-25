@@ -1,7 +1,7 @@
 /* «Сборные» — `/teams` ✳ (03.12.2026, «ТЗ новый сайт» — «Сборные»: национальная, юношеская до 19, кадетская до 15;
    ✳ 24.12.2026 — по структуре сайта федерации: три команды (`/teams`, `/teams/para`, `/teams/deaf`), в каждой — основная,
    юношеская до 19/17 и кадетская до 15/13;
-   тренерский состав; SITE.md). Три сборные — вкладками на снимке (`?team=junior`, по умолчанию национальная), ниже —
+   тренерский состав; SITE.md). Команда и возраст (`?team=junior`, по умолчанию основная) — меню «Спортсмены» шапки, на снимке — название и состав, ниже —
    тренеры, мужчины, женщины. Возраста и рейтинга здесь нет (решение владельца продукта 12.12.2026): они в карточке рейтинга,
    её открывает щелчок. Данные — `server/site/teams.ts`: только поля, названные ТЗ сайта.
    ✳ 20.12.2026 — новый вид сайта: карточки людей как на главной, весь состав сразу, вместо карусели по одному. */
@@ -16,23 +16,11 @@ import { placeholderFigure } from '@/shared/lib/figure';
 import { INNER } from './court/courtStyles';
 import { EMPTY, FOCUS } from './landingStyles';
 import { PageHero } from './PageHero';
-import { GLASS, GLASS_OFF, GLASS_ON, HEADING, SiteFrame } from './SiteFrame';
+import { HEADING, SiteFrame } from './SiteFrame';
 import { ofAthlete, ofCoach, type Person } from './teamPeople';
 
-const TABS: [TeamKey, string][] = [
-  ['adult', 'Основная'],
-  ['junior', 'Юношеская (до 19/17)'],
-  ['cadet', 'Кадетская (до 15/13)'],
-];
-
-const DIVISION_TABS: [Division, string][] = [
-  ['main', 'Национальная'],
-  ['para', 'Пара'],
-  ['deaf', 'Сурдо'],
-];
-
-/** Адрес команды: основная — `/teams`, пара и сурдо — `/teams/para`, `/teams/deaf`. */
-const pathOf = (d: Division) => (d === 'main' ? '/teams' : `/teams/${d}`);
+/** Состав под названием команды: выбирают его в меню «Спортсмены» шапки (`TEAM_AGES` в `court/nav.ts`). */
+const SQUAD: Record<TeamKey, string> = { adult: 'Основная', junior: 'Юношеская · до 19/17', cadet: 'Кадетская · до 15/13' };
 
 /** Сколько призовых мест под карточкой. */
 const ACHIEVEMENTS = 2;
@@ -78,20 +66,9 @@ export function TeamsView({ team }: { team: Team }) {
   ].filter((s) => s.people.length);
   return (
     <SiteFrame testId="site-teams">
-      <PageHero title={DIVISION_TITLE[team.division]}>
-        <div className="flex flex-col gap-2.5 lg:items-end">
-          <nav aria-label="Команды" className="-mx-5 flex max-w-[100vw] gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:px-0">
-            {DIVISION_TABS.map(([d, label]) => (
-              <Link key={d} href={pathOf(d)} scroll={false} aria-current={team.division === d ? 'page' : undefined} className={`${GLASS} ${team.division === d ? GLASS_ON : GLASS_OFF}`} data-testid="team-division-tab" data-division={d}>{label}</Link>
-            ))}
-          </nav>
-          <nav aria-label="Возраст" className="-mx-5 flex max-w-[100vw] gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:px-0">
-            {TABS.map(([key, label]) => (
-              <Link key={key} href={key === 'adult' ? pathOf(team.division) : `${pathOf(team.division)}?team=${key}`} scroll={false} aria-current={team.key === key ? 'page' : undefined} className={`${GLASS} ${team.key === key ? GLASS_ON : GLASS_OFF}`} data-testid="team-tab" data-team={key}>{label}</Link>
-            ))}
-          </nav>
-        </div>
-      </PageHero>
+      {/* ✳ 25.12.2026 (просьба владельца продукта) вкладки «Национальная · Пара · Сурдо» и «Основная · Юношеская · Кадетская» на снимке
+          сняты: команду и состав выбирают в меню «Спортсмены» шапки; под названием — выбранный состав. */}
+      <PageHero title={DIVISION_TITLE[team.division]} note={<span data-testid="team-squad">{SQUAD[team.key]}</span>} />
       <div className={`${INNER} flex flex-col gap-14 pt-9 md:gap-20 md:pt-14`} data-testid="team" data-team={team.key} data-division={team.division}>
         {sections.map((s) => (
           <section key={s.testId} aria-label={s.title} data-testid={s.testId}>

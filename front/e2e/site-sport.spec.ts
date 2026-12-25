@@ -31,6 +31,12 @@ async function apiAs(request: APIRequestContext, account: { email: string; passw
   expect((await request.post('/api/auth/login/email/', { data: { email: account.email, password: account.password } })).status()).toBe(200);
 }
 
+/** Состав сборной — из меню «Спортсмены» шапки: колонка команды, строка возраста. */
+async function openSquad(page: Page, href: string) {
+  await page.locator('[data-testid="site-section-menu"][data-section="Спортсмены"]').click();
+  await page.getByTestId('site-teams-columns').locator(`a[href="${href}"]`).click();
+}
+
 const rows = (page: Page, testId: string) => page.locator(`[data-testid="${testId}"]:visible`);
 const titles = (page: Page, testId: string) => rows(page, testId).getByTestId('calendar-title');
 
@@ -179,8 +185,9 @@ test('«Сборные»: карточки по возрастным групп�
   await page.goto('/teams');
   await expect(page.getByTestId('team')).toHaveAttribute('data-team', 'adult');
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
-  await page.locator('[data-testid="team-tab"][data-team="cadet"]').click();
+  await openSquad(page, '/teams?team=cadet');
   await page.waitForURL((u) => u.searchParams.get('team') === 'cadet');
+  await expect(page.getByTestId('team-squad')).toHaveText('Кадетская · до 15/13');
   const card = page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) });
   await expect(card).toHaveCount(1);
   await expect(card.getByRole('link')).toHaveAttribute('href', `/rating/${user.id}`);
@@ -191,7 +198,7 @@ test('«Сборные»: карточки по возрастным групп�
   await expect(coaches).toBeVisible();
   await expect(coach('Тренер юношей (проверки)')).toHaveCount(0);
   await expect(coach('Главный тренер сборной (проверки)')).toHaveCount(1);
-  await page.locator(`[data-testid="team-tab"][data-team="${E2E_TEAM_COACH.ageGroup}"]`).click();
+  await openSquad(page, `/teams?team=${E2E_TEAM_COACH.ageGroup}`);
   await page.waitForURL((u) => u.searchParams.get('team') === 'junior');
   await expect(coach('Тренер юношей (проверки)')).toHaveCount(1);
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
@@ -200,9 +207,7 @@ test('«Сборные»: карточки по возрастным групп�
   expect((await request.patch(`/api/national/members/${memberId}/`, { data: { division: 'para' } })).status()).toBe(200);
   await page.goto('/teams?team=cadet');
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
-  await page.locator('[data-testid="team-division-tab"][data-division="para"]').click();
-  await page.waitForURL((u) => u.pathname === '/teams/para');
-  await page.locator('[data-testid="team-tab"][data-team="cadet"]').click();
+  await openSquad(page, '/teams/para?team=cadet');
   await page.waitForURL((u) => u.pathname === '/teams/para' && u.searchParams.get('team') === 'cadet');
   await expect(page.getByTestId('team')).toHaveAttribute('data-division', 'para');
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(1);
@@ -243,7 +248,8 @@ test('гость видит рейтинг в рамке сайта: шапка 
 
 test('рейтинг судей на сайте: карточки без входа, слагаемых и журнала в странице нет', async ({ page }) => {
   await page.goto('/rating');
-  await page.getByTestId('section-tab').filter({ hasText: 'Судьи' }).click();
+  await page.locator('[data-testid="site-section-menu"][data-section="Рейтинг"]').click();
+  await page.getByRole('dialog', { name: 'Рейтинг' }).getByRole('link', { name: 'Судьи' }).click();
   await page.waitForURL(/\/rating\/referees$/);
   const cards = page.getByTestId('public-referee-row');
   await expect(cards.first()).toBeVisible();

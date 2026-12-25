@@ -110,7 +110,7 @@ export function AlbumView({ album }: { album: AlbumPage }) {
   );
   return (
     <SiteFrame testId="site-album">
-      <PageHero title={album.title} note={note} kicker={<BackLink href="/gallery">Все альбомы</BackLink>} photo={album.items[0]?.url} long tabs={false} />
+      <PageHero title={album.title} note={note} kicker={<BackLink href="/gallery">Все альбомы</BackLink>} photo={album.items[0]?.url} long />
       {album.description && <p className={`${INNER} m-0 max-w-[54rem] pt-8 text-[18px] leading-[1.6] whitespace-pre-line`}>{album.description}</p>}
       <div className="pt-4"><PhotoGrid photos={album.items} title={album.title} /></div>
     </SiteFrame>

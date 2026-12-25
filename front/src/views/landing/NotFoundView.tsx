@@ -8,7 +8,7 @@ import { PageHero } from './PageHero';
 export function NotFoundView() {
   return (
     <section data-testid="site-not-found">
-      <PageHero title="Страница не найдена" tabs={false} photo="/landing/copy/pan.webp" />
+      <PageHero title="Страница не найдена" photo="/landing/copy/pan.webp" />
       <div className="flex flex-col items-center gap-9 px-5 pt-14 text-center md:pt-20">
         <span className="text-[150px] leading-[.8] font-medium tracking-[-0.08em] md:text-[280px]" aria-hidden>404</span>
         <div className="flex flex-wrap justify-center gap-2">

@@ -19,7 +19,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   if (!(await signedIn())) redirect('/login?next=' + encodeURIComponent('/rating/' + id));
   return (
     <SiteFrame testId="site-player">
-      <PageHero title="Карточка спортсмена" kicker={<BackLink href="/rating">Весь рейтинг</BackLink>} long tabs={false} />
+      <PageHero title="Карточка спортсмена" kicker={<BackLink href="/rating">Весь рейтинг</BackLink>} long />
       <PlayerCardView userId={id} />
     </SiteFrame>
   );

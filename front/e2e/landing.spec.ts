@@ -68,7 +68,14 @@ test.describe('телефон', () => {
     await expect(page.getByTestId('preview-news')).toBeAttached();
     await page.getByTestId('site-menu').click();
     const menu = page.getByRole('dialog', { name: 'Разделы сайта' });
-    await expect(menu.getByRole('link')).toHaveText(['Главная', 'Федерация', 'Новости', 'Соревнования', 'Спортсмены', 'Рейтинг']);
+    await expect(menu.getByRole('link')).toHaveText([
+      'Главная',
+      'История / О нас', 'Руководство', 'Документы', 'Контактная информация',
+      'Статьи', 'Обзоры и видео', 'Фотогалерея',
+      'Календарь соревнований', 'Главные республиканские турниры', 'Открытые республиканские турниры', 'Евразийская лига настольного тенниса',
+      'Национальная команда', 'Пара-национальная команда', 'Сурдо-национальная команда',
+      'Игроки', 'Судьи',
+    ]);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('site-login')).toHaveAttribute('href', '/login');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

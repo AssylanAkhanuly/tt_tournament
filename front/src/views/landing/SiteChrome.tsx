@@ -4,6 +4,7 @@ import type { SiteChromeData } from '@/server/site/chrome';
 
 import { CourtHeader } from './court/CourtHeader';
 import { Footer } from './court/Footer';
+import { LogoIntro } from './court/LogoIntro';
 import { PagePartners } from './court/PagePartners';
 import { THEMES, themeStyle } from './court/themes';
 
@@ -17,6 +18,7 @@ export function SiteChrome({ chrome, children }: { chrome: SiteChromeData; child
   return (
     <div className="site-palette flex min-h-screen flex-col overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(THEMES[0])} data-testid="site-chrome">
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-2 md:px-3">
+        <LogoIntro />
         <CourtHeader />
         <main className="flex-1">{children}</main>
         <PagePartners partners={chrome.partners} />

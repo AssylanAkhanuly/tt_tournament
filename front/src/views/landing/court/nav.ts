@@ -13,3 +13,49 @@ export const RIGHT: [href: string, label: string][] = [
   ['/teams', 'Спортсмены'],
   ['/rating', 'Рейтинг'],
 ];
+/** Меню разделов шапки ✳ 25.12.2026 (просьба владельца продукта: «подпункты — всё, что в таблице»): раздел с подпунктами по
+ *  нажатию открывает их список; названия и порядок — как в структуре сайта от 19.12.2026 (столбцы 1–4 и «Рейтинг»). Категории
+ *  мероприятий ведут на список соревнований с отбором по категории. «Главная» подпунктов не имеет. */
+export const MENUS: Record<string, [href: string, label: string][]> = {
+  '/federation': [
+    ['/federation/history', 'История / О нас'],
+    ['/federation', 'Руководство'],
+    ['/documents', 'Документы'],
+    ['/contacts', 'Контактная информация'],
+  ],
+  '/news': [
+    ['/news', 'Статьи'],
+    ['/videos', 'Обзоры и видео'],
+    ['/gallery', 'Фотогалерея'],
+  ],
+  '/competitions': [
+    ['/calendar', 'Календарь соревнований'],
+    ['/competitions?category=main', 'Главные республиканские турниры'],
+    ['/competitions?category=open', 'Открытые республиканские турниры'],
+    ['/competitions?category=league', 'Евразийская лига настольного тенниса'],
+  ],
+  '/teams': [
+    ['/teams', 'Национальная команда'],
+    ['/teams/para', 'Пара-национальная команда'],
+    ['/teams/deaf', 'Сурдо-национальная команда'],
+  ],
+  '/rating': [
+    ['/rating', 'Игроки'],
+    ['/rating/referees', 'Судьи'],
+  ],
+};
+
+/** «Спортсмены» в шапке — колонками ✳ 25.12.2026 (выбор владельца продукта, вариант C по образцу Undrafted,
+ *  dribbble.com/shots/26341346): колонка на команду, под названием — три возрастных состава страницы команды (`?team=`).
+ *  Снимок есть только у национальной; у пара и сурдо — знак, пока федерация не пришлёт свои снимки. */
+export type TeamColumn = { href: string; label: string; photo?: string; mark?: 'para' | 'deaf' };
+export const TEAM_COLUMNS: TeamColumn[] = [
+  { href: '/teams', label: 'Национальная команда', photo: '/landing/teams-national-thumb.webp' },
+  { href: '/teams/para', label: 'Пара-национальная команда', mark: 'para' },
+  { href: '/teams/deaf', label: 'Сурдо-национальная команда', mark: 'deaf' },
+];
+export const TEAM_AGES: [query: string, label: string][] = [
+  ['', 'Основная'],
+  ['?team=junior', 'Юношеская · до 19/17'],
+  ['?team=cadet', 'Кадетская · до 15/13'],
+];

@@ -108,6 +108,15 @@
   }
 }
 
+/* Заставка знака сайта ✳ 25.12.2026 (`LogoIntro`): запасной уход — если скрипт не запустился, заставка сама гаснет через 6 с и
+   не закрывает страницу. */
+@theme inline {
+  --animate-intro-failsafe: intro-failsafe 0.4s ease 6s forwards;
+  @keyframes intro-failsafe {
+    to { opacity: 0; visibility: hidden; }
+  }
+}
+
 /* Контейнер бегущей строки: скорость и зазор по умолчанию (как у Marquee Magic UI); экран переопределяет их у себя. */
 @utility marquee {
   --duration: 40s;

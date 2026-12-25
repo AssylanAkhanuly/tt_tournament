@@ -172,7 +172,7 @@ export function NewsArticleView({ article, more }: { article: NewsArticle; more:
   );
   return (
     <SiteFrame testId="site-news-article">
-      <PageHero title={article.title} note={meta} kicker={<BackLink href="/news" testId="news-back">Все новости</BackLink>} photo={article.cover ?? undefined} soft={!!article.cover} long tabs={false} />
+      <PageHero title={article.title} note={meta} kicker={<BackLink href="/news" testId="news-back">Все новости</BackLink>} photo={article.cover ?? undefined} soft={!!article.cover} long />
       <div className={`${INNER} flex flex-col gap-4 pt-4 md:pt-6`}>
         <article className="mx-auto w-full max-w-[60rem] rounded-[28px] bg-white px-5 py-6 text-sky-950 md:px-16 md:py-14">
           {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
