@@ -27,13 +27,13 @@ import { THEMES, themeStyle } from './themes';
 
 /** Слайды первого экрана: федерация, затем баннеры администратора; нет их — ближайший турнир, сборная и рейтинг. */
 function heroSlides(banners: LandingBanner[], next: DesignProps['data']['sport']['upcoming'][number] | undefined): Slide[] {
-  const first: Slide = { id: 'federation', title: 'Федерация настольного тенниса Республики Казахстан', image: `${IMG}/court.webp`, at: 'object-[52%_50%] md:object-[70%_100%]', href: '/federation', label: 'О федерации' };
+  const first: Slide = { id: 'federation', title: 'Федерация настольного тенниса Республики Казахстан', image: `${IMG}/court.webp`, at: 'object-[50%_60%]', href: '/federation', label: 'О федерации' };
   if (banners.length) return [first, ...banners.map((b) => ({ id: b.id, title: b.title, note: b.description || undefined, image: b.image ?? hallPhoto(b.id), video: b.video ?? undefined, href: b.linkUrl || undefined, label: b.linkLabel || undefined }))];
   return [
     first,
-    ...(next ? [{ id: 'next', title: next.name, note: [days(next.startsOn, next.endsOn), next.city].filter(Boolean).join(' · '), image: '/landing/hero/slide-hall.webp', at: 'object-[40%_50%] md:object-[50%_60%]', href: `/competitions/${next.id}`, label: 'О турнире' }] : []),
-    { id: 'teams', title: 'Сборные Казахстана', image: '/landing/hero/slide-team.webp', at: 'object-[62%_50%] md:object-[50%_6%]', href: '/teams', label: 'Составы' },
-    { id: 'rating', title: 'Национальный рейтинг', image: '/landing/hero/slide-rating.webp', at: 'object-[64%_50%] md:object-[50%_10%]', href: '/rating', label: 'Смотреть рейтинг' },
+    ...(next ? [{ id: 'next', title: next.name, note: [days(next.startsOn, next.endsOn), next.city].filter(Boolean).join(' · '), image: '/landing/hero/slide-hall.webp', at: 'object-[50%_56%]', href: `/competitions/${next.id}`, label: 'О турнире' }] : []),
+    { id: 'teams', title: 'Сборные Казахстана', image: '/landing/hero/slide-team.webp', at: 'object-[50%_42%]', href: '/teams', label: 'Составы' },
+    { id: 'rating', title: 'Национальный рейтинг', image: '/landing/hero/slide-rating.webp', at: 'object-[50%_46%]', href: '/rating', label: 'Смотреть рейтинг' },
   ];
 }
 
