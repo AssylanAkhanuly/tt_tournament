@@ -1,3 +1,5 @@
+import type { Division } from './divisions';
+
 /* Документы и галерея сайта ✳ (03.12.2026, «ТЗ новый сайт» — «Документы», «Галерея»; SITE.md «Документы и
    галерея»). Общее для сервера и экранов: категории документов, форматы файлов, разбор ссылки YouTube, размер
    файла словами. Без зависимостей — модуль читают и ручки, и браузер, и команда переноса. */
@@ -21,6 +23,11 @@ export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number][0];
 export const DOCUMENT_CATEGORY_LABEL = Object.fromEntries(DOCUMENT_CATEGORIES) as Record<DocumentCategory, string>;
 
 export const isDocumentCategory = (v: unknown): v is DocumentCategory => typeof v === 'string' && v in DOCUMENT_CATEGORY_LABEL;
+
+/** Документы каждой команды — своей страницей ✳ 25.12.2026 (просьба владельца продукта: «отдельными страницами, как меню спортсменов»,
+ *  «там только основная, пара, сурдо»): `/documents/main`, `/documents/para`, `/documents/deaf`; все вместе — `/documents`. Категории —
+ *  папки внутри страницы (`?category=`). */
+export const documentsHref = (division: Division | null): string => (division ? `/documents/${division}` : '/documents');
 
 /** Форматы документов — ровно список ТЗ сайта: PDF, DOC, DOCX, XLS, XLSX. */
 export const DOCUMENT_EXTENSIONS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx'] as const;

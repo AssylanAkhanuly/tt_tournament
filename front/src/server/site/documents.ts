@@ -245,10 +245,10 @@ export async function publicDocuments(x: Exec, query: DocumentQuery): Promise<Do
   if (q) where.push(ilike(siteDocument.title, like(q)));
   // (команда — из названия, поля нет: документов десятки, отбор после выборки)
   const rows = (await x.select().from(siteDocument).where(and(...where)).orderBy(...order)).filter((r) => !query.division || divisionOfTitle(r.title) === query.division);
-  const titles = await x.select({ title: siteDocument.title }).from(siteDocument).where(eq(siteDocument.isPublished, true));
-  const present = new Set(titles.map((t) => divisionOfTitle(t.title)));
-  const facets = await x.select({ category: siteDocument.category, year: siteDocument.year, count: sql<number>`count(*)::int`, size: sql<number>`coalesce(sum(${siteDocument.fileSize}), 0)::float8` }).from(siteDocument).where(eq(siteDocument.isPublished, true))
-    .groupBy(siteDocument.category, siteDocument.year).orderBy(sql`1`);
+  // Папки и годы — по документам страницы: у страницы команды — только её (команда — из названия, поэтому считаем здесь, а не в базе).
+  const published = await x.select({ title: siteDocument.title, category: siteDocument.category, year: siteDocument.year, size: siteDocument.fileSize }).from(siteDocument).where(eq(siteDocument.isPublished, true));
+  const present = new Set(published.map((t) => divisionOfTitle(t.title)));
+  const facets = published.filter((d) => !query.division || divisionOfTitle(d.title) === query.division).map((d) => ({ category: d.category, year: d.year, count: 1, size: d.size }));
   const folders = (Object.keys(DOCUMENT_CATEGORY_LABEL) as DocumentCategory[]).flatMap((category) => {
     const own = facets.filter((f) => f.category === category);
     return own.length ? [{ category, count: own.reduce((n, f) => n + f.count, 0), size: own.reduce((n, f) => n + f.size, 0) }] : [];
