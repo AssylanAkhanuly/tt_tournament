@@ -64,7 +64,7 @@ describe('checkDocumentFile', () => {
 describe('only the federation admin manages documents', () => {
   it('a GSK chairman and a guest are refused', async () => {
     const w = await world();
-    expect((await w.create({ title: 'Т', category: 'orders', published_on: '2026-12-01' }, undefined, w.chair.id)).status).toBe(403);
+    expect((await w.create({ title: 'Т', category: 'other', published_on: '2026-12-01' }, undefined, w.chair.id)).status).toBe(403);
     expect((await callJson(routes.listRoute, {})).status).toBe(401);
   });
 });
@@ -127,7 +127,7 @@ describe('site documents page', () => {
       const r = await w.create({ title, category, published_on: date });
       await w.publish(r.data.id, true);
     }
-    await w.create({ title: 'Черновик приказа', category: 'orders', published_on: '2026-02-02' });
+    await w.create({ title: 'Черновик приказа', category: 'other', published_on: '2026-02-02' });
     const all = await publicDocuments(db(), {});
     expect(all.documents.map((d) => d.title)).toEqual(['Запрещённый список 2026', 'Антидопинговые правила', 'Устав федерации']);
     expect(all.categories).toEqual(['charter', 'antidoping']);

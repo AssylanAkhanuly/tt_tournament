@@ -13,14 +13,15 @@ import { ChevronDown, Download } from 'lucide-react';
 import Link from 'next/link';
 
 import type { DocumentItem, DocumentsPage } from '@/server/site/documents';
+import { DIVISION_LABEL, DIVISIONS, type Division } from '@/shared/lib/divisions';
 import { DOCUMENT_CATEGORY_LABEL, type DocumentCategory } from '@/shared/lib/siteMedia';
 import { FileBadge, fileLabel, FolderBody, type DocumentFolder, type FolderCard } from '@/shared/ui/DocumentParts';
 
-import { FilterChips, hrefWith } from './calendarParts';
+import { hrefWith } from './calendarParts';
 import { CenterStrip } from './CenterStrip';
 import { newsDate } from './format';
 import { HeroSearch, PageHero, Toolbar } from './PageHero';
-import { FilterPopover } from './SiteFilters';
+import { SiteFilterMenu } from './SiteFilters';
 import { INNER } from './court/courtStyles';
 import { EMPTY, FOCUS } from './landingStyles';
 import { HEADING, SiteFrame } from './SiteFrame';
@@ -29,6 +30,8 @@ export type DocumentsFilter = {
   category: DocumentCategory | null;
   year: number | null;
   q: string;
+  /** Команда — по названию документа (`divisionOfTitle`). */
+  division: Division | null;
 };
 
 const BASE = '/documents';
@@ -42,12 +45,15 @@ const allOf = (folders: DocumentFolder[]): FolderCard => ({
   size: folders.reduce((n, f) => n + f.size, 0),
 });
 
-const paramsOf = (f: DocumentsFilter) => ({ category: f.category ?? undefined, year: f.year ? String(f.year) : undefined, q: f.q || undefined });
+const paramsOf = (f: DocumentsFilter) => ({ category: f.category ?? undefined, year: f.year ? String(f.year) : undefined, q: f.q || undefined, division: f.division ?? undefined });
+
+/** Значок команды у каждого документа ✳ 25.12.2026 (просьба владельца продукта: значок у всех, и у основной). */
+const DIVISION_BADGE: Record<Division, string> = { main: 'bg-sky-950/8 text-sky-950', para: 'bg-qtt-violet/15 text-qtt-violet', deaf: 'bg-qtt-teal/15 text-qtt-teal' };
 
 function DocumentRow({ d }: { d: DocumentItem }) {
   const file = fileLabel(d.format, d.size);
   return (
-    <li className={`flex items-start gap-3 border-t border-sky-950/12 px-4 py-5 md:px-7 ${COLUMNS}`} data-testid="doc-item" data-category={d.category} data-year={d.year ?? ''}>
+    <li className={`flex items-start gap-3 border-t border-sky-950/12 px-4 py-5 md:px-7 ${COLUMNS}`} data-testid="doc-item" data-category={d.category} data-year={d.year ?? ''} data-division={d.division}>
       <div className="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
         <FileBadge format={d.format} />
         <div className="min-w-0 flex-1">
@@ -60,7 +66,8 @@ function DocumentRow({ d }: { d: DocumentItem }) {
               d.title
             )}
           </p>
-          <p className="m-0 mt-1 text-[14px] text-neutral-700" data-testid="doc-item-meta">
+          <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-neutral-700" data-testid="doc-item-meta">
+            <span className={`rounded-[8px] px-2 py-0.5 text-[12px] font-semibold ${DIVISION_BADGE[d.division]}`} data-testid="doc-item-division">{DIVISION_LABEL[d.division]}</span>
             {DOCUMENT_CATEGORY_LABEL[d.category]}
             <span className="md:hidden">
               {' · '}
@@ -113,17 +120,23 @@ function DocumentRow({ d }: { d: DocumentItem }) {
 
 export function DocumentsView({ page, filter }: { page: DocumentsPage; filter: DocumentsFilter }) {
   const params = paramsOf(filter);
-  const filtered = !!(filter.category || filter.year || filter.q);
+  const filtered = !!(filter.category || filter.year || filter.q || filter.division);
   return (
     <SiteFrame testId="site-documents">
       <PageHero title="Документы" />
       <Toolbar>
-        <HeroSearch action={BASE} q={filter.q} placeholder="Поиск по названию" testId="docs-search-input" keep={{ category: params.category, year: params.year }} />
-        {page.years.length > 1 && (
-          <FilterPopover label={filter.year ? String(filter.year) : 'Год'} on={!!filter.year} testId="docs-year">
-            <FilterChips label="Год" name="year" options={page.years.map((y) => [String(y), String(y)])} base={BASE} params={params} testId="docs-year-option" />
-          </FilterPopover>
-        )}
+        <HeroSearch action={BASE} q={filter.q} placeholder="Поиск по названию" testId="docs-search-input" keep={{ category: params.category, year: params.year, division: params.division }} />
+
+        {/* ✳ 25.12.2026 (просьба владельца продукта) одна кнопка «Фильтр» с выпадающим меню: «Команда ›», «Год ›» */}
+        <SiteFilterMenu
+          base={BASE}
+          params={params}
+          testId="docs-filter"
+          groups={[
+            { label: 'Команда', name: 'division', options: DIVISIONS.map((d) => [d, DIVISION_LABEL[d]]) },
+            ...(page.years.length > 1 ? [{ label: 'Год', name: 'year', options: page.years.map((y): [string, string] => [String(y), String(y)]) }] : []),
+          ]}
+        />
       </Toolbar>
       <div className={`${INNER} flex flex-col gap-10 pt-4 md:gap-14`}>
         {page.folders.length > 0 && (

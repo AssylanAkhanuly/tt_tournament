@@ -71,7 +71,7 @@ test('документ: заведён, опубликован, файл зам�
   const dialog = page.getByTestId('doc-dialog');
   await dialog.getByTestId('doc-field-title').fill(title);
   await dialog.getByTestId('doc-field-category').click();
-  await page.getByRole('option', { name: 'Антидопинг', exact: true }).click();
+  await page.getByRole('option', { name: 'Антидопинговые документы', exact: true }).click();
   await dialog.getByTestId('doc-field-year').fill('2019');
   // Не тот файл — отказ сервера у поля.
   await dialog.getByTestId('doc-file-input').setInputFiles({ name: 'photo.pdf', mimeType: 'application/pdf', buffer: PNG });
@@ -108,14 +108,15 @@ test('документ: заведён, опубликован, файл зам�
   const cats = await guest.getByTestId('doc-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-category')));
   expect(cats.length).toBeGreaterThan(0);
   expect(new Set(cats)).toEqual(new Set(['antidoping']));
-  await guest.getByTestId('docs-year').click();
-  await guest.locator('[data-testid="docs-year-option"][data-value="2019"]').click();
+  await guest.getByTestId('docs-filter').click();
+  await guest.locator('[data-testid="docs-filter-group"][data-group="year"]').hover();
+  await guest.locator('[data-testid="docs-filter-option"][data-group="year"][data-value="2019"]').click();
   await guest.waitForURL('**/documents?category=antidoping&year=2019');
   const years = await guest.getByTestId('doc-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-year')));
   expect(new Set(years)).toEqual(new Set(['2019']));
   const row = guest.getByTestId('doc-item').filter({ hasText: title });
   await expect(row).toHaveCount(1);
-  await expect(row.getByTestId('doc-item-meta')).toContainText('Антидопинг');
+  await expect(row.getByTestId('doc-item-meta')).toContainText('Антидопинговые документы');
   // Поиск сужает до своего документа.
   await guest.getByTestId('docs-search-input').fill('Антидопинговый регламент');
   await guest.getByTestId('docs-search-input').press('Enter');

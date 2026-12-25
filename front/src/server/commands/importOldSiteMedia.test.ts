@@ -61,7 +61,7 @@ describe('mapping', () => {
     expect(categoryOf('Устав ОО «ФНТ РК»')).toBe('charter');
     expect(categoryOf('Положение о проведении Кубка РК')).toBe('competition_rules');
     expect(categoryOf('Программа мониторинга 2025')).toBe('antidoping');
-    expect(categoryOf('Приказ № 5')).toBe('orders');
+    expect(categoryOf('Приказ № 5')).toBe('other');
     expect(categoryOf('Обзор изменений')).toBe('other');
     expect(absoluteUrl('/files/скан 1.jpg', 'https://ttfrk.kz')).toBe('https://ttfrk.kz/files/%D1%81%D0%BA%D0%B0%D0%BD%201.jpg');
     expect(absoluteUrl('/files/%D1%81.jpg', 'https://ttfrk.kz')).toBe('https://ttfrk.kz/files/%D1%81.jpg');

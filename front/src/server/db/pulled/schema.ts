@@ -1678,7 +1678,7 @@ export const siteDocument = pgTable("site_document", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	uniqueIndex("site_document_source_idx").using("btree", table.source.asc().nullsLast().op("text_ops"), table.sourceId.asc().nullsLast().op("int4_ops")).where(sql`((source)::text <> ''::text)`),
-	check("site_document_category_check", sql`(category)::text = ANY ((ARRAY['charter'::character varying, 'regulations'::character varying, 'competition_rules'::character varying, 'protocols'::character varying, 'orders'::character varying, 'reports'::character varying, 'antidoping'::character varying, 'accreditation'::character varying, 'methodical'::character varying, 'other'::character varying])::text[])`),
+	check("site_document_category_check", sql`(category)::text = ANY ((ARRAY['charter'::character varying, 'regulations'::character varying, 'competition_rules'::character varying, 'protocols'::character varying, 'antidoping'::character varying, 'accreditation'::character varying, 'methodical'::character varying, 'other'::character varying])::text[])`),
 ]);
 
 export const siteComment = pgTable("site_comment", {

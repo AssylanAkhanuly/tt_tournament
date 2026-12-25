@@ -3,7 +3,7 @@
    (`/dashboard/site/documents`). Папка — категория документов: значок в цветном круге, название, число документов и
    общий размер. Без состояния и данных: нажатие и ссылку даёт вызывающий. */
 
-import { Award, BadgeCheck, BarChart3, BookOpen, Files, FileSpreadsheet, FileText, Folder, Gavel, ScrollText, ShieldCheck, Stamp, Trophy, type LucideIcon } from 'lucide-react';
+import { Award, BadgeCheck, BookOpen, Files, FileSpreadsheet, FileText, Folder, Gavel, ScrollText, ShieldCheck, Trophy, type LucideIcon } from 'lucide-react';
 
 import { DOCUMENT_CATEGORY_LABEL, fileSizeLabel, type DocumentCategory } from '@/shared/lib/siteMedia';
 
@@ -23,8 +23,6 @@ const CATEGORY: Record<DocumentCategory, { icon: LucideIcon; tone: Tone }> = {
   regulations: { icon: Gavel, tone: 'sky' },
   competition_rules: { icon: Trophy, tone: 'coral' },
   protocols: { icon: BadgeCheck, tone: 'teal' },
-  orders: { icon: Stamp, tone: 'violet' },
-  reports: { icon: BarChart3, tone: 'sky' },
   antidoping: { icon: ShieldCheck, tone: 'teal' },
   accreditation: { icon: Award, tone: 'coral' },
   methodical: { icon: BookOpen, tone: 'violet' },

@@ -123,8 +123,6 @@ export function categoryOf(title: string): DocumentCategory {
   if (/устав/.test(t)) return 'charter';
   if (/аккредитац/.test(t)) return 'accreditation';
   if (/протокол/.test(t)) return 'protocols';
-  if (/приказ/.test(t)) return 'orders';
-  if (/отч[её]т/.test(t)) return 'reports';
   if (/методическ/.test(t)) return 'methodical';
   if (/положение о (проведении|соревнован)|положение о чемпионат|положение о турнир/.test(t)) return 'competition_rules';
   if (/регламент|правила|положение|критерии/.test(t)) return 'regulations';

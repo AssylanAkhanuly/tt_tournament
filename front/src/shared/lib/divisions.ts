@@ -9,3 +9,15 @@ export type Division = (typeof DIVISIONS)[number];
 export const DIVISION_LABEL: Record<Division, string> = { main: 'Основная', para: 'Пара', deaf: 'Сурдо' };
 
 export const isDivision = (v: unknown): v is Division => typeof v === 'string' && (DIVISIONS as readonly string[]).includes(v);
+
+/** Команда документа — по его названию ✳ 25.12.2026 (структура сайта: «Раздел документов один общий, но названия должны включать
+ *  "пара" и "сурдо" для ясности»; просьба владельца продукта — значок и отбор по команде). Поля у документа нет: значок и отбор
+ *  читают название. «Пара» — отдельным словом или приставкой через дефис и в «паралимп-», «параспорт-», «пара-настольн-»; слова
+ *  вроде «параметры» и «парад» не считаются. «Сурдо» — «сурдо…», «сурдлимп…», «глух…». Остальное — основная. */
+const PARA = /(^|[^а-яёa-z])(пара(?![а-яё])|пара-|паралимп|параспорт|паранастольн|para(?![a-z]))/i;
+const DEAF = /(^|[^а-яёa-z])(сурдо|сурдлимп|глух|deaf)/i;
+export function divisionOfTitle(title: string): Division {
+  if (DEAF.test(title)) return 'deaf';
+  if (PARA.test(title)) return 'para';
+  return 'main';
+}

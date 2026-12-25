@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { and, asc, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 
+import { DIVISIONS, divisionOfTitle, type Division } from '../../shared/lib/divisions';
 import type { Exec } from '../db/client';
 import { siteDocument, siteDocumentVersion } from '../db/schema';
 import type { User } from '../auth/session';
@@ -178,6 +179,8 @@ export type DocumentItem = {
   id: string;
   title: string;
   category: DocumentCategory;
+  /** Команда — по названию (`divisionOfTitle`): значок «Пара» / «Сурдо» и отбор «Команда». */
+  division: Division;
   year: number | null;
   publishedOn: string;
   fileName: string;
@@ -192,7 +195,7 @@ const versionItem = (v: VersionRow): DocumentVersionItem => ({
 });
 
 const item = (d: DocumentRow, versions: VersionRow[]): DocumentItem => ({
-  id: d.id, title: d.title, category: d.category as DocumentCategory, year: d.year, publishedOn: d.publishedOn, fileName: d.fileName,
+  id: d.id, title: d.title, category: d.category as DocumentCategory, division: divisionOfTitle(d.title), year: d.year, publishedOn: d.publishedOn, fileName: d.fileName,
   format: fileFormat(d.fileName || d.file), size: d.fileSize, url: documentFileUrl(d.id, d.file), versions: versions.map(versionItem),
 });
 
@@ -219,7 +222,7 @@ export async function adminDocuments(x: Exec): Promise<AdminDocument[]> {
 export const adminDocument = async (x: Exec, row: DocumentRow): Promise<AdminDocument> =>
   ({ ...(await withVersions(x, [row]))[0], isPublished: row.isPublished, source: row.source, updatedAt: new Date(row.updatedAt).toISOString() });
 
-export type DocumentQuery = { category?: string; year?: number; q?: string };
+export type DocumentQuery = { category?: string; year?: number; q?: string; division?: Division };
 
 export type DocumentsPage = {
   documents: DocumentItem[];
@@ -229,16 +232,21 @@ export type DocumentsPage = {
   folders: { category: DocumentCategory; count: number; size: number }[];
   /** Годы опубликованных документов, новые первыми. */
   years: number[];
+  /** Команды, у которых есть опубликованные документы (по названию), — в порядке «основная, пара, сурдо». */
+  divisions: Division[];
 };
 
-/** Раздел «Документы» сайта: только опубликованные, отбор по категории и году, поиск по названию. */
+/** Раздел «Документы» сайта: только опубликованные, отбор по категории, году и команде, поиск по названию. */
 export async function publicDocuments(x: Exec, query: DocumentQuery): Promise<DocumentsPage> {
   const where: SQL[] = [eq(siteDocument.isPublished, true)];
   if (query.category && isDocumentCategory(query.category)) where.push(eq(siteDocument.category, query.category));
   if (query.year) where.push(eq(siteDocument.year, query.year));
   const q = (query.q ?? '').trim();
   if (q) where.push(ilike(siteDocument.title, like(q)));
-  const rows = await x.select().from(siteDocument).where(and(...where)).orderBy(...order);
+  // (команда — из названия, поля нет: документов десятки, отбор после выборки)
+  const rows = (await x.select().from(siteDocument).where(and(...where)).orderBy(...order)).filter((r) => !query.division || divisionOfTitle(r.title) === query.division);
+  const titles = await x.select({ title: siteDocument.title }).from(siteDocument).where(eq(siteDocument.isPublished, true));
+  const present = new Set(titles.map((t) => divisionOfTitle(t.title)));
   const facets = await x.select({ category: siteDocument.category, year: siteDocument.year, count: sql<number>`count(*)::int`, size: sql<number>`coalesce(sum(${siteDocument.fileSize}), 0)::float8` }).from(siteDocument).where(eq(siteDocument.isPublished, true))
     .groupBy(siteDocument.category, siteDocument.year).orderBy(sql`1`);
   const folders = (Object.keys(DOCUMENT_CATEGORY_LABEL) as DocumentCategory[]).flatMap((category) => {
@@ -250,5 +258,6 @@ export async function publicDocuments(x: Exec, query: DocumentQuery): Promise<Do
     categories: folders.map((f) => f.category),
     folders,
     years: [...new Set(facets.map((f) => f.year).filter((y): y is number => y !== null))].sort((a, b) => b - a),
+    divisions: DIVISIONS.filter((d) => present.has(d)),
   };
 }
