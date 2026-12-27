@@ -7,13 +7,16 @@
 
    ✳ (01.12.2026, решение владельца продукта: «убрать всё») — ни значков состояния («Сыгран», «Правка до…»), ни
    кнопки «Протокол» с панелью: когда закрыть можно, в нижней полосе — одна «Отправить» (одним словом ✳ 07.12.2026; куда — в окне подтверждения; закрыть протокол — это и
-   есть отправить его председателю ГСК, у того — вкладка «Протокол», `ProtocolView`); итог — тостом. */
+   есть отправить его председателю ГСК, у того — вкладка «Протокол», `ProtocolView`); итог — тостом.
+
+   ✳ (27.12.2026, решение владельца продукта) Администратор федерации отправляет и сам: у закрытого протокола на том же
+   месте — «Утвердить» (`canApprove`): турнир завершён сразу. Кнопка — в «Расписании» и на «Столах». */
 
 import { AlertDialog, Button, toast } from '@heroui/react';
-import { Send } from 'lucide-react';
+import { Check, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { closeProtocol, useProtocol } from '@/entities/tournament';
+import { approveProtocol, closeProtocol, useProtocol } from '@/entities/tournament';
 import { AlertSheet } from '@/shared/ui/ModalSheet';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -28,14 +31,20 @@ export function ProtocolClose({ tournamentId, rev, onChanged }: { tournamentId: 
   }, [rev, reload]);
   const [busy, setBusy] = useState(false);
   const p = loaded.data;
-  if (!p?.canClose) return null;
+  if (!p?.canClose && !p?.canApprove) return null;
+  const approving = p.canApprove;
 
-  async function close() {
+  async function submit() {
     setBusy(true);
     try {
-      const until = (await closeProtocol(tournamentId)).editableUntil;
+      if (approving) {
+        await approveProtocol(tournamentId);
+        toast.success('Турнир завершён');
+      } else {
+        const until = (await closeProtocol(tournamentId)).editableUntil;
+        toast.success('Протокол отправлен в ГСК' + (until ? ' · правка до ' + when(until) : ''));
+      }
       reload();
-      toast.success('Протокол отправлен в ГСК' + (until ? ' · правка до ' + when(until) : ''));
       onChanged();
     } catch (e) {
       toast.danger((e as Error).message);
@@ -46,23 +55,23 @@ export function ProtocolClose({ tournamentId, rev, onChanged }: { tournamentId: 
 
   return (
     <AlertDialog>
-      <Button variant="primary" className="rounded-xl" isDisabled={busy} data-testid="protocol-close">
-        <Send size={16} /> Отправить
+      <Button variant="primary" className="rounded-xl" isDisabled={busy} data-testid={approving ? 'protocol-approve' : 'protocol-close'}>
+        {approving ? <Check size={16} /> : <Send size={16} />} {approving ? 'Утвердить' : 'Отправить'}
       </Button>
       <AlertSheet className="rounded-xl" testId="protocol-close-confirm">
         <AlertDialog.Header>
           <AlertDialog.Icon status="warning" />
-          <AlertDialog.Heading>Закрыть протокол и отправить в ГСК?</AlertDialog.Heading>
+          <AlertDialog.Heading>{approving ? 'Утвердить протокол и завершить турнир?' : 'Закрыть протокол и отправить в ГСК?'}</AlertDialog.Heading>
         </AlertDialog.Header>
         <AlertDialog.Body>
-          <p className="text-[14px]">Сутки после закрытия счёт правит только главный судья, потом рейтинг пересчитается.</p>
+          <p className="text-[14px]">{approving ? 'Счёт больше не изменить' + (p.isRating ? ', рейтинг пересчитается.' : '.') : 'Сутки после закрытия счёт ещё можно исправить' + (p.isRating ? ', потом рейтинг пересчитается.' : '.')}</p>
         </AlertDialog.Body>
         <AlertDialog.Footer>
           <Button slot="close" variant="tertiary" className="rounded-xl">
             Отмена
           </Button>
-          <Button slot="close" variant="primary" className="rounded-xl" onPress={() => void close()} data-testid="protocol-close-ok">
-            Отправить
+          <Button slot="close" variant="primary" className="rounded-xl" onPress={() => void submit()} data-testid={approving ? 'protocol-approve-ok' : 'protocol-close-ok'}>
+            {approving ? 'Утвердить' : 'Отправить'}
           </Button>
         </AlertDialog.Footer>
       </AlertSheet>

@@ -33,11 +33,12 @@ const age = (hours: number) =>
   db().update(tournaments).set({ protocolClosedAt: new Date(Date.now() - hours * HOUR).toISOString() }).where(eq(tournaments.id, w.t.id));
 
 describe('protocol state', () => {
-  it('playing → played; only the chief referee may close', async () => {
+  it('playing → played; only the chief referee and the federation admin may close', async () => {
     expect((await get()).data).toMatchObject({ state: 'playing', can_close: false, closed_at: null, editable_until: null });
     await playAll();
     expect((await get()).data).toMatchObject({ state: 'played', can_close: true });
-    for (const who of [w.admin.id, w.chair.id, w.secretary.id]) expect((await get(who)).data.can_close).toBe(false);
+    for (const who of [w.chair.id, w.secretary.id]) expect((await get(who)).data.can_close).toBe(false);
+    expect((await get(w.admin.id)).data).toMatchObject({ can_close: true, can_approve: false });
     expect((await get(w.players[0].id)).status).toBe(403);
   });
 });
@@ -50,10 +51,28 @@ describe('closing', () => {
     expect((await reload(w.t.id)).protocolClosedAt).toBeNull();
   });
 
-  it('nobody but the chief referee closes — not even a holder of the authority', async () => {
+  it('neither the chairman nor the secretary closes — not even a holder of the authority', async () => {
     await playAll();
     expect((await callJson(authorityPostRoute, { user: w.chief.id, body: { action: 'transfer', user_id: w.secretary.id }, params: { pk: w.t.id } })).status).toBe(200);
-    for (const who of [w.admin.id, w.chair.id, w.secretary.id]) expect((await close(who)).status).toBe(403);
+    for (const who of [w.chair.id, w.secretary.id]) expect((await close(who)).status).toBe(403);
+  });
+
+  it('the federation admin sends the protocol, corrects a score and approves it at once', async () => {
+    const approve = (user: string) => callJson(protocol.protocolApproveRoute, { user, body: {}, params: { pk: w.t.id } });
+    await playAll();
+    expect((await approve(w.admin.id)).status).toBe(400);
+    expect((await close(w.admin.id)).data).toMatchObject({ state: 'closed', can_approve: true });
+    const [gm] = await groupMatchesOf(w.t.id);
+    expect((await score(w, w.admin.id, gm.id, { action: 'correct', score1: 3, score2: 0, reason: 'опечатка' })).status).toBe(200);
+    for (const who of [w.chief.id, w.chair.id]) expect((await approve(who)).status).toBe(403);
+    expect(await liveEntries()).toHaveLength(0);
+    expect((await approve(w.admin.id)).data).toMatchObject({ state: 'final', can_approve: false });
+    expect((await reload(w.t.id)).status).toBe('finished');
+    const rows = (await liveEntries()).length;
+    expect(rows).toBeGreaterThan(0);
+    // Второй раз — отказ, рейтинг не пересчитан дважды.
+    expect((await approve(w.admin.id)).status).toBe(400);
+    expect(await liveEntries()).toHaveLength(rows);
   });
 
   it('the chief closes: 24 hours to correct, the tournament still runs, the rating is untouched', async () => {

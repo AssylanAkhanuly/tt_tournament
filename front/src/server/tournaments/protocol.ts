@@ -7,7 +7,7 @@ import {
   tournamentsGroupmatch as groupMatches, tournamentsMatch as matches, tournamentsScorelog as scoreLog, tournamentsTournament as tournaments,
   tournamentsTournamentgroup as groups, usersUser,
 } from '../db/schema';
-import { denied, withLogin, type User } from '../auth/session';
+import { denied, hasRole, withLogin, type User } from '../auth/session';
 import { fileUrl } from '../files/storage';
 import { isoPy, json, notFound, nowMicro } from '../http/drf';
 import { applyTournament } from '../rating/services';
@@ -27,6 +27,9 @@ import { isSheetFormat } from './doubleElimPlan';
    нельзя (TZ §4.7.1) → сутки после закрытия результат ещё исправляют, и правит только главный судья, с
    основанием, в журнал счёта → сутки прошли: турнир завершён, рейтинг пересчитан один раз (`applyTournament`,
    тот же расчёт, что у всех путей). Утверждения председателем ГСК нет.
+
+   ✳ 27.12.2026 (решение владельца продукта: «админ сам отправляет и сам утверждает»): администратор федерации тоже
+   закрывает протокол и правит счёт, а закрытый — утверждает (`approve`): турнир завершён сразу, суток не ждут.
 
    Отдельного планировщика нет. «Сутки прошли» проверяется при чтении — ручки протокола и расписания вызывают
    `settleIfDue` — и командой `npm run manage -- settle_protocols` (её можно поставить в расписание сервера).
@@ -61,16 +64,21 @@ export async function stateOf(x: Exec, t: Tournament): Promise<ProtocolState> {
   return (await isPlayed(x, t)) ? 'played' : 'playing';
 }
 
+const isAdmin = (user: User | null) => hasRole(user, 'federation_admin');
+/** Закрывает протокол главный судья турнира или администратор федерации ✳ (27.12.2026). */
+const mayClose = async (x: Exec, t: Tournament, user: User) => (await isChief(x, t.id, user)) || (await isAdmin(user));
+
 /** Кто правит подтверждённый счёт: до закрытия — держатель полномочий главного судьи; после — только главный
-    судья (TZ §4.8); после завершения — никто. */
+    судья (TZ §4.8); после завершения — никто. Администратор федерации — до завершения всегда ✳ (27.12.2026). */
 export async function canCorrect(x: Exec, t: Tournament, user: User | null): Promise<boolean> {
   if (!user || t.status === 'finished') return false;
+  if (await isAdmin(user)) return true;
   return t.protocolClosedAt ? isChief(x, t.id, user) : canRun(x, t, user);
 }
 
-/** Закрыть протокол — главный судья, когда турнир сыгран. */
+/** Закрыть протокол — главный судья или администратор, когда турнир сыгран. */
 export async function close(x: Exec, t: Tournament, user: User) {
-  if (!(await isChief(x, t.id, user))) throw new ProtocolDenied('Итоговый протокол закрывает главный судья турнира.');
+  if (!(await mayClose(x, t, user))) throw new ProtocolDenied('Итоговый протокол закрывает главный судья турнира.');
   if (t.status === 'finished') throw new ProtocolError('Турнир завершён.');
   if (t.protocolClosedAt) throw new ProtocolError('Протокол уже закрыт.');
   if (!(await isPlayed(x, t))) throw new ProtocolError('Не все матчи сыграны.');
@@ -83,9 +91,21 @@ export async function settle(x: Exec, tIn: Tournament, now = new Date()): Promis
   if (!t || !t.protocolClosedAt || t.status === 'finished') return false;
   const until = editableUntil(t)!;
   if (now.getTime() < until.getTime()) return false;
-  const [done] = await x.update(tournaments).set({ status: 'finished', finishedAt: until.toISOString() }).where(eq(tournaments.id, t.id)).returning();
-  await applyTournament(x, done, t.protocolClosedById);
+  await complete(x, t, until.toISOString(), t.protocolClosedById);
   return true;
+}
+
+async function complete(x: Exec, t: Tournament, finishedAt: string, actorId: string | null) {
+  const [done] = await x.update(tournaments).set({ status: 'finished', finishedAt }).where(eq(tournaments.id, t.id)).returning();
+  await applyTournament(x, done, actorId);
+}
+
+/** Утвердить закрытый протокол ✳ (27.12.2026) — администратор: турнир завершён сейчас, рейтинг пересчитан. */
+export async function approve(x: Exec, t: Tournament, user: User) {
+  if (!(await isAdmin(user))) throw new ProtocolDenied('Итоговый протокол утверждает администратор федерации.');
+  if (t.status === 'finished') throw new ProtocolError('Турнир завершён.');
+  if (!t.protocolClosedAt) throw new ProtocolError('Протокол ещё не закрыт.');
+  await complete(x, t, nowMicro(), user.id);
 }
 
 /** Все протоколы, у которых сутки прошли (команда `settle_protocols`). Возвращает число завершённых. */
@@ -120,7 +140,8 @@ export async function view(x: Exec, t: Tournament, user: User) {
   const [by] = t.protocolClosedById ? await x.select({ name: usersUser.name }).from(usersUser).where(eq(usersUser.id, t.protocolClosedById)) : [];
   return {
     state,
-    can_close: state === 'played' && (await isChief(x, t.id, user)),
+    can_close: state === 'played' && (await mayClose(x, t, user)),
+    can_approve: state === 'closed' && (await isAdmin(user)),
     closed_at: isoPy(t.protocolClosedAt),
     closed_by: by?.name ?? null,
     editable_until: editableUntil(t)?.toISOString() ?? null,
@@ -146,14 +167,13 @@ export const protocolRoute = withLogin(async (_request, ctx: PkCtx, user) => {
   return json(await view(db(), t, user));
 });
 
-/** POST /api/tournaments/<pk>/protocol/close/ — закрыть протокол (главный судья). */
-export const protocolCloseRoute = withLogin(async (_request, ctx: PkCtx, user) => {
+const act = (step: typeof close) => withLogin(async (_request, ctx: PkCtx, user) => {
   const t = await tournamentRow(db(), (await ctx.params).pk);
   if (!t) return notFound();
   try {
     await db().transaction(async (tx) => {
       const [locked] = await tx.select().from(tournaments).where(eq(tournaments.id, t.id)).for('update');
-      await close(tx, locked, user);
+      await step(tx, locked, user);
     });
   } catch (e) {
     if (e instanceof ProtocolDenied) return denied(user, e.message);
@@ -162,3 +182,8 @@ export const protocolCloseRoute = withLogin(async (_request, ctx: PkCtx, user) =
   }
   return json(await view(db(), (await tournamentRow(db(), t.id))!, user));
 });
+
+/** POST /api/tournaments/<pk>/protocol/close/ — закрыть протокол (главный судья, администратор). */
+export const protocolCloseRoute = act(close);
+/** POST /api/tournaments/<pk>/protocol/approve/ — утвердить закрытый, не дожидаясь суток (администратор). */
+export const protocolApproveRoute = act(approve);

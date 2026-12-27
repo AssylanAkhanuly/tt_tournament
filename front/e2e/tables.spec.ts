@@ -67,6 +67,8 @@ test('главный судья: «Столы» — идущий матч на �
     await expect(card).toContainText(match.player2.name.split(' ')[0]);
     await expect(card).toContainText('1');
     await expect(card.getByTestId('table-referee')).toContainText('Судья');
+    // Счёт ведёт судья стола, но итог может внести и главный: стол — кнопка ✳ 27.12.2026.
+    await expect(card.getByTestId('table-score')).toBeVisible();
     const other = match.table === 1 ? 2 : 1;
     await expect(page.locator(`[data-testid="table-card"][data-table="${other}"]`)).toHaveAttribute('data-state', 'free');
     await expect(page.getByTestId('tables-upcoming')).toContainText('Нет');
@@ -82,5 +84,43 @@ test('главный судья: «Столы» — идущий матч на �
     await expect(page.locator(`[data-testid="tables-row"][data-table="${other}"]`)).toContainText('свободен');
   } finally {
     await page.request.delete(`/api/tournaments/${id}/update/`);
+  }
+});
+
+/* Счёт со «Столов» ✳ (27.12.2026): турнир «без судей стола» — главный судья щёлкает по обведённому столу и вносит итог. */
+test('главный судья: щелчок по столу вносит счёт, если судей стола нет', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.request.post('/api/auth/login/email/', { data: E2E_ADMIN });
+  const created = await page.request.post('/api/tournaments/', {
+    data: { name: `[e2e] Счёт со столов ${Date.now()}`, starts_at: new Date(2026, 10, 24, 12).toISOString(), format: 'groups', group_size: 4, games_to_win: 3 },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  const api = `/api/tournaments/${id}`;
+  const candidates = async (role: string, q = '') =>
+    (await (await page.request.get(`${api}/candidates/?role=${role}&q=${encodeURIComponent(q)}`)).json()) as { id: string; email: string | null }[];
+  try {
+    for (const p of (await candidates('player')).filter((c) => !(c.email ?? '').startsWith('e2e-')).slice(0, 2)) {
+      expect((await page.request.post(`${api}/participants/`, { data: { user_id: p.id } })).status()).toBe(201);
+    }
+    const [chief] = await candidates('referee', E2E_ADMIN.email);
+    expect((await page.request.post(`${api}/referees/`, { data: { user_id: chief.id, position: 'chief_referee' } })).status()).toBe(201);
+    const plan = { tables: 2, match_minutes: 30, no_table_referees: true, days: [{ date: '2026-11-24', start: '10:00', end: '18:00' }] };
+    expect((await page.request.post(`${api}/schedule/build/`, { data: plan })).status()).toBe(200);
+    expect((await page.request.post(`${api}/schedule/submit/`)).status()).toBe(200);
+    expect((await page.request.post(`${api}/schedule/finalize/`)).status()).toBe(200);
+
+    await page.goto(`/chief/tournaments/${id}/tables`);
+    // Матч один — кнопкой только его стол.
+    await expect(page.getByTestId('table-score')).toHaveCount(1, { timeout: 30_000 });
+    await page.getByTestId('table-score').click();
+    await page.getByTestId('correct-score1').fill('3');
+    await page.getByTestId('correct-score2').fill('1');
+    await page.getByTestId('correct-score2').blur();
+    await page.getByTestId('correct-save').click();
+    await expect(page.getByTestId('tables-result')).toContainText('3:1');
+    await expect(page.getByTestId('table-score')).toHaveCount(0);
+  } finally {
+    await page.request.delete(`${api}/update/`);
   }
 });

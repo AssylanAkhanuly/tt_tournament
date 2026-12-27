@@ -93,17 +93,17 @@ function checkLive(t: Tournament) {
   if (t.status === 'finished') throw new ScoringError('Турнир завершён — счёт не меняется.');
 }
 
-/** Счёт вносит судья стола, а без судей стола — главный судья или секретарь. Пара вызвана «без судьи» ✳ (09.12.2026,
+/** Счёт по партиям ведёт судья стола, а без судей стола — те, кто вносит итог (`canEnterScores`). Пара вызвана «без судьи» ✳ (09.12.2026,
  *  flows/06 Э6.5) — её счёт вносит главный судья (или тот, у кого полномочия); игроки счёт не вносят (решение владельца
  *  продукта 09.12.2026: «игроки не вносят, только главный судья»). */
 async function mayScore(x: Exec, { m, t }: Loaded, user: User) {
-  if (isTableReferee(m, user) || (await canEnterScores(x, t, user))) return true;
+  if (isTableReferee(m, user) || (t.noTableReferees && (await canEnterScores(x, t, user)))) return true;
   return m.noReferee && !!m.calledAt && (await canRun(x, t, user));
 }
 
-async function checkReferee(x: Exec, l: Loaded, user: User) {
+async function checkReferee(x: Exec, l: Loaded, user: User, official = false) {
   const { m, t } = l;
-  if (!(await mayScore(x, l, user))) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
+  if (!official && !(await mayScore(x, l, user))) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
   checkLive(t);
   if (m.status === FINISHED) throw new ScoringError('Результат подтверждён — правит только главный судья.');
   if (!m.player1Id || !m.player2Id) throw new ScoringError('Пара этого матча ещё не определена.');
@@ -193,13 +193,19 @@ async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2: numbe
   if (isSheetFormat(l.t.format)) await forfeitReadyBracketMatches(x, l.t);
 }
 
-/** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. */
+/** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. Итог от главного судьи, секретаря
+    или администратора ✳ (27.12.2026) главнее партий судьи стола: не сходятся — партии снимаются, остаётся итог. */
 async function submitResult(x: Exec, l: Loaded, user: User, score1: unknown, score2: unknown) {
-  await checkReferee(x, l, user);
+  const official = await canEnterScores(x, l.t, user);
+  await checkReferee(x, l, user, official);
   const n = l.t.gamesToWin;
-  const games = [...gamesOf(l.m)];
+  let games = [...gamesOf(l.m)];
   let s1: number, s2: number;
-  if (games.length) {
+  if (official && score1 !== undefined && score2 !== undefined) {
+    [s1, s2] = cleanTotal(score1, score2, n);
+    const [g1, g2] = tally(games);
+    if (g1 !== s1 || g2 !== s2) games = [];
+  } else if (games.length) {
     [s1, s2] = tally(games);
     if (!decided(s1, s2, n)) throw new ScoringError(`Матч до ${n} побед, сейчас ${s1} : ${s2}.`);
   } else [s1, s2] = cleanTotal(score1, score2, n);

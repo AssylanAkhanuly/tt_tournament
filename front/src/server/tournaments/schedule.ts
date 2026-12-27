@@ -598,7 +598,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     return_note: draft && work && t.scheduleReturnNote ? t.scheduleReturnNote : null,
     can_run: t.scheduleStatus === FINAL && (await canRun(x, t, user)),
     can_correct: t.scheduleStatus === FINAL && (await canCorrect(x, t, user)),
-    // «Без судей стола» ✳ (07.12.2026): счёт несыгранного матча вносит главный судья или секретарь.
+    // Итог несыгранного матча вносит главный судья, секретарь или администратор ✳ (07.12.2026, 27.12.2026).
     can_enter: t.scheduleStatus === FINAL && t.status !== 'finished' && (await canEnterScores(x, t, user)),
     // Вызов пары на стол ✳ (09.12.2026, flows/06 Э6.6).
     can_call: t.scheduleStatus === FINAL && t.status !== 'finished' && (await canCall(x, t, user)),

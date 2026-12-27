@@ -4,7 +4,7 @@ import { desc, eq, inArray } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import { tournamentsAuthoritylog as authorityLog, tournamentsTournament as tournaments, usersUser } from '../db/schema';
-import { denied, withLogin, type User } from '../auth/session';
+import { denied, hasRole, withLogin, type User } from '../auth/session';
 import { isoPy, json, notFound, nowMicro, readData } from '../http/drf';
 import type { Tournament } from './admission';
 import { canSee, DELEGATES, position, referees, refereeRole } from './roles';
@@ -40,10 +40,12 @@ export async function canRun(x: Exec, t: Tournament, user: User | null): Promise
   return (await position(x, t.id, user)) === 'chief_referee';
 }
 
-/** Кто вносит счёт без судьи стола ✳ (07.12.2026, решение владельца продукта): у турнира «без судей стола» — главный
-    судья, главный секретарь или тот, у кого полномочия. */
+/** Кто, кроме судьи стола, вносит итог матча: главный судья, главный секретарь, тот, у кого полномочия (07.12.2026 — у
+    турнира «без судей стола»), и администратор федерации; ✳ 27.12.2026 (решение владельца продукта) — у любого турнира,
+    с судьями стола тоже. */
 export async function canEnterScores(x: Exec, t: Tournament, user: User | null): Promise<boolean> {
-  if (!user || !t.noTableReferees) return false;
+  if (!user) return false;
+  if (await hasRole(user, 'federation_admin')) return true;
   if (await canRun(x, t, user)) return true;
   const kind = await position(x, t.id, user);
   return kind === 'chief_referee' || kind === 'chief_secretary';

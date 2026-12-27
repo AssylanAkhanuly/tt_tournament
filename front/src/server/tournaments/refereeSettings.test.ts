@@ -34,6 +34,22 @@ describe('tournament without table referees', () => {
     expect(after.filter((m) => m.status === 'finished')).toHaveLength(2);
   }, 120_000);
 
+  it('with table referees the chief, the secretary and the federation admin may enter a final result too', async () => {
+    const w = await scheduledWorld({ format: 'groups', groupSize: 4, players: 4, refs: 2, tables: 2 });
+    const ms = await groupMatchesOf(w.t.id);
+    const total = { action: 'submit', score1: 3, score2: 1 };
+    const outsider = await makeUser({ name: 'Посторонний' });
+    expect((await score(w, outsider.id, ms[0].id, total)).status).toBe(403);
+    // Партии по ходу ведёт только судья стола.
+    expect((await score(w, w.admin.id, ms[0].id, { action: 'game', a: 11, b: 5 })).status).toBe(403);
+    // Судья стола записал партию — итог администратора главнее, расходящиеся партии сняты.
+    expect((await score(w, ms[0].refereeId!, ms[0].id, { action: 'game', a: 5, b: 11 })).status).toBe(200);
+    const r = await score(w, w.admin.id, ms[0].id, { action: 'submit', score1: 3, score2: 0 });
+    expect([r.status, r.data.status, r.data.score1, r.data.score2, r.data.games]).toEqual([200, 'finished', 3, 0, []]);
+    expect((await score(w, w.chief.id, ms[1].id, total)).status).toBe(200);
+    expect((await score(w, w.secretary.id, ms[2].id, total)).status).toBe(200);
+  }, 120_000);
+
   it('a normal tournament still needs table referees', async () => {
     await expect(scheduledWorld({ format: 'groups', groupSize: 4, players: 4, refs: 0 })).rejects.toThrow(/судей стола/);
   }, 60_000);

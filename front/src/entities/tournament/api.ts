@@ -177,6 +177,10 @@ export const REFEREE_POSITIONS = [
 export const APPLY_POSITIONS = REFEREE_POSITIONS.filter((p) => !('apply' in p) || p.apply !== false);
 export type RefereePosition = (typeof REFEREE_POSITIONS)[number]['id'];
 
+/** Должности человека в турнире, по старшинству, — отметки в календаре судьи ✳ (27.12.2026). */
+export const positionsAt = (roles: { kind: string; scope_id?: string | null }[], tournamentId: string): string[] =>
+  REFEREE_POSITIONS.filter((p) => roles.some((r) => r.kind === p.id && r.scope_id === tournamentId)).map((p) => p.label);
+
 /** Судья турнира — судейская должность в области этого турнира. */
 export type TournamentReferee = { id: string; name: string; email: string | null; position: RefereePosition; avatar?: string | null };
 
@@ -382,12 +386,13 @@ async function getJson<T>(url: string, what: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export async function fetchTournaments(): Promise<TournamentSummary[]> {
-  return (await getJson<Raw[]>('/api/tournaments/', 'Турниры')).map(toSummary);
+/** `published` — только опубликованное, как зрителю (`viewerOf` на сервере). */
+export async function fetchTournaments(published = false): Promise<TournamentSummary[]> {
+  return (await getJson<Raw[]>('/api/tournaments/' + (published ? '?published=1' : ''), 'Турниры')).map(toSummary);
 }
 
-export async function fetchTournament(id: string): Promise<TournamentSummary> {
-  return toSummary(await getJson<Raw>(`/api/tournaments/${id}/`, 'Данные турнира'));
+export async function fetchTournament(id: string, published = false): Promise<TournamentSummary> {
+  return toSummary(await getJson<Raw>(`/api/tournaments/${id}/${published ? '?published=1' : ''}`, 'Данные турнира'));
 }
 
 export async function fetchParticipants(id: string): Promise<TournamentParticipant[]> {
@@ -486,11 +491,12 @@ export async function addToRoster(
 /** Запрос с состоянием «грузится / данные / ошибка». Ответ на устаревший
  *  запрос не перетирает свежий. С `cache` последний ответ по ключу показывается
  *  сразу, пока идёт свежий запрос: так страница, открытая заново (разделы
- *  турнира — разные страницы), не мигает пустотой и не сдвигает раскладку. */
-function useAsync<T>(run: () => Promise<T>, key: string, cache?: Map<string, T>) {
+ *  турнира — разные страницы), не мигает пустотой и не сдвигает раскладку.
+ *  `initial` — ответ, пришедший вместе со страницей с сервера. */
+function useAsync<T>(run: () => Promise<T>, key: string, cache?: Map<string, T>, initial?: T) {
   const [tick, setTick] = useState(0);
   const [state, setState] = useState<{ data: T | null; error: string | null; at: string } | null>(() =>
-    cache?.has(key) ? { data: cache.get(key)!, error: null, at: '' } : null,
+    initial !== undefined ? { data: initial, error: null, at: key + '#0' } : cache?.has(key) ? { data: cache.get(key)!, error: null, at: '' } : null,
   );
   const at = key + '#' + tick;
 
@@ -516,7 +522,7 @@ function useAsync<T>(run: () => Promise<T>, key: string, cache?: Map<string, T>)
   };
 }
 
-export const useTournaments = () => useAsync(fetchTournaments, 'all');
+export const useTournaments = (published = false) => useAsync(() => fetchTournaments(published), published ? 'published' : 'all');
 export const useApplicantKinds = () =>
   useAsync(() => getJson<ApplicantKind[]>('/api/tournaments/applicants/', 'Заявители'), 'all');
 export const useMyApplications = (id: string) => useAsync(() => fetchMyApplications(id), id);
@@ -771,7 +777,19 @@ export async function postponeTournament(id: string, startsOn: string, endsOn: s
 
 
 export const useRefereeApplications = (id: string) => useAsync(() => fetchRefereeApplications(id), id);
-export const useMyRefereeApplication = (id: string) => useAsync(() => fetchMyRefereeApplication(id), id);
+export const useMyRefereeApplication = (id: string, initial?: RefereeApplication | null) => useAsync(() => fetchMyRefereeApplication(id), id, undefined, initial);
+
+/** Турнир и заявка судьи со страницы, собранной сервером ✳ (27.12.2026, `server/tournaments/refereePage`). */
+export type RefereePageData = { roles: { kind: string; scope_id?: string | null }[]; tournament?: unknown; application?: unknown };
+export function useRefereePage(id: string, page: RefereePageData | null) {
+  const [first] = useState(() => ({
+    tournament: page?.tournament ? toSummary(page.tournament as Raw) : undefined,
+    application: page?.application === undefined ? undefined : page.application ? toApplication(page.application as RawApplication) : null,
+  }));
+  // Ключ свой: в общем кэше турнира лежат живые сведения кабинета, а судье — опубликованные.
+  const tournament = useAsync(() => fetchTournament(id, true), id, undefined, first.tournament);
+  return { tournament, application: first.application };
+}
 
 // ─── Расписание ✳ (30.10.2026) ──────────────────────────────────────────────
 // Строит и правит главный судья турнира (черновик → отправка), остальные видят.
@@ -1016,11 +1034,6 @@ export async function buildSchedule(id: string, s: ScheduleSettings): Promise<Sc
   );
 }
 
-/** «Начать заново» ✳ 27.12.2026: убрать черновик и вернуться к выбору способа и системы. */
-export async function resetSchedule(id: string): Promise<Schedule> {
-  return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'reset/'), 'POST', {}));
-}
-
 /** Перенести игрока в другую группу — пары и время пересчитываются. */
 export async function moveScheduledPlayer(id: string, userId: string, groupId: number): Promise<Schedule> {
   return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'move/'), 'POST', { user_id: userId, group_id: groupId }));
@@ -1100,6 +1113,8 @@ export type TournamentProtocol = {
   state: ProtocolState;
   /** Закрыть может только главный судья и только сыгранный турнир. */
   canClose: boolean;
+  /** Закрытый — утвердить сразу, не дожидаясь суток ✳ (27.12.2026, администратор). */
+  canApprove: boolean;
   closedAt: Date | null;
   closedBy: string | null;
   /** До какого времени идёт правка — сутки после закрытия. */
@@ -1120,6 +1135,7 @@ export type Placing = {
 type RawProtocol = {
   state: ProtocolState;
   can_close: boolean;
+  can_approve?: boolean;
   closed_at: string | null;
   closed_by: string | null;
   editable_until: string | null;
@@ -1131,6 +1147,7 @@ type RawProtocol = {
 const toProtocol = (r: RawProtocol): TournamentProtocol => ({
   state: r.state,
   canClose: r.can_close,
+  canApprove: r.can_approve ?? false,
   closedAt: r.closed_at ? new Date(r.closed_at) : null,
   closedBy: r.closed_by,
   editableUntil: r.editable_until ? new Date(r.editable_until) : null,
@@ -1147,6 +1164,11 @@ export async function fetchProtocol(id: string): Promise<TournamentProtocol> {
 /** Закрыть итоговый протокол — главный судья; дальше сутки на правку, потом рейтинг. */
 export async function closeProtocol(id: string): Promise<TournamentProtocol> {
   return toProtocol(await send<RawProtocol>(`/api/tournaments/${id}/protocol/close/`, 'POST'));
+}
+
+/** Утвердить закрытый протокол ✳ (27.12.2026) — администратор; турнир завершён, рейтинг пересчитан. */
+export async function approveProtocol(id: string): Promise<TournamentProtocol> {
+  return toProtocol(await send<RawProtocol>(`/api/tournaments/${id}/protocol/approve/`, 'POST'));
 }
 
 /** `enabled = false` — не грузить (вкладка «Протокол» только у ГСК и администратора ✳ 01.12.2026). */

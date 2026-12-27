@@ -52,7 +52,7 @@ function CorrectForm({
   const [b, setB] = useState(m.score2 ?? 0);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  // Несыгранный матч — «Внести счёт» ✳ (07.12.2026): у турнира «без судей стола» счёт вносит главный судья или секретарь,
+  // Несыгранный матч — «Внести счёт» ✳ (07.12.2026; 27.12.2026 — у любого турнира, и администратор): итог без судьи стола,
   // основание не нужно — это не правка, а сам результат.
   const entering = m.status !== 'finished';
   const decided = Math.max(a, b) === gamesToWin && Math.min(a, b) < gamesToWin;
@@ -69,7 +69,7 @@ function CorrectForm({
     }
   };
   const step = (name: string, value: number, set: (v: number) => void, testId: string) => (
-    <NumberField value={value} onChange={(v) => set(Number.isNaN(v) ? 0 : v)} minValue={0} maxValue={gamesToWin} className="flex items-center justify-between gap-3">
+    <NumberField value={value} onChange={(v) => set(Number.isNaN(v) ? 0 : v)} minValue={0} maxValue={gamesToWin} className="flex w-full flex-row items-center justify-between gap-3">
       <Label className="min-w-0 truncate text-[14px]">{name}</Label>
       <NumberField.Group className="h-9 w-32 rounded-xl">
         <NumberField.DecrementButton aria-label={'Меньше: ' + name} />

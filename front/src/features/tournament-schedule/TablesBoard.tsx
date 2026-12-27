@@ -23,6 +23,7 @@ import { LayoutGrid, List, Megaphone, Pencil } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { PageFooter } from '@/shared/ui/PageFooter';
 import { useSchedule, type Schedule, type ScheduledMatch, type SchedulePerson } from '@/entities/tournament';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { shortName } from '@/shared/lib/name';
@@ -32,6 +33,8 @@ import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { CallDialog } from './CallDialog';
 import { CorrectScoreDialog } from './CorrectScoreDialog';
 import { groupTone } from './groupTone';
+import { opensScore } from './opensScore';
+import { ProtocolClose } from './ProtocolDrawer';
 
 const NUM = 'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter tabular-nums leading-none';
 const REFRESH_MS = 15_000;
@@ -87,7 +90,27 @@ function Side({ p, score, lead, align }: { p: SchedulePerson; score: number | nu
   );
 }
 
-function TableCard({ table, m, s, onCall }: { table: number; m: ScheduledMatch | null; s: Schedule; onCall: (m: ScheduledMatch) => void }) {
+/** Столешница. `onOpen` есть — это кнопка «Внести счёт», обведена персиковой рамкой ✳ (27.12.2026, просьба владельца
+ *  продукта); нет — просто рисунок. */
+const TABLETOP =
+  'relative block aspect-[2.2/1] w-full overflow-hidden rounded-lg border-0 p-0 text-left font-[inherit] bg-[linear-gradient(160deg,var(--color-qtt-blue),var(--color-brand-700))] shadow-[0_8px_20px_color-mix(in_srgb,var(--color-brand-900)_22%,transparent)]';
+function Tabletop({ label, onOpen, children }: { label: string; onOpen?: () => void; children: React.ReactNode }) {
+  if (!onOpen) return <div className={TABLETOP}>{children}</div>;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onOpen}
+      className={TABLETOP + ' cursor-pointer ring-3 ring-qtt-peach ring-offset-2 ring-offset-(--bg) transition hover:ring-5 hover:brightness-110 focus-visible:ring-5 focus-visible:outline-none'}
+      data-testid="table-score"
+    >
+      {children}
+    </button>
+  );
+}
+
+function TableCard({ table, m, s, onCall, onScore }: { table: number; m: ScheduledMatch | null; s: Schedule; onCall: (m: ScheduledMatch) => void; onScore: (m: ScheduledMatch) => void }) {
   const isLive = !!m && live(m);
   // Вызов пары ✳ (09.12.2026, flows/06 Э6.6): у несыгранного матча — «Вызвать»; у вызванного кнопка — значком «Вызвать
   // ещё раз». Жёлтых чипа и подписи у вызванной пары нет (решение владельца продукта 09.12.2026).
@@ -111,7 +134,7 @@ function TableCard({ table, m, s, onCall }: { table: number; m: ScheduledMatch |
       </header>
 
       {/* Столешница: кромка, средняя линия вдоль, сетка поперёк. */}
-      <div className="relative aspect-[2.2/1] overflow-hidden rounded-lg bg-[linear-gradient(160deg,var(--color-qtt-blue),var(--color-brand-700))] shadow-[0_8px_20px_color-mix(in_srgb,var(--color-brand-900)_22%,transparent)]">
+      <Tabletop label="Внести счёт" onOpen={m && opensScore(s, m) ? () => onScore(m) : undefined}>
         <div aria-hidden className="absolute inset-2 rounded-sm border-2 border-white/85" />
         <div aria-hidden className="absolute inset-x-2 top-1/2 h-px -translate-y-1/2 bg-white/60" />
         <div aria-hidden className="absolute inset-y-0 left-1/2 w-1.5 -translate-x-1/2 bg-[repeating-linear-gradient(0deg,color-mix(in_srgb,white_85%,transparent)_0_2px,transparent_2px_5px)] shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-brand-950)_40%,transparent)]" />
@@ -124,7 +147,7 @@ function TableCard({ table, m, s, onCall }: { table: number; m: ScheduledMatch |
         ) : (
           <p className="absolute inset-0 m-0 flex items-center justify-center text-[13px] text-white/70">Матчей нет</p>
         )}
-      </div>
+      </Tabletop>
 
       {/* Судья — сбоку стола у сетки. */}
       <div className="flex min-h-7 items-center justify-center gap-1.5 text-[12px]" data-testid="table-referee">
@@ -231,7 +254,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const asTable = params.get('view') === 'table';
-  // «Исправить счёт» ✳ (30.11.2026) — общее окно с «Расписанием», с основанием (`CorrectScoreDialog`).
+  // «Внести счёт» — щелчком по столу ✳ (27.12.2026), «Исправить счёт» ✳ (30.11.2026) — общее окно с «Расписанием», с основанием (`CorrectScoreDialog`).
   const [fixing, setFixing] = useState<ScheduledMatch | null>(null);
   const [calling, setCalling] = useState<ScheduledMatch | null>(null);
   // Вид — в адресе (`?view=table`): переживает перезагрузку и ссылку.
@@ -280,6 +303,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
           search={{ placeholder: 'Игрок или судья', text: (r) => (r.m ? [r.m.player1.name, r.m.player2.name, r.m.referee?.name ?? ''].join(' ') : '') }}
           defaultSort={{ column: 'table', direction: 'ascending' }}
           pageSize={asTable ? 25 : PAGE}
+          onRowAction={s.canEnter ? (r) => r.m && opensScore(s, r.m) && setFixing(r.m) : undefined}
           rowProps={(r) => ({ 'data-testid': 'tables-row', 'data-table': String(r.table) })}
           actions={
             <ToggleButtonGroup
@@ -307,7 +331,7 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
               : (rows) => (
                   <div className="grid min-h-full grid-cols-2 content-start gap-x-4 gap-y-5 p-5 max-md:p-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                     {rows.map((r) => (
-                      <TableCard key={r.table} table={r.table} m={r.m} s={s} onCall={setCalling} />
+                      <TableCard key={r.table} table={r.table} m={r.m} s={s} onCall={setCalling} onScore={setFixing} />
                     ))}
                   </div>
                 )
@@ -368,6 +392,12 @@ export function TablesBoard({ tournamentId }: { tournamentId: string }) {
           )}
         </Panel>
       </aside>
+      {/* Последний матч вносят и здесь — здесь же «Отправить» и «Утвердить» протокол ✳ (27.12.2026). */}
+      {s.status === 'final' && (
+        <PageFooter>
+          <ProtocolClose tournamentId={tournamentId} rev={s.matches.filter(finished).length} onChanged={reload} />
+        </PageFooter>
+      )}
       <CorrectScoreDialog tournamentId={tournamentId} match={fixing} gamesToWin={s.gamesToWin} onClose={() => setFixing(null)} onDone={reload} />
       <CallDialog tournamentId={tournamentId} match={calling} noTableReferees={s.noTableReferees} onClose={() => setCalling(null)} onCalled={reload} />
     </div>
