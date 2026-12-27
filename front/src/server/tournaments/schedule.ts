@@ -323,7 +323,9 @@ export function cleanDays(days: unknown): PlayDay[] {
 }
 
 /** Черновик заново: группы, пары, время, столы, судьи. Прежний черновик — прочь. */
-export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchMinutes: unknown; days?: unknown }) {
+export async function build(x: Exec, tIn: Tournament, o: { tables: unknown; matchMinutes: unknown; days?: unknown; noTableReferees?: unknown }) {
+  // «Без судей стола» ✳ 27.12.2026 — выбирается и в самом расписании: без судей в коллегии его иначе не собрать.
+  const t = typeof o.noTableReferees === 'boolean' ? { ...tIn, noTableReferees: o.noTableReferees } : tIn;
   if (t.resultsMode === 'manual') throw new ScheduleError('Результаты этого турнира вносятся вручную — расписание не формируется.');
   if (t.scheduleStatus === FINAL) throw new ScheduleError('Расписание отправлено — его уже не изменить.');
   if (t.format !== 'groups' && t.format !== 'group_playoff' && !isSheetFormat(t.format)) throw new ScheduleError('Расписание строится для форматов «Группы», «До одного поражения» и «До двух поражений».');
@@ -342,7 +344,7 @@ export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchM
   const seeded = await byRating(x, t.id, await playing(x, t));
   if (seeded.length < 2) throw new ScheduleError('Нужно минимум 2 игрока.');
 
-  await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days });
+  await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days, noTableReferees: t.noTableReferees });
   if (isSheetFormat(t.format)) {
     const { buildDoubleSchedule } = await import('./doubleElimSchedule');
     try { sheetPlan(t.format, seeded.length); } catch (e) { throw new ScheduleError((e as Error).message); }
@@ -359,6 +361,31 @@ export async function build(x: Exec, t: Tournament, o: { tables: unknown; matchM
   }
   await timetable(x, t);
   await setTournament(x, t, { scheduleStatus: DRAFT, scheduleSubmittedAt: null });
+}
+
+/** «Начать заново» ✳ 27.12.2026 (замечание федерации: «не могу уйти назад»): черновик — прочь, турнир снова на выборе
+    способа и системы. Столы, минуты, дни и «без судей стола» остаются — их не вводят второй раз. */
+export async function reset(x: Exec, t: Tournament) {
+  draftOnly(t);
+  await x.delete(groups).where(eq(groups.tournamentId, t.id));
+  await x.delete(bracketMatches).where(eq(bracketMatches.tournamentId, t.id));
+  await setTournament(x, t, { scheduleStatus: 'none', scheduleSubmittedAt: null, scheduleReturnNote: '' });
+}
+
+/** Кого нет в черновике ✳ 27.12.2026 (замечание федерации: «добавил всех — новое не формируется»): `missing` — добавлены
+    после сборки, войдут при «Сформировать заново»; `waiting` — не допущены врачом, не войдут и тогда. */
+async function leftOut(x: Exec, t: Tournament) {
+  const all = await x.select({ p: participants, u: usersUser }).from(participants).innerJoin(usersUser, eq(usersUser.id, participants.userId))
+    .where(eq(participants.tournamentId, t.id)).orderBy(asc(usersUser.name), asc(participants.id));
+  const inGroups = await x.select({ id: groupParts.userId }).from(groupParts).innerJoin(groups, eq(groups.id, groupParts.groupId)).where(eq(groups.tournamentId, t.id));
+  const inBracket = await x.select({ a: bracketMatches.player1Id, b: bracketMatches.player2Id }).from(bracketMatches).where(eq(bracketMatches.tournamentId, t.id));
+  const placed = new Set([...inGroups.map((r) => r.id), ...inBracket.flatMap((r) => [r.a, r.b])]);
+  const allowed = new Set((await playing(x, t)).map((p) => p.userId));
+  const out = all.filter(({ p }) => !placed.has(p.userId));
+  return {
+    missing: out.filter(({ p }) => allowed.has(p.userId)).map(({ u }) => person(u)),
+    waiting: out.filter(({ p }) => !allowed.has(p.userId)).map(({ u }) => person(u)),
+  };
 }
 
 /** Перенести игрока в другую группу: пары обеих групп и всё время — заново. */
@@ -608,6 +635,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
       winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
     })), ...(po?.list ?? [])],
     referees: (await tableReferees(x, t)).map(person),
+    left_out: draft && work ? await leftOut(x, t) : { missing: [], waiting: [] },
   };
 }
 

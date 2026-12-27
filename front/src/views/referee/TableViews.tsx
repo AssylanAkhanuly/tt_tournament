@@ -31,7 +31,7 @@ import {
 } from '@/entities/tournament';
 import { useLoad } from '@/shared/lib/useLoad';
 
-import { ScoreStage, StageTab, serverOf, type Pair } from './ScoreStage';
+import { NO_MARKS, ScoreStage, StageTab, serverOf, type Mark, type Marks, type Pair } from './ScoreStage';
 import { RefereeShell } from './RefereeShell';
 
 /** Экрана «Мой стол» нет ✳ (01.12.2026, решение владельца продукта): матч стола — на главной судьи, после матча — туда же. */
@@ -98,28 +98,30 @@ function useFirstServer(matchId: number): [0 | 1, (v: 0 | 1) => void] {
   return [first, save];
 }
 
-/** Жёлтые карточки матча — на телефоне судьи, как очки и подача. */
-function useYellowCards(matchId: number): [[boolean, boolean], (k: 0 | 1) => void] {
+/** Тайм-аут и карточки матча — на телефоне судьи, как очки и подача. До 27.12.2026 здесь лежала пара «жёлтая есть / нет» —
+ *  такая запись идущего матча читается как жёлтые. */
+function useMarks(matchId: number): [[Marks, Marks], (k: 0 | 1, mark: Mark) => void] {
   const key = `scoring-cards:${matchId}`;
-  const [cards, setCards] = useState<[boolean, boolean]>(() => {
+  const [marks, setMarks] = useState<[Marks, Marks]>(() => {
     try {
       const v: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-      return Array.isArray(v) && v.length === 2 ? [!!v[0], !!v[1]] : [false, false];
+      const one = (x: unknown): Marks => (typeof x === 'boolean' ? { ...NO_MARKS, yellow: x } : { ...NO_MARKS, ...(x as Partial<Marks> | null) });
+      return Array.isArray(v) && v.length === 2 ? [one(v[0]), one(v[1])] : [NO_MARKS, NO_MARKS];
     } catch {
-      return [false, false];
+      return [NO_MARKS, NO_MARKS];
     }
   });
-  const toggle = (k: 0 | 1) => {
-    const next: [boolean, boolean] = [...cards];
-    next[k] = !next[k];
-    setCards(next);
+  const toggle = (k: 0 | 1, mark: Mark) => {
+    const next: [Marks, Marks] = [...marks];
+    next[k] = { ...next[k], [mark]: !next[k][mark] };
+    setMarks(next);
     try {
       localStorage.setItem(key, JSON.stringify(next));
     } catch {
       /* закрытое хранилище — только в памяти */
     }
   };
-  return [cards, toggle];
+  return [marks, toggle];
 }
 
 const same = (x?: Pair, y?: Pair) => !!x && !!y && x[0] === y[0] && x[1] === y[1];
@@ -150,7 +152,7 @@ function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) =>
   const [sel, setSel] = useState(() => focusOf(m));
   const [total, setTotal] = useState<Pair | null>(null);
   const [firstServer, setFirstServer] = useFirstServer(m.id);
-  const [yellow, toggleYellow] = useYellowCards(m.id);
+  const [marks, toggleMark] = useMarks(m.id);
 
   const isLive = total === null && sel === live;
   const recorded = m.games[sel] as Pair | undefined;
@@ -265,7 +267,7 @@ function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) =>
       onSelect={total ? undefined : setSel}
       tab={tab}
       below={below}
-      cards={{ yellow, toggle: toggleYellow }}
+      cards={{ of: marks, toggle: toggleMark }}
       serve={
         isLive && live !== null
           ? {

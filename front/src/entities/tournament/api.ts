@@ -780,7 +780,7 @@ export const useMyRefereeApplication = (id: string) => useAsync(() => fetchMyRef
 export type SchedulePerson = { id: string; name: string; avatar?: string | null };
 /** Игровой день ✳ (30.10.2026): дата `ГГГГ-ММ-ДД` и часы `ЧЧ:ММ` — у каждого свои. */
 export type PlayDay = { date: string; start: string; end: string };
-export type ScheduleSettings = { tables: number; matchMinutes: number; days: PlayDay[] };
+export type ScheduleSettings = { tables: number; matchMinutes: number; days: PlayDay[]; noTableReferees: boolean };
 export type ScheduledMatch = {
   /** Матч плей-офф — с отрицательным номером ✳ (30.11.2026): у матчей групп и сетки свои счётчики. */
   id: number;
@@ -864,6 +864,8 @@ export type Schedule = {
   matches: ScheduledMatch[];
   /** Судьи стола — кого можно поставить на матч. */
   referees: SchedulePerson[];
+  /** Участники, которых нет в черновике ✳ 27.12.2026: добавлены после сборки и не допущены врачом. */
+  leftOut: { missing: SchedulePerson[]; waiting: SchedulePerson[] };
   /** Способ ✳ (03.11.2026): «» — не выбран, «manual» — результаты вручную, без расписания. */
   mode: '' | 'manual';
   /** Можно ли выбрать «вручную» и вносить матчи (главный судья, председатель, администратор). */
@@ -905,7 +907,7 @@ export type ManualMatch = {
 type RawSchedule = Omit<
   Schedule,
   | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'canEnter' | 'canCall' | 'noTableReferees' | 'settings' | 'matches' | 'canManual' | 'canBuild'
-  | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
+  | 'leftOut' | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
   can_approve?: boolean;
   submitted_at?: string | null;
@@ -916,6 +918,7 @@ type RawSchedule = Omit<
   can_enter?: boolean;
   can_call?: boolean;
   no_table_referees?: boolean;
+  left_out?: Schedule['leftOut'];
   games_to_win: number;
   can_finish: boolean;
   can_unfinish?: boolean;
@@ -953,6 +956,7 @@ const toSchedule = (r: RawSchedule): Schedule => ({
     tables: r.settings.tables,
     matchMinutes: r.settings.match_minutes,
     days: r.settings.days,
+    noTableReferees: r.no_table_referees ?? false,
   },
   groups: r.groups,
   matches: r.matches.map((m) => ({
@@ -976,6 +980,7 @@ const toSchedule = (r: RawSchedule): Schedule => ({
     noReferee: m.no_referee ?? false,
   })),
   referees: r.referees,
+  leftOut: r.left_out ?? { missing: [], waiting: [] },
   mode: r.mode ?? '',
   canManual: r.can_manual,
   canBuild: r.can_build,
@@ -1006,8 +1011,14 @@ export async function buildSchedule(id: string, s: ScheduleSettings): Promise<Sc
       tables: s.tables,
       match_minutes: s.matchMinutes,
       days: s.days,
+      no_table_referees: s.noTableReferees,
     }),
   );
+}
+
+/** «Начать заново» ✳ 27.12.2026: убрать черновик и вернуться к выбору способа и системы. */
+export async function resetSchedule(id: string): Promise<Schedule> {
+  return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'reset/'), 'POST', {}));
 }
 
 /** Перенести игрока в другую группу — пары и время пересчитываются. */

@@ -88,6 +88,16 @@ test('судья стола: мой стол → ввод счёта по пар
     await page.getByTestId('serve-1').click();
     await expect(page.getByTestId('serve-1')).toHaveAttribute('aria-pressed', 'true');
     await tap('point-minus-1', 2);
+    // тайм-аут и карточки ✳ 27.12.2026: белая, жёлтая и две жёлто-красные; остаются после перезагрузки, снимаются
+    await expect(page.getByTestId('marks-1').getByRole('button')).toHaveCount(4);
+    for (const id of ['timeout-1', 'yellowred1-1', 'yellowred2-1']) await page.getByTestId(id).click();
+    await page.reload();
+    for (const id of ['timeout-1', 'yellowred1-1', 'yellowred2-1']) {
+      await expect(page.getByTestId(id)).toHaveAttribute('aria-pressed', 'true');
+      await page.getByTestId(id).click();
+      await expect(page.getByTestId(id)).toHaveAttribute('aria-pressed', 'false');
+    }
+    await expect(page.getByTestId('timeout-2')).toHaveAttribute('aria-pressed', 'false');
     // жёлтая карточка: выдать и снять
     await page.getByTestId('yellow-2').click();
     await expect(page.getByTestId('yellow-2')).toHaveAttribute('aria-pressed', 'true');

@@ -52,7 +52,7 @@ const build = (over: Record<string, unknown> = {}, user = w.chief.id) =>
 const get = (user: string) => callJson(routes.scheduleRoute, { user, params: { pk: w.t.id } });
 const patch = (matchId: number, body: Record<string, unknown>, user = w.chief.id) =>
   callJson(routes.scheduleMatchRoute, { user, method: 'PATCH', body, params: { pk: w.t.id, matchId: String(matchId) } });
-const post = (action: 'move' | 'finalize' | 'submit' | 'return', body: Record<string, unknown> = {}, user = w.chief.id) =>
+const post = (action: 'move' | 'finalize' | 'submit' | 'return' | 'reset', body: Record<string, unknown> = {}, user = w.chief.id) =>
   callJson(routes.scheduleActionRoute(action), { user, body, params: { pk: w.t.id } });
 /** Согласование ✳ (01.12.2026): главный судья отправляет, председатель ГСК утверждает. */
 const approve = async () => {
@@ -335,5 +335,44 @@ describe('schedule', () => {
     }
     const st = (d.groups as SGroup[]).flatMap((g) => g.players).find((p) => p.id === absent)!.standing;
     expect([st.losses, st.points, st.place]).toEqual([3, 0, 4]);
+  });
+
+  /* Замечания федерации 22.12.2026: добавленные после сборки, «не могу уйти назад», судей в резерве нет. */
+  it('players added after the build are listed as missing and enter on rebuild', async () => {
+    expect((await build()).data.left_out).toEqual({ missing: [], waiting: [] });
+    const late = await makeUser({ name: 'Опоздавший', roles: ['player'] });
+    await enroll(w.t.id, late.id);
+    expect((await get(w.chief.id)).data.left_out.missing.map((p: Person) => p.id)).toEqual([late.id]);
+    const d = (await build()).data;
+    expect(d.left_out.missing).toEqual([]);
+    expect((d.groups as SGroup[]).flatMap((g) => g.players.map((p) => p.id))).toContain(late.id);
+  });
+
+  it('with a doctor, the not admitted wait instead of being silently dropped', async () => {
+    await build();
+    const doctor = await makeUser({ name: 'Врач' });
+    await grant(doctor.id, 'competition_doctor', 'tournament', w.t.id);
+    const late = await makeUser({ name: 'Без допуска', roles: ['player'] });
+    await enroll(w.t.id, late.id);
+    const { left_out } = (await get(w.chief.id)).data;
+    expect([left_out.missing, left_out.waiting.map((p: Person) => p.id)]).toEqual([[], [late.id]]);
+  });
+
+  it('reset drops the draft and returns to the choice; a sent schedule stays', async () => {
+    await build();
+    expect((await post('reset', {}, w.admin.id)).status).toBe(403);
+    const d = (await post('reset')).data;
+    expect([d.status, d.can_build, d.groups, d.matches, d.settings.tables]).toEqual(['none', true, [], [], 2]);
+    await build();
+    await approve();
+    expect((await post('reset')).status).toBe(400);
+  });
+
+  it('without table referees the draft is built from the schedule itself', async () => {
+    await db().delete(usersRole).where(and(eq(usersRole.kind, 'referee'), eq(usersRole.scopeId, w.t.id)));
+    expect((await build()).data.detail).toBe('В коллегии нет судей стола — матчи некому судить.');
+    const r = await build({ no_table_referees: true });
+    expect([r.status, r.data.no_table_referees, r.data.matches.length]).toEqual([200, true, 12]);
+    expect((r.data.matches as SMatch[]).every((m) => m.referee === null)).toBe(true);
   });
 });

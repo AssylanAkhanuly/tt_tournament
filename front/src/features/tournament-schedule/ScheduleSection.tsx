@@ -18,8 +18,8 @@
    щелчок по сыгранному матчу — «Исправить счёт» с основанием тому, кто правит (`canCorrect`); в полосе —
    «Закрыть протокол» (`ProtocolClose`) — в нижней полосе. */
 
-import { AlertDialog, Button, Drawer, Label, NumberField, TextArea, TextField, toast } from '@heroui/react';
-import { ArrowLeft, ArrowRight, CalendarClock, Check, CheckCircle2, Clock3, LayoutGrid, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
+import { AlertDialog, Button, Drawer, Label, NumberField, Switch, TextArea, TextField, toast } from '@heroui/react';
+import { ArrowLeft, ArrowRight, CalendarClock, Check, CheckCircle2, Clock3, LayoutGrid, Undo2, PenLine, RotateCcw, Send, SlidersHorizontal, UserX } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
@@ -32,6 +32,7 @@ import {
   finalizeSchedule,
   setManualResults,
   setTournamentFormat,
+  resetSchedule,
   returnSchedule,
   submitSchedule,
   useSchedule,
@@ -141,6 +142,16 @@ function SettingsFields({
         <Setting icon={<Clock3 size={18} />} label="Матч, минут" hint="На одну встречу">
           <Count label="Матч, минут" value={value.matchMinutes} min={5} onChange={(matchMinutes) => onChange({ ...value, matchMinutes })} testId="schedule-minutes" />
         </Setting>
+        {/* «Без судей стола» — и здесь ✳ 27.12.2026 (замечание федерации: в «Настройках» судей не нашли). */}
+        <Setting icon={<UserX size={18} />} label="Без судей стола">
+          <Switch aria-label="Без судей стола" isSelected={value.noTableReferees} onChange={(noTableReferees) => onChange({ ...value, noTableReferees })} data-testid="schedule-no-referees">
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+          </Switch>
+        </Setting>
       </div>
       <PlayDates value={value.days} onChange={days} />
       {part === 'all' && <PlayHours value={value.days} onChange={days} />}
@@ -149,16 +160,41 @@ function SettingsFields({
 }
 
 /** Карточка параметра: значок, подпись с пояснением, поле справа. */
-function Setting({ icon, label, hint, children }: { icon: ReactNode; label: string; hint: string; children: ReactNode }) {
+function Setting({ icon, label, hint, children }: { icon: ReactNode; label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 p-4">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-semibold">{label}</span>
-        <span className="block text-[12.5px] text-neutral-500">{hint}</span>
+        {hint && <span className="block text-[12.5px] text-neutral-500">{hint}</span>}
       </span>
       {children}
     </div>
+  );
+}
+
+/** Кого нет в черновике ✳ 27.12.2026: добавленных после сборки — одной кнопкой внести, ждущих врача — видно числом. */
+function LeftOut({ out, busy, onRebuild }: { out: Schedule['leftOut']; busy: boolean; onRebuild: () => void }) {
+  const chip = 'rounded-xl bg-amber-50 px-3 py-1.5 text-[13px] text-amber-800 ring-1 ring-amber-200';
+  const names = (list: { name: string }[]) => list.map((p) => shortName(p.name)).join(', ');
+  return (
+    <>
+      {out.missing.length > 0 && (
+        <>
+          <span className={chip} title={names(out.missing)} data-testid="schedule-missing">
+            Не в расписании: {out.missing.length}
+          </span>
+          <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} onPress={onRebuild} data-testid="schedule-missing-rebuild">
+            Сформировать заново
+          </Button>
+        </>
+      )}
+      {out.waiting.length > 0 && (
+        <span className={chip} title={names(out.waiting)} data-testid="schedule-waiting">
+          Не допущены врачом: {out.waiting.length}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -584,12 +620,13 @@ export function ScheduleSection({
 
             {at === 4 && (
               <div className="flex flex-col gap-4" data-testid="schedule-review">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {(
                     [
                       ['Система', format ? FORMAT_LABEL[format] ?? format : '—'],
                       ['Столов', String(settings.tables)],
                       ['Матч', settings.matchMinutes + ' мин'],
+                      ['Судьи стола', settings.noTableReferees ? 'Нет' : String(s.referees.length)],
                       ['Игровых дней', String(settings.days.length)],
                       ['Слотов на матчи', String(slots)],
                     ] as const
@@ -652,6 +689,7 @@ export function ScheduleSection({
           ГСК вернул: {s.returnNote}
         </span>
       )}
+      {s.canEdit && <LeftOut out={s.leftOut} busy={busy} onRebuild={() => void run(() => buildSchedule(tournamentId, s.settings))} />}
       {s.canEdit && (
         <>
           <Drawer>
@@ -695,6 +733,37 @@ export function ScheduleSection({
               </SideContent>
             </Drawer.Backdrop>
           </Drawer>
+          {/* Назад к способу и системе ✳ 27.12.2026: у собранного черновика систему иначе не сменить. */}
+          <AlertDialog>
+            <Button variant="outline" size="sm" className="rounded-xl" isDisabled={busy} data-testid="schedule-reset">
+              <RotateCcw size={16} /> Начать заново
+            </Button>
+            <AlertSheet className="rounded-xl" testId="schedule-reset-confirm">
+              <AlertDialog.Header>
+                <AlertDialog.Icon status="warning" />
+                <AlertDialog.Heading>Удалить черновик расписания?</AlertDialog.Heading>
+              </AlertDialog.Header>
+              <AlertDialog.Footer>
+                <Button slot="close" variant="tertiary" className="rounded-xl">
+                  Отмена
+                </Button>
+                <Button
+                  slot="close"
+                  variant="primary"
+                  className="rounded-xl"
+                  onPress={() =>
+                    void run(() => resetSchedule(tournamentId)).then(() => {
+                      setDraft(null);
+                      setStep(0);
+                    })
+                  }
+                  data-testid="schedule-reset-send"
+                >
+                  Удалить
+                </Button>
+              </AlertDialog.Footer>
+            </AlertSheet>
+          </AlertDialog>
         </>
       )}
     </>

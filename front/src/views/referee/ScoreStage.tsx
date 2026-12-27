@@ -81,8 +81,14 @@ const GLASS =
 export type Pair = [number, number];
 /** Подача ✳ (23.11.2026): чья сейчас (0 — игрок 1, 1 — игрок 2) и как её отдать другому. */
 export type Serve = { side: 0 | 1; set: (side: 0 | 1) => void };
-/** Жёлтые карточки игроков матча ✳ (23.11.2026): у кого есть и как выдать/снять. */
-export type Cards = { yellow: [boolean, boolean]; toggle: (side: 0 | 1) => void };
+/** Отметки игрока у счёта ✳ 27.12.2026: тайм-аут, жёлтая и две жёлто-красные; порядок — ступени наказания. */
+export const MARKS = ['timeout', 'yellow', 'yellowred1', 'yellowred2'] as const;
+export type Mark = (typeof MARKS)[number];
+export type Marks = Record<Mark, boolean>;
+export const NO_MARKS: Marks = { timeout: false, yellow: false, yellowred1: false, yellowred2: false };
+const MARK_LABEL: Record<Mark, string> = { timeout: 'Тайм-аут', yellow: 'Жёлтая карточка', yellowred1: 'Жёлто-красная карточка', yellowred2: 'Вторая жёлто-красная карточка' };
+/** Отметки обоих игроков и как выдать/снять. */
+export type Cards = { of: [Marks, Marks]; toggle: (side: 0 | 1, mark: Mark) => void };
 
 /** Подающий: первая подача партии чередуется по партиям, внутри партии подача
     переходит каждые два очка, с 10 : 10 — каждое очко (правила ITTF). */
@@ -285,25 +291,42 @@ function ServeButton({ n, name, on, onSet, point, big }: { n: 1 | 2; name: strin
   );
 }
 
-/** Жёлтая карточка у фамилии: контур — нет, жёлтая — выдана; нажатие выдаёт или снимает. */
-function YellowCard({ n, name, on, onToggle, big }: { n: 1 | 2; name: string; on: boolean; onToggle: () => void; big?: boolean }) {
+/** Вид отметки: белая карточка тайм-аута с «Т», жёлтая, жёлто-красная (две карточки внахлёст). Красный и жёлтый — цвета
+ *  судейских карточек, а не бренда: шкала `yellow` у нас оранжевая, поэтому `amber`. */
+const CARD = 'block h-6 w-4 rounded-[2px] ring-1 ring-black/25';
+function MarkIcon({ mark }: { mark: Mark }) {
+  if (mark === 'timeout') return <span className={CARD + ' bg-white text-center text-[12px] leading-6 font-bold text-neutral-950'}>Т</span>;
+  if (mark === 'yellow') return <span className={CARD + ' bg-amber-400'} />;
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={`Жёлтая карточка: ${name}`}
-      aria-pressed={on}
-      title="Жёлтая карточка"
-      data-testid={`yellow-${n}`}
-      className={'flex shrink-0 items-center justify-center rounded-full ' + (big ? 'h-12 w-14 hover:bg-current/10' : 'size-10 hover:bg-current/10')}
-    >
-      <span
-        className={
-          'block h-6 w-4 rounded-[2px] ' +
-          (on ? 'bg-yellow-400 shadow-[0_2px_8px_color-mix(in_srgb,black_30%,transparent)]' : 'border-2 border-current/50')
-        }
-      />
-    </button>
+    <span className="flex">
+      <span className={CARD + ' -rotate-6 bg-amber-400'} />
+      <span className={CARD + ' -ml-2 rotate-6 bg-red-600'} />
+    </span>
+  );
+}
+
+/** Отметки игрока ✳ 27.12.2026 (замечание федерации 22.12.2026): белая карточка тайм-аута, жёлтая и две жёлто-красные.
+ *  Не выдана — бледная; нажатие выдаёт или снимает. */
+function MarkRow({ n, name, marks, onMark }: { n: 1 | 2; name: string; marks: Marks; onMark: (m: Mark) => void }) {
+  return (
+    <div role="group" aria-label={`Карточки: ${name}`} className="flex w-fit shrink-0 items-center rounded-full bg-current/8 px-1.5 ring-1 ring-current/15" data-testid={`marks-${n}`}>
+      {MARKS.map((mark) => (
+        <button
+          key={mark}
+          type="button"
+          onClick={() => onMark(mark)}
+          aria-label={`${MARK_LABEL[mark]}: ${name}`}
+          aria-pressed={marks[mark]}
+          title={MARK_LABEL[mark]}
+          data-testid={`${mark}-${n}`}
+          className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-current/10"
+        >
+          <span className={'transition ' + (marks[mark] ? 'scale-115 drop-shadow-[0_2px_4px_color-mix(in_srgb,black_40%,transparent)]' : 'opacity-35')}>
+            <MarkIcon mark={mark} />
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -383,9 +406,10 @@ function SidePoints({ n, p, value, lead, onStep, side, edit }: {
 }
 
 /** Десктоп: аватар и фамилия — в нижнем углу карточки своей стороны ✳ (23.11.2026). */
-function PlayerTag({ n, p, src, side, serving, onServe, card, onCard }: { n: 1 | 2; p: ScoringPlayer; src: string; side: Side; serving?: boolean; onServe?: () => void; card?: boolean; onCard?: () => void }) {
+function PlayerTag({ n, p, src, side, serving, onServe, marks, onMark }: { n: 1 | 2; p: ScoringPlayer; src: string; side: Side; serving?: boolean; onServe?: () => void; marks?: Marks; onMark?: (m: Mark) => void }) {
   return (
-    <div className={'flex min-w-0 items-center gap-3 ' + (side === 'right' ? 'flex-row-reverse text-right' : '')}>
+    <div className={'flex min-w-0 flex-col gap-3 ' + (side === 'right' ? 'items-end text-right' : 'items-start')}>
+    <div className={'flex max-w-full min-w-0 items-center gap-3 ' + (side === 'right' ? 'flex-row-reverse' : '')}>
       <div className={'flex min-w-0 items-center gap-3 ' + (side === 'right' ? 'flex-row-reverse ' : '') + dimmed(serving === false)}>
         <Avatar p={p} src={src} />
         <div className="min-w-0" data-testid={'board-name-' + side}>
@@ -394,7 +418,8 @@ function PlayerTag({ n, p, src, side, serving, onServe, card, onCard }: { n: 1 |
         </div>
       </div>
       {serving !== undefined && onServe && <ServeButton n={n} name={p.name} on={serving} onSet={onServe} point={side === 'right' ? 'right' : 'left'} />}
-      {onCard && <YellowCard n={n} name={p.name} on={!!card} onToggle={onCard} />}
+    </div>
+      {marks && onMark && <MarkRow n={n} name={p.name} marks={marks} onMark={onMark} />}
     </div>
   );
 }
@@ -561,9 +586,9 @@ function GamesList({ games, rows, live, draft, selected, onSelect, avatars, play
 
 /** Половина игрока на телефоне ✳ (23.11.2026, решения владельца продукта):
     фигура (верхние 60 % снимка, растворяется книзу), на ней внизу аватар с
-    фамилией, справа очки крупно; нижним рядом во всю половину — «−» / «+» и
-    группа «подача · жёлтая карточка» тем же видом. */
-function Half({ n, p, value, lead, onStep, src, photo, side, narrow, serving, onServe, card, onCard, edit }: {
+    фамилией, справа очки крупно; ниже — ряд отметок (тайм-аут и карточки), нижним
+    рядом во всю половину — «−» / «+» и подача тем же видом. */
+function Half({ n, p, value, lead, onStep, src, photo, side, narrow, serving, onServe, marks, onMark, edit }: {
   n: 1 | 2;
   p: ScoringPlayer;
   value: number;
@@ -575,8 +600,8 @@ function Half({ n, p, value, lead, onStep, src, photo, side, narrow, serving, on
   narrow: boolean;
   serving?: boolean;
   onServe?: () => void;
-  card?: boolean;
-  onCard?: () => void;
+  marks?: Marks;
+  onMark?: (m: Mark) => void;
   edit: EditProps;
 }) {
   const dim = serving === false;
@@ -614,18 +639,17 @@ function Half({ n, p, value, lead, onStep, src, photo, side, narrow, serving, on
           <Points n={n} value={value} lead={lead} size={narrow ? 'text-[132px]' : 'text-[200px]'} {...edit} />
         </div>
       </div>
-      {/* Нижний ряд во всю половину: «−» / «+» и рядом — подача и жёлтая карточка тем же видом группы кнопок. */}
+      {marks && onMark && <div className="mb-2 flex justify-center"><MarkRow n={n} name={p.name} marks={marks} onMark={onMark} /></div>}
+      {/* Нижний ряд во всю половину: «−» / «+» и рядом — подача тем же видом группы кнопок. */}
       <div className="flex items-center gap-2">
         {onStep && (
           <div className="min-w-0 flex-1">
             <Stepper n={n} name={p.name} onStep={onStep} horizontal />
           </div>
         )}
-        {(onServe || onCard) && (
+        {serving !== undefined && onServe && (
           <div className="flex shrink-0 items-center overflow-hidden rounded-full bg-current/12 ring-1 ring-current/25 backdrop-blur">
-            {serving !== undefined && onServe && <ServeButton n={n} name={p.name} on={serving} onSet={onServe} point="left" big />}
-            {serving !== undefined && onServe && onCard && <span className="my-2 h-6 w-px bg-current/25" />}
-            {onCard && <YellowCard n={n} name={p.name} on={!!card} onToggle={onCard} big />}
+            <ServeButton n={n} name={p.name} on={serving} onSet={onServe} point="left" big />
           </div>
         )}
       </div>
@@ -682,7 +706,7 @@ export function ScoreStage({
   below?: ReactNode;
   /** Подача идущей партии; нет — не показывается. */
   serve?: Serve;
-  /** Жёлтые карточки; нет — кнопок нет (только смотреть). */
+  /** Тайм-аут и карточки; нет — кнопок нет (только смотреть). */
   cards?: Cards;
 }) {
   const src1 = figureOf(player1);
@@ -699,7 +723,7 @@ export function ScoreStage({
   const [a, b] = points;
   const serving = (k: 0 | 1) => (serve ? serve.side === k : undefined);
   const onServe = (k: 0 | 1) => (serve ? () => serve.set(k) : undefined);
-  const cardOf = (k: 0 | 1) => (cards ? { card: cards.yellow[k], onCard: () => cards.toggle(k) } : {});
+  const cardOf = (k: 0 | 1) => (cards ? { marks: cards.of[k], onMark: (m: Mark) => cards.toggle(k, m) } : {});
   // Какое число сейчас вписывают: Enter у первого открывает второе.
   const [editing, setEditing] = useState<0 | 1 | null>(null);
   const edit = (k: 0 | 1): EditProps => ({
@@ -713,7 +737,7 @@ export function ScoreStage({
       {/* Форма режет только слой фона: заголовок стоит в вырезе, а фигуры — внутри карточки. */}
       <div
         ref={cardRef}
-        className={'relative isolate flex w-full flex-col text-[var(--ink)] ' + (narrow ? 'h-full min-h-[640px] shrink-0' : 'min-h-[420px] flex-1')}
+        className={'relative isolate flex w-full flex-col text-[var(--ink)] ' + (narrow ? 'h-full min-h-[720px] shrink-0' : 'min-h-[420px] flex-1')}
       >
         <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={d ? { clipPath: `path('${d}')` } : undefined}>
           <div className={'absolute inset-0 ' + pal.base} />

@@ -13,6 +13,7 @@ import { importRoster } from '../src/server/commands/importRoster';
 import { grantTournamentRole, ROLE_COMMANDS, roleAccount } from '../src/server/commands/roles';
 import { seedLeagueDemo, seedNationalDemo, seedRatingDemo } from '../src/server/commands/seeds';
 import { seedSiteDemo } from '../src/server/commands/siteDemo';
+import { seedTestPlayers } from '../src/server/commands/testPlayers';
 import { refreshActivity } from '../src/server/rating/services';
 import { settleDue as settleTours } from '../src/server/league/protocol';
 import { settleDue } from '../src/server/tournaments/protocol';
@@ -30,6 +31,7 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
   }])),
   grant_tournament_role: { help: '--email --tournament "Название" [--kind referee] — должность в турнире', run: (x, a, _f, out) => grantTournamentRole(x, a, out) },
   seed_rating_demo: { help: '[--reset] — показательный рейтинг', run: (x, a, _f, out) => seedRatingDemo(x, a, out) },
+  seed_test_players: { help: '--tournament "Название" [--count 40] | --reset — тестовые спортсмены в турнир (без рейтинга); --reset — убрать всех', run: (x, a, _f, out) => seedTestPlayers(x, a, out) },
   seed_league_demo: { help: '— показательный сезон Лиги', run: (x, a, _f, out) => seedLeagueDemo(x, a, out) },
   seed_site_demo: { help: '— показательные данные сайта: турнир с сеткой, альбом, видео, событие календаря', run: (x, a, _f, out) => seedSiteDemo(x, a, out) },
   seed_national_demo: { help: '[--extra 30] — показательные планы сборной', run: (x, a, _f, out) => seedNationalDemo(x, a, out) },
