@@ -6,9 +6,8 @@ import { DIVISION_LABEL } from '@/shared/lib/divisions';
 import { hallPhoto } from '@/shared/lib/hallPhoto';
 
 /* Общие части страниц «Соревнования», «Календарь», «Результаты» ✳ (03.12.2026, SITE.md «Соревнования,
-   календарь, результаты, сборные»): ссылка с отбором, чипы отбора, ссылка строки, место, группировка по месяцам.
-   Отбор живёт в адресе (`?category=…&status=…`), поэтому чипы — обычные ссылки: страница рисуется на сервере
-   и работает без скриптов. */
+   календарь, результаты, сборные»): ссылка с отбором, ссылка строки, место, группировка по месяцам.
+   Отбор живёт в адресе (`?category=…&status=…`), страница рисуется на сервере. */
 
 export type Params = Record<string, string | undefined>;
 
@@ -18,45 +17,6 @@ export function hrefWith(base: string, params: Params, changes: Params = {}): st
   for (const [k, v] of Object.entries({ ...params, ...changes })) if (v) p.set(k, v);
   const s = p.toString();
   return base + (s ? '?' + s : '');
-}
-
-/** Чипы одного отбора с подписью: «Все» и значения; выбранный — залит. Стоят в окошке «Фильтр» календаря. */
-export function FilterChips({ label, name, options, base, params, testId, all = 'Все' }: {
-  label: string;
-  name: string;
-  /** Подпись «без отбора». */
-  all?: string;
-  options: [string, string][];
-  base: string;
-  params: Params;
-  testId: string;
-}) {
-  const current = params[name];
-  const chip = (value: string | undefined, text: string) => {
-    const on = (current ?? '') === (value ?? '');
-    return (
-      <Link
-        key={value ?? 'all'}
-        href={hrefWith(base, params, { [name]: value, page: undefined })}
-        scroll={false}
-        aria-current={on ? 'true' : undefined}
-        className={`rounded-full px-4 py-2 text-[14px] font-medium outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2 ${on ? 'bg-qtt-teal text-white' : 'bg-neutral-100 text-sky-950 hover:bg-neutral-200'}`}
-        data-testid={testId}
-        data-value={value ?? ''}
-      >
-        {text}
-      </Link>
-    );
-  };
-  return (
-    <div className="flex min-w-0 flex-col gap-2.5" aria-label={label} role="group">
-      <span className="text-[15px] font-medium">{label}</span>
-      <div className="flex flex-wrap gap-1.5">
-        {chip(undefined, all)}
-        {options.map(([v, t]) => chip(v, t))}
-      </div>
-    </div>
-  );
 }
 
 /** Ссылка строки — страница соревнования. */

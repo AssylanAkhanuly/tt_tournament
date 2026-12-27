@@ -14,7 +14,7 @@ import { Head } from './courtKit';
 import { HEAD_LINK, INNER } from './courtStyles';
 import { Cover } from './Cover';
 import { CourtHeader } from './CourtHeader';
-import { Events, Rating, Team } from './CourtSport';
+import { Events } from './CourtSport';
 import { Footer } from './Footer';
 import { Gallery } from './Gallery';
 import { HeroSlides, type Slide } from './HeroSlides';
@@ -23,17 +23,14 @@ import { coverOf, days, IMG, type DesignProps } from './parts';
 import { PagePartners } from './PagePartners';
 import { THEMES, themeStyle } from './themes';
 
-/* eslint-disable @next/next/no-img-element -- снимки из public и хранилища */
-
-/** Слайды первого экрана: федерация, затем баннеры администратора; нет их — ближайший турнир, сборная и рейтинг. */
+/** Слайды первого экрана: федерация, затем баннеры администратора; нет их — ближайший турнир. Слайды сборной и рейтинга сняты
+ *  ✳ 27.12.2026 вместе с их блоками: в структуре сайта федерации их на главной нет. */
 function heroSlides(banners: LandingBanner[], next: DesignProps['data']['sport']['upcoming'][number] | undefined): Slide[] {
   const first: Slide = { id: 'federation', title: 'Федерация настольного тенниса Республики Казахстан', image: `${IMG}/court.webp`, at: 'object-[50%_60%]', href: '/federation', label: 'О федерации' };
   if (banners.length) return [first, ...banners.map((b) => ({ id: b.id, title: b.title, note: b.description || undefined, image: b.image ?? hallPhoto(b.id), video: b.video ?? undefined, href: b.linkUrl || undefined, label: b.linkLabel || undefined }))];
   return [
     first,
     ...(next ? [{ id: 'next', title: next.name, note: [days(next.startsOn, next.endsOn), next.city].filter(Boolean).join(' · '), image: '/landing/hero/slide-hall.webp', at: 'object-[50%_56%]', href: `/competitions/${next.id}`, label: 'О турнире' }] : []),
-    { id: 'teams', title: 'Сборные Казахстана', image: '/landing/hero/slide-team.webp', at: 'object-[50%_42%]', href: '/teams', label: 'Составы' },
-    { id: 'rating', title: 'Национальный рейтинг', image: '/landing/hero/slide-rating.webp', at: 'object-[50%_46%]', href: '/rating', label: 'Смотреть рейтинг' },
   ];
 }
 
@@ -94,8 +91,6 @@ export function CourtHome({ today, banners, ...props }: DesignProps & { today: s
       <LiveScores matches={props.data.matches} />
       <Videos videos={props.data.media.videos} />
       <Gallery {...props} />
-      <Rating {...props} />
-      <Team {...props} />
     </div>
   );
 }

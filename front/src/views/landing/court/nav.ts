@@ -34,7 +34,9 @@ export const MENUS: Record<string, [href: string, label: string][]> = {
     ['/gallery', 'Фотогалерея'],
   ],
   '/competitions': [
-    ['/calendar', 'Календарь соревнований'],
+    ['/calendar?division=main', 'Календарь · Основная'],
+    ['/calendar?division=para', 'Календарь · Пара'],
+    ['/calendar?division=deaf', 'Календарь · Сурдо'],
     ['/competitions?category=main', 'Главные республиканские турниры'],
     ['/competitions?category=open', 'Открытые республиканские турниры'],
     ['/competitions?category=league', 'Евразийская лига настольного тенниса'],
@@ -80,5 +82,10 @@ export const NESTED: Record<string, MenuNode[]> = {
     ['/federation', 'Руководство'],
     { label: 'Документы', items: DIVISIONS.map((d): [string, string, 'main' | 'para' | 'deaf'] => [documentsHref(d), DIVISION_LABEL[d], d]) },
     ['/contacts', 'Контактная информация'],
+  ],
+  /* ✳ 27.12.2026 (просьба владельца продукта: «календарь — тоже многоуровневым, как остальные»): команда — отбор календаря. */
+  '/competitions': [
+    { label: 'Календарь соревнований', items: DIVISIONS.map((d): [string, string, 'main' | 'para' | 'deaf'] => [`/calendar?division=${d}`, DIVISION_LABEL[d], d]) },
+    ...MENUS['/competitions'].filter(([href]) => href.startsWith('/competitions')),
   ],
 };

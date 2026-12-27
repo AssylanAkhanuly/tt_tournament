@@ -89,7 +89,6 @@ test('«Календарь»: месяц листается в адресе, о�
   const month = eventDay.slice(0, 7);
   await page.goto(`/calendar?month=${month}`);
   await expect(page.getByTestId('calendar-month')).toHaveAttribute('data-month', month);
-  await expect(page.locator('[data-testid="calendar-month-tab"][aria-current="true"]')).toHaveAttribute('data-value', month);
   await expect(page.getByTestId('calendar-row').filter({ hasText: EVENT })).toHaveCount(1);
   // Событие идёт четыре дня — оно в подсказке последнего дня сетки и нет его днём позже (дни другого месяца пусты).
   const cell = (day: string) => page.locator(`[data-testid="calendar-day"][data-day="${day}"]`);
@@ -106,14 +105,26 @@ test('«Календарь»: месяц листается в адресе, о�
   await page.waitForURL((u) => u.searchParams.get('month') === month);
   await expect(page.getByTestId('calendar-month')).toHaveAttribute('data-month', month);
 
-  await page.getByTestId('calendar-filter').click();
-  await page.locator('[data-testid="filter-category"][data-value="main"]').click();
+  // «Фильтр» — меню с подменю, как у документов ✳ 27.12.2026: строка показывает выбранное значение.
+  const pickCategory = async (value: string) => {
+    await page.getByTestId('calendar-filter').click();
+    await page.locator('[data-testid="calendar-filter-group"][data-group="category"]').click();
+    await page.locator(`[data-testid="calendar-filter-option"][data-group="category"][data-value="${value}"]`).click();
+  };
+  await pickCategory('main');
   await page.waitForURL((u) => u.searchParams.get('category') === 'main' && u.searchParams.get('month') === month);
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
-  await expect(page.locator('[data-testid="filter-category"][aria-current="true"]')).toHaveAttribute('data-value', 'main');
-  await page.locator('[data-testid="filter-category"][data-value="other"]').click();
+  await expect(page.getByTestId('calendar-filter')).toHaveText('Фильтр · 2'); // месяц и категория
+  await pickCategory('other');
   await page.waitForURL((u) => u.searchParams.get('category') === 'other');
   await expect(page.getByTestId('calendar-filter')).toHaveAttribute('data-active', 'true');
+  await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);
+
+  // Команда — в адресе (подменю «Календарь соревнований ›») ✳ 27.12.2026: турнир основной команды в «Пара» не виден.
+  await page.goto('/calendar?category=other&division=para');
+  await expect(page.getByTestId('calendar-team')).toHaveText('Пара-национальная команда');
+  await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
+  await page.goto('/calendar?category=other&division=main');
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);
 
   // Файл .ics отбирает так же (ссылки на странице нет); файл — iCalendar с событием на весь день и исключительным концом.

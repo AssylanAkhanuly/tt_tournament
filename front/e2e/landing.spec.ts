@@ -1,14 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-/* Главная сайта ✳ (30.11.2026, SITE.md; ✳ 21.12.2026 — новый вид): корень — лендинг федерации на живых данных платформы.
-   Лидеры сверяются с публичной ручкой рейтинг-листа, а не с собой. */
+/* Главная сайта ✳ (30.11.2026, SITE.md; ✳ 21.12.2026 — новый вид): корень — лендинг федерации на живых данных платформы. */
 
-type ListAnswer = { count: number; results: { user_id: string }[] };
-
-test('корень — главная сайта: карусель, блоки, лидеры совпадают с рейтинг-листом, переходы ведут куда надо', async ({ page, request }) => {
-  const men = (await (await request.get('/api/rating/?sex=m&page_size=5')).json()) as ListAnswer;
-  const women = (await (await request.get('/api/rating/?sex=f&page_size=5')).json()) as ListAnswer;
-
+test('корень — главная сайта: карусель, блоки по структуре сайта, переходы ведут куда надо', async ({ page }) => {
   // Слайды не листаются сами — их листает проверка.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -31,14 +25,9 @@ test('корень — главная сайта: карусель, блоки, 
 
   // Новости — каждая ведёт на свою новость.
   await expect(page.getByTestId('preview-lead')).toHaveAttribute('href', /^\/news\/.+/);
-  // Рейтинг: слева мужчины, справа женщины, порядок — по листу.
-  const fives = page.getByTestId('preview-five');
-  for (const [k, list] of [men, women].entries())
-    for (const [i, r] of list.results.entries()) await expect(fives.nth(k).getByRole('link').nth(i)).toHaveAttribute('href', `/rating/${r.user_id}`);
-
-  await page.getByTestId('preview-rating').getByRole('link', { name: 'Весь рейтинг' }).click();
-  await page.waitForURL((url) => url.pathname === '/rating');
-  await page.goto('/');
+  // Рейтинга и сборной на главной нет ✳ 27.12.2026 (структура сайта федерации) — ни блоком, ни слайдом.
+  for (const id of ['preview-rating', 'preview-team']) await expect(page.getByTestId(id)).toHaveCount(0);
+  for (const id of ['teams', 'rating']) expect(seen.has(id)).toBe(false);
   await page.getByTestId('site-login').click();
   await page.waitForURL((url) => url.pathname === '/login');
   await expect(page.getByLabel('Эл. почта')).toBeVisible();
@@ -60,6 +49,16 @@ test('галерея главной едет за мышью и открывае
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
+test('«Соревнования › Календарь соревнований ›» открывает календарь команды', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-testid="site-section-menu"][data-section="Соревнования"]').click();
+  await page.locator('[data-testid="site-nested-group"][data-group="Календарь соревнований"]').click();
+  await expect(page.getByTestId('site-nested-item')).toHaveText(['Основная', 'Пара', 'Сурдо']);
+  await page.getByTestId('site-nested-item').filter({ hasText: 'Пара' }).click();
+  await expect(page).toHaveURL(/\/calendar\?division=para$/);
+  await expect(page.getByTestId('calendar-team')).toHaveText('Пара-национальная команда');
+});
+
 test.describe('телефон', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -70,9 +69,9 @@ test.describe('телефон', () => {
     const menu = page.getByRole('dialog', { name: 'Разделы сайта' });
     await expect(menu.getByRole('link')).toHaveText([
       'Главная',
-      'История / О нас', 'Руководство', 'Документы', 'Контактная информация',
+      'История / О нас', 'Руководство', 'Документы · Основная', 'Документы · Пара', 'Документы · Сурдо', 'Контактная информация',
       'Статьи', 'Обзоры и видео', 'Фотогалерея',
-      'Календарь соревнований', 'Главные республиканские турниры', 'Открытые республиканские турниры', 'Евразийская лига настольного тенниса',
+      'Календарь · Основная', 'Календарь · Пара', 'Календарь · Сурдо', 'Главные республиканские турниры', 'Открытые республиканские турниры', 'Евразийская лига настольного тенниса',
       'Национальная команда', 'Пара-национальная команда', 'Сурдо-национальная команда',
       'Игроки', 'Судьи',
     ]);

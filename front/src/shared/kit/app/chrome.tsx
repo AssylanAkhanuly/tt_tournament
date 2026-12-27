@@ -11,7 +11,7 @@
    - строки уведомлений несут `data-to` — переход в ленту (Э0.3);
    - возврат «← …» над заголовком несёт `data-to` экрана-родителя. */
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Bell, Check, ChevronDown, ChevronsUpDown, LogOut, MoreHorizontal, User } from 'lucide-react';
 import { Avatar, Chip, Separator } from '@heroui/react';
 
@@ -437,18 +437,7 @@ export function WebApp(props: Parameters<typeof AppChrome>[0]) {
   );
 }
 
-/** Узкий экран — телефон ✳ (11.09.2026): по нему приложение берёт телефонную
-    оболочку вместо десктопной. На сервере экран считается широким; после
-    гидратации значение уточняется. */
-const NARROW = '(max-width: 767px)';
-const subscribeNarrow = (cb: () => void) => {
-  const m = window.matchMedia(NARROW);
-  m.addEventListener('change', cb);
-  return () => m.removeEventListener('change', cb);
-};
-export function useNarrow(): boolean {
-  return useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-}
+export { useNarrow } from '@/shared/lib/useNarrow';
 
 /** Карточка человека в шапке телефона: аватар, по нажатию — кто вошёл и
     «Выйти». Бокового меню на телефоне нет, и место выхода — здесь. */

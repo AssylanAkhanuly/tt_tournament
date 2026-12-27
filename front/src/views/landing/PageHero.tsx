@@ -84,7 +84,7 @@ export function Toolbar({ children }: { children: ReactNode }) {
 
 /** Поиск: обычная форма GET; `keep` — прочие параметры отбора, чтобы поиск их не сбросил. ✳ 25.12.2026 (просьба владельца продукта: «поиск
  *  выглядит неестественно») — спокойное поле в форме кнопок шапки: высота 48, углы 12, лупа слева, отправка — значком справа вместо крупной
- *  цветной «Найти»; рядом кнопки отбора (`FilterPopover`) той же высоты и формы. */
+ *  цветной «Найти»; рядом кнопки отбора (`SiteFilterMenu`) той же высоты и формы. */
 export function HeroSearch({ action, q, placeholder, testId, submitTestId, keep = {} }: { action: string; q: string; placeholder: string; testId: string; submitTestId?: string; keep?: Record<string, string | undefined> }) {
   return (
     <form action={action} method="get" role="search" className={`${FIELD} w-full min-w-0 flex-1 gap-3 pr-1.5 pl-4 focus-within:ring-sky-950/40 md:max-w-md`}>

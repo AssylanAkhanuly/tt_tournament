@@ -13,7 +13,7 @@ import { ChevronDown, Download } from 'lucide-react';
 import Link from 'next/link';
 
 import type { DocumentItem, DocumentsPage } from '@/server/site/documents';
-import { DIVISION_LABEL, DIVISIONS, type Division } from '@/shared/lib/divisions';
+import { DIVISION_LABEL, DIVISION_TEAM, DIVISIONS, type Division } from '@/shared/lib/divisions';
 import { DOCUMENT_CATEGORY_LABEL, documentsHref, type DocumentCategory } from '@/shared/lib/siteMedia';
 import { FileBadge, fileLabel, FolderBody, type DocumentFolder, type FolderCard } from '@/shared/ui/DocumentParts';
 
@@ -49,7 +49,6 @@ const paramsOf = (f: DocumentsFilter, team: Division | null) => ({ category: f.c
 
 /** Значок команды у каждого документа ✳ 25.12.2026 (просьба владельца продукта: значок у всех, и у основной). */
 /** Подпись под заголовком страницы команды. */
-const TEAM_NOTE: Record<Division, string> = { main: 'Национальная команда', para: 'Пара-национальная команда', deaf: 'Сурдо-национальная команда' };
 
 const DIVISION_BADGE: Record<Division, string> = { main: 'bg-sky-950/8 text-sky-950', para: 'bg-qtt-violet/15 text-qtt-violet', deaf: 'bg-qtt-teal/15 text-qtt-teal' };
 
@@ -132,7 +131,7 @@ export function DocumentsView({ page, filter, team = null }: { page: DocumentsPa
   const filtered = !!(filter.category || filter.year || filter.q || filter.division);
   return (
     <SiteFrame testId="site-documents">
-      <PageHero title="Документы" note={team ? <span data-testid="docs-team">{TEAM_NOTE[team]}</span> : undefined} />
+      <PageHero title="Документы" note={team ? <span data-testid="docs-team">{DIVISION_TEAM[team]}</span> : undefined} />
       <Toolbar>
         <HeroSearch action={base} q={filter.q} placeholder="Поиск по названию" testId="docs-search-input" keep={{ category: params.category, year: params.year, division: params.division }} />
 

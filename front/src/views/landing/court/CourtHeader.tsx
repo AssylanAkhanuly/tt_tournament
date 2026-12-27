@@ -132,16 +132,20 @@ function DocMark({ mark, big = false }: { mark: 'main' | 'para' | 'deaf'; big?: 
 }
 
 const NEST_BOX = 'min-w-64 rounded-[18px] bg-white p-2 text-sky-950 shadow-[0_18px_44px_-18px_color-mix(in_srgb,var(--color-sky-950)_55%,transparent)]';
-const NEST_ITEM = 'flex cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 text-[16px] font-medium outline-none data-[focused]:bg-neutral-100 data-[hovered]:bg-neutral-100 aria-[current=page]:bg-sky-950 aria-[current=page]:text-white';
+const NEST_ITEM = 'flex cursor-pointer items-center gap-3 rounded-[12px] px-4 py-3 text-[16px] font-medium outline-none';
+/** Открытая страница — классом: `aria-current` пункт меню HeroUI на разметку не пропускает. */
+const NEST_OFF = 'data-[focused]:bg-neutral-100 data-[hovered]:bg-neutral-100';
+const NEST_ON = 'bg-sky-950 text-white data-[focused]:bg-sky-950 data-[hovered]:bg-sky-950';
 
-/** Раздел с подменю ✳ 25.12.2026 («Федерация»: «Документы ›» — основная, пара, сурдо): выпадающее меню HeroUI, пункт ведёт на страницу. */
+/** Раздел с подменю ✳ 25.12.2026 («Федерация»: «Документы ›», «Соревнования»: «Календарь соревнований ›» — основная, пара, сурдо): выпадающее меню HeroUI, пункт ведёт на страницу. */
 function NestedMenu({ label, nodes, className, current }: { label: string; nodes: MenuNode[]; className: string; current: boolean }) {
   const router = useRouter();
-  const path = usePathname() ?? '/';
+  // Адрес — со строкой запроса: команды календаря и категории соревнований различаются только ею.
+  const [open, setOpen] = useState('');
   const go = (key: Key) => router.push(String(key));
-  const at = (href: string) => (path === href ? 'page' : undefined);
+  const item = (href: string) => `${NEST_ITEM} ${open === href ? NEST_ON : NEST_OFF}`;
   return (
-    <Dropdown>
+    <Dropdown onOpenChange={(next) => { if (next) setOpen(window.location.pathname + window.location.search); }}>
       <Dropdown.Trigger className={`cursor-pointer gap-1.5 ${className}`} aria-current={current ? 'page' : undefined} data-testid="site-section-menu" data-section={label}>
         {label}
         <svg viewBox="0 0 12 12" aria-hidden className="size-3"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -149,16 +153,16 @@ function NestedMenu({ label, nodes, className, current }: { label: string; nodes
       <Dropdown.Popover placement="bottom start" offset={10} className={NEST_BOX}>
         <Dropdown.Menu aria-label={label} className="flex flex-col outline-none" onAction={go} data-testid="site-nested-menu">
           {nodes.map((n) => Array.isArray(n) ? (
-            <Dropdown.Item key={n[0]} id={n[0]} textValue={n[1]} className={NEST_ITEM} aria-current={at(n[0])}>{n[1]}</Dropdown.Item>
+            <Dropdown.Item key={n[0]} id={n[0]} textValue={n[1]} className={item(n[0])}>{n[1]}</Dropdown.Item>
           ) : (
             <Dropdown.SubmenuTrigger key={n.label}>
-              <Dropdown.Item textValue={n.label} className={NEST_ITEM} data-testid="site-nested-group" data-group={n.label}>
+              <Dropdown.Item textValue={n.label} className={`${NEST_ITEM} ${NEST_OFF}`} data-testid="site-nested-group" data-group={n.label}>
                 <span className="flex-1">{n.label}</span>
                 <ChevronRight aria-hidden className="size-4 shrink-0 text-sky-950/45" />
               </Dropdown.Item>
               <Dropdown.Popover offset={8} className={NEST_BOX}>
                 <Dropdown.Menu aria-label={n.label} className="flex flex-col outline-none" onAction={go}>
-                  {n.items.map(([href, name, mark]) => <Dropdown.Item key={href} id={href} textValue={name} className={NEST_ITEM} aria-current={at(href)} data-testid="site-nested-item">{mark && <DocMark mark={mark} />}{name}</Dropdown.Item>)}
+                  {n.items.map(([href, name, mark]) => <Dropdown.Item key={href} id={href} textValue={name} className={item(href)} data-testid="site-nested-item">{mark && <DocMark mark={mark} />}{name}</Dropdown.Item>)}
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown.SubmenuTrigger>
