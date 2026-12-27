@@ -14,7 +14,7 @@
    HeroUI + Tailwind. */
 
 import { Chip } from '@heroui/react';
-import { CalendarDays, FileCheck2, CalendarClock, Gavel, Grid3x3, Inbox, Info, LayoutGrid, List, Network, Users } from 'lucide-react';
+import { CalendarDays, FileCheck2, CalendarClock, Gavel, Grid3x3, Inbox, Info, LayoutGrid, List, Network, Table2, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 
@@ -43,14 +43,17 @@ import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
 import { PageCorner } from '@/widgets/app-shell';
 import { RatingPlayerCard } from '@/widgets/rating';
+import { MyTable } from '@/widgets/referee-home';
 
 import { TournamentDashboard, type ParamRow } from './TournamentDashboard';
 
-export type TournamentSectionId = 'info' | 'players' | 'referees' | 'schedule' | 'tables' | 'protocol';
+export type TournamentSectionId = 'info' | 'players' | 'referees' | 'schedule' | 'tables' | 'my-table' | 'protocol';
 
 const SECTIONS: { id: TournamentSectionId; label: string; icon: ReactNode }[] = [
   // «Сведения» ✳ (29.10.2026) — первым: общее о турнире и формат.
   { id: 'info', label: 'Сведения', icon: <Info size={16} /> },
+  // «Мой стол» ✳ (27.12.2026): матчи, на которые посажен смотрящий; вторая, чтобы на телефоне была на виду; вкладка есть только у судьи стола этого турнира.
+  { id: 'my-table', label: 'Мой стол', icon: <Table2 size={16} /> },
   { id: 'players', label: 'Спортсмены', icon: <Users size={16} /> },
   { id: 'referees', label: 'Судьи', icon: <Gavel size={16} /> },
   // «Расписание» ✳ (30.10.2026): строит главный судья, остальные видят.
@@ -82,6 +85,9 @@ export type SectionView = {
   scheduleDot?: boolean;
   /** Протокол закрыт и прислан в ГСК — вкладка «Протокол» видна; `protocolDot` — свежий (идёт правка). */
   protocol?: boolean;
+  /** Смотрящий — судья стола этого турнира; `myTableDot` — его матч идёт или пара уже вызвана. */
+  myTable?: boolean;
+  myTableDot?: boolean;
   protocolDot?: boolean;
 };
 
@@ -110,13 +116,13 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
     // «Столы» — без подпунктов: вид переключается в заголовке экрана ✳ (23.11.2026).
     return undefined;
   };
-  return SECTIONS.filter((s) => (!only || only.includes(s.id)) && (s.id !== 'protocol' || !!at?.protocol)).map((s) => ({
+  return SECTIONS.filter((s) => (!only || only.includes(s.id)) && (s.id !== 'protocol' || !!at?.protocol) && (s.id !== 'my-table' || !!at?.myTable)).map((s) => ({
     label: s.label,
     href: pageHref + '/' + s.id,
     icon: s.icon,
     children: sub(s.id),
     // Жёлтая точка — расписание ждёт действия смотрящего ✳ (01.12.2026): утвердить (ГСК) или исправить возвращённое.
-    dot: (s.id === 'schedule' && !!at?.scheduleDot) || (s.id === 'protocol' && !!at?.protocolDot),
+    dot: (s.id === 'schedule' && !!at?.scheduleDot) || (s.id === 'protocol' && !!at?.protocolDot) || (s.id === 'my-table' && !!at?.myTableDot),
     // «Столы» без расписания неактивны ✳ (09.12.2026, просьба владельца продукта): показывать там нечего.
     disabled: s.id === 'tables' && !!at?.scheduleEmpty,
   }));
@@ -548,6 +554,7 @@ export function TournamentSection({
 }) {
   if (section === 'info') return <InfoSection id={id} paramsExtra={paramsExtra} />;
   if (section === 'tables') return <TablesSection id={id} />;
+  if (section === 'my-table') return <MyTable tournamentId={id} />;
   if (section === 'protocol') return <ProtocolView tournamentId={id} />;
   if (section === 'schedule') return <ScheduleSection tournamentId={id} playoff={(s) => <PlayoffMap playoff={s.playoff} />} />;
   if (section === 'referees') {

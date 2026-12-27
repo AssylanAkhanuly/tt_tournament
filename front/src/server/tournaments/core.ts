@@ -15,7 +15,7 @@ import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, see
 import { freshTournament } from './model';
 import { cleanPlace, directory } from './places';
 import { isChief } from './roles';
-import { accessOf, history, pendingFor, publish, PublicationError, visible } from './publication';
+import { accessOf, history, pendingFor, publish, PublicationError, visible, viewerOf } from './publication';
 import { CancelError, cancelTournament, postponeTournament } from './cancellation';
 import { refreshLanding } from '../site/landing';
 import { auditTournament, tournamentChanges } from './trail';
@@ -46,7 +46,7 @@ export const listRoute = withUser(async (request, _ctx, user) => {
   const rows = await x.select().from(tournaments)
     .where(clubId ? eq(tournaments.clubId, /^[0-9a-f-]{36}$/i.test(clubId) ? clubId : '00000000-0000-0000-0000-000000000000') : undefined)
     .orderBy(desc(tournaments.createdAt), desc(tournaments.id));
-  return json(await serializeTournaments(x, await visible(x, user, rows), request, user));
+  return json(await serializeTournaments(x, await visible(x, viewerOf(request, user), rows), request, user));
 });
 
 /** Форматы турнира; «до двух поражений» ✳ (04.12.2026) — сетки книги федерации (ENGINE.md «Двойное выбывание»). */

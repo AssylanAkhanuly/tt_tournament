@@ -4,7 +4,7 @@
    разделом ✳ (08.12.2026, просьба владельца продукта: «календарь, чтобы подавать заявки») — `RefereeCalendarView`. */
 
 import { useMyProfile, useSession } from '@/entities/session';
-import { refereeTournamentHref, tournamentHref } from '@/entities/tournament';
+import { positionsAt, refereeTournamentHref } from '@/entities/tournament';
 import { RefereeHome } from '@/widgets/referee-home';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
@@ -14,7 +14,7 @@ export function RefereeView() {
   const { user } = useSession();
   const mine = useMyProfile();
   return (
-    <RefereeShell active="Судья за столом" bleed>
+    <RefereeShell active="Главная" bleed>
       <div className="h-full overflow-y-auto ">
         {user && <RefereeHome userId={user.id} name={user.name} avatar={mine.data?.avatar ?? null} tournamentHref={(id) => refereeTournamentHref(user.roles, id)} />}
       </div>
@@ -22,11 +22,13 @@ export function RefereeView() {
   );
 }
 
-/** «Календарь» судьи: турниры месяцем или таблицей; «Подробнее» — страница турнира с заявкой на судейство. */
+/** «Календарь» судьи: турниры месяцем или таблицей; «Подробнее» — турнир: работа своей должности
+ *  или, без неё, сведения и заявка на судейство ✳ 27.12.2026. */
 export function RefereeCalendarView() {
+  const roles = useSession().user?.roles ?? [];
   return (
     <RefereeShell active="Календарь" bleed sub={boardViews('/referee/calendar', useBoardView())}>
-      <TournamentBoard detailsPath={(id) => tournamentHref('referee', id)} canCreate={false} />
+      <TournamentBoard detailsPath={(id) => refereeTournamentHref(roles, id)} badges={(id) => positionsAt(roles, id)} canCreate={false} />
     </RefereeShell>
   );
 }

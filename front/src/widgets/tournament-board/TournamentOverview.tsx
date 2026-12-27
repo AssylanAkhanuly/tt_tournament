@@ -1,149 +1,107 @@
 'use client';
 
 /* Сведения о турнире для кабинетов без правки — судья и старший тренер региона (`/referee/tournaments/<id>`,
-   `/coach/tournaments/<id>/info`). Заявка — полосой внизу или вкладкой «Заявлены» у тренера.
+   `/coach/tournaments/<id>/info`).
 
-   ✳ (09.12.2026, просьба владельца продукта: «улучшить вид — с баннером»; до того — строго «поле — значение», решение
-   01.11.2026): сверху баннер во всю ширину — фото зала (`tournamentPhoto`: тот же снимок, что у турнира на сайте и у
-   спортсмена) под тёмной шторкой, на нём вид соревнования,
-   состояние, название, даты и место; ниже — плитки главного (система, матч, участники, уровень) и остальные условия
-   строками в две колонки. Без пояснений и без обёрток вокруг — от края до края (`bleed` у оболочки). Строки допуска
-   (квота, предел, пол, ценз) — из условий допуска турнира; строки «Заявку подаёт» нет ✳ (09.12.2026, просьба владельца
-   продукта). */
+   ✳ (27.12.2026, решение владельца продукта: «баннер и просто список параметров») Сверху снимок, на нём название и
+   состояние; ниже — один список «поле — значение». Плиток, рисунков и карточек сбоку нет. Снимок один — зал с
+   соревнования федерации: прежний, свой у каждого турнира (`tournamentPhoto`), бывал портретом, и широкая полоса резала
+   лица. Ничего не повторяется: даты и место — только в списке. Условие без ограничения в список не попадает.
 
-import { Chip } from '@heroui/react';
-import { CalendarDays, Medal, MapPin, Network, Trophy, UsersRound } from 'lucide-react';
+   `action` — действие кабинета на баннере (у судьи — заявка), `extra` — его строки в списке. Строки «Заявку подаёт» нет
+   ✳ (09.12.2026, просьба владельца продукта). */
+
 import type { ReactNode } from 'react';
 
 import { num2 } from '@/entities/rating/lib/format';
-import {
-  ageRange,
-  FORMAT_LABEL,
-  KindBadge,
-  LEVEL_LABEL,
-  placeLabel,
-  SEX_LABEL,
-  STATUS_LABEL,
-  tournamentDate,
-  tournamentPhoto,
-  type TournamentSummary,
-} from '@/entities/tournament';
+import { ageRange, FORMAT_LABEL, KindBadge, LEVEL_LABEL, placeLabel, SEX_LABEL, STATUS_LABEL, type TournamentSummary } from '@/entities/tournament';
 import { CancelledNote } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
+import { DIVISION_LABEL } from '@/shared/lib/divisions';
 
-const STATUS_COLOR: Record<string, 'default' | 'success' | 'warning' | 'danger' | 'accent'> = {
-  open: 'success',
-  in_progress: 'warning',
-  finished: 'default',
-  cancelled: 'danger',
-};
+const BANNER = '/landing/hero/slide-hall.webp';
 
-function Tile({ icon, label, value, testId }: { icon: ReactNode; label: string; value: ReactNode; testId: string }) {
-  return (
-    // Значок — цветной полосой во всю высоту плитки, без полей вокруг ✳ (09.12.2026, просьба владельца продукта).
-    <div className="flex min-w-0 items-stretch overflow-hidden rounded-xl border border-solid border-neutral-200 bg-white" data-testid={testId}>
-      <span className="grid w-12 shrink-0 place-items-center bg-brand-50 text-brand-700">{icon}</span>
-      <span className="flex min-w-0 flex-col justify-center px-3 py-3">
-        <span className="truncate text-[12px] text-neutral-500">{label}</span>
-        <span className="truncate text-[16px] font-semibold text-neutral-900">{value}</span>
-      </span>
-    </div>
-  );
+type Row = [string, ReactNode];
+
+const dayMonth = (d: Date) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+
+/** «30 декабря 2026, среда», «28 — 30 декабря 2026», «31 декабря 2026 — 2 января 2027». */
+function dates(t: TournamentSummary): string {
+  const from = t.startsAt;
+  if (!from) return 'Не назначены';
+  const to = t.endsAt && t.endsAt !== from.toLocaleDateString('sv-SE') ? new Date(t.endsAt + 'T12:00') : null;
+  if (!to) return dayMonth(from) + ' ' + from.getFullYear() + ', ' + from.toLocaleDateString('ru-RU', { weekday: 'long' });
+  const year = from.getFullYear() === to.getFullYear();
+  const start = year && from.getMonth() === to.getMonth() ? String(from.getDate()) : dayMonth(from) + (year ? '' : ' ' + from.getFullYear());
+  return start + ' — ' + dayMonth(to) + ' ' + to.getFullYear();
 }
 
-export function TournamentOverview({ t }: { t: TournamentSummary }) {
-  const ends = t.endsAt && t.endsAt !== t.startsAt?.toLocaleDateString('sv-SE') ? t.endsAt.split('-').reverse().join('.') : null;
-  const where = [placeLabel(t), t.venue].filter(Boolean).join(', ');
+export function TournamentOverview({ t, action, extra = [] }: { t: TournamentSummary; action?: ReactNode; extra?: Row[] }) {
+  const place = [placeLabel(t), t.venue].filter(Boolean).join(', ');
   const ages = ageRange(t.ageMin, t.ageMax);
-  const cutoff = [t.ratingMin !== null ? 'от ' + num2(t.ratingMin) : '', t.ratingMax !== null ? 'до ' + num2(t.ratingMax) : ''].filter(Boolean).join(' ');
-  const date = t.startsAt ? tournamentDate(t.startsAt) + (ends ? ' — ' + ends : '') : 'Без даты';
-
-  const rows: [string, ReactNode][] = [
-    ['Дата начала', t.startsAt ? tournamentDate(t.startsAt) : 'Без даты'],
-    ...(ends ? ([['Дата окончания', ends]] as [string, ReactNode][]) : []),
-    ...(where ? ([['Место проведения', where]] as [string, ReactNode][]) : []),
-    ...(t.format === 'groups' || t.format === 'group_playoff' ? ([['Игроков в группе', t.groupSize]] as [string, ReactNode][]) : []),
-    ...(ages ? ([['Возраст', ages]] as [string, ReactNode][]) : []),
-    ...(t.kind ? ([['Вид соревнования', t.kind.name]] as [string, ReactNode][]) : []),
-    ...(t.regionQuota !== null ? ([['Квота региона', t.regionQuota]] as [string, ReactNode][]) : []),
-    ...(t.participantLimit !== null ? ([['Предел участников', t.participantLimit]] as [string, ReactNode][]) : []),
-    ...(t.sex ? ([['Пол', SEX_LABEL[t.sex]]] as [string, ReactNode][]) : []),
-    ...(cutoff ? ([['Ценз по рейтингу', cutoff]] as [string, ReactNode][]) : []),
-    ...(t.clubName ? ([['Клуб', t.clubName]] as [string, ReactNode][]) : []),
-  ];
+  const rating = [t.ratingMin !== null ? 'от ' + num2(t.ratingMin) : '', t.ratingMax !== null ? 'до ' + num2(t.ratingMax) : ''].filter(Boolean).join(' ');
+  const groups = t.format === 'groups' || t.format === 'group_playoff';
+  const rows = (
+    [
+      ['Даты', dates(t)],
+      ['Место', place],
+      ['Система проведения', (FORMAT_LABEL[t.format] ?? t.format) + (groups ? ', по ' + t.groupSize + ' в группе' : '')],
+      ['Матч', 'до ' + t.gamesToWin + ' побед'],
+      ['Уровень', LEVEL_LABEL[t.level]],
+      ['Вид соревнования', t.kind?.name],
+      ['Команда', DIVISION_LABEL[t.division]],
+      ['Рейтинговый', t.isRating ? 'Да' : 'Нет'],
+      ['Участников', t.participantLimit !== null ? `${t.participants} из ${t.participantLimit}` : String(t.participants)],
+      ['Пол', t.sex ? SEX_LABEL[t.sex] : null],
+      ['Возраст', ages],
+      ['Рейтинг', rating],
+      ['Квота региона', t.regionQuota !== null ? String(t.regionQuota) : null],
+      ['Клуб', t.clubName],
+      ...extra,
+      ['Описание', t.description?.trim()],
+    ] as Row[]
+  ).filter(([, value]) => !!value);
 
   return (
-    <section className="w-full bg-white" data-testid="tournament-about">
-      {/* Баннер: фото зала под шторкой, сверху вид и состояние, снизу название, даты и место. */}
-      <div className="relative isolate flex h-72 w-full items-end overflow-hidden md:h-80" data-testid="tournament-banner">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={tournamentPhoto(t.id)} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
-        <span className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-brand-950/90 via-brand-950/55 to-brand-950/10" />
-        <div className="flex w-full flex-col gap-3 px-6 pt-6 pb-6 md:px-8">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Светлый значок вида на тёмной шторке пропадает — под ним белая подложка. */}
-            {t.category && (
-              <span className="inline-flex rounded-full bg-white">
-                <KindBadge category={t.category} />
+    <div className="flex w-full flex-col gap-3 p-3" data-testid="tournament-about">
+      <header className="relative isolate flex min-h-[300px] items-end overflow-hidden rounded-3xl bg-sky-950 p-8 text-white max-md:min-h-[240px] max-md:p-5" data-testid="tournament-banner">
+        {/* eslint-disable-next-line @next/next/no-img-element -- снимок из `public` */}
+        <img src={BANNER} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[50%_72%]" />
+        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_92%,transparent),color-mix(in_srgb,var(--color-sky-950)_35%,transparent)_60%,transparent)]" />
+        <div className="flex w-full items-end justify-between gap-6 max-md:flex-col max-md:items-stretch max-md:gap-4">
+          <div className="flex min-w-0 flex-col items-start gap-3">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-white px-3 py-1 text-[13px] font-semibold text-sky-950" data-testid="tournament-status">
+                {STATUS_LABEL[t.status]}
               </span>
-            )}
-            <Chip size="sm" variant="primary" color={STATUS_COLOR[t.status] ?? 'default'} data-testid="tournament-status">
-              {STATUS_LABEL[t.status]}
-            </Chip>
-            {!t.isRating && (
-              <Chip size="sm" variant="soft">
-                Без рейтинга
-              </Chip>
-            )}
-          </div>
-          <h1 className="m-0 text-2xl leading-tight font-semibold text-white [overflow-wrap:anywhere] md:text-3xl">{t.name}</h1>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-white/85">
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays size={16} /> {date}
+              {t.category && (
+                <span className="inline-flex rounded-full bg-white">
+                  <KindBadge category={t.category} />
+                </span>
+              )}
             </span>
-            {where && (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin size={16} /> {where}
-              </span>
-            )}
+            <h1 className="m-0 text-[40px] leading-[1.05] font-semibold tracking-tight text-white [overflow-wrap:anywhere] max-md:text-[28px]">{t.name}</h1>
           </div>
+          {action}
         </div>
-      </div>
+      </header>
 
       {/* Отметка «Отменён»; сведений о публикации у турнира нет ✳ (30.11.2026, решение владельца продукта). */}
       {t.status === 'cancelled' && (
-        <div className="border-b border-neutral-200 px-6 py-3">
+        <div className="rounded-3xl glass px-8 py-3 max-md:px-5">
           <PublicationBar t={t} before={<CancelledNote t={t} />} />
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 px-6 py-5 md:px-8 lg:grid-cols-4" data-testid="tournament-tiles">
-        <Tile icon={<Network size={18} />} label="Система" value={FORMAT_LABEL[t.format] ?? t.format} testId="tournament-tile-format" />
-        <Tile icon={<Trophy size={18} />} label="Матч" value={'до ' + t.gamesToWin + ' побед'} testId="tournament-tile-games" />
-        <Tile
-          icon={<UsersRound size={18} />}
-          label="Участников"
-          value={t.participantLimit !== null ? `${t.participants} из ${t.participantLimit}` : t.participants}
-          testId="tournament-tile-participants"
-        />
-        <Tile icon={<Medal size={18} />} label="Уровень" value={LEVEL_LABEL[t.level]} testId="tournament-tile-level" />
-      </div>
-
       {/* `m-0` — глобального сброса нет, у `dl`/`dd` браузерные отступы. */}
-      <dl className="m-0 grid border-t border-neutral-200 text-[14px] lg:grid-cols-2" data-testid="tournament-facts">
+      <dl className="m-0 rounded-3xl glass px-8 py-2 max-md:px-5" data-testid="tournament-facts">
         {rows.map(([label, value]) => (
-          <div key={label} className="grid gap-1 border-b border-neutral-200 px-6 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4 md:px-8" data-testid="tournament-fact">
-            <dt className="text-neutral-500">{label}</dt>
-            <dd className="m-0 min-w-0 whitespace-pre-line">{value}</dd>
+          <div key={label} className="grid grid-cols-[220px_minmax(0,1fr)] gap-6 border-b border-neutral-200 py-3.5 text-[15px] last:border-b-0 max-md:grid-cols-[128px_minmax(0,1fr)] max-md:gap-4 max-md:text-[14px]" data-testid="tournament-fact">
+            <dt className="text-neutral-600">{label}</dt>
+            <dd className="m-0 min-w-0 font-medium whitespace-pre-line text-sky-950 tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-
-      {t.description && (
-        <div className="px-6 py-5 text-[14px] leading-relaxed whitespace-pre-line text-neutral-700 md:px-8" data-testid="tournament-description">
-          {t.description}
-        </div>
-      )}
-    </section>
+    </div>
   );
 }

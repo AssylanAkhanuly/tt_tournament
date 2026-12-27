@@ -11,7 +11,10 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
+import { useSession } from '@/entities/session';
 import {
+  fetchMyTable,
+  isTableReferee,
   tournamentHref,
   usePendingRefereeApplications,
   useProtocol,
@@ -19,6 +22,7 @@ import {
   useTournament,
   type TournamentCabinet,
 } from '@/entities/tournament';
+import { useLoad } from '@/shared/lib/useLoad';
 
 import {
   sectionLabel,
@@ -79,7 +83,13 @@ export function useTournamentPage({
     window.addEventListener('tt:schedule', on);
     return () => window.removeEventListener('tt:schedule', on);
   }, [reloadSchedule]);
+  // «Мой стол» ✳ (27.12.2026): член бригады, он же судья стола, работает на одной странице.
+  const { user } = useSession();
+  const myTable = !!sections?.includes('my-table') && isTableReferee(user?.roles ?? [], id);
+  const table = useLoad(() => (myTable ? fetchMyTable() : Promise.resolve([])), `my-table-dot:${id}:${myTable}`);
   const at: SectionView = {
+    myTable,
+    myTableDot: !!table.data?.some((m) => m.tournament.id === id && (m.status === 'in_progress' || (m.status === 'pending' && !!m.calledAt))),
     tab: params.get('tab') === 'applications' ? 'applications' : 'roster',
     view: view === 'day' || view === 'groups' || view === 'bracket' || view === 'table' ? view : 'matches',
     pending,

@@ -14,13 +14,13 @@
    владельца продукта: «в разделе судьи, а не отдельной ролью»). Без роли судьи — по-прежнему свой кабинет. */
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { ROLE_REFEREE, useSession, workspacesOf } from '@/entities/session';
 import { AppShell, type ShellNavItem, type ShellSubItem } from '@/widgets/app-shell';
 
 import { MENU_PATH, rememberShell } from './lastShell';
-import { positionLabel, REFEREE_NAV, REFEREE_PROFILE, refereeNav } from './refereeCabinet';
+import { REFEREE_NAV, REFEREE_PROFILE } from './refereeCabinet';
 
 export type RoleNavItem = ShellNavItem & { href: string };
 
@@ -104,22 +104,26 @@ export function RoleShell({
 }) {
   const router = useRouter();
   const path = usePathname() || '/';
-  const { user, loading, hasRole, signOut } = useSession();
+  const { user, loading, hasRole, signOut, reload } = useSession();
   const allowed = (Array.isArray(kind) ? kind : [kind]).some((k) => hasRole(k));
   // Кабинет запоминает себя для страницы «Меню» ✳ (13.12.2026): `/menu` рисует ту же оболочку — разделы, роль, цифры.
-  if (!menuPage && allowed && !(underReferee && hasRole(ROLE_REFEREE))) rememberShell({ kind, title, nav, profileHref, account, accountBanner, accountAvatar, accountLinks, accountMenu, home, notice });
+  // На сервере не запоминаем: модуль там общий на всех посетителей.
+  if (typeof window !== 'undefined' && !menuPage && allowed && !(underReferee && hasRole(ROLE_REFEREE))) rememberShell({ kind, title, nav, profileHref, account, accountBanner, accountAvatar, accountLinks, accountMenu, home, notice });
 
+  // Роль могли выдать, пока вкладка открыта ✳ (27.12.2026: заявку приняли — турнир открывается должностью): сперва
+  // перечитываем сессию, на вход — только если роли и правда нет.
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
-    if (!loading && !allowed) router.replace('/login?next=' + encodeURIComponent(path));
-  }, [loading, allowed, router, path]);
+    if (loading || allowed) return;
+    if (user && !asked) void reload().then(() => setAsked(true));
+    else router.replace('/login?next=' + encodeURIComponent(path));
+  }, [loading, allowed, user, asked, reload, router, path]);
 
   if (loading || !user || !allowed) return null;
-  // Меню кабинета судьи — с группой «Должности», если они есть ✳ 13.12.2026.
-  const menu = nav === REFEREE_NAV ? refereeNav(user) : nav;
 
   if (underReferee && hasRole(ROLE_REFEREE))
     return (
-      <RoleShell kind={kind} title="Судья" nav={REFEREE_NAV} active={positionLabel(String(kind)) ?? 'Главная'} home="/referee" profileHref={REFEREE_PROFILE}
+      <RoleShell kind={kind} title="Судья" nav={REFEREE_NAV} active="Календарь" home="/referee" profileHref={REFEREE_PROFILE}
         pageTitle={pageTitle} back={back} bleed={bleed} canvas={canvas} phoneBare={phoneBare} context={context} actions={actions} sections={sections}
         section={section} sub={sub}>
         {children}
@@ -133,7 +137,7 @@ export function RoleShell({
       // Недостающая роль из двух, что заводятся самостоятельно ✳ 21.12.2026: сначала судья, потом спортсмен.
       addRoleHref={!user.roles.some((r) => r.kind === 'referee') ? '/account/role?as=referee' : !user.roles.some((r) => r.kind === 'player') ? '/account/role?as=player' : undefined}
       person={{ name: user.name, email: user.email, avatar: user.avatar }}
-      nav={sub && !sections ? menu.map((n) => (n.label === active ? { ...n, children: sub } : n)) : menu}
+      nav={sub && !sections ? nav.map((n) => (n.label === active ? { ...n, children: sub } : n)) : nav}
       tabs={sections?.map((s) => ({
         label: s.label,
         href: s.href,
@@ -159,7 +163,7 @@ export function RoleShell({
       context={context}
       home={home ?? workspacesOf(user).find((w) => w.kind === kind)?.to}
       onNavigate={(label) => {
-        const href = menu.find((n) => n.label === label)?.href;
+        const href = nav.find((n) => n.label === label)?.href;
         if (href) router.push(href);
       }}
       onOpen={(href) => router.push(href)}

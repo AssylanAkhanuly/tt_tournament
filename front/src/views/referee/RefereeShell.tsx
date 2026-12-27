@@ -21,6 +21,8 @@ export function RefereeShell({
   actions,
   title,
   back,
+  sections,
+  section,
   children,
 }: {
   active: string;
@@ -39,12 +41,15 @@ export function RefereeShell({
   /** Заголовок страницы внутри раздела (без вкладок) и стрелка «назад» перед ним. */
   title?: string;
   back?: { label: string; onPress: () => void };
+  /** Разделы турнира вкладками и выбранный. */
+  sections?: RoleNavItem[];
+  section?: string;
   children: ReactNode;
 }) {
   return (
     <RoleShell sub={sub} kind={ROLE_REFEREE} title="Судья" nav={nav} context={context}
       home={home} active={active} bleed={bleed} phoneBare={phoneBare} actions={actions}
-      pageTitle={title} sections={title ? [] : undefined} back={back} profileHref={REFEREE_PROFILE} notice={<RegistrationNotice />}>
+      pageTitle={title} sections={sections ?? (title ? [] : undefined)} section={section} back={back} profileHref={REFEREE_PROFILE} notice={<RegistrationNotice />}>
       {children}
     </RoleShell>
   );

@@ -175,9 +175,8 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
       ) : section === 'entries' && applies(t) ? (
         <Entries t={t} rows={mine.data} error={mine.error} />
       ) : (
-        // С `bleed` рабочая область не прокручивается сама — прокрутка здесь. `data-page-top` — отступа под вкладки нет:
-        // баннер уходит под плавающие вкладки ✳ (09.12.2026, просьба владельца продукта «плавающими»).
-        <div className="h-full overflow-y-auto" data-page-top>
+        // С `bleed` рабочая область не прокручивается сама — прокрутка здесь.
+        <div className="h-full overflow-y-auto">
           <TournamentOverview t={t} />
         </div>
       )}

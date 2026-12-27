@@ -95,6 +95,11 @@ export async function accessOf(x: Exec, user: User | null) {
   return { edits, seesDrafts, federation };
 }
 
+/** Чьими глазами отвечать ✳ (27.12.2026, просьба владельца продукта: «судьи не видят неопубликованного»): `?published=1`
+ *  просит опубликованную версию — как зрителю, даже если учётка умеет править (главный судья, администратор в кабинете
+ *  судьи): без черновиков, без отметки «есть изменения» и с последней публикацией вместо живых сведений. */
+export const viewerOf = (request: Request, user: User | null) => (new URL(request.url).searchParams.get('published') === '1' ? null : user);
+
 /** Турниры, которые человек видит: черновики — только федерации. */
 export async function visible(x: Exec, user: User | null, rows: Tournament[]) {
   const [access, latest] = await Promise.all([accessOf(x, user), latestOf(x, rows.map((t) => t.id))]);

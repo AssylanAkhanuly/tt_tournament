@@ -89,7 +89,8 @@ test('судья: «Календарь» без «Нового турнира»,
 
   // Приём закрыт — подать нечего.
   const панель = page.getByTestId('application-panel');
-  await expect(панель.getByTestId('recruitment-state')).toHaveText('Приём закрыт');
+  await expect(page.getByTestId('tournament-fact').filter({ hasText: 'Приём судей' })).toContainText('Закрыт');
+  await expect(панель).toHaveCount(0);
   await expect(панель.getByTestId('application-apply')).toHaveCount(0);
   await expect(панель.getByTestId('application-pick')).toHaveCount(0);
 });
@@ -175,14 +176,14 @@ test('приём заявок судей: председатель открыв�
   await page.goto(`/tournaments/${id}/players`);
   await page.waitForURL((url) => url.pathname === `/referee/tournaments/${id}`);
   const панель = page.getByTestId('application-panel');
-  await expect(панель.getByTestId('recruitment-state')).toHaveText('Приём до ' + подпись);
+  await expect(page.getByTestId('tournament-fact').filter({ hasText: 'Приём судей' })).toContainText('Судья стола до ' + подпись);
   // Сведения — название и строки «поле — значение». Заявка — полоса у нижнего
   // края окна, блока с должностями на странице нет.
   await expect(page.getByTestId('tournament-about')).toContainText(название);
   await expect(page.getByTestId('tournament-fact').filter({ hasText: 'Система проведения' })).toContainText('До одного поражения');
   await expect(панель.getByRole('checkbox')).toHaveCount(0);
-  const полоса = (await панель.boundingBox())!;
-  expect(полоса.y + полоса.height).toBeGreaterThan(page.viewportSize()!.height - 40);
+  // Заявка — кнопкой на баннере ✳ 27.12.2026.
+  await expect(page.getByTestId('tournament-banner').getByTestId('application-apply')).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/workspaces/referee-tournament.png' });
   // Приёмы раздельны ✳ (07.12.2026): главный судья — должность бригады, её приём открывается отдельно.
@@ -282,7 +283,6 @@ test('приём заявок судей: председатель открыв�
   expect((await сохранено()).referee_recruitment_until).toBe(null);
   await page.reload();
   // Приём без срока — без подписи: кнопка на месте, значка нет.
-  await expect(панель.getByTestId('recruitment-state')).toHaveCount(0);
   await админ.context().close();
 });
 
@@ -299,7 +299,6 @@ test('администратор в кабинете судьи видит ту�
   await page.getByTestId('role-menu').getByRole('menuitemradio', { name: 'Судья', exact: true }).click();
   await page.waitForURL((url) => url.pathname === '/referee');
   await page.goto(`/referee/tournaments/${t.id}`);
-  await expect(page.getByTestId('application-panel')).toBeVisible();
   await expect(page.getByTestId('tournament-about')).toBeVisible();
   // Разделов турнира, составов и правки нет — хотя у учётки есть роль администратора.
   await expect(page.getByRole('navigation', { name: 'Разделы' })).toHaveCount(0);

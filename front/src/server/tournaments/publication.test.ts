@@ -74,6 +74,16 @@ describe('publishing and versions', () => {
     expect(seen.data.can_publish).toBe(false);
   });
 
+  it('`?published=1` shows an editor what a viewer sees: no drafts, no pending edits', async () => {
+    const w = await world();
+    const asViewer = async () => ((await callJson(core.listRoute, { user: w.chair.id, url: 'http://test/api/tournaments/?published=1' })).data as { id: string; name: string; has_unpublished_changes: boolean | null; can_publish: boolean }[]).find((t) => t.id === w.pk);
+    expect(await asViewer()).toBeUndefined();
+    await w.gsk.publish();
+    await w.gsk.edit({ name: 'Кубок РК' });
+    expect(await asViewer()).toMatchObject({ name: 'Кубок черновик', has_unpublished_changes: null, can_publish: false });
+    expect((await w.gsk.list())?.name).toBe('Кубок РК');
+  });
+
   it('an edit after publishing waits: viewers see the published version until the next publish', async () => {
     const w = await world();
     await w.gsk.publish();

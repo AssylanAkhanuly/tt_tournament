@@ -8,7 +8,7 @@
    председателя. Поэтому
    состояние общее (`useSyncExternalStore`), и запрос за ним уходит один раз. */
 
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 
 import { rememberAccount } from './accounts';
 import {
@@ -42,6 +42,10 @@ const subscribe = (listener: () => void) => {
 // для гостя и уточняется после гидратации.
 const SERVER: State = { user: null, loaded: false };
 
+/** Вошедший, которого узнал сервер страницы ✳ (27.12.2026): действует, пока браузер не спросил сам, — страница приходит
+ *  готовой, а не пустой до ответа `me/`. Кладёт `SessionSeed`. */
+export const SeedContext = createContext<SessionUser | null>(null);
+
 let inflight: Promise<void> | null = null;
 
 function load(): Promise<void> {
@@ -60,7 +64,9 @@ function load(): Promise<void> {
 }
 
 export function useSession() {
-  const s = useSyncExternalStore(subscribe, () => state, () => SERVER);
+  const seed = useContext(SeedContext);
+  const store = useSyncExternalStore(subscribe, () => state, () => SERVER);
+  const s: State = store.loaded || !seed ? store : { user: seed, loaded: true };
 
   useEffect(() => {
     if (!state.loaded) void load();

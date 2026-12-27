@@ -172,12 +172,12 @@ function DayMore({
   date,
   items,
   hidden,
-  onOpen,
+  badges, onOpen,
 }: {
   date: Date;
   items: TournamentSummary[];
   hidden: number;
-  onOpen: (id: string) => void;
+  badges?: (id: string) => string[]; onOpen: (id: string) => void;
 }) {
   return (
     <CellCard
@@ -202,7 +202,7 @@ function DayMore({
     >
       <div className="flex max-h-80 flex-col gap-1 overflow-y-auto">
         {items.map((t) => (
-          <TournamentEvent key={t.id} t={t} onOpen={onOpen} />
+          <TournamentEvent key={t.id} t={t} badges={badges?.(t.id)} onOpen={onOpen} />
         ))}
       </div>
     </CellCard>
@@ -217,7 +217,7 @@ const monthTitle = (d: Date) =>
  *  событий в Google Календаре (образец владельца продукта, 28.10.2026), на
  *  телефоне — панель снизу (`CellCard`). «Подробнее» ведёт на страницу
  *  турнира — куда именно, решает экран (`onOpen`). */
-function TournamentEvent({ t, onOpen }: { t: TournamentSummary; onOpen: (id: string) => void }) {
+function TournamentEvent({ t, badges = [], onOpen }: { t: TournamentSummary; badges?: string[]; onOpen: (id: string) => void }) {
   const pub = publicationOf(t);
   return (
     <CellCard
@@ -243,9 +243,14 @@ function TournamentEvent({ t, onOpen }: { t: TournamentSummary; onOpen: (id: str
               <Drawer.Heading className="text-xl font-semibold leading-snug">{t.name}</Drawer.Heading>
             )}
             <p className="mt-0.5 text-[14px] text-neutral-600">{t.startsAt ? tournamentDate(t.startsAt) : 'Без даты'}</p>
-            {(t.category || pub) && (
+            {(t.category || pub || badges.length > 0) && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {t.category && <KindBadge category={t.category} />}
+                {badges.map((b) => (
+                  <Chip key={b} size="sm" variant="soft" color="success" data-testid="tournament-position">
+                    {b}
+                  </Chip>
+                ))}
                 {pub && (
                   <Chip size="sm" variant="soft" color="warning" data-testid="tournament-unpublished">
                     {pub === 'draft' ? 'Не опубликован' : 'Есть неопубликованные изменения'}
@@ -273,6 +278,7 @@ export function TournamentCalendar({
   tournaments,
   onOpen,
   toolbar,
+  badges,
   today = new Date(),
 }: {
   tournaments: TournamentSummary[];
@@ -280,6 +286,8 @@ export function TournamentCalendar({
   onOpen: (id: string) => void;
   /** Кнопки экрана справа в шапке календаря («Новый турнир»). */
   toolbar?: ReactNode;
+  /** Отметки турнира (должности судьи). */
+  badges?: (id: string) => string[];
   today?: Date;
 }) {
   const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -372,10 +380,10 @@ export function TournamentCalendar({
                 {date.getDate()}
               </span>
               {shown.map((t) => (
-                <TournamentEvent key={t.id} t={t} onOpen={onOpen} />
+                <TournamentEvent key={t.id} t={t} badges={badges?.(t.id)} onOpen={onOpen} />
               ))}
               {shown.length < items.length && (
-                <DayMore date={date} items={items} hidden={items.length - shown.length} onOpen={onOpen} />
+                <DayMore date={date} items={items} hidden={items.length - shown.length} badges={badges} onOpen={onOpen} />
               )}
             </div>
           );

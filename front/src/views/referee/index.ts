@@ -1,5 +1,5 @@
 export { RefereeCalendarView, RefereeView } from './RefereeView';
-export { RefereeTournamentView } from './RefereeTournamentView';
+export { RefereeMyTableView, RefereeTournamentView } from './RefereeTournamentView';
 export { RefereeLeagueView } from './RefereeLeagueView';
 export { RefereeChiefTourView } from './RefereeChiefTourView';
 export { MatchScoringView } from './TableViews';

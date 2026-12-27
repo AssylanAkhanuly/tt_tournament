@@ -12,7 +12,7 @@ import { ChiefShell } from './ChiefShell';
 
 // «Судьи» ✳ (24.11.2026) — коллегия на чтение и «Доступ к правке»: здесь главный судья
 // передаёт полномочия секретарю или заместителю (набирает коллегию председатель ГСК).
-const SECTIONS: TournamentSectionId[] = ['info', 'players', 'referees', 'schedule', 'tables'];
+const SECTIONS: TournamentSectionId[] = ['info', 'players', 'referees', 'schedule', 'tables', 'my-table'];
 
 export function ChiefTournamentView({ id, section }: { id: string; section: TournamentSectionId }) {
   const page = useTournamentPage({ id, section, cabinet: 'chief', back: '/chief', sections: SECTIONS, recruitment: false, refereesReadOnly: true, playersReadOnly: true });

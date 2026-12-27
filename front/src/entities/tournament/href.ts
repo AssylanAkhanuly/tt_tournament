@@ -13,7 +13,7 @@
  *  турнира ✳ (30.10.2026). */
 export type TournamentCabinet = 'dashboard' | 'gsk' | 'chief' | 'secretary' | 'deputy' | 'manager' | 'referee' | 'coach';
 /** `entries` — «Заявлены» в кабинете старшего тренера региона ✳ (19.11.2026). */
-export type TournamentSectionSlug = 'info' | 'players' | 'referees' | 'schedule' | 'tables' | 'entries' | 'protocol';
+export type TournamentSectionSlug = 'info' | 'players' | 'referees' | 'schedule' | 'tables' | 'my-table' | 'entries' | 'protocol';
 
 export const tournamentHref = (cabinet: TournamentCabinet, id: string, section?: TournamentSectionSlug) =>
   '/' + cabinet + '/tournaments/' + id + (section ? '/' + section : '');
@@ -39,13 +39,26 @@ export function cabinetFor(
   return null;
 }
 
+type Roles = { kind: string; scope_id?: string | null }[];
+const holds = (roles: Roles, kind: string, tournamentId: string) => roles.some((r) => r.kind === kind && r.scope_id === tournamentId);
+
+/** Судья стола этого турнира (системная роль «Судья» — без турнира — не в счёт). */
+export const isTableReferee = (roles: Roles, tournamentId: string) => holds(roles, 'referee', tournamentId);
+
+/** Чьими адресами открыт турнир у судьи ✳ (27.12.2026): должность в бригаде — её страница, иначе — страница судьи. */
+export function refereeCabinet(roles: Roles, tournamentId: string): 'chief' | 'secretary' | 'deputy' | 'referee' {
+  if (holds(roles, 'chief_referee', tournamentId)) return 'chief';
+  if (holds(roles, 'chief_secretary', tournamentId)) return 'secretary';
+  if (holds(roles, 'deputy_chief_referee', tournamentId)) return 'deputy';
+  return 'referee';
+}
+
 /** Страница турнира в кабинете судьи ✳ (13.12.2026): где у него должность — её рабочая страница (главный судья, главный
- *  секретарь, заместитель, врач соревнований), иначе — страница турнира судьи. */
-export function refereeTournamentHref(roles: { kind: string; scope_id?: string | null }[], tournamentId: string): string {
-  const at = (k: string) => roles.some((r) => r.kind === k && r.scope_id === tournamentId);
-  if (at('chief_referee')) return tournamentHref('chief', tournamentId);
-  if (at('chief_secretary')) return tournamentHref('secretary', tournamentId);
-  if (at('deputy_chief_referee')) return tournamentHref('deputy', tournamentId);
-  if (at('competition_doctor')) return '/medic/tournaments/' + tournamentId;
+ *  секретарь, заместитель, врач соревнований), судья стола — сразу «Мой стол» ✳ (27.12.2026), иначе — сведения и заявка. */
+export function refereeTournamentHref(roles: Roles, tournamentId: string): string {
+  const cabinet = refereeCabinet(roles, tournamentId);
+  if (cabinet !== 'referee') return tournamentHref(cabinet, tournamentId);
+  if (isTableReferee(roles, tournamentId)) return tournamentHref('referee', tournamentId, 'my-table');
+  if (holds(roles, 'competition_doctor', tournamentId)) return '/medic/tournaments/' + tournamentId;
   return tournamentHref('referee', tournamentId);
 }

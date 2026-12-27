@@ -180,8 +180,12 @@ test('судья стола: мой стол → ввод счёта по пар
     // после подтверждения судья стола счёт не правит
     const late = await page.request.post(`/api/tournaments/${id}/group-matches/${match.id}/scoring/`, { data: { action: 'game', a: 11, b: 0 } });
     expect(late.status()).toBe(400);
+    // Назад — к «Моему столу» этого турнира ✳ (27.12.2026): вкладки «Сведения» и «Мой стол», матч — в «Сыграны».
     await page.getByTestId('result-back').click();
-    await page.waitForURL((u) => u.pathname === '/referee');
+    await page.waitForURL((u) => u.pathname === `/referee/tournaments/${id}/my-table`);
+    await expect(page.getByRole('navigation', { name: 'Вкладки страницы' }).getByRole('button')).toHaveText(['Сведения', 'Мой стол']);
+    await expect(page.locator('[data-testid="my-table-row"][data-status="finished"]')).toContainText('3 : 1');
+    await page.goto('/referee');
     await expect(page.getByTestId('referee-home')).toBeVisible();
     await expect(page.getByTestId('home-table')).toHaveCount(0);
   } finally {

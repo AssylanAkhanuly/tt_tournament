@@ -33,9 +33,8 @@ import { useLoad } from '@/shared/lib/useLoad';
 
 import { NO_MARKS, ScoreStage, StageTab, serverOf, type Mark, type Marks, type Pair } from './ScoreStage';
 import { RefereeShell } from './RefereeShell';
+import { useTournamentTabs } from './useTournamentTabs';
 
-/** Экрана «Мой стол» нет ✳ (01.12.2026, решение владельца продукта): матч стола — на главной судьи, после матча — туда же. */
-const HOME = '/referee';
 const NUM = 'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter tabular-nums leading-none';
 
 function when(iso: string | null): string {
@@ -285,6 +284,7 @@ function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) =>
 
 function ResultSent({ m }: { m: ScoringMatch }) {
   const router = useRouter();
+  const { home } = useTournamentTabs(m.tournament.id);
   const [sel, setSel] = useState(Math.max(0, m.games.length - 1));
   const g = m.games[sel] as Pair | undefined;
   return (
@@ -303,7 +303,7 @@ function ResultSent({ m }: { m: ScoringMatch }) {
         selected={sel}
         onSelect={setSel}
         tab={
-          <StageTab onPress={() => router.push(HOME)} testId="result-back">
+          <StageTab onPress={() => router.push(home)} testId="result-back">
             К моему столу
           </StageTab>
         }
@@ -319,6 +319,8 @@ function ResultSent({ m }: { m: ScoringMatch }) {
 
 export function MatchScoringView({ tournamentId, matchId }: { tournamentId: string; matchId: string }) {
   const router = useRouter();
+  // Табло — внутри турнира ✳ (27.12.2026): вкладки над ним те же, после матча — к «Моему столу» этого турнира.
+  const { tabs, home } = useTournamentTabs(tournamentId);
   const loaded = useLoad(() => fetchScoring(tournamentId, matchId), `scoring:${tournamentId}:${matchId}`);
   const [fresh, setFresh] = useState<ScoringMatch | null>(null);
   const m = fresh ?? loaded.data;
@@ -337,7 +339,7 @@ export function MatchScoringView({ tournamentId, matchId }: { tournamentId: stri
 
   // Заголовок матча — в вырезе карточки табло, шапки страницы нет.
   return (
-    <RefereeShell active="Судья за столом" bleed phoneBare>
+    <RefereeShell active="Календарь" bleed phoneBare sections={tabs} section="Мой стол">
       {loaded.error ? (
         <p className="p-6 text-[13px] text-red-600">{loaded.error}</p>
       ) : !m ? (
@@ -350,7 +352,7 @@ export function MatchScoringView({ tournamentId, matchId }: { tournamentId: stri
             variant="tertiary"
             aria-label="Мой стол"
             className="absolute top-5 left-5 z-30 size-10 rounded-full bg-white/90 text-brand-900 shadow-md md:hidden"
-            onPress={() => router.push(HOME)}
+            onPress={() => router.push(home)}
             data-testid="score-back"
           >
             <ChevronLeft size={20} />

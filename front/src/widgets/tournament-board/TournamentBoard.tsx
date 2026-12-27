@@ -50,6 +50,7 @@ export function TournamentBoard({
   publish = false,
   publishedOnly = true,
   filter,
+  badges,
 }: {
   /** Страница турнира для «Подробнее» и строки таблицы. */
   detailsPath: (id: string) => string;
@@ -71,10 +72,12 @@ export function TournamentBoard({
   /** Только опубликованные — по умолчанию; черновики показывают только кабинеты администратора и председателя ГСК
    *  (`publishedOnly={false}`), тем же решением 09.12.2026. */
   publishedOnly?: boolean;
+  /** Отметки турнира в карточке и таблице — должности судьи ✳ (27.12.2026, просьба владельца продукта). */
+  badges?: (id: string) => string[];
 }) {
   const router = useRouter();
   const view = useBoardView();
-  const tournaments = useTournaments();
+  const tournaments = useTournaments(publishedOnly);
   const seasons = useLoad(() => (leaguePath ? fetchSeasons() : Promise.resolve([])), leaguePath ? 'league' : 'none');
   const leagueRows = useMemo(() => (seasons.data ?? []).map(seasonRow), [seasons.data]);
   const leagueIds = useMemo(() => new Set(leagueRows.map((r) => r.id)), [leagueRows]);
@@ -112,8 +115,8 @@ export function TournamentBoard({
   if (!tournaments.data) return <Spinner className="m-auto self-center" />;
   const rows = [...shown, ...leagueRows];
   return view === 'table' ? (
-    <TournamentTable tournaments={rows} onOpen={open} toolbar={toolbar} />
+    <TournamentTable tournaments={rows} badges={badges} onOpen={open} toolbar={toolbar} />
   ) : (
-    <TournamentCalendar tournaments={rows} onOpen={open} toolbar={toolbar} />
+    <TournamentCalendar tournaments={rows} badges={badges} onOpen={open} toolbar={toolbar} />
   );
 }

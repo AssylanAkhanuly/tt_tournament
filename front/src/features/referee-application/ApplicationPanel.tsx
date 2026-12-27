@@ -1,13 +1,12 @@
 'use client';
 
-/* Заявка на судейство ✳ (29.10.2026, Э0.10) — полоса внизу страницы турнира в
-   кабинете судьи ✳ (01.11.2026, решение владельца продукта: не блок на
-   странице). В полосе — состояние приёма, своя заявка и кнопка. «Подать заявку»
+/* Заявка на судейство ✳ (29.10.2026, Э0.10) — действие на баннере турнира ✳ (27.12.2026, переделка
+   страницы по просьбе владельца продукта; до того — полоса внизу, 01.11.2026): своя заявка и кнопка. «Подать заявку»
    открывает окно: турнир и должности, одну или несколько. Пока решения нет,
    заявку можно отозвать; после отказа, пока приём открыт, подаётся заново.
    Правила — на сервере (`back/tournaments/recruitment.py`). HeroUI + Tailwind. */
 
-import { Button, Checkbox, CheckboxGroup, Chip, Label, Modal, useOverlayState } from '@heroui/react';
+import { Button, Checkbox, CheckboxGroup, Label, Modal, useOverlayState } from '@heroui/react';
 import { useState } from 'react';
 
 import {
@@ -19,6 +18,7 @@ import {
   tournamentDate,
   useMyRefereeApplication,
   withdrawRefereeApplication,
+  type RefereeApplication,
   type RefereePosition,
   type TournamentSummary,
 } from '@/entities/tournament';
@@ -26,14 +26,22 @@ import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 const LABEL = Object.fromEntries(REFEREE_POSITIONS.map((p) => [p.id, p.label])) as Record<string, string>;
 
-export function ApplicationPanel({ tournament }: { tournament: TournamentSummary }) {
+/** Приём заявок судей словом — строка «Приём судей»: какие должности ищут и до какого дня. */
+export function refereeIntake(t: TournamentSummary): string {
+  const until = (d: string | null) => (d ? ' до ' + d.split('-').reverse().join('.') : '');
+  const brigade = APPLY_POSITIONS.filter((p) => t.brigadeRecruitment.active.includes(p.id)).map((p) => p.label + until(t.brigadeRecruitment.until));
+  const table = t.refereeRecruitment.active ? [LABEL.referee + until(t.refereeRecruitment.until)] : [];
+  return [...brigade, ...table].join('\n') || 'Закрыт';
+}
+
+export function ApplicationPanel({ tournament, initial }: { tournament: TournamentSummary; initial?: RefereeApplication | null }) {
   const tournamentId = tournament.id;
   // Приёмы раздельны ✳ (07.12.2026): судья стола — по приёму судей стола, остальные должности — по приёму бригады.
   const table = tournament.refereeRecruitment.active ? tournament.refereeRecruitment : null;
   const brigade = tournament.brigadeRecruitment.active;
   const recruitment = table ?? (brigade.length ? { open: true, until: tournament.brigadeRecruitment.until, active: true } : tournament.refereeRecruitment);
   const positions = APPLY_POSITIONS.filter((p) => (p.id === 'referee' ? !!table : brigade.includes(p.id)));
-  const mine = useMyRefereeApplication(tournamentId);
+  const mine = useMyRefereeApplication(tournamentId, initial);
   const dialog = useOverlayState();
   const [picked, setPicked] = useState<RefereePosition[]>([]);
   const [busy, setBusy] = useState(false);
@@ -57,69 +65,46 @@ export function ApplicationPanel({ tournament }: { tournament: TournamentSummary
   }
 
   const a = mine.data;
-  const canApply = positions.length > 0 && (!a || a.status === 'rejected');
+  // Пока своей заявки не знаем, подать не предлагаем ✳ (27.12.2026): кнопка сменялась на «Назначен».
+  const known = !!mine.data || !mine.loading;
+  const canApply = known && positions.length > 0 && (!a || a.status === 'rejected');
   const failure = mine.error ?? (dialog.isOpen ? null : error);
   const where = [placeLabel(tournament), tournament.venue].filter(Boolean).join(', ');
-  // Срок или «закрыт»; приём без срока виден по самой кнопке, подпись не нужна.
   const term = recruitment.active && !recruitment.until ? null : recruitmentLabel(recruitment);
 
+  // Делать и сообщать нечего — на баннере пусто; состояние приёма — строкой списка (`refereeIntake`).
+  if (!canApply && !a && !failure) return null;
+
   return (
-    <div className="flex w-full flex-wrap items-center gap-3" data-testid="application-panel" data-status={a?.status ?? 'none'}>
-      {term && (
-        <span className="text-[14px] text-neutral-600" data-testid="recruitment-state">
-          {term}
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 max-md:justify-start" data-testid="application-panel" data-status={a?.status ?? 'none'}>
+      {a && a.status !== 'pending' && (
+        <span data-testid="application-mine" className={'rounded-full px-3 py-1.5 text-[13px] font-semibold ' + (a.status === 'accepted' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700')}>
+          {a.status === 'accepted' ? 'Назначен: ' + LABEL[a.position ?? ''] : 'Заявка отклонена'}
         </span>
       )}
-
-      {/* Поданная заявка без подписи «Ждёт решения» и списка должностей ✳ (17.12.2026, просьба владельца продукта):
-          о ней говорит «Отозвать заявку». */}
-      {a && a.status !== 'pending' && (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-[14px]" data-testid="application-mine">
-          {a.status === 'accepted' && (
-            <Chip size="sm" variant="soft" color="success">
-              Назначен: {LABEL[a.position ?? '']}
-            </Chip>
-          )}
-          {a.status === 'rejected' && (
-            <Chip size="sm" variant="soft" color="danger">
-              Отклонена
-            </Chip>
-          )}
-        </div>
-      )}
-
       {failure && (
-        <p className="text-[13px] text-red-600" data-testid="application-error">
+        <p className="m-0 rounded-full bg-red-100 px-3 py-1.5 text-[13px] text-red-700" data-testid="application-error">
           {failure}
         </p>
       )}
-
-      <div className="ml-auto flex gap-2">
-        {a?.status === 'pending' && (
-          <Button
-            variant="tertiary"
-            className="rounded-xl"
-            isDisabled={busy}
-            onPress={() => void run(() => withdrawRefereeApplication(tournamentId))}
-            data-testid="application-withdraw"
-          >
-            Отозвать заявку
-          </Button>
-        )}
-        {canApply && (
-          <Button
-            variant="primary"
-            className="rounded-xl"
-            onPress={() => {
-              setError(null);
-              dialog.open();
-            }}
-            data-testid="application-apply"
-          >
-            Подать заявку
-          </Button>
-        )}
-      </div>
+      {a?.status === 'pending' && (
+        <Button size="lg" className="bg-white text-sky-950 max-md:w-full" isDisabled={busy} onPress={() => void run(() => withdrawRefereeApplication(tournamentId))} data-testid="application-withdraw">
+          Отозвать заявку
+        </Button>
+      )}
+      {canApply && (
+        <Button
+          size="lg"
+          className="bg-white text-sky-950 max-md:w-full"
+          onPress={() => {
+            setError(null);
+            dialog.open();
+          }}
+          data-testid="application-apply"
+        >
+          Подать заявку
+        </Button>
+      )}
 
       {/* Без `Modal`-обёртки: окно открывает кнопка полосы, состояние ведём сами. */}
       <ModalSheet isOpen={dialog.isOpen} onOpenChange={dialog.setOpen} size="md" className="rounded-xl" testId="application-dialog">

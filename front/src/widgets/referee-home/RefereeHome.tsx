@@ -11,76 +11,17 @@
    - Ближайшее назначение — большой фотокарточкой с должностью; ниже лентами — «Приём заявок судей» (турниры,
      где приём открыт, flows/00 Э0.9) и остальные назначения. HeroUI + Tailwind. */
 
-import { Spinner, toast } from '@heroui/react';
-import { Award, Gavel, MapPin, Play, Table2, Trophy, UserRound } from 'lucide-react';
+import { Spinner } from '@heroui/react';
+import { Award, Gavel, MapPin, Table2, Trophy, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 
-import { fetchMyTable, scoreMatch, tournamentPhoto, useRefereeProfile, useTournaments, type RefereeHistoryRow, type ScoringMatch } from '@/entities/tournament';
+import { fetchMyTable, tournamentPhoto, useRefereeProfile, useTournaments, type RefereeHistoryRow } from '@/entities/tournament';
 import { useLoad } from '@/shared/lib/useLoad';
-import { dateText, Fig, Greeting, Person, PhotoStrip, SeasonCard, SectionHead, Tile } from '@/shared/ui/HomeKit';
+import { dateText, Fig, Greeting, PhotoStrip, SeasonCard, SectionHead, Tile } from '@/shared/ui/HomeKit';
+
+import { currentMatch, TableMatch } from './MyTable';
 
 const day = (v: string | null) => (v ? new Date(v + (v.length === 10 ? 'T00:00' : '')) : null);
-const current = (ms: ScoringMatch[]) => ms.find((m) => m.status === 'in_progress') ?? ms.find((m) => m.status === 'pending');
-
-function TableMatch({ m }: { m: ScoringMatch }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const href = `/referee/table/${m.tournament.id}/${m.id}`;
-  // Несыгранный — «Старт матча» сразу начинает его и открывает табло; идущий — просто табло.
-  const go = () => {
-    if (m.status !== 'pending') return router.push(href);
-    setBusy(true);
-    scoreMatch(m.tournament.id, m.id, { action: 'start' }).then(
-      () => router.push(href),
-      (e: Error) => {
-        setBusy(false);
-        toast.danger(e.message);
-      },
-    );
-  };
-  const when = m.scheduledAt ? new Date(m.scheduledAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Время уточняется';
-  const live = m.status === 'in_progress';
-  return (
-    <section className="flex flex-col gap-3" data-testid="home-table">
-      <SectionHead title={live ? 'Идёт за моим столом' : 'Мой стол'} />
-      <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgb(16_24_40_/_.06),0_8px_20px_-12px_rgb(16_24_40_/_.2)]">
-        <span className="relative block h-28">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={tournamentPhoto(m.tournament.id)} alt="" className="size-full object-cover" />
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-sky-950/70 to-transparent" />
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-brand-600 px-2.5 py-1 text-[12px] font-semibold text-white">Стол {m.table ?? '—'}</span>
-          <span className="absolute top-2.5 right-2.5 rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-semibold text-neutral-900 backdrop-blur">{when}</span>
-          <span className="absolute inset-x-3 bottom-2.5 truncate text-[14px] font-semibold text-white">{m.tournament.name}</span>
-        </span>
-        <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-3.5">
-          <Person name={m.player1.name} avatar={m.player1.avatar} sub={m.player1.region} />
-          <span className="flex flex-col items-center">
-            <span className="text-[15px] font-bold text-neutral-400 tabular-nums">{live ? `${m.score1 ?? 0} : ${m.score2 ?? 0}` : 'VS'}</span>
-            <span className="text-[11px] text-neutral-500">
-              группа {m.group}
-              {m.round ? ` · круг ${m.round}` : ''}
-            </span>
-          </span>
-          <Person name={m.player2.name} avatar={m.player2.avatar} sub={m.player2.region} />
-        </span>
-        <span className="block p-4">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={go}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 text-[15px] font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
-            data-testid="home-table-start"
-          >
-            <Play size={17} /> {live ? 'Продолжить счёт' : 'Старт матча'}
-          </button>
-        </span>
-      </div>
-    </section>
-  );
-}
-
 function Assignment({ h, href }: { h: RefereeHistoryRow; href: string }) {
   const t = h.tournament;
   return (
@@ -113,11 +54,14 @@ export function RefereeHome({ userId, name, avatar, tournamentHref }: { userId: 
   const ahead = (p?.history ?? [])
     .filter((h) => h.tournament.status !== 'finished' && h.tournament.status !== 'cancelled')
     .sort((a, b) => (a.tournament.startsAt ?? '9').localeCompare(b.tournament.startsAt ?? '9'));
-  const m = table.data ? current(table.data) : undefined;
+  const m = table.data ? currentMatch(table.data) : undefined;
   const featured = ahead.find((h) => h.tournament.id !== m?.tournament.id) ?? null;
   const mine = new Set((p?.history ?? []).map((h) => h.tournament.id));
   const intake = (all.data ?? []).filter((t) => t.refereeRecruitment.active && !mine.has(t.id) && (!t.startsAt || t.startsAt >= today));
-  const rest = ahead.filter((h) => h.tournament.id !== featured?.tournament.id);
+  // Две должности на одном турнире — одна карточка с обеими ✳ 27.12.2026.
+  const rest = ahead
+    .filter((h, i) => h.tournament.id !== featured?.tournament.id && ahead.findIndex((x) => x.tournament.id === h.tournament.id) === i)
+    .map((h) => ({ ...h, positionLabel: ahead.filter((x) => x.tournament.id === h.tournament.id).map((x) => x.positionLabel).join(', ') }));
 
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-5 px-5 py-5 max-md:px-4" data-testid="referee-home">

@@ -86,18 +86,34 @@ export function TournamentTable({
   tournaments,
   onOpen,
   toolbar,
+  badges,
 }: {
   tournaments: TournamentSummary[];
   onOpen: (id: string) => void;
   /** Кнопки экрана справа в полосе над таблицей. */
   toolbar?: ReactNode;
+  /** Отметки у названия (должности судьи) ✳ 27.12.2026. */
+  badges?: (id: string) => string[];
 }) {
+  const columns = !badges ? COLUMNS : COLUMNS.map((c) => (c.id !== 'name' ? c : {
+    ...c,
+    render: (t: TournamentSummary) => (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">{t.name}</span>
+        {badges(t.id).map((b) => (
+          <Chip key={b} size="sm" variant="soft" color="success" data-testid="tournament-position">
+            {b}
+          </Chip>
+        ))}
+      </span>
+    ),
+  }));
   return (
     <DataTable
       ariaLabel="Турниры"
       testId="tournament-table"
       rows={tournaments}
-      columns={COLUMNS}
+      columns={columns}
       getId={(t) => t.id}
       search={{
         placeholder: 'Название, клуб, статус',

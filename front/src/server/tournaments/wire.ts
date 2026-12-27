@@ -11,7 +11,7 @@ import type { User } from '../auth/session';
 import { isoDateTime } from '../http/drf';
 import { serializeUsers } from '../users/service';
 import { actingKinds, brigadeOpenPositions, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
-import { accessOf, changesBetween, latestOf, overlay, snapshotOf, type Snapshot } from './publication';
+import { accessOf, changesBetween, latestOf, overlay, snapshotOf, type Snapshot, viewerOf } from './publication';
 
 /* Форма турнира в ответах — как `TournamentSerializer` и `ParticipantSerializer` ✳ (перенос
    back/tournaments/serializers.py, 29.11.2026). Счётчики и «записан ли я» — одним запросом на список.
@@ -21,7 +21,7 @@ import { accessOf, changesBetween, latestOf, overlay, snapshotOf, type Snapshot 
 
 export async function serializeTournaments(x: Exec, live: Tournament[], request: Request, user: User | null) {
   if (!live.length) return [];
-  const [access, latest] = await Promise.all([accessOf(x, user), latestOf(x, live.map((t) => t.id))]);
+  const [access, latest] = await Promise.all([accessOf(x, viewerOf(request, user)), latestOf(x, live.map((t) => t.id))]);
   const rows = live.map((t) => {
     const p = latest.get(t.id);
     return access.edits(t) || !p ? t : overlay(t, p.data as Snapshot);

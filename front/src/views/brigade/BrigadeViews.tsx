@@ -31,7 +31,7 @@ const CABINETS: Record<BrigadeCabinet, { kind: string; title: string; base: stri
 };
 
 // «Спортсмены» и «Судьи» — только смотреть ✳ (24.11.2026, решение владельца продукта).
-const SECTIONS: TournamentSectionId[] = ['info', 'players', 'referees', 'schedule', 'tables'];
+const SECTIONS: TournamentSectionId[] = ['info', 'players', 'referees', 'schedule', 'tables', 'my-table'];
 
 function BrigadeShell({ who, sub, sections, section, home, children }: {
   who: BrigadeCabinet;
