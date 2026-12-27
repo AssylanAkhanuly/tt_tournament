@@ -6,7 +6,7 @@
    сейчас в федерации. Таблица мероприятий (отбор «Период»: предстоящие, прошедшие, все), строка открывает
    лист — поимённый состав по возрастным группам с тренером, подавшим рапорт, и рапорты-основания. */
 
-import { Drawer } from '@heroui/react';
+import { Modal } from '@heroui/react';
 import { useState } from 'react';
 
 import {
@@ -22,7 +22,7 @@ import {
 } from '@/entities/national';
 import { useNarrow } from '@/shared/kit/app';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { TableTools } from '@/shared/ui/TableTools';
 
 const PERIODS: [string, SummaryPeriod][] = [
@@ -148,21 +148,17 @@ export function FederationSummary() {
         onRowAction={(g) => setOpenId(g.event.id)}
         rowProps={(g) => ({ 'data-testid': 'summary-row', 'data-event': g.event.title })}
       />
-      <Drawer.Backdrop isOpen={open !== null} onOpenChange={(o) => !o && setOpenId(null)}>
-        <SideContent>
-          <SideDialog className="sm:w-[34rem]" data-testid="summary-drawer">
-            <Drawer.CloseTrigger aria-label="Закрыть" />
-            <Drawer.Header>
-              <Drawer.Heading className="text-lg font-semibold">Сводный рапорт</Drawer.Heading>
-            </Drawer.Header>
+      <ModalSheet isOpen={open !== null} onOpenChange={(o) => !o && setOpenId(null)} size="lg" testId="summary-drawer">
+            <Modal.CloseTrigger aria-label="Закрыть" />
+            <Modal.Header>
+              <Modal.Heading className="text-lg font-semibold">Сводный рапорт</Modal.Heading>
+            </Modal.Header>
             {open && (
-              <Drawer.Body>
+              <Modal.Body>
                 <SummarySheet group={open} />
-              </Drawer.Body>
+              </Modal.Body>
             )}
-          </SideDialog>
-        </SideContent>
-      </Drawer.Backdrop>
+          </ModalSheet>
     </>
   );
 }

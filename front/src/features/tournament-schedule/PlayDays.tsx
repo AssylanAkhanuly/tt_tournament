@@ -124,7 +124,7 @@ export function PlayHours({ value, onChange }: { value: PlayDay[]; onChange: (da
     };
   });
   const hoursShown = narrow ? HOURS.slice(hourFrom, hourFrom + HOUR_NARROW) : HOURS;
-  const hourItems: RailItem[] = hoursShown.map((h) => ({ key: String(h), top: pad(h) + ':00' }));
+  const hourItems: RailItem[] = hoursShown.map((h) => ({ key: String(h), top: pad(h) }));
   const h0 = hourOf(day.start) - hoursShown[0], h1 = hourOf(day.end) - 1 - hoursShown[0];
   const setHours = (a: number, b: number) => {
     const start = pad(hoursShown[0] + a) + ':00', end = pad(hoursShown[0] + b + 1) + ':00';

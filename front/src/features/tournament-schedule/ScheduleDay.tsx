@@ -67,11 +67,11 @@ export function ScheduleDay({
   const last = Math.max(minutesOf(hoursOf?.end ?? '18:00'), ...ofDay.map((m) => at(m) + settings.matchMinutes));
   const hours = Array.from({ length: Math.ceil((last - start) / 60) + 1 }, (_, i) => start + i * 60).filter((t) => t <= last);
   // Цвет матча — полосой слева ✳ 17.12.2026: у группы — её цвет, у сетки (группы нет) — по разделу: верхняя золотом,
-  // нижняя красным, места голубым, как метки главной. Карточка — стекло, чтобы под ней читалась сетка часов.
+  // нижняя красным, места голубым, как метки главной. Карточка — песочная на белом, текст тёмный ✳ 27.12.2026: белый остался от тёмной темы, и матчей не было видно.
   const bar = (m: ScheduledMatch) =>
     m.group !== 0
       ? groupTone(groups, m.group).bar
-      : /^Верхн/.test(m.groupName) ? 'bg-yellow-400' : /^Нижн/.test(m.groupName) ? 'bg-rose-500' : /^Мест/.test(m.groupName) ? 'bg-sky-400' : 'bg-white/60';
+      : /^Верхн/.test(m.groupName) ? 'bg-yellow-400' : /^Нижн/.test(m.groupName) ? 'bg-rose-500' : /^Мест/.test(m.groupName) ? 'bg-sky-400' : 'bg-qtt-teal';
   const tables = Array.from({ length: settings.tables }, (_, i) => i + 1);
 
   return (
@@ -116,11 +116,11 @@ export function ScheduleDay({
       <div className="mx-3 mb-3 min-h-0 flex-1 overflow-auto rounded-3xl glass">
         <div className="grid min-w-max" style={{ gridTemplateColumns: `4rem repeat(${tables.length}, minmax(11rem, 1fr))` }}>
           {/* Шапка: столы. Прилипает при прокрутке. */}
-          <div className="sticky top-0 z-20 border-b border-white/10 bg-sky-950/60 backdrop-blur-xl" />
+          <div className="sticky top-0 z-20 border-b border-neutral-200 bg-(--surface)" />
           {tables.map((t) => (
             <div
               key={t}
-              className="sticky top-0 z-20 border-b border-l border-white/10 bg-sky-950/60 px-3 py-2.5 text-[12px] font-semibold uppercase tracking-wider text-white/75 backdrop-blur-xl"
+              className="sticky top-0 z-20 border-b border-l border-neutral-200 bg-(--surface) px-3 py-2.5 text-[13px] font-semibold text-sky-950"
             >
               Стол {t}
             </div>
@@ -131,7 +131,7 @@ export function ScheduleDay({
             {hours.map((t) => (
               <span
                 key={t}
-                className="absolute right-2 -translate-y-1/2 text-[11px] tabular-nums text-white/60 first:translate-y-0"
+                className="absolute right-2 -translate-y-1/2 text-[11px] tabular-nums text-neutral-600 first:translate-y-0"
                 style={{ top: (t - start) * PX }}
               >
                 {pad(Math.floor(t / 60))}:{pad(t % 60)}
@@ -140,9 +140,9 @@ export function ScheduleDay({
           </div>
 
           {tables.map((t) => (
-            <div key={t} className="relative border-l border-white/10" style={{ height: (last - start) * PX }} data-testid="schedule-day-table" data-table={t}>
+            <div key={t} className="relative border-l border-neutral-200" style={{ height: (last - start) * PX }} data-testid="schedule-day-table" data-table={t}>
               {hours.map((h) => (
-                <div key={h} className="absolute inset-x-0 border-t border-white/[0.06]" style={{ top: (h - start) * PX }} />
+                <div key={h} className="absolute inset-x-0 border-t border-neutral-100" style={{ top: (h - start) * PX }} />
               ))}
               {ofDay
                 .filter((m) => m.table === t)
@@ -167,8 +167,8 @@ export function ScheduleDay({
                     </>
                   );
                   const cls =
-                    'absolute inset-x-1.5 overflow-hidden rounded-xl border-0 bg-white/[0.08] py-1.5 pr-2 pl-3.5 text-left text-white ring-1 ring-inset ring-white/15 backdrop-blur-sm' +
-                    (onOpen ? ' cursor-pointer hover:bg-white/[0.16]' : '');
+                    'absolute inset-x-1.5 overflow-hidden rounded-xl border-0 bg-(--surface) py-1.5 pr-2 pl-3.5 text-left text-sky-950 ring-1 ring-inset ring-neutral-200' +
+                    (onOpen ? ' cursor-pointer hover:bg-(--elevated) hover:ring-qtt-teal' : '');
                   const style = { top: top + 1, height: settings.matchMinutes * PX - 2 };
                   return onOpen ? (
                     <button

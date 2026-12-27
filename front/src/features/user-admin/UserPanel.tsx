@@ -1,19 +1,18 @@
 'use client';
 
-/* Карточка пользователя (flows/01 Э1.5) ✳ (30.11.2026) — панель справа, на телефоне снизу (`SidePanel`).
+/* Карточка пользователя (flows/01 Э1.5) ✳ (30.11.2026) — окно, на телефоне панель снизу (`ModalSheet`).
    Контакты и даты, «Роли» — роль, её область, кто выдал и когда, у каждой «Отозвать» с подтверждением;
    в подвале — «Действия по человеку» (журнал с отбором по нему), «Выключить» / «Включить» учётку и
    «Выдать роль». Своя роль администратора и своя учётка не отзываются и не выключаются — сервер всё
    равно откажет, а неактивная кнопка понятнее отказа. HeroUI + Tailwind. */
 
-import { AlertDialog, Button, Chip, Drawer, Spinner, Tooltip } from '@heroui/react';
+import { AlertDialog, Button, Chip, Modal, Spinner, Tooltip } from '@heroui/react';
 import { History, Power, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { fetchUser, revokeRole, setActive, type AccessOptions, type AdminUser, type UserRole } from '@/entities/access';
 import { useLoad } from '@/shared/lib/useLoad';
-import { AlertSheet } from '@/shared/ui/ModalSheet';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 
 import { GrantRoleDialog } from './GrantRoleDialog';
 
@@ -89,20 +88,16 @@ export function UserPanel({
 
   return (
     <>
-      <Drawer.Backdrop
-        isOpen={!!userId}
+      <ModalSheet isOpen={!!userId}
         onOpenChange={(open) => {
           if (!open) {
             setError(null);
             onClose();
           }
-        }}
-      >
-        <SideContent>
-          <SideDialog className="sm:w-[30rem]" data-testid="user-panel">
-            <Drawer.CloseTrigger aria-label="Закрыть" />
-            <Drawer.Header className="border-b border-neutral-200 pb-4">
-              <Drawer.Heading className="flex items-center gap-2 text-lg font-semibold">
+        }} size="lg" testId="user-panel">
+            <Modal.CloseTrigger aria-label="Закрыть" />
+            <Modal.Header>
+              <Modal.Heading className="flex items-center gap-2 text-lg font-semibold">
                 <span className="min-w-0 truncate" data-testid="user-panel-name">
                   {user?.name ?? ''}
                 </span>
@@ -111,9 +106,9 @@ export function UserPanel({
                     выключена
                   </Chip>
                 )}
-              </Drawer.Heading>
-            </Drawer.Header>
-            <Drawer.Body className="pt-1">
+              </Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="pt-1">
               {!user ? (
                 loaded.error ? (
                   <p className="text-[13px] text-red-600">{loaded.error}</p>
@@ -175,8 +170,8 @@ export function UserPanel({
                   )}
                 </>
               )}
-            </Drawer.Body>
-            <Drawer.Footer className="flex items-center gap-2">
+            </Modal.Body>
+            <Modal.Footer className="flex items-center gap-2">
               <Tooltip>
                 <Button
                   isIconOnly
@@ -215,10 +210,8 @@ export function UserPanel({
               >
                 Выдать роль
               </Button>
-            </Drawer.Footer>
-          </SideDialog>
-        </SideContent>
-      </Drawer.Backdrop>
+            </Modal.Footer>
+          </ModalSheet>
 
       {user && (
         <GrantRoleDialog user={user} options={options} isOpen={granting} onClose={() => setGranting(false)} onGranted={changed} />

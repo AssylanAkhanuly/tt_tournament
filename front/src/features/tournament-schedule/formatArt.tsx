@@ -12,8 +12,8 @@ const BOX = 'fill-white stroke-neutral-300';
 function Slot({ x, y, w = 26, hot = false }: { x: number; y: number; w?: number; hot?: boolean }) {
   return (
     <g>
-      <rect x={x} y={y} width={w} height={12} rx={3} className={hot ? 'fill-brand-600 stroke-brand-600' : BOX} strokeWidth={1} />
-      <line x1={x + 4} x2={x + w - 4} y1={y + 6} y2={y + 6} className={hot ? 'stroke-brand-300' : 'stroke-neutral-200'} strokeWidth={1} />
+      <rect x={x} y={y} width={w} height={12} rx={3} className={hot ? 'fill-qtt-teal stroke-qtt-teal' : BOX} strokeWidth={1} />
+      <line x1={x + 4} x2={x + w - 4} y1={y + 6} y2={y + 6} className={hot ? 'stroke-qtt-sky' : 'stroke-neutral-200'} strokeWidth={1} />
     </g>
   );
 }
@@ -52,10 +52,10 @@ function Groups({ on }: { on: boolean }) {
   // «Группы» (протоколы «Ш4», «Ш6»): только групповой этап — таблицы групп «каждый с каждым», без плей-офф.
   const grid = (x: number, y: number, hot: boolean) => (
     <g key={`${x}-${y}`}>
-      <rect x={x} y={y} width={60} height={36} rx={4} className={hot ? 'fill-white stroke-brand-500' : BOX} strokeWidth={hot ? 1.5 : 1} />
+      <rect x={x} y={y} width={60} height={36} rx={4} className={hot ? 'fill-white stroke-qtt-teal' : BOX} strokeWidth={hot ? 1.5 : 1} />
       {[9, 18, 27].map((d) => <line key={'h' + d} x1={x} x2={x + 60} y1={y + d} y2={y + d} className="stroke-neutral-200" strokeWidth={1} />)}
       {[15, 30, 45].map((d) => <line key={'v' + d} x1={x + d} x2={x + d} y1={y} y2={y + 36} className="stroke-neutral-200" strokeWidth={1} />)}
-      {[0, 1, 2, 3].map((i) => <rect key={i} x={x + i * 15 + 4} y={y + i * 9 + 2.5} width={7} height={4} rx={1} className={hot && i === 0 ? 'fill-brand-500' : 'fill-neutral-200'} />)}
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={x + i * 15 + 4} y={y + i * 9 + 2.5} width={7} height={4} rx={1} className={hot && i === 0 ? 'fill-qtt-teal' : 'fill-neutral-200'} />)}
     </g>
   );
   return (
@@ -80,7 +80,7 @@ function DoubleElimination({ on }: { on: boolean }) {
       <text x={128} y={21} className="fill-neutral-400 text-[8px] font-semibold">1–2</text>
       {/* Нижняя сетка. */}
       <line x1={8} x2={152} y1={46} y2={46} className="stroke-neutral-200" strokeWidth={1} strokeDasharray="2 3" />
-      <path d="M23 32 V60 M61 24 V74" className="fill-none stroke-brand-300" strokeWidth={1.2} strokeDasharray="3 2" />
+      <path d="M23 32 V60 M61 24 V74" className="fill-none stroke-qtt-sky" strokeWidth={1.2} strokeDasharray="3 2" />
       <Slot x={12} y={58} w={22} />
       <Slot x={50} y={68} w={22} />
       <path d="M34 64 H42 V74 H50" className={LINE} strokeWidth={1.2} />

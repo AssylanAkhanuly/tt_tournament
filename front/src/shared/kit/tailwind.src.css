@@ -124,10 +124,10 @@
 }
 
 @theme {
-  --color-brand-50: #ebf8fc;
-  --color-brand-100: #d2f1f8;
-  --color-brand-200: #a7e3f1;
-  --color-brand-300: #6fd1e8;
+  --color-brand-50: #eef5f5;
+  --color-brand-100: #d9e7e7;
+  --color-brand-200: #b3cfd0;
+  --color-brand-300: #80b0b1;
   --color-brand-400: #3cc2df;
   --color-brand-500: #0ab3d7;
   --color-brand-600: #18244d;
@@ -136,10 +136,13 @@
   --color-brand-900: #0e173b;
   --color-brand-950: #0c1439;
 
-  --color-neutral-50: #f6f7f9;
-  --color-neutral-100: #eef0f4;
-  --color-neutral-200: #e1e5eb;
-  --color-neutral-300: #c9cfd8;
+  /* Светлые ступени (`neutral` 50–300 и `brand` 50–300) — оттенки песочного и бирюзового ✳ 27.12.2026 (замечание
+     владельца продукта: «цвета сломаны… на каждом экране»): прежние были холодными — серо-голубыми и голубыми — и на
+     песочном фоне выглядели чужими. Значения наши, подлежат утверждению. */
+  --color-neutral-50: #f8f6f3;
+  --color-neutral-100: #f1eee8;
+  --color-neutral-200: #ddd6c8;
+  --color-neutral-300: #cbc3b3;
   --color-neutral-400: #7c879a;
   --color-neutral-500: #68758a;
   --color-neutral-600: #58667b;
@@ -469,6 +472,17 @@
 }
 [data-app] :is(.ring-qtt-blue, .ring-brand-500, .ring-brand-600) {
   --tw-ring-color: var(--accent);
+}
+
+/* Выключенный тумблер ✳ 27.12.2026: светлая дорожка на белой карточке не видна. */
+[data-app] .switch:not([data-selected='true']) .switch__control {
+  background-color: var(--color-neutral-300);
+}
+
+/* Невыбранные кружок и флажок ✳ 27.12.2026: рамки поля до них не доходят, белое на белом не видно. */
+[data-app] .radio:not([data-selected='true']) .radio__control,
+[data-app] .checkbox:not([data-selected='true'], [data-indeterminate='true']) .checkbox__control {
+  border: 1.5px solid var(--color-neutral-400);
 }
 
 /* Крутилка страницы (`Spinner className="m-auto"`) — посередине экрана ✳ 16.12.2026 («загрузка — по центру»): у части

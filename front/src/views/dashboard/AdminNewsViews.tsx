@@ -497,7 +497,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
               disallowEmptySelection
               selectedKeys={[side]}
               onSelectionChange={(keys) => setSide([...keys][0] === 'comments' ? 'comments' : 'info')}
-              className="w-full shrink-0 [&>*]:flex-1 [&>*:not([data-selected])]:bg-white/10 [&>*:not([data-selected])]:text-white [&>[data-selected]]:bg-yellow-400 [&>[data-selected]]:text-sky-950"
+              className="w-full shrink-0 [&>*]:flex-1 [&>*:not([data-selected])]:bg-white [&>*:not([data-selected])]:text-sky-950 [&>[data-selected]]:bg-yellow-400 [&>[data-selected]]:text-sky-950"
             >
               <ToggleButton id="info" data-testid="news-side-info">
                 Инфо

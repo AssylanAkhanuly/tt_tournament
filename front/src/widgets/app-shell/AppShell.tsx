@@ -643,7 +643,7 @@ export function AppShell({
               (bleed ? 'overflow-hidden' : 'overflow-auto px-6 [&>*]:shrink-0 ' + (tabBar ? '' : 'pb-6 ') + (floating ? '' : 'pt-5')) +
               // Панель вкладок плавает поверх содержимого ✳ (14.12.2026, просьба владельца продукта: «без подложки»):
               // запас под неё — внутри прокрутки, а не полосой под областью; у `bleed` прокручивает первый ребёнок — ему.
-              (tabBar ? (bleed ? ' [&>*:first-child]:pb-[calc(96px+env(safe-area-inset-bottom))]' : ' pb-[calc(96px+env(safe-area-inset-bottom))]') : '') +
+              (tabBar ? (bleed ? ' [&>*:first-child]:pb-[calc(96px+env(safe-area-inset-bottom))] [&:has(+[data-testid=page-footer]:not(:empty))>*:first-child]:pb-0' : ' pb-[calc(96px+env(safe-area-inset-bottom))] [&:has(+[data-testid=page-footer]:not(:empty))]:pb-4') : '') +
               // Колонке видов — место слева, чтобы она не закрывала начало строк.
               (railViews ? ' pl-16' : '') +
               // Плавающей полосе действий — запас внизу прокрутки, чтобы последняя строка выходила из-под неё.
@@ -708,12 +708,14 @@ export function AppShell({
           {/* Полоса действий внизу: кнопки кабинета (`actions`) и экрана (`PageFooter`, порталом) ✳ (01.12.2026). */}
           {/* `floatActions` ✳ (17.12.2026, просьба владельца продукта: «кнопка — плавающей»): та же полоса, но слоем поверх
               содержимого — справа внизу стеклянной плашкой; на телефоне — во всю ширину с отступами. */}
+          {/* На телефоне полоса стоит над панелью вкладок ✳ (27.12.2026): панель плавает поверх и закрывала кнопки. */}
           <div
             ref={setFooter}
             className={
-              floatActions
-                ? 'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-end px-6 pb-[calc(20px+env(safe-area-inset-bottom))] empty:hidden max-md:px-4'
-                : 'flex shrink-0 items-center justify-end gap-2 px-6 py-3 empty:hidden max-md:px-4'
+              (floatActions
+                ? 'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-end px-6 empty:hidden max-md:px-4 ' + (tabBar ? '' : 'pb-[calc(20px+env(safe-area-inset-bottom))]')
+                : 'flex shrink-0 items-center justify-end gap-2 px-6 pt-3 empty:hidden max-md:px-4 ' + (tabBar ? '' : 'pb-3')) +
+              (tabBar ? 'pb-[calc(88px+env(safe-area-inset-bottom))]' : '')
             }
             data-testid="page-footer"
           >

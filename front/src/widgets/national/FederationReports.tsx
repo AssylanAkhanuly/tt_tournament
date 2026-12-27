@@ -7,7 +7,7 @@
    федерацию, — «Принять» или «Вернуть автору» с обязательным комментарием. Кнопки — по `canReceive` с
    сервера. HeroUI + Tailwind. */
 
-import { Button, Drawer, Label, TextArea, TextField } from '@heroui/react';
+import { Button, Label, Modal, TextArea, TextField } from '@heroui/react';
 import { useMemo, useState } from 'react';
 
 import {
@@ -21,7 +21,7 @@ import {
 } from '@/entities/national';
 import { useNarrow } from '@/shared/kit/app';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { TableTools } from '@/shared/ui/TableTools';
 
 import { FormDialog } from './PlanBoard';
@@ -105,16 +105,14 @@ function FederationDrawer({ report: r, onClose, onChanged }: { report: TravelRep
     onClose();
   };
   return (
-    <Drawer.Backdrop isOpen={r !== null} onOpenChange={(open) => !open && onClose()}>
-      <SideContent>
-        <SideDialog className="sm:w-[34rem]" data-testid="fed-report-drawer">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header>
-            <Drawer.Heading className="text-lg font-semibold">Рапорт</Drawer.Heading>
-          </Drawer.Header>
+    <ModalSheet isOpen={r !== null} onOpenChange={(open) => !open && onClose()} size="lg" testId="fed-report-drawer">
+          <Modal.CloseTrigger aria-label="Закрыть" />
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">Рапорт</Modal.Heading>
+          </Modal.Header>
           {r && (
             <>
-              <Drawer.Body className="flex flex-col gap-6">
+              <Modal.Body className="flex flex-col gap-6">
                 <ReportSheet report={r} />
                 <ReportHistory report={r} />
                 {error && (
@@ -122,9 +120,9 @@ function FederationDrawer({ report: r, onClose, onChanged }: { report: TravelRep
                     {error}
                   </p>
                 )}
-              </Drawer.Body>
+              </Modal.Body>
               {r.canReceive && (
-                <Drawer.Footer className="flex flex-wrap items-center justify-end gap-2">
+                <Modal.Footer className="flex flex-wrap items-center justify-end gap-2">
                   <ReturnDialog report={r} onDone={done} />
                   <Button
                     variant="primary"
@@ -142,13 +140,11 @@ function FederationDrawer({ report: r, onClose, onChanged }: { report: TravelRep
                   >
                     Принять
                   </Button>
-                </Drawer.Footer>
+                </Modal.Footer>
               )}
             </>
           )}
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+        </ModalSheet>
   );
 }
 

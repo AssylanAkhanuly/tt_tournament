@@ -5,9 +5,9 @@
    должность в этом турнире — со сменой тем же выбором, что при назначении.
    Действия — в подвале: «Профиль» (страница человека), «Убрать из турнира» (с
    подтверждением; в других турнирах он остаётся), «Сохранить». «Другие турниры»
-   сняты (решение владельца продукта). HeroUI `Drawer` + Tailwind. */
+   сняты (решение владельца продукта). Окно — `ModalSheet` ✳ 27.12.2026. HeroUI + Tailwind. */
 
-import { AlertDialog, Avatar, Button, Drawer, Spinner, Tooltip } from '@heroui/react';
+import { AlertDialog, Avatar, Button, Modal, Spinner, Tooltip } from '@heroui/react';
 import { UserMinus, UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -19,8 +19,7 @@ import {
   useRefereeCard,
   type RefereePosition,
 } from '@/entities/tournament';
-import { AlertSheet } from '@/shared/ui/ModalSheet';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 
 
 function Card({
@@ -47,12 +46,12 @@ function Card({
     if (card.data) setPosition(card.data.position);
   }, [card.data]);
 
-  if (card.error) return <Drawer.Body className="text-[13px] text-red-600">{card.error}</Drawer.Body>;
+  if (card.error) return <Modal.Body className="text-[13px] text-red-600">{card.error}</Modal.Body>;
   if (!card.data)
     return (
-      <Drawer.Body>
+      <Modal.Body>
         <Spinner className="mx-auto my-6 block" />
-      </Drawer.Body>
+      </Modal.Body>
     );
   const c = card.data;
   const changed = position !== null && position !== c.position;
@@ -72,7 +71,7 @@ function Card({
 
   return (
     <>
-      <Drawer.Body className="flex flex-col gap-6">
+      <Modal.Body className="flex flex-col gap-6">
         <div className="flex items-center gap-3" data-testid="referee-profile">
           <Avatar size="lg">
             <Avatar.Fallback>{c.name.slice(0, 1)}</Avatar.Fallback>
@@ -93,9 +92,9 @@ function Card({
             {error}
           </p>
         )}
-      </Drawer.Body>
+      </Modal.Body>
 
-      <Drawer.Footer className="flex items-center gap-2">
+      <Modal.Footer className="flex items-center gap-2">
         {/* Второстепенные действия — значками с подсказкой ✳ (решение владельца
             продукта); подпись — и в подсказке, и в `aria-label`. */}
         <Tooltip>
@@ -169,7 +168,7 @@ function Card({
         >
           Сохранить
         </Button>
-      </Drawer.Footer>
+      </Modal.Footer>
     </>
   );
 }
@@ -191,15 +190,11 @@ export function RefereeDrawer({
 }) {
   return (
     // Без обёртки-триггера: карточку открывает строка таблицы, а не кнопка.
-    <Drawer.Backdrop isOpen={userId !== null} onOpenChange={(open) => !open && onClose()}>
-      {/* Ширина — у самой панели: `Content` у HeroUI — полоса на весь экран,
-          прижимающая панель к правому краю; сузить её — увести панель влево. */}
-      <SideContent>
-        <SideDialog className="sm:w-[28rem]" data-testid="referee-drawer">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header>
-            <Drawer.Heading className="text-lg font-semibold">Судья</Drawer.Heading>
-          </Drawer.Header>
+    <ModalSheet isOpen={userId !== null} onOpenChange={(open) => !open && onClose()} testId="referee-drawer">
+          <Modal.CloseTrigger aria-label="Закрыть" />
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">Судья</Modal.Heading>
+          </Modal.Header>
           {userId && (
             <Card
               key={userId}
@@ -213,8 +208,6 @@ export function RefereeDrawer({
               }}
             />
           )}
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+        </ModalSheet>
   );
 }

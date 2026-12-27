@@ -12,7 +12,7 @@
    (сформировать заново) и «Отправить» с подтверждением; отправленное — только
    смотреть. Что можно — решает сервер (`schedule.canEdit`). HeroUI + Tailwind. */
 
-import { AlertDialog, Button, Chip, Drawer, I18nProvider, Input, Label, TextField, useOverlayState } from '@heroui/react';
+import { AlertDialog, Button, Chip, I18nProvider, Input, Label, Modal, TextField, useOverlayState } from '@heroui/react';
 import { Send, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -27,9 +27,8 @@ import {
 import { Clock, PlayDays, toneAt } from '@/features/tournament-schedule';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { DateInput } from '@/shared/ui/DateInput';
-import { AlertSheet } from '@/shared/ui/ModalSheet';
+import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
 
 export type TourScheduleView = 'list' | 'day';
 
@@ -124,16 +123,14 @@ function MatchEdit({ tour, match, onClose, onSaved }: { tour: TourDetail; match:
   }
 
   return (
-    <Drawer.Backdrop isOpen={!!match} onOpenChange={(open) => !open && onClose()}>
-      <SideContent>
-        <SideDialog className="sm:w-[26rem]" data-testid="tour-match-edit">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header className="border-b border-neutral-200 pb-4">
-            <Drawer.Heading className="text-lg font-semibold">
+    <ModalSheet isOpen={!!match} onOpenChange={(open) => !open && onClose()} testId="tour-match-edit">
+          <Modal.CloseTrigger aria-label="Закрыть" />
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">
               {match?.teamA.name} — {match?.teamB.name}
-            </Drawer.Heading>
-          </Drawer.Header>
-          <Drawer.Body className="flex flex-col gap-4 pt-5">
+            </Modal.Heading>
+          </Modal.Header>
+          <Modal.Body className="flex flex-col gap-4 pt-5">
             <DateInput inline label="День" value={day} onChange={setDay} testId="tour-match-day" />
             <div className="flex items-center justify-between gap-3">
               <span className="text-[14px] font-medium">Начало</span>
@@ -163,18 +160,16 @@ function MatchEdit({ tour, match, onClose, onSaved }: { tour: TourDetail; match:
                 {error}
               </p>
             )}
-          </Drawer.Body>
-          <Drawer.Footer className="flex justify-end gap-2">
+          </Modal.Body>
+          <Modal.Footer className="flex justify-end gap-2">
             <Button variant="tertiary" className="rounded-xl" onPress={onClose}>
               Отмена
             </Button>
             <Button variant="primary" className="rounded-xl" isDisabled={busy || !day} onPress={() => void save()} data-testid="tour-match-save">
               Сохранить
             </Button>
-          </Drawer.Footer>
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+          </Modal.Footer>
+        </ModalSheet>
   );
 }
 
@@ -502,14 +497,12 @@ export function TourSchedule({ tour, view, onChanged }: { tour: TourDetail; view
         />
       )}
       <MatchEdit tour={tour} match={editing} onClose={() => setEditing(null)} onSaved={onChanged} />
-      <Drawer.Backdrop isOpen={params.isOpen} onOpenChange={params.setOpen}>
-        <SideContent>
-          <SideDialog className="sm:w-[34rem]" data-testid="tour-schedule-params-drawer">
-            <Drawer.CloseTrigger aria-label="Закрыть" />
-            <Drawer.Header className="border-b border-neutral-200 pb-4">
-              <Drawer.Heading className="text-lg font-semibold">Параметры расписания</Drawer.Heading>
-            </Drawer.Header>
-            <Drawer.Body className="pt-5">
+      <ModalSheet isOpen={params.isOpen} onOpenChange={params.setOpen} size="lg" testId="tour-schedule-params-drawer">
+            <Modal.CloseTrigger aria-label="Закрыть" />
+            <Modal.Header>
+              <Modal.Heading className="text-lg font-semibold">Параметры расписания</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="pt-5">
               <ScheduleParams
                 tour={tour}
                 submitLabel="Сформировать заново"
@@ -518,10 +511,8 @@ export function TourSchedule({ tour, view, onChanged }: { tour: TourDetail; view
                   onChanged();
                 }}
               />
-            </Drawer.Body>
-          </SideDialog>
-        </SideContent>
-      </Drawer.Backdrop>
+            </Modal.Body>
+          </ModalSheet>
     </>
   );
 }

@@ -10,7 +10,7 @@
    - Строка и «Добавить» открывают панель справа (на телефоне — снизу): поля, картинка (JPG, PNG, WebP до 8 МБ),
      «Сохранить», «Опубликовать» / «Снять», «Удалить» с подтверждением. Новая — черновик. */
 
-import { AlertDialog, Button, Chip, Drawer, Input, Label, TextArea, TextField } from '@heroui/react';
+import { AlertDialog, Button, Chip, Input, Label, Modal, TextArea, TextField } from '@heroui/react';
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
@@ -18,9 +18,8 @@ import { SiteRequestError, type CollectionApi, type ContentItem } from '@/entiti
 import { useNarrow } from '@/shared/kit/app';
 import { useLoad } from '@/shared/lib/useLoad';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
-import { AlertSheet } from '@/shared/ui/ModalSheet';
+import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
 
 import { AdminShell } from './AdminShell';
 
@@ -188,9 +187,7 @@ export function AdminSiteCollectionView({ config }: { config: CollectionConfig }
         onRowAction={(i) => setEditing(i)}
         rowProps={(i) => ({ 'data-testid': t + '-row', 'data-title': config.title(i), 'data-published': String(i.is_published) })}
       />
-      <Drawer.Backdrop isOpen={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <SideContent>
-          <SideDialog className="sm:w-[32rem]" data-testid={t + '-editor'}>
+      <ModalSheet isOpen={editing !== null} onOpenChange={(open) => !open && setEditing(null)} size="lg" testId={t + '-editor'}>
             {editing !== null && (
               <Editor
                 key={editing === 'new' ? 'new' : editing.id}
@@ -200,9 +197,7 @@ export function AdminSiteCollectionView({ config }: { config: CollectionConfig }
                 onClose={() => setEditing(null)}
               />
             )}
-          </SideDialog>
-        </SideContent>
-      </Drawer.Backdrop>
+          </ModalSheet>
     </AdminShell>
   );
 }
@@ -281,14 +276,14 @@ function Editor({ config, initial, onChanged, onClose }: { config: CollectionCon
 
   return (
     <>
-      <Drawer.CloseTrigger aria-label="Закрыть" />
-      <Drawer.Header className="border-b border-neutral-200 pb-4">
-        <Drawer.Heading className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+      <Modal.CloseTrigger aria-label="Закрыть" />
+      <Modal.Header>
+        <Modal.Heading className="flex flex-wrap items-center gap-2 text-lg font-semibold">
           <span className="min-w-0 truncate">{item ? config.title(item) : config.newTitle}</span>
           <StateChip on={!!item?.is_published} testId={t + '-editor'} />
-        </Drawer.Heading>
-      </Drawer.Header>
-      <Drawer.Body className="flex flex-col gap-4 pt-5">
+        </Modal.Heading>
+      </Modal.Header>
+      <Modal.Body className="flex flex-col gap-4 pt-5">
         {item?.is_published && (
           <a href={config.siteHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 self-start text-[13px] text-brand-600 hover:underline" data-testid={t + '-open-site'}>
             На сайте <ExternalLink size={13} />
@@ -352,8 +347,8 @@ function Editor({ config, initial, onChanged, onClose }: { config: CollectionCon
             {error}
           </p>
         )}
-      </Drawer.Body>
-      <Drawer.Footer className="flex flex-wrap items-center gap-2">
+      </Modal.Body>
+      <Modal.Footer className="flex flex-wrap items-center gap-2">
         {item && (
           <Button size="sm" variant="tertiary" className="rounded-xl text-red-600" isDisabled={busy} onPress={() => setConfirm(true)} data-testid={t + '-delete'}>
             <Trash2 size={15} /> Удалить
@@ -373,7 +368,7 @@ function Editor({ config, initial, onChanged, onClose }: { config: CollectionCon
             </Button>
           )}
         </span>
-      </Drawer.Footer>
+      </Modal.Footer>
       <AlertSheet isOpen={confirm} onOpenChange={(open) => !open && setConfirm(false)} testId={t + '-confirm'}>
         <AlertDialog.Header>
           <AlertDialog.Icon status="danger" />

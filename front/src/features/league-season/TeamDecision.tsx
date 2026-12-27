@@ -7,11 +7,11 @@
    подаёт снова) и «Принять». У решённой заявки решение можно поменять — сервер
    примет, пока сезон не завершён. HeroUI + Tailwind. */
 
-import { Button, Drawer, Label, Spinner, TextArea, TextField } from '@heroui/react';
+import { Button, Label, Modal, Spinner, TextArea, TextField } from '@heroui/react';
 import { useState } from 'react';
 
 import { decideTeam, fetchTeam, TEAM_STATUS_LABEL, useLoad, type SeasonTeam } from '@/entities/league';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 export function TeamDecision({
   team,
@@ -60,14 +60,12 @@ export function TeamDecision({
   );
 
   return (
-    <Drawer.Backdrop isOpen={!!team} onOpenChange={(open) => !open && close()}>
-      <SideContent>
-        <SideDialog className="sm:w-[28rem]" data-testid="team-decision">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header className="border-b border-neutral-200 pb-4">
-            <Drawer.Heading className="text-lg font-semibold">{team?.name}</Drawer.Heading>
-          </Drawer.Header>
-          <Drawer.Body className="pt-2">
+    <ModalSheet isOpen={!!team} onOpenChange={(open) => !open && close()} testId="team-decision">
+          <Modal.CloseTrigger aria-label="Закрыть" />
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">{team?.name}</Modal.Heading>
+          </Modal.Header>
+          <Modal.Body className="pt-2">
             {team && (
               <>
                 {row('Клуб', team.clubName)}
@@ -102,8 +100,8 @@ export function TeamDecision({
                 )}
               </>
             )}
-          </Drawer.Body>
-          <Drawer.Footer className="flex justify-between gap-2">
+          </Modal.Body>
+          <Modal.Footer className="flex justify-between gap-2">
             <Button variant="ghost" className="rounded-xl" onPress={() => team && onOpenLeague(team.divisionId)}>
               Открыть лигу
             </Button>
@@ -139,9 +137,7 @@ export function TeamDecision({
                 Принять
               </Button>
             </div>
-          </Drawer.Footer>
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+          </Modal.Footer>
+        </ModalSheet>
   );
 }

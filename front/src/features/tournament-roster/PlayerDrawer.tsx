@@ -5,17 +5,16 @@
    судьи. Фото (или заглушка), имя, рейтинг до турнира и изменение за него,
    неявка. В подвале — значки с подсказкой «Профиль» и «Убрать из турнира» (с
    подтверждением; из начатого турнира сервер не уберёт и скажет почему).
-   HeroUI `Drawer` + Tailwind. */
+   Окно — `ModalSheet` ✳ 27.12.2026. HeroUI + Tailwind. */
 
-import { AlertDialog, Button, Chip, Drawer, Tooltip } from '@heroui/react';
+import { AlertDialog, Button, Chip, Modal, Tooltip } from '@heroui/react';
 import { UserMinus, UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import { removeParticipant, type TournamentParticipant } from '@/entities/tournament';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
-import { AlertSheet } from '@/shared/ui/ModalSheet';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 
 const num = (v: number | null, signed = false) =>
   v === null ? '—' : (signed && v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
@@ -63,25 +62,20 @@ export function PlayerDrawer({
   const p = player;
   return (
     // Без обёртки-триггера: карточку открывает строка таблицы, а не кнопка.
-    <Drawer.Backdrop
-      isOpen={p !== null}
+    <ModalSheet isOpen={p !== null}
       onOpenChange={(open) => {
         if (!open) {
           setError(null);
           onClose();
         }
-      }}
-    >
-      {/* Ширина — у самой панели: `Content` у HeroUI — полоса на весь экран. */}
-      <SideContent>
-        <SideDialog className="sm:w-[28rem]" data-testid="player-drawer">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header>
-            <Drawer.Heading className="text-lg font-semibold">Спортсмен</Drawer.Heading>
-          </Drawer.Header>
+      }} testId="player-drawer">
+          <Modal.CloseTrigger aria-label="Закрыть" />
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">Спортсмен</Modal.Heading>
+          </Modal.Header>
           {p && (
             <>
-              <Drawer.Body className="flex flex-col gap-6">
+              <Modal.Body className="flex flex-col gap-6">
                 <div className="flex items-center gap-3" data-testid="player-profile">
                   <PersonAvatar name={p.name} src={p.avatar} size="lg" id={p.userId} sex={p.sex} />
                   <div className="min-w-0 leading-tight">
@@ -102,9 +96,9 @@ export function PlayerDrawer({
                     {error}
                   </p>
                 )}
-              </Drawer.Body>
+              </Modal.Body>
 
-              <Drawer.Footer className="flex items-center gap-2">
+              <Modal.Footer className="flex items-center gap-2">
                 <Tooltip>
                   <Button
                     isIconOnly
@@ -152,11 +146,9 @@ export function PlayerDrawer({
                         </AlertDialog.Footer>
                       </AlertSheet>
                 </AlertDialog>
-              </Drawer.Footer>
+              </Modal.Footer>
             </>
           )}
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+        </ModalSheet>
   );
 }

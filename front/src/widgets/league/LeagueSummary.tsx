@@ -84,7 +84,7 @@ function Row({
         </span>
       </div>
       {open && (
-        <div className="border-b border-neutral-200 bg-white/5 px-6 py-2 max-md:px-4" data-testid="league-tours">
+        <div className="border-b border-neutral-200 bg-(--surface) px-6 py-2 max-md:px-4" data-testid="league-tours">
           {tours.length === 0 && <p className="py-2 text-[13px] text-neutral-500">Туров нет</p>}
           {tours.map((t) => (
             <div key={t.id} className="grid grid-cols-[4.5rem_1fr_1.4fr_auto] items-center gap-3 py-1.5 text-[13px]" data-testid="league-tour-row">
@@ -135,7 +135,7 @@ export function LeagueSummary({
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="season-leagues">
       <div className="flex shrink-0 items-center justify-end gap-2 px-6 py-3 max-md:px-4">{actions}</div>
-      <div className="grid grid-cols-[minmax(10rem,1fr)_minmax(8rem,0.4fr)] gap-4 border-y border-neutral-200 bg-white/5 px-6 py-2 text-[12px] font-medium text-neutral-500 max-md:hidden">
+      <div className="grid grid-cols-[minmax(10rem,1fr)_minmax(8rem,0.4fr)] gap-4 border-y border-neutral-200 bg-(--surface) px-6 py-2 text-[12px] font-medium text-neutral-500 max-md:hidden">
         <span>Лига</span>
         <span>Ближайший</span>
       </div>

@@ -343,8 +343,8 @@ export function NewsFeed() {
         streams={streams}
         tail={
           <>
-            {failed && <p className="m-0 py-6 text-center text-[13px] text-white/60">{failed}</p>}
-            {count === 0 && <p className="m-0 py-16 text-center text-[14px] text-white/60">{t('no_news')}</p>}
+            {failed && <p className="m-0 py-6 text-center text-[13px] text-neutral-600">{failed}</p>}
+            {count === 0 && <p className="m-0 py-16 text-center text-[14px] text-neutral-600">{t('no_news')}</p>}
             {more && !failed && desktop && (
               <div ref={sentinel} className="grid place-items-center py-6">
                 <Spinner size="sm" />

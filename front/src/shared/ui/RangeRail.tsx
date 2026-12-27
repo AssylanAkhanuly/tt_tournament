@@ -77,13 +77,13 @@ export function RangeRail({
       aria-valuetext={items[Math.max(0, Math.min(n - 1, value))]?.top}
       onPointerDown={drag(end)}
       onKeyDown={key(end)}
-      className={'absolute top-1/2 z-10 h-7 w-2.5 -translate-y-1/2 cursor-ew-resize touch-none rounded-full bg-brand-600 shadow outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ' + (side === 'left' ? '-left-[5px]' : '-right-[5px]')}
+      className={'absolute top-1/2 z-10 h-7 w-2.5 -translate-y-1/2 cursor-ew-resize touch-none rounded-full bg-qtt-teal shadow outline-none focus-visible:ring-2 focus-visible:ring-qtt-teal/40 ' + (side === 'left' ? '-left-[5px]' : '-right-[5px]')}
       data-testid={testId ? testId + '-' + end : undefined}
     />
   );
   return (
-    <div className="flex h-16 items-stretch overflow-hidden rounded-2xl bg-neutral-100" role="group" aria-label={label} data-testid={testId}>
-      <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Раньше" className="flex w-9 shrink-0 items-center justify-center text-neutral-600 hover:bg-neutral-200 disabled:opacity-30">
+    <div className="flex h-16 items-stretch overflow-hidden rounded-2xl bg-(--surface)" role="group" aria-label={label} data-testid={testId}>
+      <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Раньше" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
         <ChevronLeft size={18} />
       </button>
       <div ref={track} className="relative grid flex-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
@@ -91,7 +91,7 @@ export function RangeRail({
         {to >= 0 && from <= n - 1 && (
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-y-1.5 rounded-xl bg-white shadow-sm ring-2 ring-brand-600"
+            className="pointer-events-none absolute inset-y-1.5 rounded-xl bg-white shadow-sm ring-2 ring-qtt-teal"
             style={{ left: `calc(${(a / n) * 100}% + 2px)`, width: `calc(${((b - a + 1) / n) * 100}% - 4px)` }}
           />
         )}
@@ -102,12 +102,12 @@ export function RangeRail({
               key={it.key}
               type="button"
               onClick={() => pick(i)}
-              className={'relative flex min-w-0 flex-col items-center justify-center leading-tight ' + (on ? 'text-neutral-900' : 'text-neutral-400 hover:text-neutral-700')}
+              className={'relative flex min-w-0 flex-col items-center justify-center leading-tight ' + (on ? 'text-neutral-900' : 'text-neutral-600 hover:text-sky-950')}
               data-testid={testId ? testId + '-item' : undefined}
               data-on={on || undefined}
             >
               <span className={'truncate text-[14px] tabular-nums ' + (on ? 'font-semibold' : 'font-medium')}>{it.top}</span>
-              {it.bottom && <span className={'truncate text-[11px] ' + (on ? 'text-brand-600' : '')}>{it.bottom}</span>}
+              {it.bottom && <span className={'truncate text-[11px] ' + (on ? 'text-qtt-teal' : '')}>{it.bottom}</span>}
             </button>
           );
         })}
@@ -118,7 +118,7 @@ export function RangeRail({
           <span className="absolute inset-y-0" style={{ left: `calc(${((b + 1) / n) * 100}% - 2px)` }}>{handle('to', 'left', 'Конец', to)}</span>
         )}
       </div>
-      <button type="button" onClick={onNext} disabled={!onNext} aria-label="Позже" className="flex w-9 shrink-0 items-center justify-center bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-30">
+      <button type="button" onClick={onNext} disabled={!onNext} aria-label="Позже" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
         <ChevronRight size={18} />
       </button>
     </div>
@@ -154,8 +154,8 @@ export function ToggleRail({
     else runs.push([i, i]);
   });
   return (
-    <div className="flex h-16 items-stretch overflow-hidden rounded-2xl bg-neutral-100" role="group" aria-label={label} data-testid={testId}>
-      <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Раньше" className="flex w-9 shrink-0 items-center justify-center text-neutral-600 hover:bg-neutral-200 disabled:opacity-30">
+    <div className="flex h-16 items-stretch overflow-hidden rounded-2xl bg-(--surface)" role="group" aria-label={label} data-testid={testId}>
+      <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Раньше" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
         <ChevronLeft size={18} />
       </button>
       <div className="relative grid flex-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
@@ -163,7 +163,7 @@ export function ToggleRail({
           <span
             key={a}
             aria-hidden
-            className="pointer-events-none absolute inset-y-1.5 rounded-xl bg-white shadow-sm ring-2 ring-brand-600"
+            className="pointer-events-none absolute inset-y-1.5 rounded-xl bg-white shadow-sm ring-2 ring-qtt-teal"
             style={{ left: `calc(${(a / n) * 100}% + 2px)`, width: `calc(${((b - a + 1) / n) * 100}% - 4px)` }}
           />
         ))}
@@ -175,17 +175,17 @@ export function ToggleRail({
             aria-checked={on[i]}
             aria-label={it.top + (it.bottom ? ' ' + it.bottom : '')}
             onClick={() => onToggle(i)}
-            className={'relative flex min-w-0 flex-col items-center justify-center leading-tight ' + (on[i] ? 'text-neutral-900' : 'text-neutral-400 hover:text-neutral-700')}
+            className={'relative flex min-w-0 flex-col items-center justify-center leading-tight ' + (on[i] ? 'text-neutral-900' : 'text-neutral-600 hover:text-sky-950')}
             data-testid={testId ? testId + '-item' : undefined}
             data-key={it.key}
             data-on={on[i] || undefined}
           >
             <span className={'truncate text-[14px] tabular-nums ' + (on[i] ? 'font-semibold' : 'font-medium')}>{it.top}</span>
-            {it.bottom && <span className={'truncate text-[11px] ' + (on[i] ? 'text-brand-600' : '')}>{it.bottom}</span>}
+            {it.bottom && <span className={'truncate text-[11px] ' + (on[i] ? 'text-qtt-teal' : '')}>{it.bottom}</span>}
           </button>
         ))}
       </div>
-      <button type="button" onClick={onNext} disabled={!onNext} aria-label="Позже" className="flex w-9 shrink-0 items-center justify-center bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-30">
+      <button type="button" onClick={onNext} disabled={!onNext} aria-label="Позже" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
         <ChevronRight size={18} />
       </button>
     </div>

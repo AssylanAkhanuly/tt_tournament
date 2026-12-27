@@ -5,12 +5,12 @@
    состояние. «Новый рапорт» — у тех, кто пишет (`canWrite`): мероприятие из
    календаря подготовки, группа, спортсмены (старшему тренеру региона —
    только своего региона, решает сервер), текст и/или файл. Строка открывает
-   панель справа: **сам рапорт** — шапка, текст, поимённый состав, файл — и
+   окно: **сам рапорт** — шапка, текст, поимённый состав, файл — и
    история согласования; там же решение главного тренера («Согласовать»,
    «Вернуть на доработку», «Отклонить» — последние два с комментарием) или
    доработка автором. HeroUI + Tailwind. */
 
-import { Button, Drawer, Label, ListBox, Modal, SearchField, Spinner, TextArea, TextField, useOverlayState } from '@heroui/react';
+import { Button, Label, ListBox, Modal, SearchField, Spinner, TextArea, TextField, useOverlayState } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 
@@ -34,7 +34,6 @@ import { Picker } from '@/shared/ui/Picker';
 
 import { FormDialog } from './PlanBoard';
 import { ReportHistory, ReportSheet, ReportStatusChip } from './ReportSheet';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
 
 const GROUPS = (Object.keys(AGE_GROUP_LABEL) as AgeGroup[]).map((g) => ({ id: g, label: AGE_GROUP_LABEL[g] }));
 
@@ -259,23 +258,21 @@ function ReportDrawer({ report, onClose, onChanged }: { report: TravelReport | n
   };
   const r = report;
   return (
-    <Drawer.Backdrop isOpen={r !== null} onOpenChange={(open) => !open && onClose()}>
-      <SideContent>
-        <SideDialog className="sm:w-[34rem]" data-testid="report-drawer">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header>
-            <Drawer.Heading className="text-lg font-semibold">Рапорт</Drawer.Heading>
-          </Drawer.Header>
+    <ModalSheet isOpen={r !== null} onOpenChange={(open) => !open && onClose()} size="lg" testId="report-drawer">
+          <Modal.CloseTrigger aria-label="Закрыть" />
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">Рапорт</Modal.Heading>
+          </Modal.Header>
           {r && (
             <>
-              <Drawer.Body className="flex flex-col gap-6">
+              <Modal.Body className="flex flex-col gap-6">
                 {/* Лист рапорта: решают по тому, что в нём написано. */}
                 <ReportSheet report={r} />
                 <ReportHistory report={r} />
                 {error && <p className="m-0 text-[13px] text-red-600">{error}</p>}
-              </Drawer.Body>
+              </Modal.Body>
               {(r.canDecide || r.canResubmit) && (
-                <Drawer.Footer className="flex flex-wrap items-center justify-end gap-2">
+                <Modal.Footer className="flex flex-wrap items-center justify-end gap-2">
                   {r.canDecide && (
                     <>
                       <CommentDecision report={r} decision="reject" label="Отклонить" onDone={done} />
@@ -295,13 +292,11 @@ function ReportDrawer({ report, onClose, onChanged }: { report: TravelReport | n
                     </>
                   )}
                   {r.canResubmit && <ResubmitDialog report={r} onDone={done} />}
-                </Drawer.Footer>
+                </Modal.Footer>
               )}
             </>
           )}
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+        </ModalSheet>
   );
 }
 

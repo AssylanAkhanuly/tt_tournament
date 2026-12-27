@@ -69,13 +69,19 @@ test('главный судья: черновик расписания, прав
     await expect(админ.getByTestId('results-way-manual')).toBeEnabled();
     await expect(админ.getByTestId('schedule-build')).toHaveCount(0);
 
-    // ── Главный судья: «Должности» → «Главный судья» в кабинете судьи, его турнир, «Расписание» ──
+    // ── Главный судья: турнир из календаря судьи открывается его работой, «Расписание» ──
     await page.context().clearCookies(); // окно было под администратором (заведение турнира)
     await войти(page, E2E_REFEREE);
     await page.waitForURL((url) => url.pathname === '/referee');
-    // Должность — пункт группы «Должности» в сайдбаре судьи, а не отдельная роль ✳ 13.12.2026.
-    await page.getByRole('button', { name: 'Главный судья', exact: true }).click();
-    await page.waitForURL((url) => url.pathname === '/chief');
+    // Должность — отметкой у турнира в календаре, пунктов должностей в сайдбаре нет ✳ 27.12.2026.
+    await page.goto('/referee/calendar?view=table');
+    await expect(page.getByText('Должности', { exact: true })).toHaveCount(0);
+    const моя = page.locator('[data-testid="tournament-table-row"]').filter({ has: page.getByTestId('tournament-position').filter({ hasText: 'Главный судья соревнований' }) });
+    await expect(моя.first()).toBeVisible();
+    await expect(page.getByTestId('tournament-unpublished')).toHaveCount(0);
+    // Страница судьи назначенного ведёт на рабочую страницу, а не предлагает заявку.
+    await page.goto(`/referee/tournaments/${id}`);
+    await page.waitForURL((url) => url.pathname === `/chief/tournaments/${id}/info`);
     await page.goto(`/chief/tournaments/${id}`);
     await page.waitForURL((url) => url.pathname === `/chief/tournaments/${id}/info`);
     // Сайдбар — разделы кабинета, разделы турнира — вкладками вверху, без заголовка ✳ (23.11.2026).

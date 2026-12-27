@@ -7,9 +7,9 @@
    заняты). Действия — в подвале: «Профиль» значком, «Отклонить» и «Назначить»;
    у решённой заявки — только «Профиль». Назначенный встаёт в коллегию турнира;
    после решения карточка закрывается, решение видно в строке.
-   HeroUI `Drawer` + Tailwind. */
+   Окно — `ModalSheet` ✳ 27.12.2026. HeroUI + Tailwind. */
 
-import { Avatar, Button, Chip, Drawer, Tooltip } from '@heroui/react';
+import { Avatar, Button, Chip, Modal, Tooltip } from '@heroui/react';
 import { UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -22,7 +22,7 @@ import {
   type RefereeApplication,
   type RefereePosition,
 } from '@/entities/tournament';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 const STATUS: Record<ApplicationStatus, { label: string; color: 'warning' | 'success' | 'danger' }> = {
   pending: { label: 'Ждёт решения', color: 'warning' },
@@ -66,7 +66,7 @@ function Card({
 
   return (
     <>
-      <Drawer.Body className="flex flex-col gap-6">
+      <Modal.Body className="flex flex-col gap-6">
         <div className="flex items-center gap-3" data-testid="application-profile">
           <Avatar size="lg">
             <Avatar.Fallback>{a.name.slice(0, 1)}</Avatar.Fallback>
@@ -101,9 +101,9 @@ function Card({
             {error}
           </p>
         )}
-      </Drawer.Body>
+      </Modal.Body>
 
-      <Drawer.Footer className="flex items-center gap-2">
+      <Modal.Footer className="flex items-center gap-2">
         <Tooltip>
           <Button
             isIconOnly
@@ -140,7 +140,7 @@ function Card({
             </Button>
           </>
         )}
-      </Drawer.Footer>
+      </Modal.Footer>
     </>
   );
 }
@@ -163,14 +163,11 @@ export function ApplicationDrawer({
 }) {
   return (
     // Без обёртки-триггера: карточку открывает строка таблицы, а не кнопка.
-    <Drawer.Backdrop isOpen={application !== null} onOpenChange={(open) => !open && onClose()}>
-      {/* Ширина — у самой панели: `Content` у HeroUI — полоса на весь экран. */}
-      <SideContent>
-        <SideDialog className="sm:w-[28rem]" data-testid="application-drawer">
-          <Drawer.CloseTrigger aria-label="Закрыть" />
-          <Drawer.Header>
-            <Drawer.Heading className="text-lg font-semibold">Заявка</Drawer.Heading>
-          </Drawer.Header>
+    <ModalSheet isOpen={application !== null} onOpenChange={(open) => !open && onClose()} testId="application-drawer">
+          <Modal.CloseTrigger aria-label="Закрыть" />
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">Заявка</Modal.Heading>
+          </Modal.Header>
           {application && (
             <Card
               key={application.id + application.status}
@@ -180,8 +177,6 @@ export function ApplicationDrawer({
               onDecided={onDecided}
             />
           )}
-        </SideDialog>
-      </SideContent>
-    </Drawer.Backdrop>
+        </ModalSheet>
   );
 }

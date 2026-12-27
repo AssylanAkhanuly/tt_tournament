@@ -7,13 +7,13 @@
    изменений — в «Публикациях» турнира, user: «не показывать подробности, только название»), галочки (по умолчанию все),
    общий комментарий и «Опубликовать». Сервер — `calendarPublishRoute` (`server/tournaments/core.ts`). */
 
-import { Button, Checkbox, Chip, Drawer, Label, Spinner, TextArea, TextField, useOverlayState } from '@heroui/react';
+import { Button, Checkbox, Chip, Label, Modal, Spinner, TextArea, TextField, useOverlayState } from '@heroui/react';
 import { Send } from 'lucide-react';
 import { useState } from 'react';
 
 import { fetchPendingPublications, publishCalendar, tournamentDate, type PendingPublication } from '@/entities/tournament';
 import { useLoad } from '@/shared/lib/useLoad';
-import { SideContent, SideDialog } from '@/shared/ui/SidePanel';
+import { ModalSheet } from '@/shared/ui/ModalSheet';
 
 
 function Panel({ onPublished }: { onPublished: () => void }) {
@@ -44,7 +44,7 @@ function Panel({ onPublished }: { onPublished: () => void }) {
 
   return (
     <>
-      <Drawer.Body className="flex flex-col gap-4 pt-5">
+      <Modal.Body className="flex flex-col gap-4 pt-5">
         {!pending.data && !pending.error && <Spinner className="m-auto self-center" />}
         {pending.error && <p className="text-[13px] text-red-600">{pending.error}</p>}
         {pending.data && !list.length && <p className="text-[13px] text-neutral-500" data-testid="calendar-publish-empty">Всё опубликовано</p>}
@@ -73,13 +73,13 @@ function Panel({ onPublished }: { onPublished: () => void }) {
           </TextField>
         )}
         {error && <p className="text-[13px] text-red-600">{error}</p>}
-      </Drawer.Body>
+      </Modal.Body>
       {list.length > 0 && (
-        <Drawer.Footer className="flex justify-end gap-2">
+        <Modal.Footer className="flex justify-end gap-2">
           <Button variant="primary" className="rounded-xl" isDisabled={busy || !chosen.length} onPress={() => void publish()} data-testid="calendar-publish-submit">
             <Send size={15} /> Опубликовать{chosen.length ? ` (${chosen.length})` : ''}
           </Button>
-        </Drawer.Footer>
+        </Modal.Footer>
       )}
     </>
   );
@@ -90,22 +90,18 @@ function Panel({ onPublished }: { onPublished: () => void }) {
 export function CalendarPublish({ count, onPublished }: { count: number; onPublished: () => void }) {
   const state = useOverlayState();
   return (
-    <Drawer state={state}>
+    <Modal state={state}>
       <Button size="sm" variant={count ? 'primary' : 'outline'} className="rounded-xl" isDisabled={!count} data-testid="calendar-publish-open" data-count={count}>
         <Send size={15} /> <span className="max-md:sr-only">Опубликовать</span>
         {count > 0 && <span className="ml-0.5 rounded-full bg-rose-600 px-1.5 text-[11px] font-semibold leading-4 text-white">{count}</span>}
       </Button>
-      <Drawer.Backdrop>
-        <SideContent>
-          <SideDialog className="sm:w-[32rem]" data-testid="calendar-publish-panel">
-            <Drawer.CloseTrigger aria-label="Закрыть" />
-            <Drawer.Header className="border-b border-neutral-200 pb-4">
-              <Drawer.Heading className="text-lg font-semibold">Публикация календаря</Drawer.Heading>
-            </Drawer.Header>
+      <ModalSheet size="lg" testId="calendar-publish-panel">
+            <Modal.CloseTrigger aria-label="Закрыть" />
+            <Modal.Header>
+              <Modal.Heading className="text-lg font-semibold">Публикация календаря</Modal.Heading>
+            </Modal.Header>
             {state.isOpen && <Panel onPublished={onPublished} />}
-          </SideDialog>
-        </SideContent>
-      </Drawer.Backdrop>
-    </Drawer>
+          </ModalSheet>
+    </Modal>
   );
 }
