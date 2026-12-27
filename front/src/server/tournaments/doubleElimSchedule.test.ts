@@ -36,6 +36,13 @@ describe('double elimination schedule', () => {
     expect(all.every((m) => refs.has(m.refereeId!))).toBe(true);
   });
 
+  it('four players: lower matches that will never have a pair get no time and do not block the approval', async () => {
+    const w = await double({ players: 4 });
+    expect((await reload(w.t.id))!.scheduleStatus).toBe('final');
+    const idle = (await playoffMatchesOf(w.t.id)).filter((m) => m.status !== 'finished' && !m.scheduledAt).map((m) => m.matchNumber);
+    expect(idle.sort((a, b) => a - b)).toEqual([10, 11]);
+  });
+
   it('no match is before the matches that feed it — a lower match waits for both its inputs', async () => {
     const w = await double({ finalize: false });
     const all = await playoffMatchesOf(w.t.id);

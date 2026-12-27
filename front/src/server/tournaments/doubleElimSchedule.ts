@@ -21,16 +21,20 @@ import { aware, person, playSlots, tableReferees, type PlayDay } from './schedul
    сетки: матч нижней сетки раскладывается только после всех, кто его питает. Дальше — общий путь расписания:
    «На согласование», утверждение ГСК, турнир идёт, счёт ведёт судья стола (`scoring.ts`, номер отрицательный). */
 
-/** Черновик: сетка федерации и время, стол, судья каждому матчу. Не влезает в игровые дни — ошибка с числами. */
-export async function buildDoubleSchedule(x: Exec, t: Tournament, players: string[], o: { tables: number; minutes: number; days: PlayDay[] }) {
-  await generateSheetBracket(x, t, players, { autoTables: false });
-  const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
-  const jobs = graphJobs(rows.map((m) => ({
+/** Матчи, которые будут сыграны: без проходов при заведении и без тех, где второго игрока не будет никогда. */
+const toPlay = (rows: MatchRow[]) =>
+  graphJobs(rows.map((m) => ({
     id: m.id, round: m.roundNumber, players: [m.player1Id, m.player2Id],
     winnerTo: m.winnerNextId ? ([m.winnerNextId, m.winnerNextSlot as 1 | 2] as [number, 1 | 2]) : null,
     loserTo: m.loserNextId ? ([m.loserNextId, m.loserNextSlot as 1 | 2] as [number, 1 | 2]) : null,
     finished: m.status === FINISHED, winnerId: m.winnerId,
   })));
+
+/** Черновик: сетка федерации и время, стол, судья каждому матчу. Не влезает в игровые дни — ошибка с числами. */
+export async function buildDoubleSchedule(x: Exec, t: Tournament, players: string[], o: { tables: number; minutes: number; days: PlayDay[] }) {
+  await generateSheetBracket(x, t, players, { autoTables: false });
+  const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
+  const jobs = toPlay(rows);
   const refs = t.noTableReferees ? [] : (await tableReferees(x, t)).map((r) => r.id);
   const placed = assignPlayoff(jobs, o.tables, refs);
   if (!placed.length) return;
@@ -40,10 +44,13 @@ export async function buildDoubleSchedule(x: Exec, t: Tournament, players: strin
   }
 }
 
-/** Матчи черновика, которым нужны время и судья: все, кроме сыгранных при заведении проходов. У турнира «без судей
-    стола» ✳ (07.12.2026) судья не нужен. */
-export const unscheduled = (rows: MatchRow[], noReferees = false) =>
-  rows.filter((m) => m.status !== FINISHED && (m.scheduledAt === null || (!noReferees && m.refereeId === null)));
+/** Матчи черновика, которым нужны время и судья, — те же, что раскладывает `buildDoubleSchedule`. ✳ 27.12.2026: при
+    малом составе матч нижней сетки с одним возможным игроком времени не получает (закроется проходом сам), а считался
+    неразложенным — расписание было не утвердить. У турнира «без судей стола» ✳ (07.12.2026) судья не нужен. */
+export const unscheduled = (rows: MatchRow[], noReferees = false) => {
+  const played = new Set(toPlay(rows).map((j) => j.key));
+  return rows.filter((m) => played.has(m.id) && (m.scheduledAt === null || (!noReferees && m.refereeId === null)));
+};
 
 /** Сетка для экрана: встречи по разделам с номерами федерации и строки расписания — матчи с известной парой. */
 export async function doubleView(x: Exec, t: Tournament) {
