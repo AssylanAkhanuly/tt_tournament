@@ -29,6 +29,7 @@ import { fio, num2, type ListImportResult, type NewAthlete, type RatingList, typ
 import { useNarrow } from '@/shared/kit/app';
 import { downloadFile } from '@/shared/lib/download';
 import { useInSiteFrame } from '@/shared/lib/siteFrame';
+import { FIELD_BUTTON, FIELD_OFF } from '@/shared/ui/siteField';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { TableTools, type TableAction } from '@/shared/ui/TableTools';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
@@ -286,7 +287,7 @@ export function RatingTable({
       error={error ? 'Рейтинг не загрузился: ' + error : null}
       empty="По такому отбору никого нет"
       search={{ placeholder: 'Фамилия или регион' }}
-      filters={<TableTools place="filters" groups={groups} actions={actions} />}
+      filters={<TableTools place="filters" groups={groups} actions={actions} site={inSite} />}
       actions={
         <>
           {onView && <ViewToggle cards={cards} onChange={onView} testIds={{ cards: 'rating-view-cards', table: 'rating-view-table' }} />}
@@ -297,7 +298,7 @@ export function RatingTable({
                 type="button"
                 onClick={() => download(exportHref)}
                 aria-label="Выгрузить в Excel"
-                className="inline-flex shrink-0 cursor-pointer items-center gap-2 border border-neutral-200 bg-white px-5 font-[inherit] text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+                className={`${FIELD_BUTTON} gap-2 ${FIELD_OFF}`}
                 data-testid="rating-export"
               >
                 <Download className="size-4" aria-hidden /> Excel

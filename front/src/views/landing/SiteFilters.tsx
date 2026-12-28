@@ -7,10 +7,9 @@ import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 import { useNarrow } from '@/shared/lib/useNarrow';
+import { FIELD_BUTTON, FIELD_OFF, FIELD_ON } from '@/shared/ui/siteField';
 
 import { hrefWith, type Params } from './calendarParts';
-
-import { FIELD_BUTTON, FIELD_OFF, FIELD_ON } from './SiteFrame';
 
 /** Группа отбора меню «Фильтр»: подпись, параметр адреса и значения (`[значение, подпись]`; первым идёт «Все» — без параметра; `all` — другая его подпись). */
 export type FilterMenuGroup = { label: string; name: string; options: [string, string][]; all?: string };

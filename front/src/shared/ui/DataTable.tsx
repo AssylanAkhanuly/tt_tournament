@@ -22,6 +22,7 @@ import { SearchField, Table, type SortDescriptor } from '@heroui/react';
 import { Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { SiteSearch } from './siteField';
 import { SortIcon, TablePagination } from './table';
 import { Loading } from './Loading';
 
@@ -120,8 +121,8 @@ export function DataTable<T>({
   cards?: (rows: T[]) => ReactNode;
   /** Без белой подложки — внутри доски (`widgets/content-desk`) ✳ 12.12.2026. */
   bare?: boolean;
-  /** Таблица на странице сайта ✳ (12.12.2026, просьба владельца продукта: «поиск — как в новостях»): полоса по центру,
-      поиск — серая «таблетка» с «Найти», отбор и действия рядом той же формы. Ищет по-прежнему на ходу. */
+  /** Таблица на странице сайта ✳ (12.12.2026, просьба владельца продукта: «поиск — как в новостях»): поиск и
+      отбор — полосой страниц сайта (`siteField`). Ищет по-прежнему на ходу. */
   site?: boolean;
 }) {
   const [ownQuery, setOwnQuery] = useState('');
@@ -172,30 +173,17 @@ export function DataTable<T>({
     // поиск, отбор и кнопки — отдельными элементами над узором, стеклом обёрнута только сама таблица.
     <div className={'relative flex min-h-0 flex-1 flex-col ' + (bare || site ? '' : 'gap-3 md:m-3')} data-testid={testId}>
       {site && (search || filters || actions) ? (
-        // ✳ 20.12.2026 — новый вид сайта: поиск и кнопки белыми таблетками, как у календаря и документов (`HeroSearch`).
-        <div className="flex shrink-0 items-center gap-2 px-3 pt-4 pb-8 md:flex-wrap md:px-8 md:pt-5 md:pb-10 [&>:not(form)_button]:h-14 [&>:not(form)_button]:rounded-full [&>:not(form)_button]:border-0 [&>:not(form)_button]:bg-white max-md:[&>:not(form)_button]:w-14 max-md:[&>:not(form)_button]:min-w-14 max-md:[&>:not(form)_button]:p-0 md:[&>:not(form)_button]:px-6 [&>:not(form)_button]:text-[0.9375rem] [&>:not(form)_button]:text-sky-950 [&>:not(form)_button]:hover:bg-(--pv-accent) [&>:not(form)_button]:hover:text-(--pv-on) [&>:not(form)_button_svg]:text-(--pv-accent) [&>:not(form)_button:hover_svg]:text-(--pv-on) [&>button]:h-14 [&>button]:rounded-full [&>button]:border-0 [&>button]:bg-white max-md:[&>button]:w-14 max-md:[&>button]:min-w-14 max-md:[&>button]:p-0 md:[&>button]:px-6 [&>button]:text-[0.9375rem] [&>button]:text-sky-950 [&>button]:hover:bg-(--pv-accent) [&>button]:hover:text-(--pv-on) [&>button_svg]:text-(--pv-accent) [&>button:hover_svg]:text-(--pv-on)" data-testid="table-site-bar">
+        // Полоса — та же, что у остальных страниц сайта (`shared/ui/siteField`) ✳ 28.12.2026.
+        <div className="flex shrink-0 items-center gap-2 px-3 pt-4 pb-8 md:flex-wrap md:px-8 md:pt-5 md:pb-10" data-testid="table-site-bar">
           {search && (
-            <form
-              role="search"
-              className="flex h-14 w-full min-w-0 flex-1 items-center gap-2 rounded-full bg-white pr-1 pl-6 outline-offset-2 outline-sky-950 focus-within:outline-2 md:max-w-md md:flex-1"
+            <SiteSearch
+              input={{ value: query, onChange: (e) => onQuery(e.target.value), placeholder: search.placeholder, 'data-testid': search.testId }}
               onSubmit={(e) => {
                 e.preventDefault();
                 // Отбор уже применён — на телефоне убираем клавиатуру, чтобы показать строки.
                 (document.activeElement as HTMLElement | null)?.blur();
               }}
-            >
-              <input
-                value={query}
-                onChange={(e) => onQuery(e.target.value)}
-                placeholder={search.placeholder}
-                aria-label="Поиск"
-                className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-base text-ellipsis text-sky-950 outline-none placeholder:text-neutral-600"
-                data-testid={search.testId}
-              />
-              <button type="submit" className="h-12 shrink-0 cursor-pointer rounded-full border-0 bg-(--pv-accent) text-(--pv-on) px-6 font-[inherit] text-[0.9375rem] font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)]">
-                Найти
-              </button>
-            </form>
+            />
           )}
           {filters}
           {actions}

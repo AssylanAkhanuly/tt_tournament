@@ -14,12 +14,13 @@
    как рисовать, решает ширина экрана. HeroUI + Tailwind. */
 
 import { Button, Drawer } from '@heroui/react';
-import { ArrowLeft, ChevronRight, MoreHorizontal, Settings2, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, MoreHorizontal, Settings2, SlidersHorizontal } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { FilterGroups, FilterMenu, useNarrow, type FilterGroup } from '@/shared/kit/app';
 import { BottomSheet } from './BottomSheet';
 import { ActionMenu, type MenuItem } from './MenuSheet';
+import { FIELD_BUTTON, FIELD_OFF, FIELD_ON } from './siteField';
 
 /** Действие таблицы. `panel` — свой вид внутри панели на телефоне
     (`back` — вернуться к списку, `close` — закрыть панель); без него на
@@ -58,12 +59,15 @@ export function TableTools({
   groups = [],
   actions = [],
   place,
+  site = false,
 }: {
   groups?: FilterGroup[];
   actions?: TableAction[];
   /** Что рисовать на десктопе: «Фильтры» (слот `filters`) или «⋯» (слот `actions`).
       На телефоне слот `actions` пуст, а `filters` — одна кнопка на всё. */
   place: 'filters' | 'actions';
+  /** Страница сайта: кнопка «Фильтр» — как на остальных его страницах (`siteField`), и на телефоне тоже ✳ 28.12.2026. */
+  site?: boolean;
 }) {
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
@@ -71,7 +75,7 @@ export function TableTools({
   const [view, setView] = useState<'root' | 'filters' | string>('root');
 
   if (!narrow) {
-    if (place === 'filters') return groups.length ? <FilterMenu groups={groups} /> : null;
+    if (place === 'filters') return groups.length ? <FilterMenu groups={groups} site={site} /> : null;
     return actions.length ? (
       <ActionMenu trigger={<MoreHorizontal size="1.125rem" />} ariaLabel="Ещё" title="Действия" items={actions} testId="rating-more" />
     ) : null;
@@ -84,8 +88,19 @@ export function TableTools({
   const action = actions.find((a) => a.id === view);
   const title = view === 'root' ? 'Настройки' : view === 'filters' ? 'Фильтры' : (action?.label ?? 'Настройки');
 
+  const show = () => {
+    setView('root');
+    setOpen(true);
+  };
+
   return (
     <>
+      {site ? (
+        <button type="button" onClick={show} className={`${FIELD_BUTTON} gap-2 ${on.length ? FIELD_ON : FIELD_OFF}`} data-testid="table-tools-open">
+          {on.length ? `Фильтр · ${on.length}` : 'Фильтр'}
+          <ChevronDown aria-hidden className="size-4" />
+        </button>
+      ) : (
       <span className="relative shrink-0">
         <Button
           isIconOnly
@@ -93,10 +108,7 @@ export function TableTools({
           aria-label="Настройки"
           className="rounded-xl"
           data-testid="table-tools-open"
-          onPress={() => {
-            setView('root');
-            setOpen(true);
-          }}
+          onPress={show}
         >
           <Settings2 size="1.125rem" />
         </Button>
@@ -106,6 +118,7 @@ export function TableTools({
           </span>
         )}
       </span>
+      )}
       <BottomSheet
         isOpen={open}
         onOpenChange={setOpen}

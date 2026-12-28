@@ -11,7 +11,6 @@ import { useMemo, useState } from 'react';
 import { pointsText } from '@/entities/referee';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { placeholderFigure } from '@/shared/lib/figure';
-import { Picker } from '@/shared/ui/Picker';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { TableTools } from '@/shared/ui/TableTools';
 import { SITE_CARDS } from '@/widgets/rating';
@@ -69,11 +68,16 @@ export function RefereeRatingView({ rows, year, years }: { rows: PublicReferee[]
       empty="Никого не нашлось"
       search={{ placeholder: 'Фамилия', text: (r) => r.name, testId: 'public-referees-search' }}
       defaultSort={{ column: 'place', direction: 'ascending' }}
-      filters={<TableTools place="filters" groups={[{ label: 'Регион', items: [ALL, ...regions], active: region, onPick: setRegion }]} />}
-      actions={
-        years.length > 1 && (
-          <Picker label="Год" value={String(year)} options={years.map((y) => ({ id: String(y), label: String(y) }))} onChange={(y) => router.push('/rating/referees?year=' + y)} className="w-28" testId="public-referees-year" />
-        )
+      // Год — в том же «Фильтре», что и регион ✳ 28.12.2026: полоса — как у остальных страниц сайта.
+      filters={
+        <TableTools
+          place="filters"
+          site
+          groups={[
+            { label: 'Регион', items: [ALL, ...regions], active: region, onPick: setRegion },
+            ...(years.length > 1 ? [{ label: 'Год', items: years.map(String), active: String(year), onPick: (y: string) => router.push('/rating/referees?year=' + y) }] : []),
+          ]}
+        />
       }
     />
   );

@@ -17,6 +17,7 @@ import { ArrowRight, Check, ChevronDown, ChevronRight, Search as SearchIcon, Set
 import { Avatar, Button, Chip, Dropdown, Input, InputGroup, Separator } from '@heroui/react';
 
 import { BottomSheet } from '@/shared/ui/BottomSheet';
+import { FIELD_BUTTON, FIELD_OFF, FIELD_ON } from '@/shared/ui/siteField';
 
 import { useNarrow } from './chrome';
 
@@ -733,15 +734,23 @@ function FilterDrawer({ groups, label }: { groups: FilterGroup[]; label: string 
   );
 }
 
-export function FilterMenu({ groups, label = 'Фильтры' }: { groups: FilterGroup[]; label?: string }) {
+/** `site` — кнопка страниц сайта (`shared/ui/siteField`), как у `SiteFilterMenu`. */
+export function FilterMenu({ groups, label = 'Фильтры', site = false }: { groups: FilterGroup[]; label?: string; site?: boolean }) {
   const narrow = useNarrow();
   const on = groups.filter((g) => g.active !== g.items[0]);
   if (narrow) return <FilterDrawer groups={groups} label={label} />;
   return (
     <div data-filter>
       <Dropdown>
-        <Dropdown.Trigger data-testid="filters-open" className={triggerClass(on.length)}>
-          <TriggerFace label={label} on={on.length} chevron />
+        <Dropdown.Trigger data-testid="filters-open" className={site ? `${FIELD_BUTTON} gap-2 ${on.length ? FIELD_ON : FIELD_OFF}` : triggerClass(on.length)}>
+          {site ? (
+            <>
+              {on.length ? `Фильтр · ${on.length}` : 'Фильтр'}
+              <ChevronDown aria-hidden className="size-4" />
+            </>
+          ) : (
+            <TriggerFace label={label} on={on.length} chevron />
+          )}
         </Dropdown.Trigger>
 
         <Dropdown.Popover placement="bottom start" className={MENU_BOX}>
