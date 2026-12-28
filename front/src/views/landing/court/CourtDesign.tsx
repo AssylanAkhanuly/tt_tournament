@@ -1,7 +1,7 @@
 'use client';
 
 /* Вариант 1 ✳ 20.12.2026 — раскладка образца владельца продукта (dribbble.com/shots/27822301, «Tennis Sports Club Landing
-   Page»): снимок первого экрана в рамке с «язычком» под знак, строка «снимок — текст — снимок», белая панель, плитки, две крупные карточки, ряд людей, подвал карточкой. Содержание и
+   Page»): снимок первого экрана в рамке, строка «снимок — текст — снимок», белая панель, плитки, две крупные карточки, ряд людей, подвал карточкой. Содержание и
    снимки — наши, цвета — брендбука (стр. 9–11) вместо цветов образца: коралловый, бирюзовый, тёмно-синий. */
 
 import Link from 'next/link';
@@ -99,7 +99,7 @@ export function CourtHome({ today, banners, ...props }: DesignProps & { today: s
 export function CourtDesign({ color, ...props }: DesignProps & { color: number; today: string; banners: LandingBanner[] }) {
   const theme = THEMES[color - 1] ?? THEMES[0];
   return (
-    <div className="site-palette min-h-screen overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(theme)} data-testid="preview-court">
+    <div className="site-palette min-h-screen overflow-x-clip bg-(--pv-page) pb-2 text-sky-950 md:pb-3" style={themeStyle(theme)} data-testid="preview-court">
       <nav aria-label="Цвета" className="fixed top-1/2 left-2 z-50 flex -translate-y-1/2 flex-col gap-1 rounded-full bg-white p-1.5 shadow-[0_14px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)]" data-testid="preview-colors">
         {THEMES.map((x, i) => (
           <Link key={i} href={`?c=${i + 1}`} scroll={false} replace aria-label={`Цвета ${i + 1}`} aria-current={x === theme ? 'true' : undefined} className="flex size-9 items-center justify-center rounded-full text-[0.875rem] font-semibold aria-[current=true]:bg-sky-950 aria-[current=true]:text-white">{i + 1}</Link>
@@ -107,7 +107,7 @@ export function CourtDesign({ color, ...props }: DesignProps & { color: number; 
       </nav>
       <div className="mx-auto w-full max-w-[90rem] px-2 md:px-3">
         <CourtHeader />
-        <CourtHome {...props} />
+        <div className="pt-2 md:pt-3"><CourtHome {...props} /></div>
         <PagePartners partners={props.partners} />
         <Footer settings={props.settings} />
       </div>

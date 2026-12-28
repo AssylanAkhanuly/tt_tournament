@@ -62,7 +62,7 @@ export function CalendarPageView({ month, gridMonth, items, gridItems, months, r
           )}
         </div>
         <aside className="hidden lg:block">
-          <div className="sticky top-24"><CalendarGrid month={gridMonth} follow={!month} items={gridItems} keep={keep} today={today} /></div>
+          <div className="sticky top-28"><CalendarGrid month={gridMonth} follow={!month} items={gridItems} keep={keep} today={today} /></div>
         </aside>
       </div>
     </SiteFrame>
@@ -73,7 +73,7 @@ function EventRow({ item }: { item: CalendarItem }) {
   const state = stateOf(item);
   return (
     // `id` — цель ссылки дня в сетке месяца; отступ прокрутки — под закреплённую шапку сайта.
-    <li id={item.key} className="scroll-mt-24" data-testid="calendar-row" data-key={item.key}>
+    <li id={item.key} className="scroll-mt-28" data-testid="calendar-row" data-key={item.key}>
       <ItemLink
         item={item}
         testId="calendar-event"

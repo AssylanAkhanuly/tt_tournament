@@ -18,7 +18,6 @@ import type { BannerVideo } from '@/server/site/banners';
 import { youtubeEmbedUrl } from '@/shared/lib/siteMedia';
 
 import { FILL } from './courtStyles';
-import { Tongue } from './Tongue';
 
 export type Slide = { id: string; title: string; note?: string; image: string; /** Какой частью снимка смотрит кадр: телефон и широкий экран. */ at?: string; href?: string; label?: string; /** Видео вместо снимка ✳ 24.12.2026; снимок — заставка. */ video?: BannerVideo };
 
@@ -91,11 +90,10 @@ export function HeroSlides({ slides }: { slides: Slide[] }) {
       >
         {reel.map((s, i) => (
           <SwiperSlide key={i} style={{ width: 'calc(100vw - 2 * var(--peek) + var(--gap))', paddingInline: 'calc(var(--gap) / 2)' } as CSSProperties} data-testid="hero-slide" data-slide={s.id}>
-            <div className="relative isolate h-[calc(100svh-1rem)] max-h-[40rem] min-h-[33.75rem] overflow-hidden rounded-[1.375rem] bg-sky-950 md:max-h-[51.25rem] md:min-h-[37.5rem] md:rounded-[1.75rem]"><Body s={s} first={i === 0} /></div>
+            <div className="relative isolate h-[calc(100svh-4.5rem)] md:h-[calc(100svh-5rem)] xl:h-[calc(100svh-6rem)] max-h-[40rem] min-h-[33.75rem] overflow-hidden rounded-[1.375rem] bg-sky-950 md:max-h-[51.25rem] md:min-h-[37.5rem] md:rounded-[1.75rem]"><Body s={s} first={i === 0} /></div>
           </SwiperSlide>
         ))}
       </Swiper>
-      <Tongue />
     </section>
   );
 }

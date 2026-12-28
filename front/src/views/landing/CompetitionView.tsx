@@ -9,7 +9,7 @@
    (`SiteBracket`, тёмная карточка этапов), «Фото» (альбомы галереи) и «Трансляции» (обложка YouTube, плеер
    `youtube-nocookie.com` — по нажатию), «Добавить в календарь» (.ics). Категория — категория сайта.
 
-   ✳ 20.12.2026 — новый вид сайта: снимок с «язычком», на нём название, даты и состояние, «В календарь»; вкладки — таблетками
+   ✳ 20.12.2026 — новый вид сайта: снимок, на нём название, даты и состояние, «В календарь»; вкладки — таблетками
    под снимком, при прокрутке остаются под шапкой сайта. Место, система и прочее — во вкладке «Инфо». Сразу открыто
    расписание, если есть несыгранные матчи, иначе «Результаты», иначе первая вкладка. Вкладка — в адресе (`?tab=`). */
 
@@ -245,7 +245,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
         {c.cancelReason !== null && <p className="m-0 mt-4 rounded-[1.25rem] bg-qtt-coral px-6 py-4 text-[1.0625rem] font-medium" data-testid="competition-cancelled">Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}</p>}
         {/* Одна вкладка («Инфо») — без полосы: одна таблетка выглядит поломкой. */}
         {tabs.length > 1 && (
-          <div className="sticky top-[4.25rem] z-20 -mx-3 bg-(--pv-page)/92 px-3 py-3 backdrop-blur-md md:top-[4.5rem] md:-mx-8 md:px-8 md:py-4">
+          <div className="sticky top-14 z-20 -mx-3 bg-(--pv-page)/92 px-3 py-3 backdrop-blur-md xl:top-18 md:-mx-8 md:px-8 md:py-4">
             <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Разделы соревнования">
               {tabs.map((t) => (
                 <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => open(t)} className={`${PILL} cursor-pointer border-0 ${t === tab ? PILL_ON : PILL_OFF}`} data-testid="competition-tab" data-tab={t}>{TAB_LABEL[t]}</button>

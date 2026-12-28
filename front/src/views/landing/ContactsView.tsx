@@ -63,7 +63,7 @@ export function ContactsView({ settings }: { settings: SiteSettings }) {
               </ul>
             )}
           </section>
-          <section id="feedback" className={`${CARD} flex min-w-0 scroll-mt-24 flex-col gap-6 p-6 md:p-9`} aria-labelledby="feedback-title">
+          <section id="feedback" className={`${CARD} flex min-w-0 scroll-mt-28 flex-col gap-6 p-6 md:p-9`} aria-labelledby="feedback-title">
             <h2 id="feedback-title" className={`${HEADING} m-0`}>Написать нам</h2>
             <FeedbackForm />
           </section>

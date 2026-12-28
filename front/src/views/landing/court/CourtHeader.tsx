@@ -1,64 +1,44 @@
 'use client';
 
-/* Шапка варианта 1 ✳ 20.12.2026 (просьба владельца продукта: «закрепить шапку, но без логотипа»): вверху страницы —
-   стеклянные разделы на снимке, слева и справа от знака; при прокрутке они собираются в одну светлую полосу и остаются на
-   экране, а знак уезжает вместе со снимком. На телефоне разделы — в меню. ✳ 25.12.2026 (просьба владельца продукта): кнопки
-   шапки — скруглённые прямоугольники; раздел с подпунктами (`MENUS`) по нажатию открывает их список (`SectionMenu`). */
+/* Шапка сайта ✳ 28.12.2026 (замечание федерации и просьба владельца продукта: «знак — слева, одна шапка, которая закреплена,
+   у самого верха, баннер — под ней») — белая полоса во всю ширину, вверху страницы и при прокрутке та же: знак слева (ведёт на главную, сюда прилетает знак заставки —
+   `data-logo-target`), разделы поровну по ширине, справа «Войти». До того вверху стояли стеклянные кнопки по сторонам от знака в
+   «язычке», а полоса появлялась при прокрутке. На телефоне разделы — в меню. Раздел с подпунктами (`MENUS`) по нажатию
+   открывает их список (`SectionMenu`). */
 
 import { Dropdown, Popover } from '@heroui/react';
 import { ChevronRight, Hand, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type Key } from 'react';
+import { useState, type Key } from 'react';
 
+import { QttLogoAnimated } from '../QttLogoAnimated';
 import { isActive, SITE_NAV } from '../siteNav';
 import { IconClose, IconMenu, IconUser } from './courtIcons';
-import { LOGO } from './parts';
-import { MENUS, NAV, NESTED, RIGHT, type MenuNode } from './nav';
+import { MENUS, NAV, NESTED, type MenuNode } from './nav';
 
-/** После скольких пикселей разделы собираются в полосу: знак к этому времени уже уходит за край. */
-const STICK = 70;
-
-function useStuck() {
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    const check = () => setStuck(window.scrollY > STICK);
-    const id = requestAnimationFrame(check);
-    window.addEventListener('scroll', check, { passive: true });
-    return () => {
-      cancelAnimationFrame(id);
-      window.removeEventListener('scroll', check);
-    };
-  }, []);
-  return stuck;
-}
-
-/** Крупнее — там, где хватает ширины ✳ 28.12.2026 (просьба владельца продукта: «шапку больше»): полоса — с 1280 px, вверху
- *  страницы, где посередине «язычок», — с 1400. */
-const BIG_BAR = 'xl:h-13 xl:px-5 xl:text-[1.0625rem]';
-const BIG_TOP = 'min-[87.5rem]:h-12 min-[87.5rem]:text-[1.0625rem]';
+/** Крупнее — там, где хватает ширины ✳ 28.12.2026 (просьба владельца продукта: «шапку больше»). */
+const BIG = 'xl:h-13 xl:px-5 xl:text-[1.0625rem]';
 const LINK = 'h-10 items-center rounded-[0.75rem] px-4 text-[0.875rem] font-medium outline-offset-2 outline-current transition-colors duration-300 focus-visible:outline-2';
 /** Текущий раздел — вместе с его подстраницами («Новости» — это «Федерация», «Календарь» — «Соревнования»). */
 function here(href: string, path: string): boolean {
-  if (href === '/') return path === '/';
   const item = SITE_NAV.find((s) => s.href === href || s.items?.some((i) => i.href === href));
   return !!item && isActive(item, path);
 }
 
-const ON_PHOTO = 'border border-white/70 bg-white/10 text-white backdrop-blur-sm hover:bg-white hover:text-sky-950';
-const ON_WHITE = 'border border-sky-950/25 text-sky-950 hover:bg-sky-950 hover:text-white';
-const ON_BAR = 'border border-transparent text-sky-950 hover:bg-sky-950 hover:text-white';
+const OFF = 'text-sky-950 hover:bg-sky-950 hover:text-white';
+const ON = 'bg-sky-950 text-white';
 
-function PhoneMenu({ look, path }: { look: string; path: string }) {
+function PhoneMenu({ path }: { path: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>
-      <Popover.Trigger aria-label="Разделы" className={`flex size-10 cursor-pointer items-center justify-center rounded-[0.75rem] p-0 transition-colors duration-300 lg:hidden ${look}`} data-testid="site-menu">
+      <Popover.Trigger aria-label="Разделы" className={`flex size-10 cursor-pointer items-center justify-center rounded-[0.75rem] p-0 transition-colors duration-300 lg:hidden ${OFF}`} data-testid="site-menu">
         {open ? <IconClose /> : <IconMenu />}
       </Popover.Trigger>
-      <Popover.Content placement="bottom start" offset={10} className="max-h-[80vh] min-w-72 overflow-y-auto rounded-[1.125rem] bg-white text-sky-950">
+      <Popover.Content placement="bottom end" offset={10} className="max-h-[80vh] min-w-72 overflow-y-auto rounded-[1.125rem] bg-white text-sky-950">
         <Popover.Dialog className="flex flex-col p-2" aria-label="Разделы сайта">
-          {[...NAV, ...RIGHT].map(([href, label]) => MENUS[href] ? (
+          {NAV.map(([href, label]) => MENUS[href] ? (
             <div key={href} className="flex flex-col">
               <span className="px-4 pt-3 pb-1 text-[0.8125rem] font-medium text-sky-950/55">{label}</span>
               {MENUS[href].map(([to, name]) => <Link key={to} href={to} onClick={() => setOpen(false)} aria-current={path === to ? 'page' : undefined} className="rounded-[0.75rem] px-4 py-2.5 text-[1rem] font-medium transition-colors hover:bg-neutral-100 aria-[current=page]:bg-sky-950 aria-[current=page]:text-white">{name}</Link>)}
@@ -155,55 +135,31 @@ function NestedMenu({ label, nodes, className, align = 'start', current }: { lab
   );
 }
 
-/** `split` — правая половина страницы белая (вход, регистрация): «Галерея» и «Контакты» там тёмные. */
-export function CourtHeader({ split = false }: { split?: boolean }) {
-  const stuck = useStuck();
+export function CourtHeader() {
   const path = usePathname() ?? '/';
-  const look = stuck ? ON_BAR : ON_PHOTO;
-  const right = split && !stuck ? ON_WHITE : look;
-  const big = stuck ? BIG_BAR : BIG_TOP;
-  const on = stuck ? 'border border-transparent bg-sky-950 text-white' : 'border border-white bg-white text-sky-950';
   return (
-    <header data-site="" className="pointer-events-none fixed inset-x-0 top-2 z-40 px-2 md:top-3 md:px-3" data-testid="site-header" data-stuck={stuck}>
-      <nav
-        aria-label="Разделы сайта"
-        // Полоса разделов лежит поверх «язычка»: сама нажатий не ловит, только её кнопки, — иначе знак под ней не нажать.
-        className={`${stuck ? 'pointer-events-auto' : 'pointer-events-none [&>*]:pointer-events-auto'} flex items-center rounded-[1.125rem] transition-[background-color,box-shadow,padding] duration-300 ${stuck ? 'mx-auto grid w-full grid-cols-[1fr_auto_1fr] gap-x-1 bg-white/85 p-1.5 shadow-[0_14px_40px_-16px_color-mix(in_srgb,var(--color-sky-950)_55%,transparent)] backdrop-blur-xl lg:w-fit xl:p-2.5' : 'justify-between px-5 py-3 md:px-13 md:pt-5'}`}
-      >
-        <PhoneMenu look={look} path={path} />
-        {/* В полосе стороны от знака равной ширины: знак ровно посередине, разделы по обе стороны разложены поровну
-            ✳ 28.12.2026 (просьба владельца продукта: «симметрично»). */}
-        <span className={`hidden lg:flex ${stuck ? 'justify-between gap-1' : 'gap-1.5'}`}>
-          {/* Пока окно уже, последние разделы вверху зашли бы под знак — там они только в полосе. */}
+    // Место под закреплённой полосой занимает сам `header`: страница начинается под ней.
+    <header data-site="" className="h-14 shrink-0 xl:h-18" data-testid="site-header">
+      <nav aria-label="Разделы сайта" className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-sky-950/10 bg-white px-2 md:px-6 xl:h-18 xl:px-8">
+        <Link href="/" aria-label="На главную" className="mr-auto shrink-0 rounded-[0.75rem] px-3 py-1 outline-offset-2 outline-sky-950 focus-visible:outline-2 lg:mr-2 xl:mr-6" data-testid="site-home">
+          <span className="block" data-logo-target><QttLogoAnimated light className="block h-8 w-auto text-sky-950 xl:h-11" /></span>
+        </Link>
+        <span className="hidden flex-1 items-center justify-between gap-1 lg:flex xl:mr-6">
           {NAV.map(([href, label], i) => {
-            const cls = `${stuck || i < 2 ? 'inline-flex' : i < 4 ? 'hidden xl:inline-flex' : 'hidden min-[87.5rem]:inline-flex'} ${LINK} ${big} ${here(href, path) ? on : look}`;
+            const cls = `inline-flex ${LINK} ${BIG} ${here(href, path) ? ON : OFF}`;
+            const align = i < NAV.length / 2 ? 'start' : 'end';
             return NESTED[href]
-              ? <NestedMenu key={href} label={label} nodes={NESTED[href]} className={cls} current={here(href, path)} />
+              ? <NestedMenu key={href} label={label} nodes={NESTED[href]} className={cls} align={align} current={here(href, path)} />
               : MENUS[href]
-              ? <SectionMenu key={href} label={label} items={MENUS[href]} className={cls} align="start" current={here(href, path)} />
+              ? <SectionMenu key={href} label={label} items={MENUS[href]} className={cls} align={align} current={here(href, path)} />
               : <Link key={href} href={href} aria-current={here(href, path) ? 'page' : undefined} className={cls}>{label}</Link>;
           })}
         </span>
-        {/* «Главной» в меню нет ✳ 28.12.2026: вверху страницы на неё ведёт знак в «язычке», а в полосе — этот. */}
-        {stuck && <Link href="/" aria-label="На главную" className="rounded-[0.75rem] px-3 py-1.5 outline-offset-2 outline-sky-950 focus-visible:outline-2" data-testid="site-bar-home">
-          {/* eslint-disable-next-line @next/next/no-img-element -- знак из сборки */}
-          <img src={LOGO} alt="" className="h-7 w-auto xl:h-11" />
-        </Link>}
-        <span className={`flex items-center ${stuck ? 'gap-1 max-lg:justify-end lg:justify-between' : 'gap-1.5'}`}>
-          {RIGHT.map(([href, label], i) => {
-            const cls = `hidden ${!stuck && i === 0 ? 'xl:inline-flex' : 'lg:inline-flex'} ${LINK} ${big} ${here(href, path) ? on : right}`;
-            return NESTED[href]
-              ? <NestedMenu key={href} label={label} nodes={NESTED[href]} className={cls} align="end" current={here(href, path)} />
-              : MENUS[href]
-              ? <SectionMenu key={href} label={label} items={MENUS[href]} className={cls} align="end" current={here(href, path)} />
-              : <Link key={href} href={href} aria-current={here(href, path) ? 'page' : undefined} className={cls}>{label}</Link>;
-          })}
-          {/* На телефоне вверху — только значок: рядом язычок со знаком. */}
-          <Link href="/login" aria-label="Войти" data-testid="site-login" className={`inline-flex h-10 items-center justify-center gap-2 rounded-[0.75rem] bg-sky-950 text-[0.875rem] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 ${stuck ? 'pr-5 pl-4 xl:h-13 xl:pr-6 xl:text-[1.0625rem]' : `max-md:w-10 md:pr-5 md:pl-4 ${BIG_TOP}`}`}>
-            <IconUser className="size-4.5" />
-            <span className={stuck ? undefined : 'max-md:hidden'}>Войти</span>
-          </Link>
-        </span>
+        <Link href="/login" data-testid="site-login" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[0.75rem] bg-sky-950 pr-5 pl-4 text-[0.875rem] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 xl:h-13 xl:pr-6 xl:text-[1.0625rem]">
+          <IconUser className="size-4.5" />
+          Войти
+        </Link>
+        <PhoneMenu path={path} />
       </nav>
     </header>
   );

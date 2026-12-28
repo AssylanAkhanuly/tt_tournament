@@ -59,16 +59,16 @@ test('«Соревнования › Календарь соревнований
   await expect(page.getByTestId('calendar-team')).toHaveText('Пара-национальная команда');
 });
 
-test('знак в «язычке» и знак в полосе ведут на главную', async ({ page }) => {
+test('знак в шапке ведёт на главную, шапка остаётся при прокрутке', async ({ page }) => {
   for (const url of ['/teams', '/login']) {
     await page.goto(url);
-    await page.getByTestId('site-home').click({ position: { x: 150, y: 40 } });
+    await page.getByTestId('site-home').click();
     await expect(page).toHaveURL(/:\d+\/$|[^/]\/$/);
     await expect(page.getByTestId('preview-news')).toBeAttached();
   }
   await page.goto('/contacts');
   await page.mouse.wheel(0, 900);
-  await page.getByTestId('site-bar-home').click();
+  await page.getByTestId('site-home').click();
   await expect(page.getByTestId('preview-news')).toBeAttached();
 });
 

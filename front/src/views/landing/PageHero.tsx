@@ -1,7 +1,7 @@
 'use client';
 
-/* Первый экран страницы сайта ✳ 20.12.2026 (просьба владельца продукта: «остальные страницы — по образцу»): снимок в рамке с
-   «язычком» под знак, как на главной, внизу — заголовок и вкладки раздела. Свой снимок у каждого раздела — настоящие, с
+/* Первый экран страницы сайта ✳ 20.12.2026 (просьба владельца продукта: «остальные страницы — по образцу»): снимок в рамке,
+   как на главной, внизу — заголовок и вкладки раздела. Свой снимок у каждого раздела — настоящие, с
    соревнований федерации (✳ 25.12.2026 — оригиналы альбомов). ✳ 25.12.2026 (просьба владельца продукта) вкладок соседних страниц
    раздела на снимке нет — к ним ведут меню разделов шапки (`MENUS` в `court/nav.ts`); свои кнопки страница по-прежнему отдаёт
    детьми. Поиск и отбор — под снимком, `Toolbar`. ✳ 25.12.2026 (просьба владельца продукта) снимок выше: 24rem на телефоне, 36rem
@@ -14,7 +14,6 @@ import type { ReactNode } from 'react';
 import { SiteSearch } from '@/shared/ui/siteField';
 
 import { FILL, INNER } from './court/courtStyles';
-import { Tongue } from './court/Tongue';
 
 type Photo = { src: string; at?: string };
 
@@ -59,7 +58,7 @@ export function PageHero({ title, kicker, note, photo, soft = false, long = fals
         {/* eslint-disable-next-line @next/next/no-img-element -- снимок из public или хранилища */}
         <img src={photo ?? own.src} alt="" fetchPriority="high" className={`${FILL} -z-20 ${soft ? 'scale-125 blur-2xl' : photo ? 'object-[50%_35%]' : own.at}`} />
         <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_86%,transparent),color-mix(in_srgb,var(--color-sky-950)_38%,transparent)_45%,color-mix(in_srgb,var(--color-sky-950)_12%,transparent))]" aria-hidden />
-        <div className="flex flex-col gap-6 px-5 pt-28 pb-6 md:px-10 md:pt-32 md:pb-9 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+        <div className="flex flex-col gap-6 px-5 pt-10 pb-6 md:px-10 md:pt-12 md:pb-9 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="flex min-w-0 flex-col items-start gap-3">
             {kicker}
             <h1 className={`m-0 font-medium text-balance break-words ${long ? 'max-w-[60rem] text-[1.75rem] leading-[1.1] tracking-[-0.04em] md:text-[2.75rem]' : 'text-[2.375rem] leading-[1.04] tracking-[-0.05em] md:text-[4rem]'}`} data-testid="site-page-title">{title}</h1>
@@ -68,7 +67,6 @@ export function PageHero({ title, kicker, note, photo, soft = false, long = fals
           {children}
         </div>
       </div>
-      <Tongue />
     </section>
   );
 }
