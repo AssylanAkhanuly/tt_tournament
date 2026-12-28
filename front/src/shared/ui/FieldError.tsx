@@ -2,7 +2,7 @@
 
 export function FieldError({ text, testId }: { text?: string; testId?: string }) {
   return text ? (
-    <span className="-mt-2 text-[12px] leading-snug text-red-600" data-testid={testId}>
+    <span className="-mt-2 text-[0.75rem] leading-snug text-red-600" data-testid={testId}>
       {text}
     </span>
   ) : null;

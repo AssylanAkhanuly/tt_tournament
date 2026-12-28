@@ -45,20 +45,20 @@ function News({ news }: { news: DesignProps['data']['news'] }) {
   return (
     <section className={`${INNER} pt-14 md:pt-24`} data-testid="preview-news">
       <Head title="Новости"><Link href="/news" className={HEAD_LINK}>Все новости</Link></Head>
-      <Link href={`/news/${lead.slug}`} className={`${RING} group flex flex-col overflow-hidden rounded-[28px] bg-(--pv-accent) text-(--pv-on) md:flex-row`} data-testid="preview-lead">
+      <Link href={`/news/${lead.slug}`} className={`${RING} group flex flex-col overflow-hidden rounded-[1.75rem] bg-(--pv-accent) text-(--pv-on) md:flex-row`} data-testid="preview-lead">
         <Cover src={coverOf(lead.slug, lead.cover)} eager className="aspect-square md:w-[44%] lg:w-[32.5rem]" />
         <span className="flex min-w-0 flex-1 flex-col gap-5 p-6 md:p-8 lg:p-12">
-          <span className="text-[15px]">{newsDate(lead.publishedOn)}</span>
-          <span className="line-clamp-5 pb-1.5 text-[30px] leading-[1.07] font-medium tracking-[-0.045em] text-balance lg:text-[46px] xl:text-[52px]" data-testid="preview-news-title">{lead.title}</span>
-          {lead.lead && <span className="line-clamp-3 max-w-[36rem] text-[16px] leading-[1.5] opacity-90 md:max-lg:hidden lg:text-[17px]">{lead.lead}</span>}
-          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white px-6 text-[15px] font-medium text-sky-950">Читать</span>
+          <span className="text-[0.9375rem]">{newsDate(lead.publishedOn)}</span>
+          <span className="line-clamp-5 pb-1.5 text-[1.875rem] leading-[1.07] font-medium tracking-[-0.045em] text-balance lg:text-[2.875rem] xl:text-[3.25rem]" data-testid="preview-news-title">{lead.title}</span>
+          {lead.lead && <span className="line-clamp-3 max-w-[36rem] text-[1rem] leading-[1.5] opacity-90 md:max-lg:hidden lg:text-[1.0625rem]">{lead.lead}</span>}
+          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white px-6 text-[0.9375rem] font-medium text-sky-950">Читать</span>
         </span>
       </Link>
       <div className="mt-5 grid gap-5 sm:mt-8 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4">
         {rest.slice(0, MORE_NEWS).map((n) => (
-          <Link key={n.slug} href={`/news/${n.slug}`} className={`${RING} group flex items-center gap-4 rounded-[20px] text-sky-950 sm:flex-col sm:items-stretch`} data-testid="preview-news-card">
-            <Cover src={coverOf(n.slug, n.cover)} className="aspect-[4/3] w-36 rounded-[16px] sm:w-full sm:rounded-[20px]" />
-            <span className="flex min-w-0 flex-col gap-1.5"><span className="text-[14px] text-neutral-700">{newsDate(n.publishedOn)}</span><span className="line-clamp-3 text-[17px] leading-[1.28] font-medium tracking-[-0.02em] decoration-1 underline-offset-4 group-hover:underline sm:text-[19px]">{n.title}</span></span>
+          <Link key={n.slug} href={`/news/${n.slug}`} className={`${RING} group flex items-center gap-4 rounded-[1.25rem] text-sky-950 sm:flex-col sm:items-stretch`} data-testid="preview-news-card">
+            <Cover src={coverOf(n.slug, n.cover)} className="aspect-[4/3] w-36 rounded-[1rem] sm:w-full sm:rounded-[1.25rem]" />
+            <span className="flex min-w-0 flex-col gap-1.5"><span className="text-[0.875rem] text-neutral-700">{newsDate(n.publishedOn)}</span><span className="line-clamp-3 text-[1.0625rem] leading-[1.28] font-medium tracking-[-0.02em] decoration-1 underline-offset-4 group-hover:underline sm:text-[1.1875rem]">{n.title}</span></span>
           </Link>
         ))}
       </div>
@@ -102,10 +102,10 @@ export function CourtDesign({ color, ...props }: DesignProps & { color: number; 
     <div className="site-palette min-h-screen overflow-x-clip bg-(--pv-page) py-2 text-sky-950 md:py-3" style={themeStyle(theme)} data-testid="preview-court">
       <nav aria-label="Цвета" className="fixed top-1/2 left-2 z-50 flex -translate-y-1/2 flex-col gap-1 rounded-full bg-white p-1.5 shadow-[0_14px_40px_-12px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)]" data-testid="preview-colors">
         {THEMES.map((x, i) => (
-          <Link key={i} href={`?c=${i + 1}`} scroll={false} replace aria-label={`Цвета ${i + 1}`} aria-current={x === theme ? 'true' : undefined} className="flex size-9 items-center justify-center rounded-full text-[14px] font-semibold aria-[current=true]:bg-sky-950 aria-[current=true]:text-white">{i + 1}</Link>
+          <Link key={i} href={`?c=${i + 1}`} scroll={false} replace aria-label={`Цвета ${i + 1}`} aria-current={x === theme ? 'true' : undefined} className="flex size-9 items-center justify-center rounded-full text-[0.875rem] font-semibold aria-[current=true]:bg-sky-950 aria-[current=true]:text-white">{i + 1}</Link>
         ))}
       </nav>
-      <div className="mx-auto w-full max-w-[1440px] px-2 md:px-3">
+      <div className="mx-auto w-full max-w-[90rem] px-2 md:px-3">
         <CourtHeader />
         <CourtHome {...props} />
         <PagePartners partners={props.partners} />

@@ -39,7 +39,7 @@ export function RegisterView({ as: initial }: { as: SignupAs }) {
         header={<AuthTop />}
         footer={
           <>
-            <Link href="/login" className="text-[14px] font-medium text-sky-950 underline decoration-1 underline-offset-4 hover:no-underline">Уже есть аккаунт? Войти</Link>
+            <Link href="/login" className="text-[0.875rem] font-medium text-sky-950 underline decoration-1 underline-offset-4 hover:no-underline">Уже есть аккаунт? Войти</Link>
             <PrivacyLink />
           </>
         }
@@ -75,7 +75,7 @@ export function RegisterView({ as: initial }: { as: SignupAs }) {
                 />
                 <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(12_20_57/0.85),transparent_65%)]" />
                 <span aria-hidden className={'pointer-events-none absolute inset-0 rounded-3xl border-3 transition-colors duration-300 ' + (on ? 'border-(--accent)' : 'border-transparent')} />
-                <span className="relative text-[17px] font-semibold max-md:text-[15px]">{r.label}</span>
+                <span className="relative text-[1.0625rem] font-semibold max-md:text-[0.9375rem]">{r.label}</span>
               </button>
             );
           })}

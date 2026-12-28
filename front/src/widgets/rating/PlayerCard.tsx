@@ -47,7 +47,7 @@ const COLUMNS: DataColumn<RatingEntry>[] = [
         </span>
         {/* У стартовой строки основание — служебное происхождение старта;
             основание неявки и исправления пишет человек. */}
-        {h.reason && h.kind !== 'start' && <span className="block truncate text-[12px] text-neutral-400">{h.reason}</span>}
+        {h.reason && h.kind !== 'start' && <span className="block truncate text-[0.75rem] text-neutral-400">{h.reason}</span>}
       </span>
     ),
   },

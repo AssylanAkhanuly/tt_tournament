@@ -102,7 +102,7 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
       {step === 3 && <AccountFields value={account} onChange={setAccount} errors={shown} />}
       {step === 3 && [shown.email, shown.phone].some((t) => t?.includes('уже есть')) && (
         // Учётка уже есть ✳ 21.12.2026: вторую не заводят — входят в свою, роль добавляется в кабинете («+ Добавить роль»).
-        <Link href="/login" className="self-start text-[14px] font-semibold text-(--accent) underline decoration-1 underline-offset-4" data-testid="register-sign-in-instead">
+        <Link href="/login" className="self-start text-[0.875rem] font-semibold text-(--accent) underline decoration-1 underline-offset-4" data-testid="register-sign-in-instead">
           Войти в аккаунт
         </Link>
       )}
@@ -121,7 +121,7 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
           {shown.form}
         </div>
       )}
-      <Button type="submit" variant="primary" className="mt-2 h-12 w-full text-[15px]" isDisabled={busy} data-testid="register-submit">
+      <Button type="submit" variant="primary" className="mt-2 h-12 w-full text-[0.9375rem]" isDisabled={busy} data-testid="register-submit">
         {busy ? 'Регистрируем…' : last ? 'Зарегистрироваться' : 'Далее'}
       </Button>
     </form>
@@ -130,7 +130,7 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
 
 /** Новой вкладкой: введённое и выбранный файл живут на этой странице. */
 export const PrivacyLink = () => (
-  <a href="/privacy" target="_blank" rel="noopener" className="text-[14px] text-neutral-700 underline decoration-1 underline-offset-4 hover:text-sky-950" data-testid="privacy-link">
+  <a href="/privacy" target="_blank" rel="noopener" className="text-[0.875rem] text-neutral-700 underline decoration-1 underline-offset-4 hover:text-sky-950" data-testid="privacy-link">
     Политика конфиденциальности
   </a>
 );

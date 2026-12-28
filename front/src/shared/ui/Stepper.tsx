@@ -23,7 +23,7 @@ export function Stepper({
         const done = i < current, on = i === current;
         return (
           <Fragment key={label}>
-            {i > 0 && <li aria-hidden className={(steps.length > 3 ? '-mx-[20px] ' : '-mx-[28px] ') + 'mt-[17px] h-0.5 flex-1 rounded-full ' + (i <= current ? 'bg-qtt-teal' : 'bg-sky-950/15')} />}
+            {i > 0 && <li aria-hidden className={(steps.length > 3 ? '-mx-[1.25rem] ' : '-mx-[1.75rem] ') + 'mt-[1.0625rem] h-0.5 flex-1 rounded-full ' + (i <= current ? 'bg-qtt-teal' : 'bg-sky-950/15')} />}
             <li className={'relative z-[1] flex shrink-0 flex-col items-center gap-1.5 text-center ' + (steps.length > 3 ? 'w-16' : 'w-24')} aria-current={on ? 'step' : undefined}>
               <button
                 type="button"
@@ -31,14 +31,14 @@ export function Stepper({
                 onClick={() => onPick?.(i)}
                 aria-label={label}
                 className={
-                  'flex size-9 items-center justify-center rounded-full text-[14px] font-semibold transition-colors ' +
+                  'flex size-9 items-center justify-center rounded-full text-[0.875rem] font-semibold transition-colors ' +
                   (on ? 'bg-qtt-teal text-white' : done ? 'bg-white text-qtt-teal ring-2 ring-qtt-teal ring-inset hover:bg-(--elevated)' : 'bg-white text-neutral-600 ring-1 ring-sky-950/15 ring-inset')
                 }
                 data-testid={testId + '-' + i}
               >
-                {done ? <Check size={16} strokeWidth={2.5} /> : i + 1}
+                {done ? <Check size="1rem" strokeWidth={2.5} /> : i + 1}
               </button>
-              <span className={'text-[12.5px] leading-tight font-medium ' + (on ? 'text-qtt-teal' : 'text-neutral-700')}>{label}</span>
+              <span className={'text-[0.78125rem] leading-tight font-medium ' + (on ? 'text-qtt-teal' : 'text-neutral-700')}>{label}</span>
             </li>
           </Fragment>
         );

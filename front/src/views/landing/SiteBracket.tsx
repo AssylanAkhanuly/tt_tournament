@@ -231,7 +231,7 @@ function MatchCard({ m, compact }: { m: CompetitionBracketMatch; compact: boolea
   return (
     <div className="w-full" data-testid="bracket-match" data-status={m.status} data-match={`${m.round}-${m.slot}`}>
       {!compact && (
-        <p className={`m-0 mb-1.5 flex items-center gap-2 text-[11px] ${t.muted}`}>
+        <p className={`m-0 mb-1.5 flex items-center gap-2 text-[0.6875rem] ${t.muted}`}>
           {m.status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-(--pv-second)" aria-hidden />}
           {m.status === 'live' ? 'Идёт' : m.at ? matchTime(m.at) : m.label}
         </p>
@@ -260,7 +260,7 @@ function Groups({ groups }: { groups: CompetitionGroup[] }) {
     <div className="flex min-w-0 flex-1 flex-col gap-4" data-testid="bracket-groups">
       {groups.map((g) => (
         <div key={g.name} className={`overflow-hidden rounded-lg border ${t.border} ${t.card}`}>
-          <div className={`flex items-center justify-between px-3 py-2 text-[11px] ${t.muted}`}>
+          <div className={`flex items-center justify-between px-3 py-2 text-[0.6875rem] ${t.muted}`}>
             <span>{g.name}</span>
             <span>О</span>
           </div>
@@ -288,7 +288,7 @@ export function SitePlacings({ rows }: { rows: CompetitionPlacing[] }) {
   const wl = rows.some((r) => r.wins || r.losses);
   return (
     <div className={`min-w-0 flex-1 overflow-hidden rounded-lg border ${t.border} ${t.card}`} data-testid="bracket-places">
-      <div className={`flex items-center justify-between px-3 py-2 text-[11px] ${t.muted}`}>
+      <div className={`flex items-center justify-between px-3 py-2 text-[0.6875rem] ${t.muted}`}>
         <span>Итог</span>
         {wl && <span>В–П</span>}
       </div>
@@ -300,7 +300,7 @@ export function SitePlacings({ rows }: { rows: CompetitionPlacing[] }) {
               <a href={`/rating/${p.id}`} className={`truncate ${t.link} ${p.place <= 3 ? `font-semibold ${t.strong}` : t.body}`}>
                 {p.name}
               </a>
-              {p.region && <span className={`truncate text-[11px] ${t.muted}`}>{p.region}</span>}
+              {p.region && <span className={`truncate text-[0.6875rem] ${t.muted}`}>{p.region}</span>}
             </span>
             {wl && (
               <span className={`shrink-0 tabular-nums ${t.mid}`}>
@@ -325,7 +325,7 @@ function StageIcon({ kind, lines = 0 }: { kind: 'groups' | 'round' | 'final' | '
     return (
       <span className="flex w-8 flex-col gap-[3px]">
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className="h-[5px] rounded-[1px] bg-current" />
+          <span key={i} className="h-[0.3125rem] rounded-[1px] bg-current" />
         ))}
       </span>
     );
@@ -389,7 +389,7 @@ function StageStrip({ stages, start, span, onPick, onMove, locked }: {
             data-testid="bracket-stage"
             data-shown={on ? 'yes' : 'no'}
           >
-            <span className={`flex h-5 items-start text-[11px] font-semibold tracking-wider whitespace-nowrap uppercase transition-colors ${on ? t.labelOn : t.labelOff}`}>{s.short}</span>
+            <span className={`flex h-5 items-start text-[0.6875rem] font-semibold tracking-wider whitespace-nowrap uppercase transition-colors ${on ? t.labelOn : t.labelOff}`}>{s.short}</span>
             <span className={`flex h-14 w-full items-center justify-center rounded-xl transition-colors ${on ? t.iconOn : t.iconOff}`} aria-hidden>
               {s.icon}
             </span>

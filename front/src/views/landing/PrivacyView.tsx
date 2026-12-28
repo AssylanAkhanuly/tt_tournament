@@ -221,7 +221,7 @@ export function PrivacyView({ contacts }: { contacts: SiteSettings['contacts'] }
     <SiteFrame testId="site-privacy">
       <PageHero title="Политика конфиденциальности" note={`Редакция от ${EDITION}`} long />
       <div className={`${INNER} pt-8 md:pt-12`}>
-        <div className="mx-auto flex max-w-[60rem] flex-col gap-4 rounded-[28px] bg-white px-5 py-8 text-[16px] leading-[1.65] text-sky-950 md:px-16 md:py-14 md:text-[17px]">
+        <div className="mx-auto flex max-w-[60rem] flex-col gap-4 rounded-[1.75rem] bg-white px-5 py-8 text-[1rem] leading-[1.65] text-sky-950 md:px-16 md:py-14 md:text-[1.0625rem]">
           {INTRO.map((p) => (
             <p key={p} className="m-0">
               {p}

@@ -45,7 +45,7 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
             <button
               type="button"
               onClick={() => setOpen(i)}
-              className="group block w-full cursor-pointer overflow-hidden rounded-[18px] border-0 bg-sky-950/10 p-0 outline-offset-2 outline-(--pv-accent) focus-visible:outline-2"
+              className="group block w-full cursor-pointer overflow-hidden rounded-[1.125rem] border-0 bg-sky-950/10 p-0 outline-offset-2 outline-(--pv-accent) focus-visible:outline-2"
               aria-label={p.caption || `${title}, фото ${i + 1}`}
               data-testid="album-photo-open"
             >
@@ -76,7 +76,7 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
                       </a>
                     )}
                     <Button isIconOnly variant="ghost" aria-label="Закрыть" className="rounded-full text-white" onPress={() => setOpen(null)} data-testid="lightbox-close">
-                      <X size={20} />
+                      <X size="1.25rem" />
                     </Button>
                   </span>
                 </div>
@@ -86,10 +86,10 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
                   {photos.length > 1 && (
                     <>
                       <Button isIconOnly variant="ghost" aria-label="Предыдущее фото" className="absolute top-1/2 left-1 -translate-y-1/2 rounded-full bg-black/40 text-white md:left-3" onPress={() => go(-1)} data-testid="lightbox-prev">
-                        <ChevronLeft size={24} />
+                        <ChevronLeft size="1.5rem" />
                       </Button>
                       <Button isIconOnly variant="ghost" aria-label="Следующее фото" className="absolute top-1/2 right-1 -translate-y-1/2 rounded-full bg-black/40 text-white md:right-3" onPress={() => go(1)} data-testid="lightbox-next">
-                        <ChevronRight size={24} />
+                        <ChevronRight size="1.5rem" />
                       </Button>
                     </>
                   )}
@@ -112,7 +112,7 @@ export function VideoTile({ video }: { video: VideoCard }) {
   const [broken, setBroken] = useState(false);
   return (
     <li className="flex flex-col" data-testid="video-card" data-youtube-id={video.youtubeId}>
-      <div className="relative aspect-video overflow-hidden rounded-[22px] bg-sky-950">
+      <div className="relative aspect-video overflow-hidden rounded-[1.375rem] bg-sky-950">
         {playing ? (
           <iframe
             src={youtubeEmbedUrl(video.youtubeId, true)}
@@ -139,7 +139,7 @@ export function VideoTile({ video }: { video: VideoCard }) {
               </span>
             </span>
             {video.isLive && (
-              <span className="absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[14px] leading-none font-semibold text-(--pv-on-second)" data-testid="video-live">
+              <span className="absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[0.875rem] leading-none font-semibold text-(--pv-on-second)" data-testid="video-live">
                 Трансляция
               </span>
             )}
@@ -147,10 +147,10 @@ export function VideoTile({ video }: { video: VideoCard }) {
         )}
       </div>
       <div className="flex flex-col gap-1.5 pt-4">
-        <time dateTime={video.publishedOn} className="text-[14px] text-neutral-700">
+        <time dateTime={video.publishedOn} className="text-[0.875rem] text-neutral-700">
           {newsDate(video.publishedOn)}
         </time>
-        <p className="m-0 text-[20px] leading-[1.2] font-medium tracking-[-0.035em] text-sky-950 md:text-[22px]" data-testid="video-card-title">
+        <p className="m-0 text-[1.25rem] leading-[1.2] font-medium tracking-[-0.035em] text-sky-950 md:text-[1.375rem]" data-testid="video-card-title">
           {video.title}
         </p>
       </div>

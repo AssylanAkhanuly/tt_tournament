@@ -22,14 +22,14 @@ import { SiteFrame } from './SiteFrame';
 function AlbumTile({ a }: { a: AlbumCard }) {
   return (
     <li className="flex" data-testid="album-card">
-      <Link href={`/gallery/${a.slug}`} className={`${FOCUS} group flex w-full flex-col gap-4 rounded-[22px] text-sky-950`}>
-        <span className="relative block aspect-[4/3] overflow-hidden rounded-[22px] bg-sky-950">
+      <Link href={`/gallery/${a.slug}`} className={`${FOCUS} group flex w-full flex-col gap-4 rounded-[1.375rem] text-sky-950`}>
+        <span className="relative block aspect-[4/3] overflow-hidden rounded-[1.375rem] bg-sky-950">
           {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
           {a.cover && <img src={a.cover} alt="" loading="lazy" className={`${FILL} object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]`} />}
         </span>
         <span className="flex flex-col gap-1.5">
-          <span className="text-[14px] text-neutral-700"><time dateTime={a.eventOn}>{newsDate(a.eventOn)}</time> · {a.photos} фото</span>
-          <span className={`${FACE} line-clamp-3 pb-0.5 text-[20px] leading-[1.2] decoration-1 underline-offset-4 group-hover:underline md:text-[22px]`} data-testid="album-card-title">{a.title}</span>
+          <span className="text-[0.875rem] text-neutral-700"><time dateTime={a.eventOn}>{newsDate(a.eventOn)}</time> · {a.photos} фото</span>
+          <span className={`${FACE} line-clamp-3 pb-0.5 text-[1.25rem] leading-[1.2] decoration-1 underline-offset-4 group-hover:underline md:text-[1.375rem]`} data-testid="album-card-title">{a.title}</span>
         </span>
       </Link>
     </li>
@@ -52,7 +52,7 @@ export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: n
                 ))}
               </ul>
               {props.pages > 1 && (
-                <nav aria-label="Страницы" className="mt-12 flex items-center justify-center gap-5 text-[16px]" data-testid="gallery-pages">
+                <nav aria-label="Страницы" className="mt-12 flex items-center justify-center gap-5 text-[1rem]" data-testid="gallery-pages">
                   {props.page > 1 ? (
                     <Link href={pageHref(props.page - 1)} className={LIGHT_BUTTON} data-testid="gallery-prev">
                       Новее
@@ -111,7 +111,7 @@ export function AlbumView({ album }: { album: AlbumPage }) {
   return (
     <SiteFrame testId="site-album">
       <PageHero title={album.title} note={note} kicker={<BackLink href="/gallery">Все альбомы</BackLink>} photo={album.items[0]?.url} long />
-      {album.description && <p className={`${INNER} m-0 max-w-[54rem] pt-8 text-[18px] leading-[1.6] whitespace-pre-line`}>{album.description}</p>}
+      {album.description && <p className={`${INNER} m-0 max-w-[54rem] pt-8 text-[1.125rem] leading-[1.6] whitespace-pre-line`}>{album.description}</p>}
       <div className="pt-4"><PhotoGrid photos={album.items} title={album.title} /></div>
     </SiteFrame>
   );

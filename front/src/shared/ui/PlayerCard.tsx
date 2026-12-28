@@ -23,7 +23,7 @@ const BASE = 'group relative flex h-36 min-w-0 overflow-hidden rounded-2xl borde
 const IDLE = 'border-brand-100 bg-[linear-gradient(120deg,var(--color-brand-100),var(--card)_75%)] hover:border-brand-200 hover:shadow-md';
 const ON = 'border-brand-300 bg-[linear-gradient(120deg,var(--color-brand-200),var(--card)_75%)] shadow-md shadow-brand-500/10';
 /** Карточка страниц сайта ✳ 20.12.2026 (новый вид сайта): белая, фигура — на синем, как у сборной; рейтинг крупно. */
-const SITE = 'h-44 cursor-pointer rounded-[24px] border-transparent bg-white p-2 text-sky-950 outline-offset-2 outline-sky-950 focus-visible:outline-2 hover:shadow-[0_18px_40px_-22px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)]';
+const SITE = 'h-44 cursor-pointer rounded-[1.5rem] border-transparent bg-white p-2 text-sky-950 outline-offset-2 outline-sky-950 focus-visible:outline-2 hover:shadow-[0_18px_40px_-22px_color-mix(in_srgb,var(--color-sky-950)_60%,transparent)]';
 
 export function PlayerCard({
   figure,
@@ -75,13 +75,13 @@ export function PlayerCard({
       data-testid={testId}
       {...dataAttrs}
     >
-      <span className={`relative shrink-0 overflow-hidden ${site ? 'w-32 rounded-[18px] bg-linear-to-b from-sky-600 to-sky-950 [&_img[src*=outline-]]:opacity-60 [&_img[src*=outline-]]:brightness-0 [&_img[src*=outline-]]:invert' : 'w-28'}`}>{figure}</span>
+      <span className={`relative shrink-0 overflow-hidden ${site ? 'w-32 rounded-[1.125rem] bg-linear-to-b from-sky-600 to-sky-950 [&_img[src*=outline-]]:opacity-60 [&_img[src*=outline-]]:brightness-0 [&_img[src*=outline-]]:invert' : 'w-28'}`}>{figure}</span>
       {corner && <span className="absolute top-2.5 left-2.5">{corner}</span>}
       {place ? (
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-28 flex items-center justify-end overflow-hidden pr-3">
           <span
             className={
-              'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter text-[180px] leading-[0.72] tracking-tight text-transparent tabular-nums select-none ' +
+              'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter text-[11.25rem] leading-[0.72] tracking-tight text-transparent tabular-nums select-none ' +
               (site
                 ? '[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-sky-950)_14%,transparent)]'
                 : selected
@@ -95,14 +95,14 @@ export function PlayerCard({
         </span>
       ) : null}
       <span className="relative flex min-w-0 flex-1 flex-col justify-center px-4 py-3">
-        <span className={site ? 'truncate text-[21px] leading-[1.15] font-medium tracking-[-0.035em]' : 'truncate text-[16px] leading-tight font-bold'}>{surname}</span>
-        <span className={site ? 'truncate text-[16px] leading-[1.25]' : 'truncate text-[13px] text-neutral-500'}>{rest}</span>
-        <span className={site ? 'mt-0.5 truncate text-[14px] text-neutral-700' : 'truncate text-[12px] text-neutral-400'}>{region || 'Регион не указан'}</span>
+        <span className={site ? 'truncate text-[1.3125rem] leading-[1.15] font-medium tracking-[-0.035em]' : 'truncate text-[1rem] leading-tight font-bold'}>{surname}</span>
+        <span className={site ? 'truncate text-[1rem] leading-[1.25]' : 'truncate text-[0.8125rem] text-neutral-500'}>{rest}</span>
+        <span className={site ? 'mt-0.5 truncate text-[0.875rem] text-neutral-700' : 'truncate text-[0.75rem] text-neutral-400'}>{region || 'Регион не указан'}</span>
         <span className={site ? 'mt-auto flex gap-x-6' : 'mt-2.5 flex gap-x-4'}>
           {facts.map((f) => (
             <span key={f.label} className="flex min-w-0 flex-col">
-              <span className={site ? 'text-[13px] text-neutral-700' : 'text-[10px] font-semibold tracking-wide text-neutral-400 uppercase'}>{f.label}</span>
-              <span className={site ? 'truncate text-[22px] leading-[1.1] font-medium tracking-[-0.04em] tabular-nums' : 'truncate text-[12.5px] font-medium tabular-nums'} data-testid={f.testId}>
+              <span className={site ? 'text-[0.8125rem] text-neutral-700' : 'text-[0.625rem] font-semibold tracking-wide text-neutral-400 uppercase'}>{f.label}</span>
+              <span className={site ? 'truncate text-[1.375rem] leading-[1.1] font-medium tracking-[-0.04em] tabular-nums' : 'truncate text-[0.78125rem] font-medium tabular-nums'} data-testid={f.testId}>
                 {f.value}
               </span>
             </span>

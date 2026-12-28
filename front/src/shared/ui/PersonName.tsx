@@ -31,7 +31,7 @@ export function PersonName({
       <PersonAvatar name={label} src={src} id={id} sex={sex} />
       <span className="block min-w-0 leading-tight">
         <span className={'block truncate font-medium ' + (muted ? 'text-neutral-400 line-through' : '')}>{name}</span>
-        {sub && <span className="block truncate text-[12px] text-neutral-500">{sub}</span>}
+        {sub && <span className="block truncate text-[0.75rem] text-neutral-500">{sub}</span>}
       </span>
     </span>
   );

@@ -65,10 +65,10 @@ export function Picker({
           disabled={isDisabled}
           onClick={() => setOpen(true)}
           data-testid={testId}
-          className="flex h-10 w-full min-w-0 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-left text-[14px] shadow-xs disabled:opacity-50"
+          className="flex h-10 w-full min-w-0 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 text-left text-[0.875rem] shadow-xs disabled:opacity-50"
         >
           <span className="min-w-0 flex-1 truncate">{current?.label ?? placeholder}</span>
-          <ChevronDown size={16} className="shrink-0 text-neutral-400" />
+          <ChevronDown size="1rem" className="shrink-0 text-neutral-400" />
         </button>
         <BottomSheet
           isOpen={open}
@@ -96,7 +96,7 @@ export function Picker({
           bodyClassName="px-0 pb-4"
         >
           <div role="listbox" aria-label={label} className="flex flex-col">
-            {search && found.length === 0 && <p className="px-6 py-3 text-[14px] text-neutral-500">Ничего не найдено</p>}
+            {search && found.length === 0 && <p className="px-6 py-3 text-[0.875rem] text-neutral-500">Ничего не найдено</p>}
             {found.map((o) => (
               <button
                 key={o.id}
@@ -109,12 +109,12 @@ export function Picker({
                   setOpen(false);
                 }}
                 className={
-                  'flex w-full items-center gap-3 border-b border-neutral-100 px-6 py-3.5 text-left text-[15px] last:border-b-0 disabled:opacity-40 ' +
+                  'flex w-full items-center gap-3 border-b border-neutral-100 px-6 py-3.5 text-left text-[0.9375rem] last:border-b-0 disabled:opacity-40 ' +
                   (o.id === value ? 'font-medium text-brand-700' : 'text-neutral-800')
                 }
               >
                 <span className="min-w-0 flex-1">{o.label}</span>
-                {o.id === value && <Check size={18} className="shrink-0 text-brand-600" />}
+                {o.id === value && <Check size="1.125rem" className="shrink-0 text-brand-600" />}
               </button>
             ))}
           </div>
@@ -139,7 +139,7 @@ export function Picker({
           <ComboBox.Trigger />
         </ComboBox.InputGroup>
         <ComboBox.Popover className="rounded-xl">
-          <ListBox renderEmptyState={() => <p className="px-3 py-2 text-[13px] text-neutral-500">Ничего не найдено</p>}>
+          <ListBox renderEmptyState={() => <p className="px-3 py-2 text-[0.8125rem] text-neutral-500">Ничего не найдено</p>}>
             {options.map((o) => (
               <ListBox.Item key={o.id} id={o.id} textValue={o.label} isDisabled={o.isDisabled} className="rounded-xl">
                 {o.label}

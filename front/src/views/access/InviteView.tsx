@@ -40,7 +40,7 @@ const CLOSED: Record<Exclude<InvitationState, 'pending'>, string> = {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 py-2 text-[14px]">
+    <div className="flex justify-between gap-4 py-2 text-[0.875rem]">
       <span className="text-neutral-500">{label}</span>
       <span className="text-right font-medium">{children}</span>
     </div>
@@ -103,7 +103,7 @@ export function InviteView({ token }: { token: string }) {
         {!card.data && !card.error ? (
           <Spinner className="mx-auto block" />
         ) : card.error || !card.data ? (
-          <p className="text-center text-[14px] text-neutral-600" data-testid="invite-missing">
+          <p className="text-center text-[0.875rem] text-neutral-600" data-testid="invite-missing">
             Приглашение не найдено
           </p>
         ) : (
@@ -117,7 +117,7 @@ export function InviteView({ token }: { token: string }) {
 
             {state !== 'pending' ? (
               <>
-                <p className="m-0 text-center text-[14px] font-medium" data-testid="invite-closed">
+                <p className="m-0 text-center text-[0.875rem] font-medium" data-testid="invite-closed">
                   {CLOSED[state as Exclude<InvitationState, 'pending'>]}
                 </p>
                 <Button variant="primary" className="w-full rounded-xl" onPress={() => router.push('/login')}>
@@ -185,7 +185,7 @@ export function InviteView({ token }: { token: string }) {
                 type="button"
                 onClick={() => void decline()}
                 disabled={busy}
-                className="self-center text-[12.5px] font-semibold text-neutral-500 hover:underline"
+                className="self-center text-[0.78125rem] font-semibold text-neutral-500 hover:underline"
                 data-testid="invite-decline"
               >
                 Это не я

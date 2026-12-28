@@ -8,7 +8,7 @@ export function HeroLink({ href, icon, children, testId }: { href: string; icon?
   return (
     <Link
       href={href}
-      className="flex h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-white/95 px-4 text-[14px] font-medium text-neutral-800 shadow-sm hover:bg-white"
+      className="flex h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-white/95 px-4 text-[0.875rem] font-medium text-neutral-800 shadow-sm hover:bg-white"
       data-testid={testId}
     >
       {icon}

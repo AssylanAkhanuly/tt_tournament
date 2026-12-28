@@ -9,7 +9,7 @@
 
 import { Brand } from '@/shared/kit/brand';
 
-export function BrandBand({ className = 'h-[150px]' }: { className?: string }) {
+export function BrandBand({ className = 'h-[9.375rem]' }: { className?: string }) {
   return (
     <>
       <div aria-hidden className={'absolute inset-x-0 top-0 rounded-b-[50%_56px] bg-sky-950 md:hidden ' + className} data-testid="brand-band" />

@@ -15,8 +15,42 @@ import { FIELD_BUTTON, FIELD_OFF, FIELD_ON } from './SiteFrame';
 /** Группа отбора меню «Фильтр»: подпись, параметр адреса и значения (`[значение, подпись]`; первым идёт «Все» — без параметра; `all` — другая его подпись). */
 export type FilterMenuGroup = { label: string; name: string; options: [string, string][]; all?: string };
 
-const MENU_BOX = 'min-w-60 rounded-[14px] bg-white p-1.5 text-sky-950 shadow-[0_18px_44px_-18px_color-mix(in_srgb,var(--color-sky-950)_55%,transparent)]';
-const MENU_ITEM = 'flex cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] outline-none data-[focused]:bg-neutral-100 data-[hovered]:bg-neutral-100';
+const MENU_BOX = 'min-w-60 rounded-[0.875rem] bg-white p-1.5 text-sky-950 shadow-[0_18px_44px_-18px_color-mix(in_srgb,var(--color-sky-950)_55%,transparent)]';
+const MENU_ITEM = 'flex cursor-pointer items-center gap-3 rounded-[0.625rem] px-3 py-2.5 text-[0.9375rem] outline-none data-[focused]:bg-neutral-100 data-[hovered]:bg-neutral-100';
+
+type Go = (changes: Params) => void;
+
+/** Значения одной группы с галочкой у выбранного. */
+function Options({ group: g, params, go, testId }: { group: FilterMenuGroup; params: Params; go: Go; testId: string }) {
+  const current = params[g.name] ?? '';
+  return (
+    <Dropdown.Menu aria-label={g.label} className="flex max-h-[min(60vh,26rem)] flex-col overflow-y-auto outline-none" onAction={(key) => go({ [g.name]: key === 'all' ? undefined : String(key) })}>
+      {[['all', g.all ?? 'Все'] as [string, string], ...g.options].map(([v, text]) => (
+        <Dropdown.Item key={v} id={v} textValue={text} className={MENU_ITEM} data-testid={`${testId}-option`} data-group={g.name} data-value={v === 'all' ? '' : v}>
+          <span className="flex-1">{text}</span>
+          {(v === 'all' ? '' : v) === current && <Check aria-hidden className="size-4 shrink-0 text-sky-950" />}
+        </Dropdown.Item>
+      ))}
+    </Dropdown.Menu>
+  );
+}
+
+/** Отбор из одной группы ✳ 28.12.2026 («Возраст» у команд): значения — сразу списком, выбранное видно на кнопке. */
+export function SiteFilterSelect({ group: g, base, params, testId }: { group: FilterMenuGroup; base: string; params: Params; testId: string }) {
+  const router = useRouter();
+  const current = params[g.name] ?? '';
+  return (
+    <Dropdown>
+      <Dropdown.Trigger className={`${FIELD_BUTTON} gap-2 ${current ? FIELD_ON : FIELD_OFF}`} data-testid={testId} data-value={current}>
+        {g.label}: {g.options.find(([v]) => v === current)?.[1] ?? g.all ?? 'Все'}
+        <ChevronDown aria-hidden className="size-4" />
+      </Dropdown.Trigger>
+      <Dropdown.Popover placement="bottom start" offset={8} className={MENU_BOX}>
+        <Options group={g} params={params} go={(changes) => router.push(hrefWith(base, params, changes), { scroll: false })} testId={testId} />
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
 
 /** Одна кнопка «Фильтр» с выпадающим меню ✳ 25.12.2026 (просьба владельца продукта: «одна кнопка с многоуровневым меню»): группы — строками,
  *  у каждой подменю значений с галочкой у выбранного; выбор меняет адрес (отбор считает сервер), «Сбросить» снимает всё. Образец — `FilterMenu`
@@ -43,21 +77,11 @@ export function SiteFilterMenu({ groups, base, params, testId }: { groups: Filte
                 <Dropdown.SubmenuTrigger key={g.name}>
                   <Dropdown.Item textValue={g.label} className={MENU_ITEM} data-testid={`${testId}-group`} data-group={g.name}>
                     <span className="flex-1 font-medium">{g.label}</span>
-                    <span className="max-w-[150px] truncate text-[13px] text-sky-950/55">{shown}</span>
+                    <span className="max-w-[9.375rem] truncate text-[0.8125rem] text-sky-950/55">{shown}</span>
                     <ChevronRight aria-hidden className="size-4 shrink-0 text-sky-950/45" />
                   </Dropdown.Item>
                   <Dropdown.Popover offset={narrow ? 2 : 6} placement={narrow ? 'bottom end' : 'end top'} className={MENU_BOX}>
-                    <Dropdown.Menu aria-label={g.label} className="flex max-h-[min(60vh,26rem)] flex-col overflow-y-auto outline-none" onAction={(key) => go({ [g.name]: key === '' || key === 'all' ? undefined : String(key) })}>
-                      {[['all', g.all ?? 'Все'] as [string, string], ...g.options].map(([v, text]) => {
-                        const picked = (v === 'all' ? '' : v) === current;
-                        return (
-                          <Dropdown.Item key={v} id={v} textValue={text} className={MENU_ITEM} data-testid={`${testId}-option`} data-group={g.name} data-value={v === 'all' ? '' : v}>
-                            <span className="flex-1">{text}</span>
-                            {picked && <Check aria-hidden className="size-4 shrink-0 text-sky-950" />}
-                          </Dropdown.Item>
-                        );
-                      })}
-                    </Dropdown.Menu>
+                    <Options group={g} params={params} go={go} testId={testId} />
                   </Dropdown.Popover>
                 </Dropdown.SubmenuTrigger>
               );

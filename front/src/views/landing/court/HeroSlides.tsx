@@ -48,10 +48,10 @@ function Body({ s, first }: { s: Slide; first: boolean }) {
       <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_82%,transparent),transparent_62%)] md:bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_88%,transparent),transparent_52%)]" aria-hidden />
       <div className="absolute inset-x-5 bottom-7 flex flex-col items-start gap-5 md:inset-x-12 md:bottom-12 md:gap-7">
         <div className="flex max-w-[44rem] flex-col gap-3 md:gap-4">
-          <Title className="m-0 text-[34px] leading-[1.04] font-medium tracking-[-0.05em] text-balance text-white md:text-[58px]">{s.title}</Title>
-          {s.note && <p className="m-0 text-[17px] text-white md:text-[21px]">{s.note}</p>}
+          <Title className="m-0 text-[2.125rem] leading-[1.04] font-medium tracking-[-0.05em] text-balance text-white md:text-[3.625rem]">{s.title}</Title>
+          {s.note && <p className="m-0 text-[1.0625rem] text-white md:text-[1.3125rem]">{s.note}</p>}
         </div>
-        {s.href && <Link href={s.href} className="inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-medium text-sky-950 outline-offset-4 outline-white transition-colors hover:bg-neutral-100 focus-visible:outline-2 md:h-13 md:px-7 md:text-[16px]">{s.label ?? 'Подробнее'}</Link>}
+        {s.href && <Link href={s.href} className="inline-flex h-12 items-center rounded-full bg-white px-6 text-[0.9375rem] font-medium text-sky-950 outline-offset-4 outline-white transition-colors hover:bg-neutral-100 focus-visible:outline-2 md:h-13 md:px-7 md:text-[1rem]">{s.label ?? 'Подробнее'}</Link>}
       </div>
     </>
   );
@@ -91,7 +91,7 @@ export function HeroSlides({ slides }: { slides: Slide[] }) {
       >
         {reel.map((s, i) => (
           <SwiperSlide key={i} style={{ width: 'calc(100vw - 2 * var(--peek) + var(--gap))', paddingInline: 'calc(var(--gap) / 2)' } as CSSProperties} data-testid="hero-slide" data-slide={s.id}>
-            <div className="relative isolate h-[calc(100svh-1rem)] max-h-[640px] min-h-[540px] overflow-hidden rounded-[22px] bg-sky-950 md:max-h-[820px] md:min-h-[600px] md:rounded-[28px]"><Body s={s} first={i === 0} /></div>
+            <div className="relative isolate h-[calc(100svh-1rem)] max-h-[40rem] min-h-[33.75rem] overflow-hidden rounded-[1.375rem] bg-sky-950 md:max-h-[51.25rem] md:min-h-[37.5rem] md:rounded-[1.75rem]"><Body s={s} first={i === 0} /></div>
           </SwiperSlide>
         ))}
       </Swiper>

@@ -46,7 +46,7 @@ export function MenuSheet({
       {sections.map((s, i) => (
         <section key={s.label ?? i} role="menu" aria-label={s.label ?? title}>
           {s.label && (
-            <h3 className="px-6 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500">{s.label}</h3>
+            <h3 className="px-6 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-neutral-500">{s.label}</h3>
           )}
           {s.items.map((it) => (
             <button
@@ -59,13 +59,13 @@ export function MenuSheet({
                 it.onAction();
               }}
               className={
-                'flex w-full items-center gap-3 border-b border-neutral-100 px-6 py-3.5 text-left text-[15px] last:border-b-0 ' +
+                'flex w-full items-center gap-3 border-b border-neutral-100 px-6 py-3.5 text-left text-[0.9375rem] last:border-b-0 ' +
                 (it.danger ? 'text-red-600' : it.selected ? 'font-medium text-brand-700' : 'text-neutral-800')
               }
             >
               {it.icon}
               <span className="min-w-0 flex-1">{it.label}</span>
-              {it.selected && <Check size={18} className="shrink-0 text-brand-600" />}
+              {it.selected && <Check size="1.125rem" className="shrink-0 text-brand-600" />}
             </button>
           ))}
         </section>

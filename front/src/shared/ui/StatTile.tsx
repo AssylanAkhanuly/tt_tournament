@@ -6,8 +6,8 @@ import type { ReactNode } from 'react';
 export function StatTile({ label, value, testId }: { label: string; value: ReactNode; testId?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-neutral-200 bg-white px-4 py-3" data-testid={testId}>
-      <span className="truncate text-[12px] text-neutral-500">{label}</span>
-      <span className="text-[28px] leading-none font-semibold text-neutral-900 tabular-nums">{value}</span>
+      <span className="truncate text-[0.75rem] text-neutral-500">{label}</span>
+      <span className="text-[1.75rem] leading-none font-semibold text-neutral-900 tabular-nums">{value}</span>
     </div>
   );
 }
@@ -21,7 +21,7 @@ export function Panel({ title, actions, children, testId }: { title: string; act
   return (
     <section className="flex min-w-0 flex-col rounded-xl border border-neutral-200 bg-white" data-testid={testId}>
       <div className="flex min-h-12 items-center justify-between gap-3 border-b border-neutral-200 px-4 py-2">
-        <h2 className="m-0 text-[14px] font-semibold">{title}</h2>
+        <h2 className="m-0 text-[0.875rem] font-semibold">{title}</h2>
         {actions}
       </div>
       {children}

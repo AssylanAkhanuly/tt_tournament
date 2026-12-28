@@ -20,13 +20,13 @@ import { SOCIAL_LABEL, SocialIcon, socialsOf } from './social';
 const ContactMap = dynamic(() => import('./ContactMapLeaflet'), { ssr: false, loading: () => <div className="size-full bg-sky-950/10" /> });
 
 const tel = (p: string) => 'tel:' + p.replace(/[^\d+]/g, '');
-const VALUE = `${FACE} text-[22px] leading-[1.25] break-words md:text-[26px]`;
+const VALUE = `${FACE} text-[1.375rem] leading-[1.25] break-words md:text-[1.625rem]`;
 const LINKED = 'w-fit decoration-1 underline-offset-4 outline-offset-4 outline-current hover:underline focus-visible:outline-2';
 
 function Row({ label, children, testId }: { label: string; children: ReactNode; testId: string }) {
   return (
     <div className="flex flex-col gap-1.5 border-t border-current/25 py-5 first:border-t-0 first:pt-0" data-testid={testId}>
-      <span className="text-[15px] opacity-85">{label}</span>
+      <span className="text-[0.9375rem] opacity-85">{label}</span>
       <div className={`flex flex-col ${VALUE}`}>{children}</div>
     </div>
   );
@@ -43,7 +43,7 @@ export function ContactsView({ settings }: { settings: SiteSettings }) {
       <PageHero title="Контакты" />
       <div className={`${INNER} flex flex-col gap-4 pt-8 md:pt-12`}>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-          <section className="flex flex-col justify-between gap-8 rounded-[28px] bg-(--pv-accent) p-6 text-(--pv-on) md:p-9" aria-label="Как связаться">
+          <section className="flex flex-col justify-between gap-8 rounded-[1.75rem] bg-(--pv-accent) p-6 text-(--pv-on) md:p-9" aria-label="Как связаться">
             {hasAny ? (
               <div>
                 {contacts.phones.length > 0 && <Row label="Телефон" testId="contacts-phones">{contacts.phones.map((p) => <a key={p} href={tel(p)} className={LINKED}>{p}</a>)}</Row>}
@@ -70,10 +70,10 @@ export function ContactsView({ settings }: { settings: SiteSettings }) {
         </div>
         {point && (
           // `isolate` — слои Leaflet (z-index 400+) иначе встают поверх закреплённой шапки сайта.
-          <section className="relative isolate h-96 overflow-hidden rounded-[28px] md:h-[32rem]" aria-label="На карте">
+          <section className="relative isolate h-96 overflow-hidden rounded-[1.75rem] md:h-[32rem]" aria-label="На карте">
             <ContactMap lat={point.lat} lng={point.lng} label={contacts.address || 'ФНТ РК'} />
             {/* Условия OpenStreetMap требуют назвать источник рядом с картой. */}
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="absolute right-3 bottom-3 z-[500] rounded-full bg-white px-3 py-1.5 text-[12px] text-sky-950" data-testid="contacts-map-source">© OpenStreetMap</a>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="absolute right-3 bottom-3 z-[500] rounded-full bg-white px-3 py-1.5 text-[0.75rem] text-sky-950" data-testid="contacts-map-source">© OpenStreetMap</a>
           </section>
         )}
       </div>

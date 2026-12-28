@@ -9,7 +9,7 @@ import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
 import { LOGO } from './parts';
 
 const MARK = 'rounded-full bg-(--pv-mark) px-3 text-(--pv-on-mark)';
-const FOOT_TITLE = 'mb-2 text-[18px] font-medium text-sky-950';
+const FOOT_TITLE = 'mb-2 text-[1.125rem] font-medium text-sky-950';
 // ✳ 24.12.2026 — по структуре сайта федерации: «Федерация» — история, руководство, документы, партнёры; «Спорт» — новости и
 // медиа, мероприятия, спортсмены, рейтинг.
 const ABOUT = [['/federation/history', 'История'], ['/federation', 'Руководство'], ['/documents', 'Документы'], ['/partners', 'Партнёры']];
@@ -18,14 +18,14 @@ const SPORT = [['/news', 'Новости'], ['/videos', 'Видео'], ['/galler
 export function Footer({ settings }: { settings: SiteSettings }) {
   const links = socialsOf(settings.social);
   const { address, phones, email } = settings.contacts;
-  const list = 'flex flex-col gap-2.5 text-[15px] text-neutral-700';
+  const list = 'flex flex-col gap-2.5 text-[0.9375rem] text-neutral-700';
   return (
-    <footer className="mt-14 rounded-[28px] bg-white px-5 py-9 md:mt-20 md:px-10 md:py-12" data-testid="site-footer">
+    <footer className="mt-14 rounded-[1.75rem] bg-white px-5 py-9 md:mt-20 md:px-10 md:py-12" data-testid="site-footer">
       <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.7fr)_1fr_1fr_minmax(0,1.5fr)]">
         <div className="flex flex-col justify-between gap-12">
           {/* eslint-disable-next-line @next/next/no-img-element -- знак из кита */}
           <img src={LOGO} alt="QAZ TABLE TENNIS" className="h-14 w-fit" />
-          <p className="m-0 max-w-sm text-[26px] leading-[1.35] font-medium tracking-[-0.04em]"><span className={MARK}>Настольный теннис</span> Республики <span className={MARK}>Казахстан</span></p>
+          <p className="m-0 max-w-sm text-[1.625rem] leading-[1.35] font-medium tracking-[-0.04em]"><span className={MARK}>Настольный теннис</span> Республики <span className={MARK}>Казахстан</span></p>
         </div>
         <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{SPORT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}>Федерация</span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
@@ -38,7 +38,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
         </div>
       </div>
       {/* Соцсети — значками в нижней строке ✳ 20.12.2026 (просьба владельца продукта). */}
-      <div className="mt-10 flex flex-col items-center gap-5 border-t border-sky-950/12 pt-6 text-center text-[13px] text-neutral-600 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:text-left">
+      <div className="mt-10 flex flex-col items-center gap-5 border-t border-sky-950/12 pt-6 text-center text-[0.8125rem] text-neutral-600 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:text-left">
         <span className="max-lg:order-last">© {new Date().getFullYear()} Федерация настольного тенниса Республики Казахстан</span>
         <span className="flex gap-1 max-lg:order-first" data-testid="footer-social">
           {links.map((k) => <a key={k} href={settings.social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} title={SOCIAL_LABEL[k]} className="flex size-11 items-center justify-center rounded-full text-sky-950 outline-sky-950 transition-colors hover:text-(--pv-hover) focus-visible:outline-2"><SocialIcon name={k} className="size-7" /></a>)}

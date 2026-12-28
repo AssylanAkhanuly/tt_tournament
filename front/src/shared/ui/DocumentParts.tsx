@@ -74,8 +74,8 @@ export function FolderBody({ folder }: { folder: FolderCard }) {
         <Icon className="size-5" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[15px] leading-snug font-semibold text-neutral-900">{folder.category === 'all' ? 'Все' : DOCUMENT_CATEGORY_LABEL[folder.category]}</span>
-        <span className="mt-1 block text-[13px] text-neutral-500 tabular-nums">
+        <span className="block text-[0.9375rem] leading-snug font-semibold text-neutral-900">{folder.category === 'all' ? 'Все' : DOCUMENT_CATEGORY_LABEL[folder.category]}</span>
+        <span className="mt-1 block text-[0.8125rem] text-neutral-500 tabular-nums">
           {[`${folder.count} ${forms[plural.select(folder.count)] ?? 'документов'}`, fileSizeLabel(folder.size)].filter(Boolean).join(' · ')}
         </span>
       </span>

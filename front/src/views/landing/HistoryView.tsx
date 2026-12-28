@@ -14,7 +14,7 @@ export function HistoryView({ text }: { text: string }) {
       <PageHero title="История" />
       <div className={`${INNER} pt-9 md:pt-14`}>
         {paragraphs.length ? (
-          <article className="flex max-w-[46rem] flex-col gap-5 text-[18px] leading-[1.6] text-sky-950 md:text-[20px]" data-testid="history-text">
+          <article className="flex max-w-[46rem] flex-col gap-5 text-[1.125rem] leading-[1.6] text-sky-950 md:text-[1.25rem]" data-testid="history-text">
             {paragraphs.map((p, i) => <p key={i} className="m-0 whitespace-pre-line">{p}</p>)}
           </article>
         ) : (

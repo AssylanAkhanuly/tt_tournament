@@ -77,17 +77,17 @@ function EventRow({ item }: { item: CalendarItem }) {
       <ItemLink
         item={item}
         testId="calendar-event"
-        className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 rounded-[24px] bg-white p-5 text-sky-950 outline-offset-2 outline-(--pv-accent) transition-colors duration-300 hover:bg-(--pv-accent) hover:text-(--pv-on) focus-visible:outline-2 md:grid-cols-[10.5rem_minmax(0,1fr)_9.5rem] md:p-4 md:pl-7 ${state === 'cancelled' ? 'opacity-70' : ''}`}
+        className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 rounded-[1.5rem] bg-white p-5 text-sky-950 outline-offset-2 outline-(--pv-accent) transition-colors duration-300 hover:bg-(--pv-accent) hover:text-(--pv-on) focus-visible:outline-2 md:grid-cols-[10.5rem_minmax(0,1fr)_9.5rem] md:p-4 md:pl-7 ${state === 'cancelled' ? 'opacity-70' : ''}`}
       >
         <span className="max-md:col-start-1 max-md:row-start-1"><When from={item.startsOn} to={item.endsOn} small /></span>
         <span className="flex min-w-0 flex-col items-start gap-1.5 max-md:col-span-2 max-md:row-start-2">
-          <span className={`${FACE} pb-0.5 text-[20px] leading-[1.18] break-words md:text-[23px]`} data-testid="calendar-title">{item.title}</span>
+          <span className={`${FACE} pb-0.5 text-[1.25rem] leading-[1.18] break-words md:text-[1.4375rem]`} data-testid="calendar-title">{item.title}</span>
           <span className="sr-only" data-testid="calendar-dates">{dateRange(item.startsOn, item.endsOn)}</span>
-          <span className="text-[15px] opacity-80" data-testid="calendar-category" data-category={item.category}>{noteOf(item)}</span>
+          <span className="text-[0.9375rem] opacity-80" data-testid="calendar-category" data-category={item.category}>{noteOf(item)}</span>
         </span>
-        <span className="relative flex items-center justify-end max-md:col-start-2 max-md:row-start-1 md:h-28 md:overflow-hidden md:rounded-[16px]">
+        <span className="relative flex items-center justify-end max-md:col-start-2 max-md:row-start-1 md:h-28 md:overflow-hidden md:rounded-[1rem]">
           <span className="absolute inset-0 hidden md:block"><ItemPhoto item={item} /></span>
-          <EventBadge state={state} className="md:absolute md:bottom-2 md:left-2 md:px-3! md:py-1.5! md:text-[13px]!" />
+          <EventBadge state={state} className="md:absolute md:bottom-2 md:left-2 md:px-3! md:py-1.5! md:text-[0.8125rem]!" />
         </span>
       </ItemLink>
     </li>

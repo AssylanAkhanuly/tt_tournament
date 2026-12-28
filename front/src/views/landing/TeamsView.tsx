@@ -1,7 +1,7 @@
 /* «Сборные» — `/teams` ✳ (03.12.2026, «ТЗ новый сайт» — «Сборные»: национальная, юношеская до 19, кадетская до 15;
    ✳ 24.12.2026 — по структуре сайта федерации: три команды (`/teams`, `/teams/para`, `/teams/deaf`), в каждой — основная,
-   юношеская до 19/17 и кадетская до 15/13;
-   тренерский состав; SITE.md). Команда и возраст (`?team=junior`, по умолчанию основная) — меню «Спортсмены» шапки, на снимке — название и состав, ниже —
+   юношеская до 19/17 и кадетская до 15/13 — отбором «Возраст» под снимком ✳ 28.12.2026;
+   тренерский состав; SITE.md). Команда — меню «Спортсмены» шапки, возраст — `?team=junior`, по умолчанию основная; на снимке — название, ниже —
    тренеры, мужчины, женщины. Возраста и рейтинга здесь нет (решение владельца продукта 12.12.2026): они в карточке рейтинга,
    её открывает щелчок. Данные — `server/site/teams.ts`: только поля, названные ТЗ сайта.
    ✳ 20.12.2026 — новый вид сайта: карточки людей как на главной, весь состав сразу, вместо карусели по одному. */
@@ -15,12 +15,13 @@ import { placeholderFigure } from '@/shared/lib/figure';
 
 import { INNER } from './court/courtStyles';
 import { EMPTY, FOCUS } from './landingStyles';
-import { PageHero } from './PageHero';
+import { PageHero, Toolbar } from './PageHero';
+import { SiteFilterSelect, type FilterMenuGroup } from './SiteFilters';
 import { HEADING, SiteFrame } from './SiteFrame';
 import { ofAthlete, ofCoach, type Person } from './teamPeople';
 
-/** Состав под названием команды: выбирают его в меню «Спортсмены» шапки (`TEAM_AGES` в `court/nav.ts`). */
-const SQUAD: Record<TeamKey, string> = { adult: 'Основная', junior: 'Юношеская · до 19/17', cadet: 'Кадетская · до 15/13' };
+/** Отбор «Возраст»: основная — без параметра. */
+const AGES: FilterMenuGroup = { label: 'Возраст', name: 'team', all: 'Основная', options: [['junior', 'Юношеская · до 19/17'], ['cadet', 'Кадетская · до 15/13']] };
 
 /** Сколько призовых мест под карточкой. */
 const ACHIEVEMENTS = 2;
@@ -34,23 +35,23 @@ const TONE = { coach: 'from-sky-900 to-sky-950', m: 'from-sky-600 to-sky-950', f
 function PersonCard({ p, tone, testId }: { p: Person; tone: keyof typeof TONE; testId: string }) {
   const body = (
     <>
-      <span className={`relative isolate block aspect-[.76] overflow-hidden sm:aspect-[.92] rounded-[24px] bg-linear-to-b text-white ${TONE[tone]}`}>
+      <span className={`relative isolate block aspect-[.76] overflow-hidden sm:aspect-[.92] rounded-[1.5rem] bg-linear-to-b text-white ${TONE[tone]}`}>
         {/* Снимок «в рост» без фона стоит на нижнем крае; обычное фото заполняет карточку; нет ни того, ни другого — контур. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур */}
         <img src={p.figure || p.photo || placeholderFigure(p.id, p.sex)} alt="" loading="lazy" className={`-z-10 transition-transform duration-500 group-hover:scale-[1.04] ${!p.figure && p.photo ? 'absolute inset-0 size-full object-cover object-top' : 'absolute inset-x-0 bottom-0 mx-auto h-[94%] w-full object-contain object-bottom'} ${p.figure || p.photo ? '' : 'opacity-60 brightness-0 invert'}`} data-testid="team-athlete-photo" data-photo={p.figure ? 'figure' : p.photo ? 'photo' : 'none'} />
-        <span className="absolute inset-x-2 bottom-2 flex flex-col items-center gap-0.5 rounded-[17px] bg-sky-950/60 px-2 py-2.5 text-center backdrop-blur-md md:px-3 md:py-3">
-          <span className="text-[16px] leading-[1.15] font-medium tracking-[-0.025em] text-balance md:text-[19px]" data-testid="team-athlete-surname">{shortOf(p.name)}</span>
-          {p.role && <span className="text-[13px] leading-[1.25] text-balance text-white/90 md:text-[14px]" data-testid="team-role">{p.role}</span>}
+        <span className="absolute inset-x-2 bottom-2 flex flex-col items-center gap-0.5 rounded-[1.0625rem] bg-sky-950/60 px-2 py-2.5 text-center backdrop-blur-md md:px-3 md:py-3">
+          <span className="text-[1rem] leading-[1.15] font-medium tracking-[-0.025em] text-balance md:text-[1.1875rem]" data-testid="team-athlete-surname">{shortOf(p.name)}</span>
+          {p.role && <span className="text-[0.8125rem] leading-[1.25] text-balance text-white/90 md:text-[0.875rem]" data-testid="team-role">{p.role}</span>}
         </span>
       </span>
       {p.achievements.length > 0 && (
         <span className="flex flex-col gap-1.5" data-testid="team-achievements">
-          {p.achievements.slice(0, ACHIEVEMENTS).map((a) => <span key={a.tournamentId} className="text-[15px] leading-[1.35] text-neutral-700" data-testid="team-achievement" data-place={a.place}><b className="font-semibold text-sky-950">{a.place} место</b> · {a.tournament}{a.year && `, ${a.year}`}</span>)}
+          {p.achievements.slice(0, ACHIEVEMENTS).map((a) => <span key={a.tournamentId} className="text-[0.9375rem] leading-[1.35] text-neutral-700" data-testid="team-achievement" data-place={a.place}><b className="font-semibold text-sky-950">{a.place} место</b> · {a.tournament}{a.year && `, ${a.year}`}</span>)}
         </span>
       )}
     </>
   );
-  const cls = 'group flex w-full flex-col gap-3 rounded-[24px]';
+  const cls = 'group flex w-full flex-col gap-3 rounded-[1.5rem]';
   return (
     <li className="flex" data-testid={testId} data-athlete={p.name}>
       {p.href ? <Link href={p.href} className={`${cls} ${FOCUS}`}>{body}</Link> : <div className={cls}>{body}</div>}
@@ -67,8 +68,11 @@ export function TeamsView({ team }: { team: Team }) {
   return (
     <SiteFrame testId="site-teams">
       {/* ✳ 25.12.2026 (просьба владельца продукта) вкладки «Национальная · Пара · Сурдо» и «Основная · Юношеская · Кадетская» на снимке
-          сняты: команду и состав выбирают в меню «Спортсмены» шапки; под названием — выбранный состав. */}
-      <PageHero title={DIVISION_TITLE[team.division]} note={<span data-testid="team-squad">{SQUAD[team.key]}</span>} />
+          сняты: команду выбирают в меню «Спортсмены» шапки, ✳ 28.12.2026 возраст — кнопкой под снимком. */}
+      <PageHero title={DIVISION_TITLE[team.division]} />
+      <Toolbar>
+        <SiteFilterSelect group={AGES} base={team.division === 'main' ? '/teams' : `/teams/${team.division}`} params={{ team: team.key === 'adult' ? undefined : team.key }} testId="team-age" />
+      </Toolbar>
       <div className={`${INNER} flex flex-col gap-14 pt-9 md:gap-20 md:pt-14`} data-testid="team" data-team={team.key} data-division={team.division}>
         {sections.map((s) => (
           <section key={s.testId} aria-label={s.title} data-testid={s.testId}>

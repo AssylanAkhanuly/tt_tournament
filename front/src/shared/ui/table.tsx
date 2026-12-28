@@ -10,11 +10,11 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 /** Направление сортировки колонки: нет, по возрастанию, по убыванию. */
 export function SortIcon({ dir }: { dir: false | 'asc' | 'desc' }) {
   return dir === 'asc' ? (
-    <ArrowUp size={12} className="shrink-0 text-brand-600" />
+    <ArrowUp size="0.75rem" className="shrink-0 text-brand-600" />
   ) : dir === 'desc' ? (
-    <ArrowDown size={12} className="shrink-0 text-brand-600" />
+    <ArrowDown size="0.75rem" className="shrink-0 text-brand-600" />
   ) : (
-    <ChevronsUpDown size={12} className="shrink-0 text-neutral-300" />
+    <ChevronsUpDown size="0.75rem" className="shrink-0 text-neutral-300" />
   );
 }
 
@@ -50,7 +50,7 @@ export function TablePagination({
     <div
       className={
         site
-          ? 'flex shrink-0 justify-center px-6 pt-10 [&_button]:text-[16px] [&_button]:text-sky-950 [&_button:hover]:bg-white [&_[aria-current=page]]:bg-(--pv-accent)! [&_[aria-current=page]]:text-(--pv-on)! [&_[data-active=true]]:bg-(--pv-accent)! [&_[data-active=true]]:text-(--pv-on)!'
+          ? 'flex shrink-0 justify-center px-6 pt-10 [&_button]:text-[1rem] [&_button]:text-sky-950 [&_button:hover]:bg-white [&_[aria-current=page]]:bg-(--pv-accent)! [&_[aria-current=page]]:text-(--pv-on)! [&_[data-active=true]]:bg-(--pv-accent)! [&_[data-active=true]]:text-(--pv-on)!'
           : 'flex shrink-0 justify-center px-6 py-2'
       }
     >

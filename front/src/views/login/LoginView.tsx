@@ -44,11 +44,11 @@ function AccountRow({ account, onPress }: { account: KnownAccount; onPress: () =
       className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-brand-50/50"
     >
       <Avatar size="sm">
-        <Avatar.Fallback className="text-[11px]">{initials(account.name)}</Avatar.Fallback>
+        <Avatar.Fallback className="text-[0.6875rem]">{initials(account.name)}</Avatar.Fallback>
       </Avatar>
       <span className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate text-[13.5px] font-semibold">{account.name}</span>
-        <span className="block truncate text-[11.5px] text-neutral-500">{account.email}</span>
+        <span className="block truncate text-[0.84375rem] font-semibold">{account.name}</span>
+        <span className="block truncate text-[0.71875rem] text-neutral-500">{account.email}</span>
       </span>
       <ChevronRight size={15} className="shrink-0 text-neutral-400" />
     </button>
@@ -126,7 +126,7 @@ export function LoginView() {
           // Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7): человек приходит сам; кто он — выбирает на самой
           // регистрации. ✳ 21.12.2026 (просьбы владельца продукта) — всегда, внизу страницы, отдельно от «Войти»; «Выйти» со входа
           // снято: выходят из меню человека в кабинете.
-          <span className="flex items-center gap-3 text-[15px]" data-testid="register-links">
+          <span className="flex items-center gap-3 text-[0.9375rem]" data-testid="register-links">
             Нет аккаунта?
             <Link href="/register" className="inline-flex h-11 items-center rounded-full border border-neutral-300 px-5 font-medium outline-offset-2 outline-(--accent) transition-colors hover:bg-(--elevated) focus-visible:outline-2">Регистрация</Link>
           </span>
@@ -165,7 +165,7 @@ export function LoginView() {
                 {error}
               </div>
             )}
-            <Button type="submit" className="mt-2 h-12 w-full text-[15px]" variant="primary" isDisabled={busy}>
+            <Button type="submit" className="mt-2 h-12 w-full text-[0.9375rem]" variant="primary" isDisabled={busy}>
               {busy ? 'Входим…' : 'Войти'}
             </Button>
           </form>

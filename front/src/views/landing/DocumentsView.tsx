@@ -59,7 +59,7 @@ function DocumentRow({ d }: { d: DocumentItem }) {
       <div className="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
         <FileBadge format={d.format} />
         <div className="min-w-0 flex-1">
-          <p className="m-0 leading-snug text-[17px] font-medium break-words" data-testid="doc-item-title">
+          <p className="m-0 leading-snug text-[1.0625rem] font-medium break-words" data-testid="doc-item-title">
             {d.url ? (
               <a href={d.url} className="decoration-1 underline-offset-4 hover:underline">
                 {d.title}
@@ -68,8 +68,8 @@ function DocumentRow({ d }: { d: DocumentItem }) {
               d.title
             )}
           </p>
-          <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-neutral-700" data-testid="doc-item-meta">
-            <span className={`rounded-[8px] px-2 py-0.5 text-[12px] font-semibold ${DIVISION_BADGE[d.division]}`} data-testid="doc-item-division">{DIVISION_LABEL[d.division]}</span>
+          <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem] text-neutral-700" data-testid="doc-item-meta">
+            <span className={`rounded-[0.5rem] px-2 py-0.5 text-[0.75rem] font-semibold ${DIVISION_BADGE[d.division]}`} data-testid="doc-item-division">{DIVISION_LABEL[d.division]}</span>
             {DOCUMENT_CATEGORY_LABEL[d.category]}
             <span className="md:hidden">
               {' · '}
@@ -78,7 +78,7 @@ function DocumentRow({ d }: { d: DocumentItem }) {
             </span>
           </p>
           {d.versions.length > 0 && (
-            <details className="group mt-2 text-[13px]" data-testid="doc-item-history">
+            <details className="group mt-2 text-[0.8125rem]" data-testid="doc-item-history">
               <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium [&::-webkit-details-marker]:hidden">
                 Прежние версии · {d.versions.length}
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
@@ -101,8 +101,8 @@ function DocumentRow({ d }: { d: DocumentItem }) {
           )}
         </div>
       </div>
-      <span className="hidden text-[15px] text-neutral-700 tabular-nums md:block">{file}</span>
-      <time dateTime={d.publishedOn} className="hidden text-[15px] text-neutral-700 md:block">
+      <span className="hidden text-[0.9375rem] text-neutral-700 tabular-nums md:block">{file}</span>
+      <time dateTime={d.publishedOn} className="hidden text-[0.9375rem] text-neutral-700 md:block">
         {newsDate(d.publishedOn)}
       </time>
       {d.url && (
@@ -151,7 +151,7 @@ export function DocumentsView({ page, filter, team = null }: { page: DocumentsPa
                   scroll={false}
                   aria-current={on ? 'true' : undefined}
                   data-near={on && category ? '' : undefined}
-                  className={`${FOCUS} flex w-44 shrink-0 flex-col gap-4 rounded-[22px] p-5 text-left transition-colors md:w-56 ${on ? 'bg-(--pv-accent) text-(--pv-on) [&_.text-neutral-500]:text-white/80 [&_.text-neutral-900]:text-white [&_.rounded-full]:bg-white/20 [&_.rounded-full]:text-white' : 'bg-white hover:bg-neutral-100'}`}
+                  className={`${FOCUS} flex w-44 shrink-0 flex-col gap-4 rounded-[1.375rem] p-5 text-left transition-colors md:w-56 ${on ? 'bg-(--pv-accent) text-(--pv-on) [&_.text-neutral-500]:text-white/80 [&_.text-neutral-900]:text-white [&_.rounded-full]:bg-white/20 [&_.rounded-full]:text-white' : 'bg-white hover:bg-neutral-100'}`}
                   data-testid={'docs-category-' + f.category}
                   data-active={String(on)}
                 >
@@ -164,7 +164,7 @@ export function DocumentsView({ page, filter, team = null }: { page: DocumentsPa
         <section>
           <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}>{filter.category ? DOCUMENT_CATEGORY_LABEL[filter.category] : 'Все документы'}</h2>
           {page.documents.length ? (
-            <ul className="m-0 list-none overflow-hidden rounded-[24px] bg-white p-0 text-sky-950 [&>li:first-child]:border-t-0" data-testid="docs-list">
+            <ul className="m-0 list-none overflow-hidden rounded-[1.5rem] bg-white p-0 text-sky-950 [&>li:first-child]:border-t-0" data-testid="docs-list">
               {page.documents.map((d) => <DocumentRow key={d.id} d={d} />)}
             </ul>
           ) : (

@@ -36,13 +36,13 @@ export function AuthScreen({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-(--bg,var(--color-qtt-sand)) p-2 text-sky-950 md:p-3">
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-white md:flex-row md:rounded-[28px]">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.375rem] bg-white md:flex-row md:rounded-[1.75rem]">
         <div className={'relative isolate flex shrink-0 flex-col items-center justify-center gap-8 bg-sky-950 px-10 text-white md:w-1/2 md:py-10 ' + (header ? 'max-md:h-[5.5rem]' : 'max-md:py-7')} data-testid="auth-brand">
           {/* Прежний узор — осколки и казахские орнаменты ✳ 21.12.2026 (просьба владельца продукта: «узор, что был»). */}
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:140%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" />
           <Brand size="xl" inverse className="max-md:hidden" />
           {!header && <Brand size="lg" inverse className="md:hidden" />}
-          <p className="m-0 max-w-[26rem] text-center text-[20px] leading-[1.3] font-medium tracking-[-0.025em] text-balance max-md:hidden" data-testid="auth-caption">
+          <p className="m-0 max-w-[26rem] text-center text-[1.25rem] leading-[1.3] font-medium tracking-[-0.025em] text-balance max-md:hidden" data-testid="auth-caption">
             {AUTH_FOOT}
           </p>
         </div>
@@ -50,7 +50,7 @@ export function AuthScreen({
           className={'flex min-h-0 flex-1 flex-col items-center overflow-auto px-5 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] max-md:justify-start md:px-10 md:pb-10 ' + (header ? 'md:pt-28' : 'md:pt-10')}
           data-testid="auth-form"
         >
-          <div className={'my-auto w-full [&_.text-2xl]:text-center [&_.text-2xl]:text-[30px] [&_.text-2xl]:leading-[1.1] [&_.text-2xl]:font-medium [&_.text-2xl]:tracking-[-0.045em] md:[&_.text-2xl]:text-[40px] ' + (wide ? 'max-w-[600px]' : 'max-w-[440px]')}>{children}</div>
+          <div className={'my-auto w-full [&_.text-2xl]:text-center [&_.text-2xl]:text-[1.875rem] [&_.text-2xl]:leading-[1.1] [&_.text-2xl]:font-medium [&_.text-2xl]:tracking-[-0.045em] md:[&_.text-2xl]:text-[2.5rem] ' + (wide ? 'max-w-[37.5rem]' : 'max-w-[27.5rem]')}>{children}</div>
           {footer && <div className="mt-8 flex shrink-0 flex-wrap items-center justify-center gap-x-6 gap-y-3 pt-2" data-testid="auth-footer">{footer}</div>}
         </div>
         {header}
@@ -107,7 +107,7 @@ export function SiteHeader({
         <div className="flex-1" />
         {right}
       </div>
-      <nav className="flex gap-1 overflow-x-auto px-3 pb-1.5 text-[13px] font-medium">
+      <nav className="flex gap-1 overflow-x-auto px-3 pb-1.5 text-[0.8125rem] font-medium">
         {items.map((it) => (
           <SiteLink key={it.t} item={it} on={it.t === active} />
         ))}
@@ -116,7 +116,7 @@ export function SiteHeader({
   ) : (
     <div className="flex h-14 shrink-0 items-center gap-6 border-b border-neutral-200 bg-white px-6">
       <Brand />
-      <nav className="flex items-center gap-1 text-[13px] font-medium">
+      <nav className="flex items-center gap-1 text-[0.8125rem] font-medium">
         {items.map((it) => (
           <SiteLink key={it.t} item={it} on={it.t === active} />
         ))}

@@ -22,10 +22,10 @@ export function ViewToggle({ cards, onChange, testIds }: { cards: boolean; onCha
       }}
     >
       <ToggleButton id="cards" aria-label="Карточки" data-testid={testIds.cards}>
-        <LayoutGrid size={16} />
+        <LayoutGrid size="1rem" />
       </ToggleButton>
       <ToggleButton id="table" aria-label="Таблица" data-testid={testIds.table}>
-        <List size={16} />
+        <List size="1rem" />
       </ToggleButton>
     </ToggleButtonGroup>
   );

@@ -12,7 +12,7 @@ import { useState, type FormEvent } from 'react';
 import { sendFeedback, SiteRequestError } from '@/entities/site-federation';
 
 /** Поле сайта ✳ (12.12.2026, образец «Contact Us» Luna UI): серая заливка без рамки на светлой панели, рамка — в фокусе и при ошибке. */
-const FIELD = 'min-h-12 rounded-xl border border-transparent bg-neutral-200/60 px-4 text-[15px] shadow-none placeholder:text-neutral-400 focus:border-brand-500 data-[invalid]:border-red-400 max-md:text-base';
+const FIELD = 'min-h-12 rounded-xl border border-transparent bg-neutral-200/60 px-4 text-[0.9375rem] shadow-none placeholder:text-neutral-400 focus:border-brand-500 data-[invalid]:border-red-400 max-md:text-base';
 
 const EMPTY = { name: '', email: '', phone: '', message: '', website: '' };
 /** Как на сервере (`MESSAGE_MAX`). */
@@ -61,7 +61,7 @@ export function FeedbackForm() {
     <TextField className="flex flex-col gap-2" value={form[k]} onChange={set(k)} isInvalid={!!errors[k]} type={type} autoComplete={autoComplete}>
       <Label>{label}</Label>
       <Input className={FIELD} placeholder={placeholder} maxLength={k === 'name' ? 150 : k === 'email' ? 254 : 32} data-testid={'feedback-' + k} />
-      {errors[k] && <span className="text-[12px] text-red-600" data-testid={'feedback-error-' + k}>{errors[k]}</span>}
+      {errors[k] && <span className="text-[0.75rem] text-red-600" data-testid={'feedback-error-' + k}>{errors[k]}</span>}
     </TextField>
   );
 
@@ -75,24 +75,24 @@ export function FeedbackForm() {
       <TextField className="flex flex-1 flex-col gap-2" value={form.message} onChange={set('message')} isInvalid={!!errors.message}>
         <Label>Сообщение</Label>
         <TextArea className={`${FIELD} flex-1 py-3`} rows={6} maxLength={MESSAGE_MAX} data-testid="feedback-message" />
-        {errors.message && <span className="text-[12px] text-red-600" data-testid="feedback-error-message">{errors.message}</span>}
+        {errors.message && <span className="text-[0.75rem] text-red-600" data-testid="feedback-error-message">{errors.message}</span>}
       </TextField>
       {/* Ловушка: за пределами экрана, без Tab и подсказок браузера. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <div aria-hidden="true" className="absolute -left-[624.9375rem] h-px w-px overflow-hidden">
         <label>
           Сайт
           <input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => set('website')(e.target.value)} data-testid="feedback-website" />
         </label>
       </div>
       {error && (
-        <p className="m-0 text-[13px] text-red-600" role="alert" data-testid="feedback-error">
+        <p className="m-0 text-[0.8125rem] text-red-600" role="alert" data-testid="feedback-error">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={busy}
-        className="h-12 cursor-pointer self-start rounded-full border-0 bg-(--pv-accent) text-(--pv-on) px-8 font-[inherit] text-[15px] font-semibold transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)] disabled:cursor-default disabled:opacity-60"
+        className="h-12 cursor-pointer self-start rounded-full border-0 bg-(--pv-accent) text-(--pv-on) px-8 font-[inherit] text-[0.9375rem] font-semibold transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)] disabled:cursor-default disabled:opacity-60"
         data-testid="feedback-submit"
       >
         Отправить

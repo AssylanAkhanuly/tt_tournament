@@ -30,7 +30,7 @@ export function Events({ list, today }: { list: Event[]; today: string }) {
       <Head title="Соревнования"><Link href="/calendar" className={HEAD_LINK}>Календарь</Link></Head>
       <ul className="m-0 -mx-5 flex list-none snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
         {list.slice(0, EVENTS).map((t, i) => (
-          <li key={t.id} className="w-[76vw] max-w-[340px] shrink-0 snap-start lg:w-auto lg:max-w-none">
+          <li key={t.id} className="w-[76vw] max-w-[21.25rem] shrink-0 snap-start lg:w-auto lg:max-w-none">
             <EventCard href={`/competitions/${t.id}`} title={t.name} note={t.city || undefined} from={t.startsOn} to={t.endsOn} startsAt={t.startsAt} photo={t.cover ?? PHOTOS[i % PHOTOS.length]} state={liveOn(t, today) ? 'live' : 'upcoming'} testId="preview-event" />
           </li>
         ))}

@@ -59,6 +59,19 @@ test('«Соревнования › Календарь соревнований
   await expect(page.getByTestId('calendar-team')).toHaveText('Пара-национальная команда');
 });
 
+test('знак в «язычке» и знак в полосе ведут на главную', async ({ page }) => {
+  for (const url of ['/teams', '/login']) {
+    await page.goto(url);
+    await page.getByTestId('site-home').click({ position: { x: 150, y: 40 } });
+    await expect(page).toHaveURL(/:\d+\/$|[^/]\/$/);
+    await expect(page.getByTestId('preview-news')).toBeAttached();
+  }
+  await page.goto('/contacts');
+  await page.mouse.wheel(0, 900);
+  await page.getByTestId('site-bar-home').click();
+  await expect(page.getByTestId('preview-news')).toBeAttached();
+});
+
 test.describe('телефон', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -68,7 +81,6 @@ test.describe('телефон', () => {
     await page.getByTestId('site-menu').click();
     const menu = page.getByRole('dialog', { name: 'Разделы сайта' });
     await expect(menu.getByRole('link')).toHaveText([
-      'Главная',
       'История / О нас', 'Руководство', 'Документы · Основная', 'Документы · Пара', 'Документы · Сурдо', 'Контактная информация',
       'Статьи', 'Обзоры и видео', 'Фотогалерея',
       'Календарь · Основная', 'Календарь · Пара', 'Календарь · Сурдо', 'Главные республиканские турниры', 'Открытые республиканские турниры', 'Евразийская лига настольного тенниса',

@@ -66,12 +66,12 @@ function Albums({ albums }: { albums: CompetitionAlbum[] }) {
     <ul className="m-0 grid list-none gap-x-4 gap-y-9 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {albums.map((a) => (
         <li key={a.slug} className="flex">
-          <a href={`/gallery/${a.slug}`} className={`${FOCUS} group flex w-full flex-col gap-3.5 rounded-[22px]`} data-testid="competition-album" data-slug={a.slug}>
-            <span className="relative block aspect-[4/3] overflow-hidden rounded-[22px] bg-sky-950">
+          <a href={`/gallery/${a.slug}`} className={`${FOCUS} group flex w-full flex-col gap-3.5 rounded-[1.375rem]`} data-testid="competition-album" data-slug={a.slug}>
+            <span className="relative block aspect-[4/3] overflow-hidden rounded-[1.375rem] bg-sky-950">
               {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
               {a.cover && <img src={a.cover} alt="" className={`${FILL} transition-transform duration-500 group-hover:scale-[1.03]`} />}
             </span>
-            <span className="flex flex-col gap-1"><span className="text-[14px] text-neutral-700">{newsDate(a.eventOn)}</span><span className={`${FACE} text-[20px] leading-[1.2]`}>{a.title}</span></span>
+            <span className="flex flex-col gap-1"><span className="text-[0.875rem] text-neutral-700">{newsDate(a.eventOn)}</span><span className={`${FACE} text-[1.25rem] leading-[1.2]`}>{a.title}</span></span>
           </a>
         </li>
       ))}
@@ -92,7 +92,7 @@ function Video({ v }: { v: CompetitionVideo }) {
   }, []);
   return (
     <li className="flex flex-col gap-3.5" data-testid="competition-video" data-youtube={v.youtubeId}>
-      <div className="relative aspect-video w-full overflow-hidden rounded-[22px] bg-sky-950">
+      <div className="relative aspect-video w-full overflow-hidden rounded-[1.375rem] bg-sky-950">
         {play ? (
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?autoplay=1`}
@@ -116,11 +116,11 @@ function Video({ v }: { v: CompetitionVideo }) {
             <span className="absolute top-1/2 left-1/2 flex size-14 -translate-1/2 items-center justify-center rounded-full bg-white text-sky-950">
               <Play className="size-6 fill-current" aria-hidden />
             </span>
-            {v.isLive && <span className={`absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[14px] leading-none font-semibold text-(--pv-on-second)`}>В эфире</span>}
+            {v.isLive && <span className={`absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[0.875rem] leading-none font-semibold text-(--pv-on-second)`}>В эфире</span>}
           </button>
         )}
       </div>
-      <span className={`${FACE} text-[20px] leading-[1.2]`}>{v.title}</span>
+      <span className={`${FACE} text-[1.25rem] leading-[1.2]`}>{v.title}</span>
     </li>
   );
 }
@@ -163,10 +163,10 @@ function Groups({ c }: { c: Competition }) {
   return (
     <div className="grid gap-6 md:grid-cols-2" data-testid="competition-groups">
       {c.groups.map((g) => (
-        <table key={g.name} className="w-full border-collapse overflow-hidden rounded-[22px] bg-white text-[15px]" data-testid="competition-group">
+        <table key={g.name} className="w-full border-collapse overflow-hidden rounded-[1.375rem] bg-white text-[0.9375rem]" data-testid="competition-group">
           <thead>
             <tr className="text-left">
-              <th className="px-4 py-3.5 text-[18px] font-medium tracking-[-0.02em]">Группа {g.name}</th>
+              <th className="px-4 py-3.5 text-[1.125rem] font-medium tracking-[-0.02em]">Группа {g.name}</th>
               <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-700" title="Победы">В</th>
               <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-700" title="Поражения">П</th>
               <th className="w-12 px-2 py-2.5 text-center font-medium text-neutral-700" title="Очки">О</th>
@@ -199,10 +199,10 @@ function Participants({ c }: { c: Competition }) {
         <li key={p.id} className="flex" data-testid="competition-participant">
           <a href={`/rating/${p.id}`} className={`${CARD} ${FOCUS} flex w-full items-center gap-4 px-5 py-4`}>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[17px] leading-[1.25] font-medium tracking-[-0.02em]">{p.name}</span>
-              {(p.region || p.birthYear) && <span className="truncate text-[14px] text-neutral-700">{[p.region, p.birthYear].filter(Boolean).join(' · ')}</span>}
+              <span className="text-[1.0625rem] leading-[1.25] font-medium tracking-[-0.02em]">{p.name}</span>
+              {(p.region || p.birthYear) && <span className="truncate text-[0.875rem] text-neutral-700">{[p.region, p.birthYear].filter(Boolean).join(' · ')}</span>}
             </span>
-            {p.rating !== null && <span className="shrink-0 text-[20px] font-medium tracking-[-0.04em] tabular-nums" title="Рейтинг">{num2(p.rating)}</span>}
+            {p.rating !== null && <span className="shrink-0 text-[1.25rem] font-medium tracking-[-0.04em] tabular-nums" title="Рейтинг">{num2(p.rating)}</span>}
           </a>
         </li>
       ))}
@@ -234,7 +234,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
         note={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
             <span data-testid="competition-dates">{dateRange(c.startsOn, c.endsOn)}</span>
-            <span className={`rounded-full px-3.5 py-2 text-[15px] leading-none font-semibold ${status.tone}`} data-testid="competition-status" data-status={c.status}>{status.label}</span>
+            <span className={`rounded-full px-3.5 py-2 text-[0.9375rem] leading-none font-semibold ${status.tone}`} data-testid="competition-status" data-status={c.status}>{status.label}</span>
             {SITE_CATEGORY_LABEL[c.siteCategory]}
           </span>
         }
@@ -242,7 +242,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
         {c.startsOn && <a href={`/competitions/${c.id}/calendar.ics`} download className={`${GLASS} ${GLASS_OFF} w-fit`} data-testid="competition-ics">Добавить в календарь</a>}
       </PageHero>
       <div className={INNER}>
-        {c.cancelReason !== null && <p className="m-0 mt-4 rounded-[20px] bg-qtt-coral px-6 py-4 text-[17px] font-medium" data-testid="competition-cancelled">Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}</p>}
+        {c.cancelReason !== null && <p className="m-0 mt-4 rounded-[1.25rem] bg-qtt-coral px-6 py-4 text-[1.0625rem] font-medium" data-testid="competition-cancelled">Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}</p>}
         {/* Одна вкладка («Инфо») — без полосы: одна таблетка выглядит поломкой. */}
         {tabs.length > 1 && (
           <div className="sticky top-[4.25rem] z-20 -mx-3 bg-(--pv-page)/92 px-3 py-3 backdrop-blur-md md:top-[4.5rem] md:-mx-8 md:px-8 md:py-4">
@@ -257,7 +257,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
           {tab === 'about' && (
             <div className="flex flex-col gap-8">
               {c.description.trim() !== '' && (
-                <p className="m-0 max-w-[54rem] text-[18px] leading-[1.6] whitespace-pre-line" data-testid="competition-description">
+                <p className="m-0 max-w-[54rem] text-[1.125rem] leading-[1.6] whitespace-pre-line" data-testid="competition-description">
                   {c.description}
                 </p>
               )}
@@ -265,9 +265,9 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
                 <h2 className={`${HEADING} m-0`}>Условия</h2>
                 <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4">
                   {facts.map(([k, v]) => (
-                    <div key={k} className="flex flex-col gap-1.5 rounded-[20px] bg-white p-4 md:p-5" data-testid="competition-fact" data-field={k}>
-                      <dt className="text-[15px] text-neutral-700">{k}</dt>
-                      <dd className="m-0 text-[18px] leading-[1.25] font-medium tracking-[-0.02em] break-words md:text-[20px]">{v}</dd>
+                    <div key={k} className="flex flex-col gap-1.5 rounded-[1.25rem] bg-white p-4 md:p-5" data-testid="competition-fact" data-field={k}>
+                      <dt className="text-[0.9375rem] text-neutral-700">{k}</dt>
+                      <dd className="m-0 text-[1.125rem] leading-[1.25] font-medium tracking-[-0.02em] break-words md:text-[1.25rem]">{v}</dd>
                     </div>
                   ))}
                 </dl>

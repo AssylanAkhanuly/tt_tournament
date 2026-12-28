@@ -34,7 +34,7 @@ export function AddRoleView() {
   if (!user || !shell || !as) return null;
   return (
     <RoleShell {...shell} menuPage pageTitle="Добавить роль">
-      <div className="mx-auto w-full max-w-[440px] py-6" data-testid="add-role-page">
+      <div className="mx-auto w-full max-w-[27.5rem] py-6" data-testid="add-role-page">
         {missing.length > 1 && (
           <ToggleButtonGroup
             aria-label="Роль"

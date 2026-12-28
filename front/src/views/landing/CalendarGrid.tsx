@@ -134,12 +134,12 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
 
   const arrow = 'flex size-9 items-center justify-center rounded-full bg-neutral-100 text-sky-950 outline-offset-2 outline-sky-950 transition-colors hover:bg-(--pv-accent) hover:text-(--pv-on) focus-visible:outline-2';
   return (
-    <section className="rounded-[26px] bg-white p-6 text-sky-950" data-testid="calendar-grid">
+    <section className="rounded-[1.625rem] bg-white p-6 text-sky-950" data-testid="calendar-grid">
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, -1) })} scroll={false} aria-label="Предыдущий месяц" className={arrow} data-testid="calendar-prev">
           <ChevronLeft className="size-4" aria-hidden />
         </Link>
-        <span className="text-[20px] font-medium tracking-[-0.035em]" data-testid="calendar-month" data-month={shown}>
+        <span className="text-[1.25rem] font-medium tracking-[-0.035em]" data-testid="calendar-month" data-month={shown}>
           {monthLabel(shown)}
         </span>
         <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, 1) })} scroll={false} aria-label="Следующий месяц" className={arrow} data-testid="calendar-next">

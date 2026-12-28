@@ -54,7 +54,7 @@ function Player({ name, id, won }: { name: string | null; id: string | null; won
   return (
     <span className="flex min-w-0 items-center gap-3">
       <PersonAvatar name={name ?? '—'} id={id ?? undefined} />
-      <span className={'min-w-0 truncate text-[15px] ' + (won ? 'font-semibold' : '')}>{name ?? '—'}</span>
+      <span className={'min-w-0 truncate text-[0.9375rem] ' + (won ? 'font-semibold' : '')}>{name ?? '—'}</span>
     </span>
   );
 }
@@ -63,7 +63,7 @@ function Scores({ m }: { m: CompetitionMatch }) {
   const one = (v: number | null, won: boolean) => (
     <span
       className={
-        'text-[15px] leading-8 tabular-nums ' +
+        'text-[0.9375rem] leading-8 tabular-nums ' +
         (won ? 'font-semibold' : m.finished ? 'text-neutral-600' : 'font-semibold md:font-normal')
       }
     >
@@ -83,12 +83,12 @@ function MatchItem({ m, onWatch }: { m: CompetitionMatch; onWatch?: () => void }
   const meta = [m.label, table].filter(Boolean).join(' · ');
   return (
     <li
-      className="flex flex-col gap-2 rounded-[18px] bg-white px-4 py-3.5 text-sky-950 md:rounded-none md:px-6 md:py-4"
+      className="flex flex-col gap-2 rounded-[1.125rem] bg-white px-4 py-3.5 text-sky-950 md:rounded-none md:px-6 md:py-4"
       data-testid="competition-match"
       data-finished={String(m.finished)}
       data-live={String(m.live)}
     >
-      {meta && <span className="truncate text-[13px] text-neutral-700 md:hidden">{meta}</span>}
+      {meta && <span className="truncate text-[0.8125rem] text-neutral-700 md:hidden">{meta}</span>}
       <span className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-3">
           <Player name={m.player1} id={m.player1Id} won={m.winner === 1} />
@@ -99,7 +99,7 @@ function MatchItem({ m, onWatch }: { m: CompetitionMatch; onWatch?: () => void }
           {m.live ? (
             <>
               <span>{table ?? m.label}</span>
-              <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[12px] leading-none font-semibold text-(--pv-on-second)">Идёт</span>
+              <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[0.75rem] leading-none font-semibold text-(--pv-on-second)">Идёт</span>
             </>
           ) : (
             <>
@@ -110,12 +110,12 @@ function MatchItem({ m, onWatch }: { m: CompetitionMatch; onWatch?: () => void }
           )}
         </span>
         <span className="flex items-center justify-center md:min-w-16 md:self-stretch md:border-l md:border-sky-950/12 md:pl-3">
-          {m.finished || m.live ? <Scores m={m} /> : <span className="hidden text-[15px] font-semibold tabular-nums md:inline">{m.at ? clock(m.at) : '—'}</span>}
+          {m.finished || m.live ? <Scores m={m} /> : <span className="hidden text-[0.9375rem] font-semibold tabular-nums md:inline">{m.at ? clock(m.at) : '—'}</span>}
         </span>
         {/* Телефон: состояние с краю, как FT / Q4 / время у образца. */}
         <span className="flex w-12 shrink-0 justify-end text-right text-xs md:hidden">
           {m.live ? (
-            <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[12px] leading-none font-semibold text-(--pv-on-second)">Идёт</span>
+            <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[0.75rem] leading-none font-semibold text-(--pv-on-second)">Идёт</span>
           ) : m.finished ? (
             <span className="text-neutral-700">{m.walkover ? 'неявка' : 'Итог'}</span>
           ) : (
@@ -148,13 +148,13 @@ function Block({ title, testId, matches, onWatch, onTable }: { title: string; te
       <div className="flex items-center justify-between gap-3 px-1">
         <h3 className={`${SUBHEADING} m-0`}>{title}</h3>
         {onTable && (
-          <button type="button" onClick={onTable} className="inline-flex items-center gap-0.5 cursor-pointer border-0 bg-transparent p-0 text-[15px] font-medium text-sky-950 md:hidden">
+          <button type="button" onClick={onTable} className="inline-flex items-center gap-0.5 cursor-pointer border-0 bg-transparent p-0 text-[0.9375rem] font-medium text-sky-950 md:hidden">
             Таблица
             <ChevronRight className="size-4" aria-hidden />
           </button>
         )}
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0 md:block md:overflow-hidden md:rounded-[24px] md:bg-white md:[&>li+li]:relative md:[&>li+li]:before:absolute md:[&>li+li]:before:inset-x-6 md:[&>li+li]:before:top-0 md:[&>li+li]:before:h-px md:[&>li+li]:before:bg-sky-950/12">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 md:block md:overflow-hidden md:rounded-[1.5rem] md:bg-white md:[&>li+li]:relative md:[&>li+li]:before:absolute md:[&>li+li]:before:inset-x-6 md:[&>li+li]:before:top-0 md:[&>li+li]:before:h-px md:[&>li+li]:before:bg-sky-950/12">
         {matches.map((m) => (
           <MatchItem key={m.key} m={m} onWatch={onWatch} />
         ))}
@@ -211,7 +211,7 @@ export function CompetitionSchedule({
               aria-selected={on}
               onClick={() => setPicked(d)}
               className={
-                'flex min-w-16 shrink-0 flex-col items-center gap-0.5 rounded-[18px] px-3 py-2.5 cursor-pointer border-0 outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2 md:min-w-20 ' +
+                'flex min-w-16 shrink-0 flex-col items-center gap-0.5 rounded-[1.125rem] px-3 py-2.5 cursor-pointer border-0 outline-offset-2 outline-sky-950 transition-colors focus-visible:outline-2 md:min-w-20 ' +
                 (on ? 'bg-(--pv-accent) text-(--pv-on)' : 'bg-white text-sky-950 hover:bg-neutral-100')
               }
               data-testid="competition-day"
@@ -219,11 +219,11 @@ export function CompetitionSchedule({
             >
               {tab ? (
                 <>
-                  <span className="text-[15px] font-semibold">{tab.weekday}</span>
-                  <span className="text-[13px] opacity-80">{tab.date}</span>
+                  <span className="text-[0.9375rem] font-semibold">{tab.weekday}</span>
+                  <span className="text-[0.8125rem] opacity-80">{tab.date}</span>
                 </>
               ) : (
-                <span className="py-1.5 text-[14px] font-medium">Без времени</span>
+                <span className="py-1.5 text-[0.875rem] font-medium">Без времени</span>
               )}
             </button>
           );

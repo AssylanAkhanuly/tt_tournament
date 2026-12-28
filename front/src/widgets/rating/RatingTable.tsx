@@ -202,7 +202,7 @@ export function RatingTable({
           {
             id: 'add',
             label: 'Добавить спортсмена',
-            icon: <UserPlus size={16} />,
+            icon: <UserPlus size="1rem" />,
             testId: 'athlete-open',
             onAction: onAddAthlete,
             panel: onCreateAthlete
@@ -223,7 +223,7 @@ export function RatingTable({
           {
             id: 'import',
             label: 'Загрузить из Excel',
-            icon: <FileUp size={16} />,
+            icon: <FileUp size="1rem" />,
             testId: 'rating-import',
             onAction: onImport,
             panel: onImported ? () => <ImportListForm onDone={onImported} /> : undefined,
@@ -235,12 +235,12 @@ export function RatingTable({
           {
             id: 'export',
             label: 'Выгрузить в Excel',
-            icon: <Download size={16} />,
+            icon: <Download size="1rem" />,
             testId: 'rating-export',
             onAction: () => download(exportHref),
             panel: ({ close }: { close: () => void }) => (
               <div className="flex flex-col gap-5" data-testid="export-details">
-                <dl className="m-0 text-[14px]">
+                <dl className="m-0 text-[0.875rem]">
                   {(
                     [
                       ['Спортсменов в файле', String(data?.count ?? 0)],
@@ -265,7 +265,7 @@ export function RatingTable({
                     close();
                   }}
                 >
-                  <Download size={16} /> Скачать
+                  <Download size="1rem" /> Скачать
                 </Button>
               </div>
             ),

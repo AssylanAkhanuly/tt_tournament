@@ -22,8 +22,8 @@ const forms: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'ответ',
 const plural = new Intl.PluralRules('ru-RU');
 
 const LOOK = {
-  desk: { name: 'text-[13.5px]', time: 'text-[11.5px]', text: 'text-[13px] text-neutral-600', meta: 'pl-11 text-[12px]', input: 'text-[13.5px] max-md:text-[16px]', form: 'rounded-2xl bg-white p-3 ring-1 ring-neutral-200 focus-within:ring-brand-300' },
-  site: { name: 'text-[15px]', time: 'text-[13px]', text: 'text-[15.5px] text-neutral-700', meta: 'pl-11 text-[13.5px]', input: 'text-[16px]', form: 'rounded-3xl bg-neutral-100 p-4 focus-within:ring-2 focus-within:ring-brand-300 md:p-5' },
+  desk: { name: 'text-[0.84375rem]', time: 'text-[0.71875rem]', text: 'text-[0.8125rem] text-neutral-600', meta: 'pl-11 text-[0.75rem]', input: 'text-[0.84375rem] max-md:text-[1rem]', form: 'rounded-2xl bg-white p-3 ring-1 ring-neutral-200 focus-within:ring-brand-300' },
+  site: { name: 'text-[0.9375rem]', time: 'text-[0.8125rem]', text: 'text-[0.96875rem] text-neutral-700', meta: 'pl-11 text-[0.84375rem]', input: 'text-[1rem]', form: 'rounded-3xl bg-neutral-100 p-4 focus-within:ring-2 focus-within:ring-brand-300 md:p-5' },
 } as const;
 
 export function Comments({ news, look, closed = false, back, onCount, className = '' }: {
@@ -126,7 +126,7 @@ export function Comments({ news, look, closed = false, back, onCount, className 
       }}
     >
       {replyTo && (
-        <p className="m-0 mb-2 flex items-center gap-1.5 text-[12px] text-neutral-500" data-testid="comment-replying">
+        <p className="m-0 mb-2 flex items-center gap-1.5 text-[0.75rem] text-neutral-500" data-testid="comment-replying">
           <CornerDownRight size={13} className="shrink-0" aria-hidden />
           <span className="truncate">{replyTo.author}</span>
           <button type="button" aria-label="Не отвечать" onClick={() => setReplyTo(null)} className="ml-auto cursor-pointer border-0 bg-transparent p-0 text-neutral-400 hover:text-neutral-900">
@@ -152,7 +152,7 @@ export function Comments({ news, look, closed = false, back, onCount, className 
         data-testid="comment-input"
       />
       <div className="mt-1 flex items-end justify-between gap-3">
-        <span className="text-[12px] text-red-600" role="alert" data-testid="comment-error">{error}</span>
+        <span className="text-[0.75rem] text-red-600" role="alert" data-testid="comment-error">{error}</span>
         <Button isIconOnly size="sm" variant="primary" type="submit" aria-label="Отправить" className="rounded-xl" isDisabled={busy || !text.trim()} data-testid="comment-send">
           <SendHorizontal size={16} />
         </Button>
@@ -163,12 +163,12 @@ export function Comments({ news, look, closed = false, back, onCount, className 
   const next = '?next=' + encodeURIComponent(back ?? '/');
   const signIn = site && !loading && !user && (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-3xl bg-neutral-100 p-5 md:px-6" data-testid="comment-sign-in">
-      <p className="m-0 min-w-0 flex-1 basis-56 text-[16px] font-medium text-neutral-900">Войдите, чтобы оставить комментарий</p>
+      <p className="m-0 min-w-0 flex-1 basis-56 text-[1rem] font-medium text-neutral-900">Войдите, чтобы оставить комментарий</p>
       <span className="flex gap-2">
-        <Link href={'/login' + next} className="inline-flex h-11 items-center rounded-full bg-neutral-900 px-6 text-[15px] font-semibold text-white hover:bg-neutral-800" data-testid="comment-login">
+        <Link href={'/login' + next} className="inline-flex h-11 items-center rounded-full bg-neutral-900 px-6 text-[0.9375rem] font-semibold text-white hover:bg-neutral-800" data-testid="comment-login">
           Войти
         </Link>
-        <Link href="/register" className="inline-flex h-11 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-neutral-900 hover:bg-neutral-50">
+        <Link href="/register" className="inline-flex h-11 items-center rounded-full bg-white px-6 text-[0.9375rem] font-semibold text-neutral-900 hover:bg-neutral-50">
           Регистрация
         </Link>
       </span>
@@ -178,9 +178,9 @@ export function Comments({ news, look, closed = false, back, onCount, className 
   const list = (
     <div className={site ? 'flex flex-col gap-7' : 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 pt-2 pb-4'}>
       {!load.data && !load.error && !fresh && <Loading />}
-      {load.error && <p className="m-0 text-[13px] text-red-600">{load.error}</p>}
+      {load.error && <p className="m-0 text-[0.8125rem] text-red-600">{load.error}</p>}
       {(load.data || fresh) && !roots.length && (
-        <p className={'m-0 text-neutral-500 ' + (site ? 'text-[15px]' : 'py-6 text-center text-[13px]')} data-testid="comments-empty">
+        <p className={'m-0 text-neutral-500 ' + (site ? 'text-[0.9375rem]' : 'py-6 text-center text-[0.8125rem]')} data-testid="comments-empty">
           Комментариев нет
         </p>
       )}

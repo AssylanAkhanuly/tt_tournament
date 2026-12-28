@@ -77,14 +77,14 @@ export function RangeRail({
       aria-valuetext={items[Math.max(0, Math.min(n - 1, value))]?.top}
       onPointerDown={drag(end)}
       onKeyDown={key(end)}
-      className={'absolute top-1/2 z-10 h-7 w-2.5 -translate-y-1/2 cursor-ew-resize touch-none rounded-full bg-qtt-teal shadow outline-none focus-visible:ring-2 focus-visible:ring-qtt-teal/40 ' + (side === 'left' ? '-left-[5px]' : '-right-[5px]')}
+      className={'absolute top-1/2 z-10 h-7 w-2.5 -translate-y-1/2 cursor-ew-resize touch-none rounded-full bg-qtt-teal shadow outline-none focus-visible:ring-2 focus-visible:ring-qtt-teal/40 ' + (side === 'left' ? '-left-[0.3125rem]' : '-right-[0.3125rem]')}
       data-testid={testId ? testId + '-' + end : undefined}
     />
   );
   return (
     <div className="flex h-16 items-stretch overflow-hidden rounded-2xl bg-(--surface)" role="group" aria-label={label} data-testid={testId}>
       <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Раньше" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
-        <ChevronLeft size={18} />
+        <ChevronLeft size="1.125rem" />
       </button>
       <div ref={track} className="relative grid flex-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {/* Рамка выбранного — под делениями (текст поверх неё не бледнеет); ручки — отдельно, поверх. */}
@@ -106,8 +106,8 @@ export function RangeRail({
               data-testid={testId ? testId + '-item' : undefined}
               data-on={on || undefined}
             >
-              <span className={'truncate text-[14px] tabular-nums ' + (on ? 'font-semibold' : 'font-medium')}>{it.top}</span>
-              {it.bottom && <span className={'truncate text-[11px] ' + (on ? 'text-qtt-teal' : '')}>{it.bottom}</span>}
+              <span className={'truncate text-[0.875rem] tabular-nums ' + (on ? 'font-semibold' : 'font-medium')}>{it.top}</span>
+              {it.bottom && <span className={'truncate text-[0.6875rem] ' + (on ? 'text-qtt-teal' : '')}>{it.bottom}</span>}
             </button>
           );
         })}
@@ -119,7 +119,7 @@ export function RangeRail({
         )}
       </div>
       <button type="button" onClick={onNext} disabled={!onNext} aria-label="Позже" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
-        <ChevronRight size={18} />
+        <ChevronRight size="1.125rem" />
       </button>
     </div>
   );
@@ -156,7 +156,7 @@ export function ToggleRail({
   return (
     <div className="flex h-16 items-stretch overflow-hidden rounded-2xl bg-(--surface)" role="group" aria-label={label} data-testid={testId}>
       <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Раньше" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
-        <ChevronLeft size={18} />
+        <ChevronLeft size="1.125rem" />
       </button>
       <div className="relative grid flex-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {runs.map(([a, b]) => (
@@ -180,13 +180,13 @@ export function ToggleRail({
             data-key={it.key}
             data-on={on[i] || undefined}
           >
-            <span className={'truncate text-[14px] tabular-nums ' + (on[i] ? 'font-semibold' : 'font-medium')}>{it.top}</span>
-            {it.bottom && <span className={'truncate text-[11px] ' + (on[i] ? 'text-qtt-teal' : '')}>{it.bottom}</span>}
+            <span className={'truncate text-[0.875rem] tabular-nums ' + (on[i] ? 'font-semibold' : 'font-medium')}>{it.top}</span>
+            {it.bottom && <span className={'truncate text-[0.6875rem] ' + (on[i] ? 'text-qtt-teal' : '')}>{it.bottom}</span>}
           </button>
         ))}
       </div>
       <button type="button" onClick={onNext} disabled={!onNext} aria-label="Позже" className="flex w-9 shrink-0 items-center justify-center text-sky-950 hover:bg-(--elevated) disabled:opacity-30">
-        <ChevronRight size={18} />
+        <ChevronRight size="1.125rem" />
       </button>
     </div>
   );

@@ -31,10 +31,10 @@ async function apiAs(request: APIRequestContext, account: { email: string; passw
   expect((await request.post('/api/auth/login/email/', { data: { email: account.email, password: account.password } })).status()).toBe(200);
 }
 
-/** Состав сборной — из меню «Спортсмены» шапки: колонка команды, строка возраста. */
-async function openSquad(page: Page, href: string) {
-  await page.locator('[data-testid="site-section-menu"][data-section="Спортсмены"]').click();
-  await page.getByTestId('site-teams-columns').locator(`a[href="${href}"]`).click();
+/** Возрастной состав сборной — отбором «Возраст» на странице команды. */
+async function pickAge(page: Page, age: string) {
+  await page.getByTestId('team-age').click();
+  await page.locator(`[data-testid="team-age-option"][data-value="${age}"]`).click();
 }
 
 const rows = (page: Page, testId: string) => page.locator(`[data-testid="${testId}"]:visible`);
@@ -196,9 +196,9 @@ test('«Сборные»: карточки по возрастным групп�
   await page.goto('/teams');
   await expect(page.getByTestId('team')).toHaveAttribute('data-team', 'adult');
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
-  await openSquad(page, '/teams?team=cadet');
+  await pickAge(page, 'cadet');
   await page.waitForURL((u) => u.searchParams.get('team') === 'cadet');
-  await expect(page.getByTestId('team-squad')).toHaveText('Кадетская · до 15/13');
+  await expect(page.getByTestId('team-age')).toContainText('Кадетская · до 15/13');
   const card = page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) });
   await expect(card).toHaveCount(1);
   await expect(card.getByRole('link')).toHaveAttribute('href', `/rating/${user.id}`);
@@ -209,7 +209,7 @@ test('«Сборные»: карточки по возрастным групп�
   await expect(coaches).toBeVisible();
   await expect(coach('Тренер юношей (проверки)')).toHaveCount(0);
   await expect(coach('Главный тренер сборной (проверки)')).toHaveCount(1);
-  await openSquad(page, `/teams?team=${E2E_TEAM_COACH.ageGroup}`);
+  await pickAge(page, E2E_TEAM_COACH.ageGroup);
   await page.waitForURL((u) => u.searchParams.get('team') === 'junior');
   await expect(coach('Тренер юношей (проверки)')).toHaveCount(1);
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
@@ -218,7 +218,12 @@ test('«Сборные»: карточки по возрастным групп�
   expect((await request.patch(`/api/national/members/${memberId}/`, { data: { division: 'para' } })).status()).toBe(200);
   await page.goto('/teams?team=cadet');
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
-  await openSquad(page, '/teams/para?team=cadet');
+  // В меню — только команды, возрастов нет ✳ 28.12.2026.
+  await page.locator('[data-testid="site-section-menu"][data-section="Спортсмены"]').click();
+  await expect(page.getByTestId('site-nested-link')).toHaveText(['Национальная команда', 'Пара-национальная команда', 'Сурдо-национальная команда']);
+  await page.locator('[data-testid="site-nested-link"][data-href="/teams/para"]').click();
+  await page.waitForURL((u) => u.pathname === '/teams/para');
+  await pickAge(page, 'cadet');
   await page.waitForURL((u) => u.pathname === '/teams/para' && u.searchParams.get('team') === 'cadet');
   await expect(page.getByTestId('team')).toHaveAttribute('data-division', 'para');
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(1);

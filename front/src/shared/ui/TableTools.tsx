@@ -47,10 +47,10 @@ const Row = ({
   >
     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600">{icon}</span>
     <span className="min-w-0 flex-1 leading-tight">
-      <span className="block text-[15px] text-neutral-800">{label}</span>
-      {hint && <span className="mt-0.5 block truncate text-[12.5px] text-neutral-500">{hint}</span>}
+      <span className="block text-[0.9375rem] text-neutral-800">{label}</span>
+      {hint && <span className="mt-0.5 block truncate text-[0.78125rem] text-neutral-500">{hint}</span>}
     </span>
-    <ChevronRight size={16} className="shrink-0 text-neutral-400" />
+    <ChevronRight size="1rem" className="shrink-0 text-neutral-400" />
   </button>
 );
 
@@ -73,7 +73,7 @@ export function TableTools({
   if (!narrow) {
     if (place === 'filters') return groups.length ? <FilterMenu groups={groups} /> : null;
     return actions.length ? (
-      <ActionMenu trigger={<MoreHorizontal size={18} />} ariaLabel="Ещё" title="Действия" items={actions} testId="rating-more" />
+      <ActionMenu trigger={<MoreHorizontal size="1.125rem" />} ariaLabel="Ещё" title="Действия" items={actions} testId="rating-more" />
     ) : null;
   }
   if (place === 'actions' || (!groups.length && !actions.length)) return null;
@@ -98,10 +98,10 @@ export function TableTools({
             setOpen(true);
           }}
         >
-          <Settings2 size={18} />
+          <Settings2 size="1.125rem" />
         </Button>
         {on.length > 0 && (
-          <span className="pointer-events-none absolute -right-1 -top-1 rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">
+          <span className="pointer-events-none absolute -right-1 -top-1 rounded-full bg-brand-600 px-1.5 text-[0.6875rem] font-semibold text-white">
             {on.length}
           </span>
         )}
@@ -116,7 +116,7 @@ export function TableTools({
           <div className="flex items-center gap-2">
             {view !== 'root' && (
               <Button isIconOnly size="sm" variant="ghost" aria-label="Назад" className="-ml-2 rounded-xl" onPress={back} data-testid="table-tools-back">
-                <ArrowLeft size={18} />
+                <ArrowLeft size="1.125rem" />
               </Button>
             )}
             <Drawer.Heading className="text-lg font-semibold">{title}</Drawer.Heading>
@@ -145,7 +145,7 @@ export function TableTools({
           <div data-testid="table-tools-menu">
             {groups.length > 0 && (
               <Row
-                icon={<SlidersHorizontal size={18} />}
+                icon={<SlidersHorizontal size="1.125rem" />}
                 label="Фильтры"
                 hint={on.length ? on.map((g) => g.active).join(' · ') : 'Не выбраны'}
                 testId="table-tools-filters"

@@ -30,7 +30,7 @@ export function AddRoleForm({ as }: { as: SignupAs }) {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (mine.error) return <p className="m-0 text-center text-[13px] text-red-600">{mine.error}</p>;
+  if (mine.error) return <p className="m-0 text-center text-[0.8125rem] text-red-600">{mine.error}</p>;
   if (!mine.data) return <Spinner className="mx-auto" />;
   const reg = mine.data.registration;
   // Регион судьи — из регистрации, если он в Казахстане; иначе выбирают.
@@ -71,8 +71,8 @@ export function AddRoleForm({ as }: { as: SignupAs }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="add-role-form" data-as={as} data-registered={reg ? 'yes' : 'no'}>
       <div className="mb-1 rounded-2xl border border-neutral-200 px-4 py-3" data-testid="add-role-account">
-        <div className="truncate text-[15px] font-semibold text-sky-950">{user?.name}</div>
-        <div className="truncate text-[13px] text-neutral-500">{user?.email}</div>
+        <div className="truncate text-[0.9375rem] font-semibold text-sky-950">{user?.name}</div>
+        <div className="truncate text-[0.8125rem] text-neutral-500">{user?.email}</div>
       </div>
       {reg && as === 'referee' && (
         <>
@@ -108,7 +108,7 @@ export function AddRoleForm({ as }: { as: SignupAs }) {
         </div>
       )}
       {shown.as && <FieldError text={shown.as} testId="error-as" />}
-      <Button type="submit" variant="primary" className="mt-2 h-12 w-full text-[15px]" isDisabled={busy} data-testid="add-role-submit">
+      <Button type="submit" variant="primary" className="mt-2 h-12 w-full text-[0.9375rem]" isDisabled={busy} data-testid="add-role-submit">
         {busy ? 'Добавляем…' : as === 'referee' ? 'Стать судьёй' : 'Стать спортсменом'}
       </Button>
     </form>

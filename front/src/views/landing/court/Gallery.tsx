@@ -190,7 +190,7 @@ export function Gallery({ data }: DesignProps) {
                 if (!dragged.current) glide(Math.round(pos + d));
               }}
               style={{ transform: `translate(-50%, -50%) translateX(calc(var(--u) * ${p.x.toFixed(2)})) translateZ(calc(var(--u) * ${p.z.toFixed(2)})) rotateY(${p.turn.toFixed(2)}deg)`, opacity: opacity.toFixed(3), pointerEvents: opacity > 0.05 ? undefined : 'none' } as CSSProperties}
-              className="absolute top-1/2 left-1/2 block h-[calc(var(--u)*430)] w-[calc(var(--u)*286)] cursor-[inherit] overflow-hidden rounded-[20px] bg-sky-950 outline-offset-4 outline-(--pv-accent) will-change-transform focus-visible:outline-2"
+              className="absolute top-1/2 left-1/2 block h-[calc(var(--u)*430)] w-[calc(var(--u)*286)] cursor-[inherit] overflow-hidden rounded-[1.25rem] bg-sky-950 outline-offset-4 outline-(--pv-accent) will-change-transform focus-visible:outline-2"
               data-testid="preview-album"
               data-offset={Math.round(d)}
             >

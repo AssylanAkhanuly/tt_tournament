@@ -110,7 +110,7 @@ export function PlayerCardView({ userId }: { userId: string }) {
       {done && (
         <p
           data-testid="chairman-result"
-          className="shrink-0 border-b border-green-200 bg-green-50 px-6 py-2.5 text-[13px] text-green-800"
+          className="shrink-0 border-b border-green-200 bg-green-50 px-6 py-2.5 text-[0.8125rem] text-green-800"
         >
           Записано — {done}
         </p>
@@ -127,7 +127,7 @@ export function PlayerCardView({ userId }: { userId: string }) {
           />
         </div>
       )}
-      {!error && loading && !data && <p className="px-6 py-6 text-[13px] text-neutral-500">Карточка загружается…</p>}
+      {!error && loading && !data && <p className="px-6 py-6 text-[0.8125rem] text-neutral-500">Карточка загружается…</p>}
       {!error && data && (
         <PlayerProfileView userId={userId} card={card} ownPage>
           {/* Истории изменений на странице нет ✳ 17.12.2026 (решение владельца продукта: «убрать таблицу целиком»);
