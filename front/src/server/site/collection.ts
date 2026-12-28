@@ -8,6 +8,7 @@ import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Exec } from '../db/client';
 import type { User } from '../auth/session';
 import { actingRole, audit, type ACTIONS, type Change } from '../audit/log';
+import { SITE_ROLES } from '../users/admin';
 
 /* Списки контента сайта с картинкой, порядком и публикацией ✳ (03.12.2026, «ТЗ новый сайт» §9 «управлять
    баннерами», «Руководство Федерации», «Раздел Партнёры»; SITE.md «Руководство, партнёры, баннер…»).
@@ -77,7 +78,7 @@ export async function updateRow<Row extends ContentRow>(x: Exec, c: Collection<R
 }
 
 const log = async <Row extends ContentRow>(x: Exec, c: Collection<Row>, user: User, action: Action, row: Row, details: Change[] = []) =>
-  audit(x, { actor: user, role: await actingRole(x, user, ['federation_admin']), action, object: { type: c.objectType, id: row.id, label: c.label(row) }, details });
+  audit(x, { actor: user, role: await actingRole(x, user, SITE_ROLES), action, object: { type: c.objectType, id: row.id, label: c.label(row) }, details });
 
 /** «Опубликовать» / «Снять». Повтор того же состояния — без изменений и без строки журнала. */
 export async function publishRow<Row extends ContentRow>(x: Exec, c: Collection<Row>, user: User, row: Row, on: boolean): Promise<Row> {
@@ -119,7 +120,8 @@ export async function moveRow<Row extends ContentRow>(x: Exec, c: Collection<Row
 }
 
 /** Картинка для страницы: загруженная — из хранилища (`/media/…`), перенесённая без файла — адрес старого сайта. */
-export const imageUrl = (name: string) => (!name ? null : /^https?:\/\//.test(name) ? name : `/media/${name}`);
+/** Файл хранилища, адрес старого сайта или картинка из сборки (`/landing/…`). */
+export const imageUrl = (name: string) => (!name ? null : /^(https?:\/)?\//.test(name) ? name : `/media/${name}`);
 
 // ── Проверка полей ───────────────────────────────────────────────────
 

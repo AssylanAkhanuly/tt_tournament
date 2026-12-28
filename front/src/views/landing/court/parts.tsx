@@ -1,6 +1,7 @@
 /* Общее двух вариантов главной (`/preview/1`, `/preview/2`) ✳ 20.12.2026. */
 
 import type { LandingData } from '@/server/site/landing';
+import { PartnerLogo } from '../PartnerLogo';
 import type { PartnerGroup } from '@/server/site/partners';
 import type { SiteSettings } from '@/server/site/settings';
 import { assetUrl } from '@/shared/kit/asset';
@@ -26,9 +27,8 @@ export function PartnerRow({ partners, tone = 'rounded-2xl bg-white' }: { partne
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:gap-3 lg:grid-cols-7" data-testid="preview-partners">
       {list.map((p) => (
-        <a key={p.id} href={p.url || '/partners'} target={p.url ? '_blank' : undefined} rel="noopener noreferrer" title={p.name} className={`flex h-20 items-center justify-center px-4 ${tone}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- логотип партнёра */}
-          <img src={p.logo!} alt={p.name} loading="lazy" className="max-h-10 max-w-full object-contain" />
+        <a key={p.id} href={p.url || '/partners'} target={p.url ? '_blank' : undefined} rel="noopener noreferrer" title={p.name} className={`flex h-20 items-center justify-center px-3 lg:h-24 ${tone}`}>
+          <PartnerLogo src={p.logo!} alt={p.name} className="h-11 w-full sm:h-14 xl:h-16" />
         </a>
       ))}
     </div>

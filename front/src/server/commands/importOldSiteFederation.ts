@@ -52,7 +52,8 @@ export const OLD_PARTNERS: (Source & { name: string; category: PartnerCategory }
   { name: 'Allur', category: 'official', file: 'assets/img/partners/allur.png' },
   { name: 'Kazakhmys', category: 'official', file: 'assets/img/partners/kazakhmys.jpeg' },
   { name: 'ERG', category: 'official', file: 'assets/img/partners/erg.jpeg' },
-  { name: 'Qazsport', category: 'media', file: 'assets/img/support/qazsport.png' },
+  // Логотип новый (просьба федерации 28.12.2026) — из сборки, а не со старого сайта.
+  { name: 'Qazsport', category: 'media', file: '/landing/partners/qazsport.png' },
   { name: 'Atameken Business', category: 'media', file: 'assets/img/support/ab.jpg' },
   { name: 'Sport+ Qazaqstan', category: 'media', file: 'assets/img/partners/sp.png' },
 ];
@@ -69,6 +70,7 @@ export const OLD_CONTACTS: SiteContacts = {
 export const OLD_SOCIAL: SiteSocial = { facebook: 'https://www.facebook.com/TTFRK', instagram: 'https://www.instagram.com/ttfrk/', youtube: '', telegram: '', tiktok: '' };
 
 async function image(media: string | null, dir: string, file: string, dry: boolean): Promise<string> {
+  if (file.startsWith('/')) return file;
   const local = media ? path.join(media, ...file.split('/')) : null;
   if (local && existsSync(local)) return dry ? `${dir}/${path.basename(local)}` : save(dir, path.basename(local), new Uint8Array(readFileSync(local)));
   return `${ORIGIN}/${file}`;
