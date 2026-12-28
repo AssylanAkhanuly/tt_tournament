@@ -57,6 +57,7 @@ export const ROLE_COMMANDS: Record<string, RoleSpec> = {
   create_lawyer: { kind: 'lawyer' },
   create_economist: { kind: 'economist' },
   create_technician: { kind: 'technician' },
+  create_technical_admin: { kind: 'technical_admin' },
 };
 
 /** Клуб по названию из `--club`; нет такого — заводится. */

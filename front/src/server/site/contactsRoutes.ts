@@ -2,7 +2,7 @@ import 'server-only';
 
 import { db, type Exec } from '../db/client';
 import { json, notFound, readData } from '../http/drf';
-import { adminOnly } from '../users/admin';
+import { adminOnly, siteAdminOnly } from '../users/admin';
 import { ContentError } from './collection';
 import { clientIp, FeedbackError, listFeedback, setHandled, submitFeedback } from './feedback';
 import { refreshLanding } from './landing';
@@ -15,9 +15,9 @@ import { saveSettings, siteSettings } from './settings';
 
 const tx = <T>(run: (x: Exec) => Promise<T>) => db().transaction((raw) => run(raw as unknown as Exec));
 
-export const settingsGetRoute = adminOnly(async () => json(await siteSettings(db())));
+export const settingsGetRoute = siteAdminOnly(async () => json(await siteSettings(db())));
 
-export const settingsPutRoute = adminOnly(async (request, _ctx, user) => {
+export const settingsPutRoute = siteAdminOnly(async (request, _ctx, user) => {
   const data = await readData(request);
   try {
     const saved = await tx((x) => saveSettings(x, user, data));
@@ -39,6 +39,8 @@ export async function feedbackPostRoute(request: Request) {
   }
 }
 
+// Обращения — только администратору федерации: в них имена и контакты людей, а техническому админу персональные данные
+// не показываем (ACCESS.md «Технический админ»).
 export const feedbackListRoute = adminOnly(async (request) => {
   const p = new URL(request.url).searchParams;
   const state = p.get('state');

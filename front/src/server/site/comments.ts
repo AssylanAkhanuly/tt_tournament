@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 
 import { and, asc, count, eq, gte, inArray } from 'drizzle-orm';
 
-import { audit } from '../audit/log';
+import { actingRole, audit } from '../audit/log';
+import { SITE_ROLES } from '../users/admin';
 import type { User } from '../auth/session';
 import type { Exec } from '../db/client';
 import { siteComment, siteNews, usersUser } from '../db/schema';
@@ -89,7 +90,7 @@ export async function deleteComment(x: Exec, user: User, admin: boolean, id: str
   await x.delete(siteComment).where(eq(siteComment.id, id));
   if (row.authorId !== user.id) {
     const [n] = await x.select({ title: siteNews.title }).from(siteNews).where(eq(siteNews.id, row.objectId));
-    await audit(x, { actor: user, role: 'federation_admin', action: 'news_comment_deleted', object: { type: 'news', id: row.objectId, label: n?.title ?? '' }, subjectId: row.authorId, details: [{ label: row.authorName || 'Автор', before: row.body.slice(0, 300), after: null }] });
+    await audit(x, { actor: user, role: await actingRole(x, user, SITE_ROLES), action: 'news_comment_deleted', object: { type: 'news', id: row.objectId, label: n?.title ?? '' }, subjectId: row.authorId, details: [{ label: row.authorName || 'Автор', before: row.body.slice(0, 300), after: null }] });
   }
   return true;
 }

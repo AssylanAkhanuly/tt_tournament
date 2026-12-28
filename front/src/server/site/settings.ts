@@ -6,6 +6,7 @@ import { db, type Exec } from '../db/client';
 import { siteSetting } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
+import { SITE_ROLES } from '../users/admin';
 import { ContentError, link, text, type Errors } from './collection';
 
 /* Настройки сайта ✳ (03.12.2026, «ТЗ новый сайт» — «Контакты», «ссылки на социальные сети», «youtube канал»;
@@ -156,6 +157,6 @@ export async function saveSettings(x: Exec, user: User, data: Record<string, unk
   for (const [key, value] of Object.entries(values)) {
     await x.insert(siteSetting).values({ key, value }).onConflictDoUpdate({ target: siteSetting.key, set: { value, updatedAt: sql`now()` } });
   }
-  await audit(x, { actor: user, role: await actingRole(x, user, ['federation_admin']), action: 'site_contacts_changed', object: { type: 'site_setting', id: 'contacts', label: 'Контакты сайта' }, details: diff });
+  await audit(x, { actor: user, role: await actingRole(x, user, SITE_ROLES), action: 'site_contacts_changed', object: { type: 'site_setting', id: 'contacts', label: 'Контакты сайта' }, details: diff });
   return after;
 }

@@ -1,6 +1,6 @@
 import { expect as baseExpect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 
-import { E2E_ADMIN } from './global-setup';
+import { E2E_ADMIN, E2E_TECHNICAL_ADMIN } from './global-setup';
 
 /* Руководство, партнёры, баннер, контакты, обращения, поиск ✳ (03.12.2026, SITE.md «Руководство, партнёры, баннер,
    контакты, поиск»).
@@ -296,4 +296,18 @@ test.describe('телефон', () => {
       await page.screenshot({ path: `${SHOTS}${name}-390.png`, fullPage: true });
     });
   }
+});
+
+test('технический админ: в меню — только разделы сайта, обращения и учётки закрыты', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Эл. почта').fill(E2E_TECHNICAL_ADMIN.email);
+  await page.getByLabel('Пароль').fill(E2E_TECHNICAL_ADMIN.password);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await page.waitForURL((url) => url.pathname === '/dashboard/news');
+  const menu = page.locator('aside');
+  for (const name of ['Новости', 'Баннер', 'Руководство', 'Документы', 'Галерея', 'Партнёры', 'Контакты']) await expect(menu.getByText(name, { exact: true })).toBeVisible();
+  for (const name of ['Обращения', 'Пользователи', 'Журнал']) await expect(menu.getByText(name, { exact: true })).toHaveCount(0);
+  await page.goto('/dashboard/site/feedback');
+  await page.waitForURL((url) => url.pathname === '/login');
+  expect((await page.request.get('/api/site/feedback/')).status()).toBe(403);
 });

@@ -20,14 +20,26 @@ const ADMIN_ROLES = ['federation_admin'];
 
 export const isAccessAdmin = async (user: User | null) => !!user && (user.isStaff || (await hasRole(user, ...ADMIN_ROLES)));
 
-/** Ручка только для администратора федерации. */
-export function adminOnly<C>(handler: (request: Request, context: C, user: User) => Promise<Response>) {
-  return withUser<C>(async (request, context, user) => {
+/** Кто ведёт контент сайта ✳ (28.12.2026, роль 27): администратор федерации и технический админ. Порядок — старшинство:
+ *  у кого обе роли, тот в журнале — администратор федерации. */
+export const SITE_ROLES = ['federation_admin', 'technical_admin'];
+
+export const isSiteAdmin = async (user: User | null) => !!user && (user.isStaff || (await hasRole(user, ...SITE_ROLES)));
+
+type Handler<C> = (request: Request, context: C, user: User) => Promise<Response>;
+
+const guarded = (allowed: (user: User) => Promise<boolean>, detail: string) => <C>(handler: Handler<C>) =>
+  withUser<C>(async (request, context, user) => {
     if (!user) return notAuthenticated();
-    if (!(await isAccessAdmin(user))) return json({ detail: 'Только администратору федерации.' }, { status: 403 });
+    if (!(await allowed(user))) return json({ detail }, { status: 403 });
     return handler(request, context, user);
   });
-}
+
+/** Ручка только для администратора федерации: учётки, роли, приглашения, журнал, обращения с сайта. */
+export const adminOnly = guarded(isAccessAdmin, 'Только администратору федерации.');
+
+/** Ручка контента сайта: новости, баннер, руководство, документы, галерея, партнёры, контакты. */
+export const siteAdminOnly = guarded(isSiteAdmin, 'Только администратору федерации или техническому админу.');
 
 const bad = (detail: string) => json({ detail }, { status: 400 });
 

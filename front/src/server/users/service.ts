@@ -37,6 +37,8 @@ export const ROLE_LABELS: Record<string, string> = {
   economist: 'Экономист',
   // Проверяет регистрации спортсменов ✳ (20.12.2026, роль 26; registration/service.ts).
   technician: 'Технический специалист',
+  // Ведёт контент сайта ✳ (28.12.2026, роль 27; users/admin.ts `SITE_ROLES`).
+  technical_admin: 'Технический админ',
 };
 
 export const roleLabel = (kind: string) => ROLE_LABELS[kind] ?? kind;

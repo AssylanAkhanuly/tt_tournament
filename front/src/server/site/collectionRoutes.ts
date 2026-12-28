@@ -6,7 +6,7 @@ import type { User } from '../auth/session';
 import { db, type Exec } from '../db/client';
 import { json, noContent, notFound, readData } from '../http/drf';
 import { remove, save } from '../files/storage';
-import { adminOnly } from '../users/admin';
+import { siteAdminOnly } from '../users/admin';
 import { ContentError, createRow, deleteRow, getRow, listRows, moveRow, publishRow, setImage, updateRow, type Collection, type ContentRow } from './collection';
 import { refreshLanding } from './landing';
 
@@ -36,15 +36,15 @@ export function collectionRoutes<Row extends ContentRow>(c: Collection<Row>, wir
   };
   const image = (row: Row) => String((row as Record<string, unknown>)[c.imageKey] ?? '');
   const withRow = (run: (row: Row, request: Request, user: User) => Promise<Response>) =>
-    adminOnly<IdCtx>(async (request, { params }, user) => {
+    siteAdminOnly<IdCtx>(async (request, { params }, user) => {
       const row = await getRow(db(), c, (await params).id);
       return row ? run(row, request, user) : notFound();
     });
 
   return {
-    list: adminOnly(async () => json({ results: (await listRows(db(), c)).map(wire) })),
+    list: siteAdminOnly(async () => json({ results: (await listRows(db(), c)).map(wire) })),
 
-    create: adminOnly(async (request) => {
+    create: siteAdminOnly(async (request) => {
       try {
         return json(wire(await createRow(db(), c, await readData(request))), { status: 201 });
       } catch (e) {

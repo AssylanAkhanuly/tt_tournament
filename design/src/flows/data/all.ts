@@ -27,6 +27,7 @@ import { role23 } from './role23';
 import { role24 } from './role24';
 import { role25 } from './role25';
 import { role26 } from './role26';
+import { role27 } from './role27';
 
 export const ROLES: RoleFlow[] = [
   role00,
@@ -51,4 +52,5 @@ export const ROLES: RoleFlow[] = [
   role24,
   role25,
   role26,
+  role27,
 ];

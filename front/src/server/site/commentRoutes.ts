@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { hasRole, withLogin, withUser } from '../auth/session';
+import { withLogin, withUser } from '../auth/session';
 import { db, type Exec } from '../db/client';
 import { json, noContent, notFound, readData } from '../http/drf';
+import { isSiteAdmin } from '../users/admin';
 import { addComment, CommentError, commentedNews, deleteComment, listComments } from './comments';
 
 /* Ручки комментариев под новостью ✳ (12.12.2026, SITE.md «Комментарии»): читают все, пишут вошедшие. */
@@ -11,7 +12,7 @@ type IdCtx = { params: Promise<{ id: string }> };
 
 /** GET /api/site/comments/?news=<uuid> — комментарии новости. */
 export const listRoute = withUser(async (request, _ctx, user) => {
-  const admin = await hasRole(user, 'federation_admin');
+  const admin = await isSiteAdmin(user);
   const news = await commentedNews(db(), new URL(request.url).searchParams.get('news') ?? '', admin);
   return news ? json(await listComments(db(), news.id, { user, admin })) : notFound();
 });
@@ -27,12 +28,12 @@ export const createRoute = withLogin(async (request, _ctx, user) => {
     if (e instanceof CommentError) return json({ detail: e.message }, { status: e.status });
     throw e;
   }
-  return json(await listComments(db(), news.id, { user, admin: await hasRole(user, 'federation_admin') }), { status: 201 });
+  return json(await listComments(db(), news.id, { user, admin: await isSiteAdmin(user) }), { status: 201 });
 });
 
-/** DELETE /api/site/comments/<id>/ — свой; администратору федерации — любой. */
+/** DELETE /api/site/comments/<id>/ — свой; тому, кто ведёт сайт, — любой. */
 export const deleteRoute = withLogin<IdCtx>(async (_request, { params }, user) => {
   const { id } = await params;
-  const admin = await hasRole(user, 'federation_admin');
+  const admin = await isSiteAdmin(user);
   return (await db().transaction((x) => deleteComment(x as unknown as Exec, user, admin, id))) ? noContent() : notFound();
 });

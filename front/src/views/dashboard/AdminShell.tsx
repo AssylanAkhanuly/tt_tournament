@@ -2,12 +2,13 @@
 
 /* Оболочка страниц кабинета администратора федерации: `RoleShell` с ролью
    администратора и разделами кабинета. Новая страница кабинета оборачивается
-   сюда. */
+   сюда. Страницы группы «Сайт» открыты и техническому админу ✳ (28.12.2026, роль 27): та же страница, а в меню — только
+   эти разделы. */
 
 import { CalendarDays, ClipboardCheck, Contact, Files, GalleryHorizontalEnd, Handshake, Images, Inbox, Newspaper, ScrollText, UserRoundCog, UsersRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { ROLE_FEDERATION_ADMIN } from '@/entities/session';
+import { ROLE_FEDERATION_ADMIN, ROLE_TECHNICAL_ADMIN, useSession } from '@/entities/session';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 import type { ShellSubItem } from '@/widgets/app-shell';
 
@@ -36,6 +37,9 @@ const NAV: RoleNavItem[] = [
   { label: 'Контакты', href: '/dashboard/site/contacts', icon: <Contact size={16} />, group: 'Сайт', secondary: true },
   { label: 'Обращения', href: '/dashboard/site/feedback', icon: <Inbox size={16} />, group: 'Сайт', secondary: true },
 ];
+
+/** Разделы технического админа: сайт без «Обращений» — в них персональные данные (ACCESS.md). */
+const SITE_NAV: RoleNavItem[] = NAV.filter((n) => n.group === 'Сайт' && n.label !== 'Обращения').map((n) => ({ ...n, secondary: false }));
 
 export function AdminShell({
   active,
@@ -67,12 +71,14 @@ export function AdminShell({
   section?: string;
   children: ReactNode;
 }) {
+  const { hasRole } = useSession();
+  const technical = nav === NAV && SITE_NAV.some((n) => n.label === active) && !hasRole(ROLE_FEDERATION_ADMIN);
   return (
     <RoleShell
       sub={sub}
-      kind={ROLE_FEDERATION_ADMIN}
-      title="Администратор федерации"
-      nav={nav}
+      kind={technical ? ROLE_TECHNICAL_ADMIN : ROLE_FEDERATION_ADMIN}
+      title={technical ? 'Технический админ' : 'Администратор федерации'}
+      nav={technical ? SITE_NAV : nav}
       context={context}
       home={home}
       active={active}

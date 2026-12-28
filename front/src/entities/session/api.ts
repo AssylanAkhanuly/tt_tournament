@@ -59,12 +59,14 @@ export const ROLE_LAWYER = 'lawyer';
 export const ROLE_ECONOMIST = 'economist';
 /** Технический специалист ✳ (20.12.2026, роль 26): кабинет `/technician` — регистрации спортсменов. */
 export const ROLE_TECHNICIAN = 'technician';
+/** Технический админ ✳ (28.12.2026, роль 27): группа «Сайт» кабинета администратора — новости, документы, баннер… */
+export const ROLE_TECHNICAL_ADMIN = 'technical_admin';
 
 /** Рабочие места ролей, у которых в приложении есть кабинет: короткое
  *  название (полное с сервера длинное для меню) и адрес. Порядок — старшинство:
  *  первая подходящая роль решает, куда вести после входа. Новая роль с
- *  кабинетом — строка здесь. */
-const WORKSPACES: { kind: string; title: string; to: string }[] = [
+ *  кабинетом — строка здесь. `pages` — страницы роли, что лежат не под `to`. */
+const WORKSPACES: { kind: string; title: string; to: string; pages?: string[] }[] = [
   { kind: ROLE_FEDERATION_ADMIN, title: 'Администратор федерации', to: '/dashboard' },
   // В MVP главная ГСК — календарь: рейтинг-лист скрыт (`shared/config/mvp.ts`).
   { kind: ROLE_GSK_CHAIRMAN, title: 'Председатель ГСК', to: MVP ? '/gsk/calendar' : '/gsk' },
@@ -75,6 +77,7 @@ const WORKSPACES: { kind: string; title: string; to: string }[] = [
   { kind: ROLE_REGIONAL_REFEREE_CHAIR, title: 'Председатель коллегии региона', to: '/region-referees' },
   { kind: ROLE_LAWYER, title: 'Юрист', to: '/lawyer' },
   { kind: ROLE_ECONOMIST, title: 'Экономист', to: '/economist' },
+  { kind: ROLE_TECHNICAL_ADMIN, title: 'Технический админ', to: '/dashboard/news', pages: ['banners', 'leaders', 'documents', 'gallery', 'partners', 'contacts'].map((s) => '/dashboard/site/' + s) },
   { kind: ROLE_TECHNICIAN, title: 'Технический специалист', to: '/technician' },
   { kind: ROLE_REFEREE, title: 'Судья', to: '/referee' },
   // После судьи: главный судья — роль одного турнира, а судья входит в свой
@@ -126,10 +129,9 @@ export function homeFor(user: SessionUser | null): string {
  *  аккаунту выглядел бы так, будто ничего не произошло; тогда — свой кабинет. */
 export function afterSignIn(user: SessionUser | null, asked: string | null): string {
   if (!asked) return homeFor(user);
-  const cabinets = new Set(WORKSPACES.map((w) => w.to));
-  const own = new Set(WORKSPACES.filter((w) => user?.roles.some((r) => r.kind === w.kind)).map((w) => w.to));
-  const cabinet = [...cabinets].find((to) => asked === to || asked.startsWith(to + '/') || asked.startsWith(to + '?'));
-  return !cabinet || own.has(cabinet) ? asked : homeFor(user);
+  const leads = (w: (typeof WORKSPACES)[number]) => [w.to, ...(w.pages ?? [])].some((to) => asked === to || asked.startsWith(to + '/') || asked.startsWith(to + '?'));
+  const cabinets = WORKSPACES.filter(leads);
+  return !cabinets.length || cabinets.some((w) => user?.roles.some((r) => r.kind === w.kind)) ? asked : homeFor(user);
 }
 
 /** Роль человека; у ролей турнира `scope_id` — какого. */

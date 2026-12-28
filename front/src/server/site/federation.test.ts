@@ -1,11 +1,13 @@
 import { desc } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
+import { auditListRoute } from '../audit/routes';
 import { db } from '../db/client';
 import { auditEntry, siteFeedback } from '../db/schema';
 import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson, type Route } from '../testing/http';
+import { invitationsListRoute } from '../users/invitations';
 import { publishedBanners } from './banners';
 import * as contacts from './contactsRoutes';
 import { federationBlock } from './federationBlock';
@@ -30,7 +32,7 @@ async function world() {
   return { admin, chair, as };
 }
 
-describe('only the federation admin manages site content', () => {
+describe('the federation admin and the technical admin manage site content', () => {
   it('a GSK chairman and a guest are refused everywhere', async () => {
     const w = await world();
     for (const r of [leaderRoutes, partnerRoutes, bannerRoutes]) {
@@ -39,6 +41,19 @@ describe('only the federation admin manages site content', () => {
     }
     expect((await callJson(contacts.settingsGetRoute, { user: w.chair.id })).status).toBe(403);
     expect((await callJson(contacts.feedbackListRoute, {})).status).toBe(401);
+  });
+
+  it('a technical admin edits the site under his own role, but sees no feedback, journal or invitations', async () => {
+    const w = await world();
+    const tech = await makeUser({ name: 'Технический админ', roles: ['technical_admin'] });
+    const made = await w.as(partnerRoutes.create, { name: 'Партнёр' }, undefined, tech.id);
+    expect(made.status).toBe(201);
+    expect((await w.as(partnerRoutes.publish, { published: true }, { id: made.data.id }, tech.id)).status).toBe(200);
+    expect((await lastAudit()).actorRole).toBe('technical_admin');
+    expect((await callJson(contacts.settingsGetRoute, { user: tech.id })).status).toBe(200);
+    expect((await callJson(contacts.feedbackListRoute, { user: tech.id })).status).toBe(403);
+    expect((await callJson(auditListRoute, { user: tech.id })).status).toBe(403);
+    expect((await callJson(invitationsListRoute, { user: tech.id })).status).toBe(403);
   });
 });
 

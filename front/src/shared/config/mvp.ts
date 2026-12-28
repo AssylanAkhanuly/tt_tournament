@@ -11,6 +11,7 @@ export const MVP_CABINETS = new Set([
   'federation_admin',
   'gsk_chairman',
   'technician',
+  'technical_admin',
   'referee',
   'chief_referee',
   'chief_secretary',

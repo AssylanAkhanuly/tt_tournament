@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { db, type Exec } from '../db/client';
-import { adminOnly } from '../users/admin';
+import { siteAdminOnly } from '../users/admin';
 import { json, noContent, notFound, readData } from '../http/drf';
 import { remove, save } from '../files/storage';
 import { refreshLanding } from './landing';
@@ -52,10 +52,10 @@ const touched = (published: boolean) => {
 // ── Альбомы ──────────────────────────────────────────────────────────
 
 /** GET /api/site/gallery/albums/ — все альбомы. */
-export const albumListRoute = adminOnly(async () => json(await adminAlbums(db())));
+export const albumListRoute = siteAdminOnly(async () => json(await adminAlbums(db())));
 
 /** POST /api/site/gallery/albums/ — новый альбом (черновик). */
-export const albumCreateRoute = adminOnly(async (request) => {
+export const albumCreateRoute = siteAdminOnly(async (request) => {
   try {
     const row = await createAlbum(db(), await readData(request));
     return json(await adminAlbum(db(), row), { status: 201 });
@@ -65,13 +65,13 @@ export const albumCreateRoute = adminOnly(async (request) => {
 });
 
 /** GET /api/site/gallery/albums/<id>/ — альбом с фото. */
-export const albumDetailRoute = adminOnly<IdCtx>(async (_request, { params }) => {
+export const albumDetailRoute = siteAdminOnly<IdCtx>(async (_request, { params }) => {
   const row = await albumRow(db(), (await params).id);
   return row ? json(await adminAlbum(db(), row)) : notFound();
 });
 
 /** PATCH /api/site/gallery/albums/<id>/ — название, дата, описание, турнир, обложка (`cover_photo_id`). */
-export const albumUpdateRoute = adminOnly<IdCtx>(async (request, { params }) => {
+export const albumUpdateRoute = siteAdminOnly<IdCtx>(async (request, { params }) => {
   const row = await albumRow(db(), (await params).id);
   if (!row) return notFound();
   try {
@@ -84,7 +84,7 @@ export const albumUpdateRoute = adminOnly<IdCtx>(async (request, { params }) => 
 });
 
 /** DELETE /api/site/gallery/albums/<id>/ — альбом со всеми фото. */
-export const albumDeleteRoute = adminOnly<IdCtx>(async (_request, { params }, user) => {
+export const albumDeleteRoute = siteAdminOnly<IdCtx>(async (_request, { params }, user) => {
   const row = await albumRow(db(), (await params).id);
   if (!row) return notFound();
   const files = await tx((x) => deleteAlbum(x, user, row));
@@ -94,7 +94,7 @@ export const albumDeleteRoute = adminOnly<IdCtx>(async (_request, { params }, us
 });
 
 /** POST /api/site/gallery/albums/<id>/publish/ `{published}`. */
-export const albumPublishRoute = adminOnly<IdCtx>(async (request, { params }, user) => {
+export const albumPublishRoute = siteAdminOnly<IdCtx>(async (request, { params }, user) => {
   const row = await albumRow(db(), (await params).id);
   if (!row) return notFound();
   const on = (await readData(request)).published;
@@ -109,7 +109,7 @@ export const albumPublishRoute = adminOnly<IdCtx>(async (request, { params }, us
 });
 
 /** POST /api/site/gallery/albums/<id>/photos/ (форма: `image`, по желанию `caption`) — одно фото в конец. */
-export const photoUploadRoute = adminOnly<IdCtx>(async (request, { params }) => {
+export const photoUploadRoute = siteAdminOnly<IdCtx>(async (request, { params }) => {
   const album = await albumRow(db(), (await params).id);
   if (!album) return notFound();
   const form = await request.formData().then((f) => f, () => null);
@@ -126,7 +126,7 @@ export const photoUploadRoute = adminOnly<IdCtx>(async (request, { params }) => 
 });
 
 /** POST /api/site/gallery/albums/<id>/order/ `{ids: [...]}` — порядок фото. */
-export const photoOrderRoute = adminOnly<IdCtx>(async (request, { params }) => {
+export const photoOrderRoute = siteAdminOnly<IdCtx>(async (request, { params }) => {
   const album = await albumRow(db(), (await params).id);
   if (!album) return notFound();
   try {
@@ -139,7 +139,7 @@ export const photoOrderRoute = adminOnly<IdCtx>(async (request, { params }) => {
 });
 
 /** PATCH /api/site/gallery/photos/<id>/ — подпись, «можно скачать». */
-export const photoUpdateRoute = adminOnly<IdCtx>(async (request, { params }) => {
+export const photoUpdateRoute = siteAdminOnly<IdCtx>(async (request, { params }) => {
   const photo = await photoRow(db(), (await params).id);
   if (!photo) return notFound();
   try {
@@ -151,7 +151,7 @@ export const photoUpdateRoute = adminOnly<IdCtx>(async (request, { params }) => 
 });
 
 /** DELETE /api/site/gallery/photos/<id>/. */
-export const photoDeleteRoute = adminOnly<IdCtx>(async (_request, { params }) => {
+export const photoDeleteRoute = siteAdminOnly<IdCtx>(async (_request, { params }) => {
   const photo = await photoRow(db(), (await params).id);
   if (!photo) return notFound();
   const file = await tx((x) => deletePhoto(x, photo));
@@ -163,10 +163,10 @@ export const photoDeleteRoute = adminOnly<IdCtx>(async (_request, { params }) =>
 // ── Видео ────────────────────────────────────────────────────────────
 
 /** GET /api/site/gallery/videos/ — все видео. */
-export const videoListRoute = adminOnly(async () => json(await adminVideos(db())));
+export const videoListRoute = siteAdminOnly(async () => json(await adminVideos(db())));
 
 /** POST /api/site/gallery/videos/ `{url, title, published_on, is_live, tournament_id}` — черновик. */
-export const videoCreateRoute = adminOnly(async (request) => {
+export const videoCreateRoute = siteAdminOnly(async (request) => {
   try {
     return json(await adminVideo(db(), await createVideo(db(), await readData(request))), { status: 201 });
   } catch (e) {
@@ -174,7 +174,7 @@ export const videoCreateRoute = adminOnly(async (request) => {
   }
 });
 
-export const videoUpdateRoute = adminOnly<IdCtx>(async (request, { params }) => {
+export const videoUpdateRoute = siteAdminOnly<IdCtx>(async (request, { params }) => {
   const row = await videoRow(db(), (await params).id);
   if (!row) return notFound();
   try {
@@ -186,7 +186,7 @@ export const videoUpdateRoute = adminOnly<IdCtx>(async (request, { params }) => 
   }
 });
 
-export const videoDeleteRoute = adminOnly<IdCtx>(async (_request, { params }, user) => {
+export const videoDeleteRoute = siteAdminOnly<IdCtx>(async (_request, { params }, user) => {
   const row = await videoRow(db(), (await params).id);
   if (!row) return notFound();
   await tx((x) => deleteVideo(x, user, row));
@@ -194,7 +194,7 @@ export const videoDeleteRoute = adminOnly<IdCtx>(async (_request, { params }, us
   return noContent();
 });
 
-export const videoPublishRoute = adminOnly<IdCtx>(async (request, { params }, user) => {
+export const videoPublishRoute = siteAdminOnly<IdCtx>(async (request, { params }, user) => {
   const row = await videoRow(db(), (await params).id);
   if (!row) return notFound();
   const on = (await readData(request)).published;
@@ -205,7 +205,7 @@ export const videoPublishRoute = adminOnly<IdCtx>(async (request, { params }, us
 });
 
 /** GET /api/site/gallery/tournaments/?q= — опубликованные турниры для привязки (до 50). */
-export const tournamentPickRoute = adminOnly(async (request) => {
+export const tournamentPickRoute = siteAdminOnly(async (request) => {
   const q = new URL(request.url).searchParams.get('q') ?? '';
   return json((await tournamentPicks(db(), q)).slice(0, 50));
 });

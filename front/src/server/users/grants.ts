@@ -51,6 +51,8 @@ export const GRANTABLE: Record<string, ScopeKind> = {
   economist: 'system',
   // Технический специалист ✳ (20.12.2026, роль 26): подтверждает регистрации спортсменов.
   technician: 'system',
+  // Технический админ ✳ (28.12.2026, роль 27): ведёт сайт — без учёток, ролей и спортивных решений.
+  technical_admin: 'system',
 };
 
 /** Возрастные группы сборной (как `AGES` в national/services.ts и подписи на экране сборной). */

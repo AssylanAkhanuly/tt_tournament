@@ -9,6 +9,7 @@ import type { Exec } from '../db/client';
 import { siteAlbum, sitePhoto, siteVideo, tournamentsTournament } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
+import { SITE_ROLES } from '../users/admin';
 import { localDateOf } from '../http/drf';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { parseYoutubeId } from '../../shared/lib/siteMedia';
@@ -140,7 +141,7 @@ async function uniqueAlbumSlug(x: Exec, base: string): Promise<string> {
 type AlbumAction = 'album_published' | 'album_unpublished' | 'album_deleted';
 type VideoAction = 'video_published' | 'video_unpublished' | 'video_deleted';
 const log = async (x: Exec, user: User, action: AlbumAction | VideoAction, object: { type: string; id: string; label: string }, details: Change[] = []) =>
-  audit(x, { actor: user, role: await actingRole(x, user, ['federation_admin']), action, object, details });
+  audit(x, { actor: user, role: await actingRole(x, user, SITE_ROLES), action, object, details });
 const albumObject = (a: AlbumRow) => ({ type: 'site_album', id: a.id, label: a.title });
 const videoObject = (v: VideoRow) => ({ type: 'site_video', id: v.id, label: v.title });
 
