@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { notDemo } from '@/server/auth/demo';
+import { and, count, desc, eq, inArray, sql, or } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { refereeDocument as docs, tournamentsTournament as tournaments, usersRole, usersUser } from '../db/schema';
@@ -37,12 +38,13 @@ export type RegistryRow = {
   pending: number;
 };
 
-/** Строки реестра; `only` — по этим людям (карточка судьи). Порядок — по имени. */
-export async function registry(x: Exec, only?: string[]): Promise<RegistryRow[]> {
+/** Строки реестра; `only` — по этим людям (карточка судьи). Порядок — по имени. Проверочных учёток в общем списке нет; `self` — чей это
+ *  просмотр: себя она видит. */
+export async function registry(x: Exec, only?: string[], self?: string): Promise<RegistryRow[]> {
   if (only && !only.length) return [];
   const roleRows = await x.select({ u: usersUser, region: usersRole.region, createdAt: usersRole.createdAt })
     .from(usersRole).innerJoin(usersUser, eq(usersUser.id, usersRole.userId))
-    .where(and(eq(usersRole.kind, 'referee'), eq(usersRole.scope, 'system'), only ? inArray(usersRole.userId, only) : undefined))
+    .where(and(eq(usersRole.kind, 'referee'), eq(usersRole.scope, 'system'), only ? inArray(usersRole.userId, only) : self ? or(notDemo(usersRole.userId), eq(usersRole.userId, self)) : notDemo(usersRole.userId)))
     .orderBy(usersUser.name, usersRole.createdAt);
   const people = new Map<string, RegistryRow>();
   for (const { u, region, createdAt } of roleRows) {

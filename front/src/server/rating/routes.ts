@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { notDemo } from '@/server/auth/demo';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -62,7 +63,7 @@ const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
 
 /** Пол, регион, статус, поиск, возраст. По умолчанию лист активный (п. 18.2). Удалённых нет. */
 function filters(params: URLSearchParams): SQL[] {
-  const where: SQL[] = [isNull(profiles.removedAt)];
+  const where: SQL[] = [isNull(profiles.removedAt), notDemo(profiles.userId)];
   const sex = params.get('sex');
   if (sex) where.push(eq(profiles.sex, sex));
   const region = params.get('region');
@@ -179,8 +180,8 @@ export const cardRoute = withUser<{ params: Promise<{ userId: string }> }>(async
   const [owner] = await x.select({ avatar: users.avatar, figure: users.figure }).from(users).where(eq(users.id, userId));
   const withReverted = new URL(request.url).searchParams.get('with_reverted') === '1';
   const history = await historyOf(row.p.id, withReverted);
-  const [{ better }] = await x.select({ better: count() }).from(profiles).where(and(isNull(profiles.removedAt), gt(profiles.value, row.p.value)));
-  const [{ of }] = await x.select({ of: count() }).from(profiles).where(and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_VOID])));
+  const [{ better }] = await x.select({ better: count() }).from(profiles).where(and(isNull(profiles.removedAt), notDemo(profiles.userId), gt(profiles.value, row.p.value)));
+  const [{ of }] = await x.select({ of: count() }).from(profiles).where(and(isNull(profiles.removedAt), notDemo(profiles.userId), notInArray(profiles.status, [engine.STATUS_VOID])));
   return json({
     profile: { ...profileWire(row.p, row.name), avatar: fileUrl(owner?.avatar ?? null, request), figure: fileUrl(owner?.figure ?? null, request) },
     history: history.map((h) => entryWire(h.e, h)),
@@ -546,7 +547,7 @@ export const candidatesRoute = chairman<PkCtx>(async (request, { params }) => {
     if (!categories.length) return bad('У турнира нет такой возрастной категории');
   }
   const taken = (await x.select({ u: participants.userId }).from(participants).where(eq(participants.tournamentId, t.id))).map((r) => r.u);
-  const where: SQL[] = [isNull(profiles.removedAt)];
+  const where: SQL[] = [isNull(profiles.removedAt), notDemo(profiles.userId)];
   if (taken.length) where.push(notInArray(profiles.userId, taken));
   if (categories.length) where.push(anyCategory(categories));
   const sex = q.get('sex');

@@ -10,7 +10,8 @@ import { verify } from './jwt';
 
 /* Кто сделал запрос ✳ (29.11.2026) — как `CookieJWTAuthentication` (back/users/authentication.py):
    токен из куки `access_token`; нет его, подделан или просрочен — запрос гостевой, а ручки «для всех»
-   работают и при протухшей куке. Токен цел, а учётки нет или она выключена — 401 сразу, как у SimpleJWT. */
+   работают и при протухшей куке. Токен цел, а учётка выключена — 401 сразу, как у SimpleJWT.
+   Учётки больше нет (удалена) — тоже гость ✳ 28.12.2026: иначе открытые страницы показывали ему ошибку вместо комментариев. */
 
 export type User = typeof usersUser.$inferSelect;
 
@@ -22,7 +23,7 @@ export async function authenticate(request: Request): Promise<Auth> {
   const id = await verify(raw, 'access');
   if (!id) return { user: null };
   const [user] = await db().select().from(usersUser).where(eq(usersUser.id, id));
-  if (!user) return { failure: json({ detail: 'Пользователь не найден', code: 'user_not_found' }, { status: 401 }) };
+  if (!user) return { user: null };
   if (!user.isActive) return { failure: json({ detail: 'Пользователь неактивен', code: 'user_inactive' }, { status: 401 }) };
   return { user };
 }

@@ -179,7 +179,7 @@ export const ratingRoute = ratingReader(async (request, _ctx, user) => {
 export const refereeRatingRoute = ratingReader<PkCtx>(async (request, ctx, user) => {
   const id = await pkOf(ctx);
   const year = ratingYear(request);
-  const row = id ? (await ratingList(db(), year)).find((r) => r.id === id) : undefined;
+  const row = id ? (await ratingList(db(), year, user.id)).find((r) => r.id === id) : undefined;
   if (!row) return notFound();
   return json({ year, ...row, pending: (await isFederation(user)) || user.id === id ? row.pending : undefined });
 });

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { notDemo } from '@/server/auth/demo';
 import { and, asc, desc, eq, inArray, isNull, lte, notInArray } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
@@ -84,7 +85,7 @@ export function ageOn(today: string, birthDate: string | null, birthYear: number
   return birthYear ? year - birthYear : null;
 }
 
-const listed = () => and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
+const listed = () => and(notDemo(profiles.userId), isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
 
 /** Место каждого спортсмена листа в своём поле — порядок листа: рейтинг ↓, фамилия, id. */
 async function listPlaces(x: Exec): Promise<Map<string, number>> {
@@ -131,12 +132,12 @@ const COACH_ROLES: Record<string, string> = {
  *  пара и сурдо не знают, приписать их туда значило бы выдумать состав. */
 export async function nationalTeams(x: Exec, division: Division = 'main', today = localToday()): Promise<Team[]> {
   const rows = await x.select({ m: members, u: usersUser, p: profiles }).from(members).innerJoin(usersUser, eq(usersUser.id, members.userId))
-    .leftJoin(profiles, eq(profiles.userId, members.userId)).where(eq(members.division, division)).orderBy(asc(usersUser.name));
+    .leftJoin(profiles, eq(profiles.userId, members.userId)).where(and(eq(members.division, division), notDemo(members.userId))).orderBy(asc(usersUser.name));
   const [places, achievements, roles] = await Promise.all([
     listPlaces(x),
     achievementsOf(x, rows.map((r) => r.m.userId)),
     x.select({ r: usersRole, u: usersUser }).from(usersRole).innerJoin(usersUser, eq(usersUser.id, usersRole.userId))
-      .where(and(inArray(usersRole.kind, Object.keys(COACH_ROLES)), eq(usersUser.isActive, true))).orderBy(asc(usersUser.name)),
+      .where(and(inArray(usersRole.kind, Object.keys(COACH_ROLES)), eq(usersUser.isActive, true), notDemo(usersRole.userId))).orderBy(asc(usersUser.name)),
   ]);
   const athletes = rows.map(({ m, u, p }): TeamAthlete & { group: string } => {
     const live = p && !p.removedAt;

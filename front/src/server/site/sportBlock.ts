@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { notDemo } from '@/server/auth/demo';
 import { and, asc, desc, eq, isNull, notInArray } from 'drizzle-orm';
 
 import { db } from '../db/client';
@@ -78,7 +79,7 @@ function squadTile(list: TeamAthlete[]): SquadTile {
 }
 
 /** Строка листа так же, как у `/api/rating/`: не удалённые, без «неактивных» и «аннулированных». */
-const listed = () => and(isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
+const listed = () => and(notDemo(profiles.userId), isNull(profiles.removedAt), notInArray(profiles.status, [engine.STATUS_INACTIVE, engine.STATUS_VOID]));
 
 export const tournamentWire = (t: typeof tournaments.$inferSelect): LandingTournament => ({
   id: t.id,

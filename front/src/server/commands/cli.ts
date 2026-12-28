@@ -8,7 +8,7 @@ export type Out = (line: string) => void;
 
 /** `--email a --reset x.xlsx` → `[{ email: 'a', reset: 'true' }, ['x.xlsx']]`. Флаг без значения — 'true'. */
 /** Флаги без значения — они не забирают следующее слово (`--wipe men.xlsx`). */
-export const BOOLEAN_FLAGS = new Set(['reset', 'wipe', 'dry-run', 'update-regions']);
+export const BOOLEAN_FLAGS = new Set(['reset', 'wipe', 'dry-run', 'update-regions', 'off']);
 
 export function parseArgs(argv: string[]): [Args, string[]] {
   const out: Args = {};

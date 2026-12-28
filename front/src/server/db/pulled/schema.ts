@@ -17,6 +17,8 @@ export const usersUser = pgTable("users_user", {
 	email: varchar({ length: 254 }),
 	// Снимок «в рост» ✳ (09.12.2026, миграция 0023).
 	figure: varchar({ length: 100 }),
+	// Проверочная учётка ✳ 28.12.2026 (миграция 0036).
+	isDemo: boolean("is_demo").default(false).notNull(),
 }, (table) => [
 	index("users_user_email_243f6e77_like").using("btree", table.email.asc().nullsLast().op("varchar_pattern_ops")),
 	index("users_user_phone_fe37f55c_like").using("btree", table.phone.asc().nullsLast().op("varchar_pattern_ops")),

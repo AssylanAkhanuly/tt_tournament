@@ -20,8 +20,8 @@ import { registry, type RegistryRow } from './registry';
 /** Порядок должностей одного человека в одном турнире: балл даёт старшая (две должности — один наряд). */
 const SENIORITY = ['chief_referee', 'deputy_chief_referee', 'chief_secretary', 'referee'];
 
-export async function ratingInputs(x: Exec, only?: string[]): Promise<{ row: RegistryRow; input: RatingInput }[]> {
-  const rows = await registry(x, only);
+export async function ratingInputs(x: Exec, only?: string[], self?: string): Promise<{ row: RegistryRow; input: RatingInput }[]> {
+  const rows = await registry(x, only, self);
   const ids = rows.map((r) => r.id);
   if (!ids.length) return [];
 
@@ -70,8 +70,8 @@ export type RatingRow = {
 };
 
 /** Рейтинг-лист судей за год: все судьи реестра, в зачёте — с местом. Вместе с журналом каждого — карточке. */
-export async function ratingList(x: Exec, year: number): Promise<(RatingRow & { lines: RatingLine[] })[]> {
-  const all = await ratingInputs(x);
+export async function ratingList(x: Exec, year: number, self?: string): Promise<(RatingRow & { lines: RatingLine[] })[]> {
+  const all = await ratingInputs(x, undefined, self);
   // Штрафы аттестации за год — в S3 (Таблица 3 Положения; `attestation/rules.ts`) ✳ 08.12.2026.
   const fines = await penaltiesFor(x, all.map((a) => a.row.id), year);
   for (const a of all) a.input.extra = (fines.get(a.row.id) ?? []).map((f) => ({ component: 'S3' as const, title: f.title, basis: 'Аттестация', points: f.points, date: f.date }));

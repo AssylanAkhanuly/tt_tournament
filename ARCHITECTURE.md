@@ -1188,6 +1188,7 @@ erDiagram
         string city
         string photoUrl
         string figureUrl "снимок в рост (0023, 09.12.2026)"
+        bool isDemo "проверочная учётка, в списках людей её нет (0036, 28.12.2026)"
         uuid clubId FK "необязателен"
     }
     ROLE {
