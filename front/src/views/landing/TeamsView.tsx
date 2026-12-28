@@ -1,6 +1,6 @@
 /* «Сборные» — `/teams` ✳ (03.12.2026, «ТЗ новый сайт» — «Сборные»: национальная, юношеская до 19, кадетская до 15;
    ✳ 24.12.2026 — по структуре сайта федерации: три команды (`/teams`, `/teams/para`, `/teams/deaf`), в каждой — основная,
-   юношеская до 19/17 и кадетская до 15/13 — отбором «Возраст» под снимком ✳ 28.12.2026;
+   юношеская до 19/17 и кадетская до 15/13 — в «Фильтре» под снимком, рядом поиск ✳ 28.12.2026;
    тренерский состав; SITE.md). Команда — меню «Спортсмены» шапки, возраст — `?team=junior`, по умолчанию основная; на снимке — название, ниже —
    тренеры, мужчины, женщины. Возраста и рейтинга здесь нет (решение владельца продукта 12.12.2026): они в карточке рейтинга,
    её открывает щелчок. Данные — `server/site/teams.ts`: только поля, названные ТЗ сайта.
@@ -15,8 +15,8 @@ import { placeholderFigure } from '@/shared/lib/figure';
 
 import { INNER } from './court/courtStyles';
 import { EMPTY, FOCUS } from './landingStyles';
-import { PageHero, Toolbar } from './PageHero';
-import { SiteFilterSelect, type FilterMenuGroup } from './SiteFilters';
+import { HeroSearch, PageHero, Toolbar } from './PageHero';
+import { SiteFilterMenu, type FilterMenuGroup } from './SiteFilters';
 import { HEADING, SiteFrame } from './SiteFrame';
 import { ofAthlete, ofCoach, type Person } from './teamPeople';
 
@@ -25,6 +25,13 @@ const AGES: FilterMenuGroup = { label: 'Возраст', name: 'team', all: 'О�
 
 /** Сколько призовых мест под карточкой. */
 const ACHIEVEMENTS = 2;
+
+/** Найдены все слова запроса: порядок, регистр и «ё» не важны. */
+const plain = (s: string) => s.toLowerCase().replaceAll('ё', 'е');
+const named = (q: string) => {
+  const words = plain(q).split(/\s+/).filter(Boolean);
+  return (p: { name: string }) => words.every((w) => plain(p.name).includes(w));
+};
 
 /** Фамилия и имя; запись не «Фамилия Имя Отчество» (со скобками, длиннее) — целиком. */
 const shortOf = (name: string) => (name.split(/\s+/).length > 3 || /[([]/.test(name) ? name : name.split(/\s+/).slice(0, 2).join(' '));
@@ -59,19 +66,23 @@ function PersonCard({ p, tone, testId }: { p: Person; tone: keyof typeof TONE; t
   );
 }
 
-export function TeamsView({ team }: { team: Team }) {
+export function TeamsView({ team, q }: { team: Team; q: string }) {
+  const base = team.division === 'main' ? '/teams' : `/teams/${team.division}`;
+  const age = team.key === 'adult' ? undefined : team.key;
+  const found = named(q);
   const sections = [
     { title: 'Тренерский состав', tone: 'coach' as const, testId: 'team-coaches', item: 'team-coach', people: team.coaches.map(ofCoach) },
     { title: 'Мужчины', tone: 'm' as const, testId: 'team-men', item: 'team-athlete', people: team.men.map(ofAthlete) },
     { title: 'Женщины', tone: 'f' as const, testId: 'team-women', item: 'team-athlete', people: team.women.map(ofAthlete) },
-  ].filter((s) => s.people.length);
+  ].map((s) => ({ ...s, people: s.people.filter(found) })).filter((s) => s.people.length);
   return (
     <SiteFrame testId="site-teams">
       {/* ✳ 25.12.2026 (просьба владельца продукта) вкладки «Национальная · Пара · Сурдо» и «Основная · Юношеская · Кадетская» на снимке
-          сняты: команду выбирают в меню «Спортсмены» шапки, ✳ 28.12.2026 возраст — кнопкой под снимком. */}
-      <PageHero title={DIVISION_TITLE[team.division]} />
+          сняты: команду выбирают в меню «Спортсмены» шапки, ✳ 28.12.2026 возраст — в «Фильтре» под снимком, выбранный — под заголовком. */}
+      <PageHero title={DIVISION_TITLE[team.division]} note={age && <span data-testid="team-age">{AGES.options.find(([v]) => v === age)?.[1]}</span>} />
       <Toolbar>
-        <SiteFilterSelect group={AGES} base={team.division === 'main' ? '/teams' : `/teams/${team.division}`} params={{ team: team.key === 'adult' ? undefined : team.key }} testId="team-age" />
+        <HeroSearch action={base} q={q} placeholder="Поиск по имени" testId="team-search" submitTestId="team-search-submit" keep={{ team: age }} />
+        <SiteFilterMenu groups={[AGES]} base={base} params={{ team: age, q: q || undefined }} testId="team-filter" />
       </Toolbar>
       <div className={`${INNER} flex flex-col gap-14 pt-9 md:gap-20 md:pt-14`} data-testid="team" data-team={team.key} data-division={team.division}>
         {sections.map((s) => (
@@ -80,16 +91,18 @@ export function TeamsView({ team }: { team: Team }) {
             <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 md:grid-cols-3 md:gap-x-4 md:gap-y-9 lg:grid-cols-4">{s.people.map((p) => <PersonCard key={p.id} p={p} tone={s.tone} testId={s.item} />)}</ul>
           </section>
         ))}
-        {!team.men.length && !team.women.length && <p className={EMPTY} data-testid="team-empty">Состав не объявлен</p>}
+        {q ? !sections.length && <p className={EMPTY} data-testid="team-empty">Ничего не найдено</p>
+          : !team.men.length && !team.women.length && <p className={EMPTY} data-testid="team-empty">Состав не объявлен</p>}
       </div>
     </SiteFrame>
   );
 }
 
-/** Страница команды: `division` — из адреса, возраст — `?team=` (по умолчанию основная). Общая для `/teams` и
+/** Страница команды: `division` — из адреса, возраст — `?team=` (по умолчанию основная), поиск — `?q=`. Общая для `/teams` и
  *  `/teams/<para|deaf>`. */
-export async function teamPage(division: Division, team: string | undefined) {
-  const key = (TEAM_KEYS as readonly string[]).includes(team ?? '') ? (team as TeamKey) : 'adult';
+export async function teamPage(division: Division, query: { team?: string; q?: string | string[] }) {
+  const key = (TEAM_KEYS as readonly string[]).includes(query.team ?? '') ? (query.team as TeamKey) : 'adult';
+  const q = String([query.q ?? ''].flat()[0] ?? '').trim().slice(0, 200);
   const teams = await nationalTeams(db(), division);
-  return <TeamsView team={teams.find((t) => t.key === key)!} />;
+  return <TeamsView team={teams.find((t) => t.key === key)!} q={q} />;
 }

@@ -35,23 +35,6 @@ function Options({ group: g, params, go, testId }: { group: FilterMenuGroup; par
   );
 }
 
-/** Отбор из одной группы ✳ 28.12.2026 («Возраст» у команд): значения — сразу списком, выбранное видно на кнопке. */
-export function SiteFilterSelect({ group: g, base, params, testId }: { group: FilterMenuGroup; base: string; params: Params; testId: string }) {
-  const router = useRouter();
-  const current = params[g.name] ?? '';
-  return (
-    <Dropdown>
-      <Dropdown.Trigger className={`${FIELD_BUTTON} gap-2 ${current ? FIELD_ON : FIELD_OFF}`} data-testid={testId} data-value={current}>
-        {g.label}: {g.options.find(([v]) => v === current)?.[1] ?? g.all ?? 'Все'}
-        <ChevronDown aria-hidden className="size-4" />
-      </Dropdown.Trigger>
-      <Dropdown.Popover placement="bottom start" offset={8} className={MENU_BOX}>
-        <Options group={g} params={params} go={(changes) => router.push(hrefWith(base, params, changes), { scroll: false })} testId={testId} />
-      </Dropdown.Popover>
-    </Dropdown>
-  );
-}
-
 /** Одна кнопка «Фильтр» с выпадающим меню ✳ 25.12.2026 (просьба владельца продукта: «одна кнопка с многоуровневым меню»): группы — строками,
  *  у каждой подменю значений с галочкой у выбранного; выбор меняет адрес (отбор считает сервер), «Сбросить» снимает всё. Образец — `FilterMenu`
  *  кабинетов (`shared/kit/app/domain.tsx`), вид — сайта. */

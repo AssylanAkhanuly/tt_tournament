@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 const PATHS = { para: 'para', deaf: 'deaf' } as const;
 
-type Props = { params: Promise<{ division: string }>; searchParams: Promise<{ team?: string }> };
+type Props = { params: Promise<{ division: string }>; searchParams: Promise<{ team?: string; q?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const d = PATHS[(await params).division as keyof typeof PATHS];
@@ -21,5 +21,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DivisionTeamsPage({ params, searchParams }: Props) {
   const d = PATHS[(await params).division as keyof typeof PATHS];
   if (!d) notFound();
-  return teamPage(d, (await searchParams).team);
+  return teamPage(d, await searchParams);
 }

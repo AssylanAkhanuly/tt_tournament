@@ -33,8 +33,9 @@ async function apiAs(request: APIRequestContext, account: { email: string; passw
 
 /** Возрастной состав сборной — отбором «Возраст» на странице команды. */
 async function pickAge(page: Page, age: string) {
-  await page.getByTestId('team-age').click();
-  await page.locator(`[data-testid="team-age-option"][data-value="${age}"]`).click();
+  await page.getByTestId('team-filter').click();
+  await page.locator('[data-testid="team-filter-group"][data-group="team"]').click();
+  await page.locator(`[data-testid="team-filter-option"][data-value="${age}"]`).click();
 }
 
 const rows = (page: Page, testId: string) => page.locator(`[data-testid="${testId}"]:visible`);
@@ -202,6 +203,14 @@ test('«Сборные»: карточки по возрастным групп�
   const card = page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) });
   await expect(card).toHaveCount(1);
   await expect(card.getByRole('link')).toHaveAttribute('href', `/rating/${user.id}`);
+  // Поиск по имени возраст не сбрасывает ✳ 28.12.2026.
+  await page.getByTestId('team-search').fill(String(stamp));
+  await page.getByTestId('team-search-submit').click();
+  await page.waitForURL((u) => u.searchParams.get('q') === String(stamp) && u.searchParams.get('team') === 'cadet');
+  await expect(page.locator('[data-testid="team-athlete"]')).toHaveCount(1);
+  await page.goto('/teams?team=cadet&q=нет-такого');
+  await expect(page.getByTestId('team-empty')).toHaveText('Ничего не найдено');
+  await page.goto('/teams?team=cadet');
 
   // Тренер юниоров — в юниорской сборной, не в кадетской; главный тренер — везде.
   const coaches = page.getByTestId('team-coaches');

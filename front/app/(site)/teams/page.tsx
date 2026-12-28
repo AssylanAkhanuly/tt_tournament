@@ -11,6 +11,6 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = { title: 'Национальная команда — Федерация настольного тенниса Республики Казахстан' };
 
-export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
-  return teamPage('main', (await searchParams).team);
+export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ team?: string; q?: string }> }) {
+  return teamPage('main', await searchParams);
 }
