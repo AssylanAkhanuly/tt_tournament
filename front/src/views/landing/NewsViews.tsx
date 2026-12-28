@@ -8,8 +8,8 @@
    `/news/<slug>` — заголовок, дата, автор (если есть), обложка, анонс, текст (готовый очищенный HTML с
    сервера), ниже — ещё три новости. Данные — с сервера готовыми (`app/news/…`).
 
-   ✳ 20.12.2026 — новый вид сайта: светлые карточки на песочном, шапка-снимок; у новости снимок шапки — её же
-   обложка размытой подложкой, сама обложка — целиком в начале статьи. */
+   ✳ 20.12.2026 — новый вид сайта: светлые карточки на песочном, шапка-снимок. ✳ 28.12.2026 (просьба владельца продукта: «по
+   образцу») страница новости — как у федерации бадминтона Англии: обложка от края до края, заголовок на ней (`ArticleHead`). */
 
 import { useCallback, useRef, useState } from 'react';
 
@@ -17,6 +17,7 @@ import { Loading } from '@/shared/ui/Loading';
 
 import type { NewsArticle, NewsCard } from '@/server/site/news';
 
+import { ArticleHero, ArticleShare, COLUMN } from './ArticleHead';
 import { newsDate } from './format';
 import { LeadCard, NewsCardItem, SideCard } from './NewsCards';
 import { INNER } from './court/courtStyles';
@@ -24,7 +25,7 @@ import { NewsReader } from './NewsReader';
 import { Comments } from '@/features/site-comments';
 import { TEXT_COLOR_CLASSES } from '@/shared/lib/textColors';
 import { EMPTY } from './landingStyles';
-import { BackLink, HeroSearch, PageHero, Toolbar } from './PageHero';
+import { HeroSearch, PageHero, Toolbar } from './PageHero';
 import { HEADING, SiteFrame } from './SiteFrame';
 
 /** Лента дочитывается сама ✳ (11.12.2026, просьба владельца продукта: бесконечная прокрутка вместо страниц).
@@ -164,26 +165,21 @@ const PROSE = [
 
 export function NewsArticleView({ article, more }: { article: NewsArticle; more: NewsCard[] }) {
   const href = '/news/' + article.slug;
-  const meta = (
-    <>
-      <time dateTime={article.publishedOn} data-testid="news-article-date">{newsDate(article.publishedOn)}</time>
-      {article.author ? ' · ' + article.author : ''}
-    </>
-  );
   return (
     <SiteFrame testId="site-news-article">
-      <PageHero title={article.title} note={meta} kicker={<BackLink href="/news" testId="news-back">Все новости</BackLink>} photo={article.cover ?? undefined} soft={!!article.cover} long />
-      <div className={`${INNER} flex flex-col gap-4 pt-4 md:pt-6`}>
-        <article className="mx-auto w-full max-w-[60rem] rounded-[1.75rem] bg-white px-5 py-6 text-sky-950 md:px-16 md:py-14">
-          {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
-          {article.cover && <img src={article.cover} alt="" className="mb-8 block h-auto w-full rounded-[1.125rem] md:mb-10" data-testid="news-article-cover" />}
-          {article.lead && <p className="m-0 mb-6 text-[1.3125rem] leading-[1.45] font-medium tracking-[-0.02em] md:text-[1.5rem]" data-testid="news-article-lead">{article.lead}</p>}
-          <div className={PROSE} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
-        </article>
-        <div className="mx-auto w-full max-w-[60rem] rounded-[1.75rem] bg-white px-5 py-6 text-neutral-900 md:px-16 md:py-10">
-          <Comments news={article.id} look="site" back={href + '#comments'} />
+      <article className="text-sky-950">
+        <ArticleHero cover={article.cover} title={article.title}>
+          <time dateTime={article.publishedOn} data-testid="news-article-date">{newsDate(article.publishedOn)}</time>
+          {` · ${article.readMin} мин чтения`}
+          {article.author ? ' · ' + article.author : ''}
+        </ArticleHero>
+        <div className={`${COLUMN} pt-4 pb-10 md:pt-5 md:pb-16`}>
+          <div className="flex justify-end"><ArticleShare title={article.title} /></div>
+          {article.lead && <p className="m-0 mt-5 text-[1.1875rem] leading-[1.5] font-semibold tracking-[-0.01em] md:text-[1.3125rem]" data-testid="news-article-lead">{article.lead}</p>}
+          <div className={PROSE + ' mt-5 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0'} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
         </div>
-      </div>
+      </article>
+      <div className={`${COLUMN} border-t border-sky-950/15 pt-8 md:pt-10`}><Comments news={article.id} look="site" back={href + '#comments'} /></div>
       <NewsReader slug={article.slug} />
       {more.length > 0 && (
         <section className={`${INNER} pt-14 md:pt-20`}>
