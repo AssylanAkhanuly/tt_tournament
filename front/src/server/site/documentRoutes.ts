@@ -3,7 +3,7 @@ import 'server-only';
 import path from 'node:path';
 
 import { db, type Exec } from '../db/client';
-import { isAccessAdmin, adminOnly } from '../users/admin';
+import { isSiteAdmin, siteAdminOnly } from '../users/admin';
 import { withUser } from '../auth/session';
 import { json, noContent, notFound, readData } from '../http/drf';
 import { read, remove, save } from '../files/storage';
@@ -19,6 +19,7 @@ import {
   DocumentError,
   documentRow,
   isStored,
+  reorderDocuments,
   replaceDocumentFile,
   setDocumentPublished,
   updateDocument,
@@ -53,10 +54,10 @@ async function storeUpload(form: FormData): Promise<StoredFile | Response> {
 const formOf = (request: Request) => request.formData().then((f) => f, () => null);
 
 /** GET /api/site/documents/ — все документы с версиями. */
-export const listRoute = adminOnly(async () => json(await adminDocuments(db())));
+export const listRoute = siteAdminOnly(async () => json(await adminDocuments(db())));
 
 /** POST /api/site/documents/ (форма: title, category, year, published_on, file) — новый документ, черновик. */
-export const createRoute = adminOnly(async (request) => {
+export const createRoute = siteAdminOnly(async (request) => {
   const form = await formOf(request);
   if (!form) return json({ file: ['Ожидалась форма с файлом.'] }, { status: 400 });
   const fields = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string'));
@@ -72,14 +73,26 @@ export const createRoute = adminOnly(async (request) => {
   return json(await adminDocument(db(), row), { status: 201 });
 });
 
+/** POST /api/site/documents/order/ `{ids}` — новый порядок показанных документов; ответ — весь список. */
+export const orderRoute = siteAdminOnly(async (request) => {
+  const { ids } = await readData(request);
+  try {
+    await tx((x) => reorderDocuments(x, ids));
+  } catch (e) {
+    return failed(e);
+  }
+  refreshLanding();
+  return json(await adminDocuments(db()));
+});
+
 /** GET /api/site/documents/<id>/ — документ для формы. */
-export const detailRoute = adminOnly<IdCtx>(async (_request, { params }) => {
+export const detailRoute = siteAdminOnly<IdCtx>(async (_request, { params }) => {
   const row = await documentRow(db(), (await params).id);
   return row ? json(await adminDocument(db(), row)) : notFound();
 });
 
 /** PATCH /api/site/documents/<id>/ — название, категория, год, дата. */
-export const updateRoute = adminOnly<IdCtx>(async (request, { params }) => {
+export const updateRoute = siteAdminOnly<IdCtx>(async (request, { params }) => {
   const row = await documentRow(db(), (await params).id);
   if (!row) return notFound();
   try {
@@ -91,7 +104,7 @@ export const updateRoute = adminOnly<IdCtx>(async (request, { params }) => {
 });
 
 /** DELETE /api/site/documents/<id>/ — вместе с файлами версий. */
-export const deleteRoute = adminOnly<IdCtx>(async (_request, { params }, user) => {
+export const deleteRoute = siteAdminOnly<IdCtx>(async (_request, { params }, user) => {
   const row = await documentRow(db(), (await params).id);
   if (!row) return notFound();
   const files = await tx((x) => deleteDocument(x, user, row));
@@ -100,7 +113,7 @@ export const deleteRoute = adminOnly<IdCtx>(async (_request, { params }, user) =
 });
 
 /** POST /api/site/documents/<id>/publish/ `{published}` — «Опубликовать» / «Снять». */
-export const publishRoute = adminOnly<IdCtx>(async (request, { params }, user) => {
+export const publishRoute = siteAdminOnly<IdCtx>(async (request, { params }, user) => {
   const row = await documentRow(db(), (await params).id);
   if (!row) return notFound();
   const on = (await readData(request)).published;
@@ -111,7 +124,7 @@ export const publishRoute = adminOnly<IdCtx>(async (request, { params }, user) =
 });
 
 /** POST /api/site/documents/<id>/file/ (форма, поле `file`) — заменить файл; прежний уходит в версии. */
-export const replaceRoute = adminOnly<IdCtx>(async (request, { params }, user) => {
+export const replaceRoute = siteAdminOnly<IdCtx>(async (request, { params }, user) => {
   const row = await documentRow(db(), (await params).id);
   if (!row) return notFound();
   const form = await formOf(request);
@@ -134,7 +147,7 @@ const TYPES: Record<string, string> = {
  *  опубликованного документа; администратору — и у черновика. Имя файла — как его загрузили. */
 export const downloadRoute = withUser<IdCtx>(async (request, { params }, user) => {
   const row = await documentRow(db(), (await params).id);
-  if (!row || (!row.isPublished && !(await isAccessAdmin(user)))) return notFound();
+  if (!row || (!row.isPublished && !(await isSiteAdmin(user)))) return notFound();
   const versionId = new URL(request.url).searchParams.get('version');
   const v = versionId ? await versionRow(db(), row.id, versionId) : null;
   if (versionId && !v) return notFound();
@@ -144,7 +157,8 @@ export const downloadRoute = withUser<IdCtx>(async (request, { params }, user) =
   const data = await read(file);
   if (!data) return notFound();
   const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
-  return new Response(data as BodyInit, {
+  // Потоком: целым ответом функция Vercel отдаёт не больше 4,5 МБ, а положения федерации бывают и по 11.
+  return new Response(new Blob([data as BlobPart]).stream(), {
     headers: {
       'Content-Type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
       'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,

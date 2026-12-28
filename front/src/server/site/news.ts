@@ -8,6 +8,7 @@ import type { Exec } from '../db/client';
 import { siteNews, usersUser } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
+import { SITE_ROLES } from '../users/admin';
 import { fileUrl } from '../files/storage';
 import { commentCounts, dropComments } from './comments';
 import { decodeEntities, excerpt, htmlToText, sanitizeHtml, textToHtml } from './html';
@@ -66,7 +67,11 @@ export async function uniqueSlug(x: Exec, base: string): Promise<string> {
 
 // ── Поля ─────────────────────────────────────────────────────────────
 
-export type NewsInput = { title: string; lead: string; body: string; publishedOn: string; lang: (typeof LANGS)[number] };
+/** Размер обложки на странице новости ✳ 28.12.2026: во всю ширину листа, средняя, маленькая. */
+export const COVER_SIZES = ['full', 'medium', 'small'] as const;
+export type CoverSize = (typeof COVER_SIZES)[number];
+
+export type NewsInput = { title: string; lead: string; body: string; publishedOn: string; lang: (typeof LANGS)[number]; coverSize: CoverSize };
 
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z'));
 
@@ -98,6 +103,10 @@ export function cleanNews(data: Record<string, unknown>, partial: boolean): Part
     if (!LANGS.includes(data.lang as NewsInput['lang'])) errors.lang = ['Язык — ru, kz или en.'];
     else out.lang = data.lang as NewsInput['lang'];
   }
+  if (has('cover_size')) {
+    if (!COVER_SIZES.includes(data.cover_size as CoverSize)) errors.cover_size = ['Размер обложки — full, medium или small.'];
+    else out.coverSize = data.cover_size as CoverSize;
+  }
   if (Object.keys(errors).length) throw new NewsError(errors);
   return out;
 }
@@ -106,7 +115,7 @@ export function cleanNews(data: Record<string, unknown>, partial: boolean): Part
 
 const object = (n: NewsRow) => ({ type: 'news', id: n.id, label: n.title });
 const logNews = async (x: Exec, user: User, action: 'news_published' | 'news_unpublished' | 'news_deleted', n: NewsRow, details: Change[] = []) =>
-  audit(x, { actor: user, role: await actingRole(x, user, ['federation_admin']), action, object: object(n), details });
+  audit(x, { actor: user, role: await actingRole(x, user, SITE_ROLES), action, object: object(n), details });
 
 const now = () => new Date().toISOString();
 
@@ -115,7 +124,7 @@ export async function createNews(x: Exec, user: User, data: Record<string, unkno
   const v = cleanNews(data, false) as NewsInput;
   const [row] = await x.insert(siteNews).values({
     id: randomUUID(), slug: await uniqueSlug(x, slugify(v.title)), title: v.title, lead: v.lead ?? '', body: v.body ?? '',
-    publishedOn: v.publishedOn, lang: v.lang ?? 'ru', isPublished: false, authorId: user.id, authorName: user.name,
+    publishedOn: v.publishedOn, lang: v.lang ?? 'ru', coverSize: v.coverSize ?? 'full', isPublished: false, authorId: user.id, authorName: user.name,
   }).returning();
   return row;
 }
@@ -182,7 +191,7 @@ const adminWire = (n: NewsRow) => ({
 
 /** Новость целиком для формы: текст — HTML для редактора и простым. */
 export const editWire = (n: NewsRow) => ({
-  ...adminWire(n), lead: n.lead, body: htmlToText(n.body), body_html: n.body, author: n.authorName || null,
+  ...adminWire(n), lead: n.lead, body: htmlToText(n.body), body_html: n.body, author: n.authorName || null, cover_size: n.coverSize,
 });
 
 /** Карточка автора сбоку от редактора ✳ 12.12.2026: снимок, сколько новостей и черновиков, другие его новости. У
@@ -236,7 +245,7 @@ export async function adminNews(x: Exec, query: AdminNewsQuery) {
 export const NEWS_PAGE_SIZE = 12;
 
 export type NewsCard = { slug: string; title: string; lead: string; cover: string | null; publishedOn: string; readMin: number };
-export type NewsArticle = NewsCard & { id: string; body: string; author: string | null };
+export type NewsArticle = NewsCard & { coverSize: CoverSize; id: string; body: string; author: string | null };
 
 const READ_WPM = 180;
 const readMin = (body: string) => Math.max(1, Math.round(htmlToText(body).split(/\s+/).filter(Boolean).length / READ_WPM));
@@ -260,7 +269,7 @@ export async function newsFeed(x: Exec, query: { q?: string; page: number; pageS
 export async function newsArticle(x: Exec, slug: string): Promise<NewsArticle | null> {
   const [n] = await x.select().from(siteNews).where(and(eq(siteNews.slug, slug), eq(siteNews.isPublished, true)));
   // Анонс — только свой: начало текста под заголовком повторило бы первый абзац.
-  return n ? { ...card(n), id: n.id, lead: n.lead, body: n.body, author: n.authorName || null } : null;
+  return n ? { ...card(n), coverSize: n.coverSize as CoverSize, id: n.id, lead: n.lead, body: n.body, author: n.authorName || null } : null;
 }
 
 /** Соседние новости под статьёй — последние опубликованные, кроме этой. */

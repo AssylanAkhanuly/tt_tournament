@@ -21,6 +21,7 @@ import {
   createNews,
   deleteNews,
   fetchNews,
+  fetchNewsCover,
   fetchNewsItem,
   LANG_LABEL,
   NewsRequestError,
@@ -50,6 +51,7 @@ import { ViewToggle } from '@/shared/ui/ViewToggle';
 import { Desk, DeskBoard, DeskCard, DeskChip, deskGrid, DeskSearch, MiniPage, QuickTile } from '@/widgets/content-desk';
 
 import { AdminShell } from './AdminShell';
+import { CoverCrop } from './CoverCrop';
 import { NewsAside } from './NewsAside';
 
 const LIST = '/dashboard/news';
@@ -269,8 +271,8 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const EMPTY: NewsFields = { title: '', publishedOn: '', lead: '', body: '', lang: 'ru' };
-const fieldsOf = (n: NewsItem): NewsFields => ({ title: n.title, publishedOn: n.publishedOn, lead: n.lead, body: n.body, lang: n.lang });
+const EMPTY: NewsFields = { title: '', publishedOn: '', lead: '', body: '', lang: 'ru', coverSize: 'full' };
+const fieldsOf = (n: NewsItem): NewsFields => ({ title: n.title, publishedOn: n.publishedOn, lead: n.lead, body: n.body, lang: n.lang, coverSize: n.coverSize });
 
 export function AdminNewsEditView({ id }: { id: string | null }) {
   const item = useLoad(() => (id ? fetchNewsItem(id) : Promise.resolve(null)), id ?? 'new');
@@ -316,6 +318,9 @@ function Editor({ initial }: { initial: NewsItem | null }) {
   const [item, setItem] = useState<NewsItem | null>(initial);
   const [form, setForm] = useState<NewsFields>(initial ? fieldsOf(initial) : { ...EMPTY, publishedOn: today() });
   const [cover, setCover] = useState<File | null>(null);
+  // Исходник выбранной обложки: повторная обрезка до сохранения начинается с него, а не с уже обрезанного.
+  const [source, setSource] = useState<File | null>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -360,6 +365,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
       else if (changed.length) next = await updateNews(next.id, Object.fromEntries(changed.map((k) => [k, form[k]])));
       if (cover) next = await uploadNewsCover(next.id, cover);
       setCover(null);
+      setSource(null);
       // Адрес — без перехода: router.replace пересоздал бы редактор и перечитал новость, и нажатое следом
       // «Опубликовать» могло бы показаться на старой копии. История App Router понимает replaceState.
       if (!item) window.history.replaceState(null, '', '/dashboard/news/' + next.id);
@@ -372,6 +378,17 @@ function Editor({ initial }: { initial: NewsItem | null }) {
       // Состояние уже то — лишней строки в журнале не заводим.
       return current && current.isPublished !== on ? setNewsPublished(current.id, on) : current;
     });
+
+  async function openCrop() {
+    setError(null);
+    try {
+      const f = source ?? (item ? await fetchNewsCover(item.id) : null);
+      setSource(f);
+      setCropping(f);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   async function remove() {
     if (!item) return;
@@ -447,7 +464,10 @@ function Editor({ initial }: { initial: NewsItem | null }) {
                   data-testid="news-cover-input"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) setCover(f);
+                    if (f) {
+                      setCover(f);
+                      setSource(f);
+                    }
                     e.target.value = '';
                   }}
                 />
@@ -520,11 +540,24 @@ function Editor({ initial }: { initial: NewsItem | null }) {
               cover={preview}
               comments={talk}
               onPickCover={() => file.current?.click()}
+              onCropCover={() => void openCrop()}
+              coverSize={form.coverSize}
+              onCoverSize={set('coverSize')}
             />
           )}
           {item && (narrow || side === 'comments') && <Comments key={item.id} news={item.id} look="desk" closed={!item.isPublished} onCount={setTalk} className="min-h-0 flex-1 max-md:flex-none" />}
         </div>
       </Desk>
+      {cropping && (
+        <CoverCrop
+          file={cropping}
+          onClose={() => setCropping(null)}
+          onDone={(f) => {
+            setCover(f);
+            setCropping(null);
+          }}
+        />
+      )}
       <AlertSheet isOpen={confirm} onOpenChange={(open) => !open && setConfirm(false)} testId="news-confirm">
         <AlertDialog.Header>
           <AlertDialog.Icon status="danger" />

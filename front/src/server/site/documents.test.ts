@@ -116,6 +116,30 @@ describe('a document is a draft until published and keeps the history of its fil
   });
 });
 
+describe('document order', () => {
+  it('moves only the listed documents, keeps the rest in place and shows guests the same order', async () => {
+    const w = await world();
+    const ids: Record<string, string> = {};
+    for (const [title, category] of [['Г', 'other'], ['В', 'charter'], ['Б', 'other'], ['А', 'charter']] as const) {
+      const r = await w.create({ title, category, published_on: '2026-01-01' });
+      await w.publish(r.data.id, true);
+      ids[title] = r.data.id;
+    }
+    const titles = async () => (await publicDocuments(db(), {})).documents.map((d) => d.title);
+    const order = (list: unknown, who: string = w.admin.id) => callJson(routes.orderRoute, { user: who, method: 'POST', body: { ids: list } });
+    // Новый документ встаёт первым.
+    expect(await titles()).toEqual(['А', 'Б', 'В', 'Г']);
+    expect((await order([ids['Г'], ids['А'], ids['Б'], ids['В']])).status).toBe(200);
+    expect(await titles()).toEqual(['Г', 'А', 'Б', 'В']);
+    // Внутри папки «Устав» — А и В меняются местами, Г и Б стоят где стояли.
+    await order([ids['В'], ids['А']]);
+    expect(await titles()).toEqual(['Г', 'В', 'Б', 'А']);
+    for (const bad of [[ids['А'], ids['А']], [ids['А'], '00000000-0000-0000-0000-000000000000'], 'А']) expect((await order(bad)).status).toBe(400);
+    expect((await order([ids['А'], ids['Г']], w.chair.id)).status).toBe(403);
+    expect(await titles()).toEqual(['Г', 'В', 'Б', 'А']);
+  });
+});
+
 describe('site documents page', () => {
   it('filters by category and year and searches the title', async () => {
     const w = await world();

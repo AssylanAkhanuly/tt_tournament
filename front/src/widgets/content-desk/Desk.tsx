@@ -10,6 +10,7 @@ import { MessageSquareText, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type DragEvent, type ReactNode } from 'react';
 
+import type { DragBits } from '@/shared/ui/DragOrder';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
 /** Страница: прокручиваемая область на серой подложке (`canvas` у оболочки). */
@@ -131,8 +132,11 @@ export const DeskChip = ({ tone, children, testId }: { tone: ChipTone; children:
   </span>
 );
 
+/** Место, куда встанет карточка или строка, пока её несут: пустая пунктирная рамка. */
+export const DROP_SLOT = 'bg-[color-mix(in_srgb,var(--color-qtt-teal)_10%,transparent)]! shadow-none! outline-2 -outline-offset-2 outline-dashed outline-qtt-teal [&>*]:opacity-0';
+
 /** Карточка материала: превью, чип, название, автор и когда, комментарии, меню «⋯». Открывает вся карточка. */
-export function DeskCard({ preview, chips, title, author, icon, when, comments, menu, open, data, titleTestId }: {
+export function DeskCard({ preview, chips, title, author, icon, when, comments, menu, open, data, titleTestId, drag }: {
   preview: ReactNode;
   chips: ReactNode;
   title: string;
@@ -145,13 +149,16 @@ export function DeskCard({ preview, chips, title, author, icon, when, comments, 
   open: { href: string } | { onPress: () => void };
   data: Record<string, string>;
   titleTestId: string;
+  /** Порядок перетаскиванием (`shared/ui/DragOrder`): берётся вся карточка, ручка — в углу превью. */
+  drag?: DragBits;
 }) {
   const titleClass = 'line-clamp-1 w-full cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-[14.5px] leading-snug font-semibold text-neutral-900 after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand-700';
   return (
-    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl glass transition-shadow" {...data}>
+    <li ref={drag?.hold} {...drag?.grab} className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl glass transition-shadow ${drag ? '[-webkit-touch-callout:none] select-none' : ''} ${drag?.dragging ? DROP_SLOT : ''}`} {...data}>
       <span className="relative block aspect-[16/10] overflow-hidden bg-neutral-100">
         {preview}
-        <span className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1">{chips}</span>
+        <span className={`absolute top-3 left-3 flex flex-wrap gap-1 ${drag ? 'max-w-[calc(100%-4rem)]' : 'max-w-[calc(100%-1.5rem)]'}`}>{chips}</span>
+        {drag && <span className="absolute top-2.5 right-2.5 z-10">{drag.handle}</span>}
       </span>
       <span className="flex min-w-0 flex-col gap-2 p-3">
         {'href' in open ? (

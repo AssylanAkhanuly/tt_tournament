@@ -5,6 +5,8 @@
 import { shrinkImage } from '@/shared/lib/shrinkImage';
 
 export type NewsLang = 'ru' | 'kz' | 'en';
+/** Размер обложки на странице новости. */
+export type CoverSize = 'full' | 'medium' | 'small';
 
 export type NewsListItem = {
   id: string;
@@ -27,7 +29,7 @@ export type NewsListItem = {
 };
 
 /** `body` — HTML (очищенный сервером): его открывает редактор. */
-export type NewsItem = NewsListItem & { body: string; authorCard: AuthorCard | null };
+export type NewsItem = NewsListItem & { body: string; coverSize: CoverSize; authorCard: AuthorCard | null };
 
 /** Автор сбоку от редактора: приходит только с чтением новости. */
 export type AuthorCard = { avatar: string | null; published: number; drafts: number; others: { id: string; title: string; publishedOn: string; coverUrl: string | null }[] };
@@ -49,6 +51,7 @@ type RawItem = {
   updated_at: string;
   lead?: string;
   body_html?: string;
+  cover_size?: CoverSize;
   author?: string | null;
   comments?: number;
   readers?: number;
@@ -67,6 +70,7 @@ const toItem = (r: RawItem): NewsItem => ({
   updatedAt: r.updated_at,
   lead: r.lead ?? '',
   body: r.body_html ?? '',
+  coverSize: r.cover_size ?? 'full',
   author: r.author ?? null,
   comments: r.comments ?? 0,
   readers: r.readers ?? 0,
@@ -117,7 +121,7 @@ export async function fetchNews(query: NewsQuery): Promise<NewsPage> {
 export const fetchNewsItem = async (id: string) => toItem(await request<RawItem>(`/api/site/news/${id}/`));
 
 /** Поля формы: текст — HTML редактора, сервер его чистит. */
-export type NewsFields = { title: string; publishedOn: string; lead: string; body: string; lang: NewsLang };
+export type NewsFields = { title: string; publishedOn: string; lead: string; body: string; lang: NewsLang; coverSize: CoverSize };
 
 const wireFields = (f: Partial<NewsFields>) => ({
   ...(f.title !== undefined ? { title: f.title } : {}),
@@ -125,6 +129,7 @@ const wireFields = (f: Partial<NewsFields>) => ({
   ...(f.lead !== undefined ? { lead: f.lead } : {}),
   ...(f.body !== undefined ? { body_html: f.body } : {}),
   ...(f.lang !== undefined ? { lang: f.lang } : {}),
+  ...(f.coverSize !== undefined ? { cover_size: f.coverSize } : {}),
 });
 
 export const createNews = async (f: NewsFields) => toItem(await request<RawItem>('/api/site/news/', jsonInit('POST', wireFields(f))));
@@ -141,6 +146,14 @@ export async function uploadNewsCover(id: string, file: File): Promise<NewsItem>
   const form = new FormData();
   form.set('cover', await shrinkImage(file));
   return toItem(await request<RawItem>(`/api/site/news/${id}/cover/`, { method: 'POST', body: form }));
+}
+
+/** Файл нынешней обложки — чтобы её обрезать. */
+export async function fetchNewsCover(id: string): Promise<File> {
+  const res = await fetch(`/api/site/news/${id}/cover/`, { credentials: 'include', cache: 'no-store' });
+  if (!res.ok) throw new Error('Обложка не загрузилась');
+  const blob = await res.blob();
+  return new File([blob], 'cover.' + (blob.type.split('/')[1] ?? 'jpg').replace('jpeg', 'jpg'), { type: blob.type });
 }
 
 /** Картинка внутрь текста: возвращает адрес файла. */

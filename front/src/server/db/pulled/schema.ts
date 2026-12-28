@@ -1512,6 +1512,7 @@ export const siteNews = pgTable("site_news", {
 	source: varchar({ length: 16 }).default('').notNull(),
 	sourceId: integer("source_id"),
 	readers: integer().default(0).notNull(),
+	coverSize: varchar("cover_size", { length: 8 }).default('full').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -1523,6 +1524,7 @@ export const siteNews = pgTable("site_news", {
 			name: "site_news_author_id_fkey"
 		}).onDelete("set null"),
 	unique("site_news_slug_key").on(table.slug),
+	check("site_news_cover_size_check", sql`(cover_size)::text = ANY ((ARRAY['full'::character varying, 'medium'::character varying, 'small'::character varying])::text[])`),
 	check("site_news_lang_check", sql`(lang)::text = ANY ((ARRAY['ru'::character varying, 'kz'::character varying, 'en'::character varying])::text[])`),
 ]);
 
@@ -1674,6 +1676,7 @@ export const siteDocument = pgTable("site_document", {
 	isPublished: boolean("is_published").default(false).notNull(),
 	source: varchar({ length: 16 }).default('').notNull(),
 	sourceId: integer("source_id"),
+	sort: integer().default(0).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [

@@ -2,17 +2,17 @@
 
 /* «О новости» сбоку от редактора ✳ (12.12.2026, образец владельца продукта — карточка справа на «CMS edit page» Untitled
    UI, pinterest.com/pin/569494315405451101). Карточка во всю высоту колонки, прокручивается внутри себя. Сверху во всю
-   ширину, без полей и скруглений, обложка новости и на ней «Изменить обложку», на её нижнем крае — снимок
+   ширину, без полей и скруглений, обложка новости и на ней «Изменить обложку» и «Обрезать» (`CoverCrop`), на её нижнем крае — снимок
    автора с галочкой у опубликованной; имя, три числа новости — читатели, минуты чтения, комментарии, — значками дата
    публикации, «Копировать ссылку» и «На сайте»; ниже — другие новости автора. Через точечные линии. */
 
-import { Button, Calendar, I18nProvider, Popover, Tooltip } from '@heroui/react';
+import { Button, Calendar, I18nProvider, Popover, ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
-import { BadgeCheck, BookOpenText, CalendarDays, Check, ChevronRight, ExternalLink, Eye, ImagePlus, Link2, MessageSquareText, Newspaper } from 'lucide-react';
+import { BadgeCheck, BookOpenText, CalendarDays, Check, ChevronRight, Crop, ExternalLink, Eye, ImagePlus, Link2, MessageSquareText, Newspaper } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
-import { type AuthorCard, type NewsItem } from '@/entities/news';
+import { type AuthorCard, type CoverSize, type NewsItem } from '@/entities/news';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
 const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.');
@@ -76,7 +76,10 @@ function PublishDate({ value, onChange }: { value: string; onChange: (iso: strin
   );
 }
 
-export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dateError, body, cover, comments, onPickCover }: {
+const COVER_BUTTON = 'flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-white/90 px-3 font-[inherit] text-[13px] font-medium text-neutral-900 shadow-sm backdrop-blur-sm hover:bg-white';
+const COVER_SIZES: [CoverSize, string][] = [['full', 'Большая'], ['medium', 'Средняя'], ['small', 'Маленькая']];
+
+export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dateError, body, cover, comments, onPickCover, onCropCover, coverSize, onCoverSize }: {
   item: NewsItem | null;
   card: AuthorCard | null;
   author: string;
@@ -88,6 +91,9 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
   cover: string | null;
   comments: number;
   onPickCover: () => void;
+  onCropCover: () => void;
+  coverSize: CoverSize;
+  onCoverSize: (s: CoverSize) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const live = !!item?.isPublished;
@@ -109,14 +115,14 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
             <img src={cover} alt="" className="size-full object-cover" data-testid="news-cover" />
-            <button
-              type="button"
-              onClick={onPickCover}
-              className="absolute top-3 right-3 flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-white/90 px-3 font-[inherit] text-[13px] font-medium text-neutral-900 shadow-sm backdrop-blur-sm hover:bg-white"
-              data-testid="news-cover-pick"
-            >
-              <ImagePlus size={15} aria-hidden /> Изменить обложку
-            </button>
+            <span className="absolute top-3 right-3 flex gap-1.5">
+              <button type="button" onClick={onCropCover} className={COVER_BUTTON} data-testid="news-cover-crop">
+                <Crop size={15} aria-hidden /> Обрезать
+              </button>
+              <button type="button" onClick={onPickCover} className={COVER_BUTTON} data-testid="news-cover-pick">
+                <ImagePlus size={15} aria-hidden /> Изменить обложку
+              </button>
+            </span>
           </>
         ) : (
           <button type="button" onClick={onPickCover} className="flex size-full cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent font-[inherit] text-[13px] font-medium text-white/75 hover:text-yellow-400" data-testid="news-cover-pick">
@@ -142,6 +148,26 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
           <Stat label="Чтение" icon={<BookOpenText />} value={`${Math.max(1, Math.round(words / WPM))} мин`} testId="news-read-time" />
           <Stat label="Комментарии" icon={<MessageSquareText />} value={comments.toLocaleString('ru-RU')} testId="news-comments-total" />
         </dl>
+        {cover && (
+          <div className="mt-4 flex flex-col gap-2">
+            <span className="text-[13px] text-neutral-500">Размер обложки</span>
+            <ToggleButtonGroup
+              size="sm"
+              aria-label="Размер обложки"
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={[coverSize]}
+              onSelectionChange={(keys) => onCoverSize([...keys][0] as CoverSize)}
+              className="w-full [&>*]:flex-1"
+            >
+              {COVER_SIZES.map(([id, label]) => (
+                <ToggleButton key={id} id={id} data-testid={'news-cover-size-' + id}>
+                  {label}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </div>
+        )}
         {/* Значками, подпись — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
         <div className="mt-4 flex gap-2">
           <PublishDate value={publishedOn} onChange={onDate} />

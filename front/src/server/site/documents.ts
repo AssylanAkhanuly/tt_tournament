@@ -6,10 +6,12 @@ import path from 'node:path';
 import { and, asc, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 
 import { DIVISIONS, divisionOfTitle, type Division } from '../../shared/lib/divisions';
+import { placeInOrder } from '../../shared/lib/reorder';
 import type { Exec } from '../db/client';
 import { siteDocument, siteDocumentVersion } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
+import { SITE_ROLES } from '../users/admin';
 import {
   DOCUMENT_CATEGORY_LABEL,
   DOCUMENT_EXTENSIONS,
@@ -27,6 +29,8 @@ import {
    - «Заменить файл» не стирает прежний: его строка уходит в `site_document_version` (кто и когда заменил), и
      гость видит прежние версии списком под документом (ТЗ: «замены документа с сохранением истории
      изменений»). Удаление документа удаляет и его версии.
+   - Порядок — свой (`sort`, меньше — выше) ✳ (28.12.2026): администратор перетаскивает документы, гость видит их в том
+     же порядке. Новый документ встаёт первым.
    - Опубликовал, снял, заменил файл, удалил — строка журнала действий в той же транзакции.
    - Перенесённые со старого сайта (`source = 'ttfrk'`) держат файл адресом старого сайта: самих файлов в
      копии старого сайта нет. Замена кладёт новый файл к нам, адрес старого уходит в версии. */
@@ -108,7 +112,7 @@ export function cleanDocument(data: Record<string, unknown>, partial: boolean): 
 
 type Action = 'document_published' | 'document_unpublished' | 'document_replaced' | 'document_deleted';
 const log = async (x: Exec, user: User, action: Action, d: DocumentRow, details: Change[] = []) =>
-  audit(x, { actor: user, role: await actingRole(x, user, ['federation_admin']), action, object: { type: 'site_document', id: d.id, label: d.title }, details });
+  audit(x, { actor: user, role: await actingRole(x, user, SITE_ROLES), action, object: { type: 'site_document', id: d.id, label: d.title }, details });
 
 const now = () => new Date().toISOString();
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
@@ -118,8 +122,9 @@ export type StoredFile = { file: string; fileName: string; fileSize: number };
 /** Новый документ — черновик, сразу с файлом: документ без файла гостю нечего показать. */
 export async function createDocument(x: Exec, data: Record<string, unknown>, file: StoredFile): Promise<DocumentRow> {
   const v = cleanDocument(data, false) as DocumentInput;
+  const [{ first }] = await x.select({ first: sql<number>`coalesce(min(${siteDocument.sort}), 1)::int` }).from(siteDocument);
   const [row] = await x.insert(siteDocument).values({
-    id: randomUUID(), title: v.title, category: v.category, year: v.year ?? yearOf(v.publishedOn), publishedOn: v.publishedOn,
+    id: randomUUID(), sort: first - 1, title: v.title, category: v.category, year: v.year ?? yearOf(v.publishedOn), publishedOn: v.publishedOn,
     file: file.file, fileName: file.fileName, fileSize: file.fileSize, isPublished: false,
   }).returning();
   return row;
@@ -149,6 +154,20 @@ export async function setDocumentPublished(x: Exec, user: User, row: DocumentRow
   const [saved] = await x.update(siteDocument).set({ isPublished: on, updatedAt: now() }).where(eq(siteDocument.id, row.id)).returning();
   await log(x, user, on ? 'document_published' : 'document_unpublished', saved, [{ label: 'Категория', before: null, after: DOCUMENT_CATEGORY_LABEL[saved.category as DocumentCategory] ?? saved.category }]);
   return saved;
+}
+
+/** Новый порядок показанных документов (весь список или отбор — папка, год): они занимают те же места, что занимали,
+ *  остальные не двигаются. Список перенумеровывается подряд. Звать в транзакции: строки держатся до её конца. */
+export async function reorderDocuments(x: Exec, ids: unknown): Promise<void> {
+  const rows = await x.select({ id: siteDocument.id, sort: siteDocument.sort }).from(siteDocument).orderBy(...order).for('update');
+  const known = new Set(rows.map((r) => r.id));
+  const moved = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string' && known.has(id)) : [];
+  if (!Array.isArray(ids) || moved.length !== ids.length || new Set(moved).size !== moved.length) {
+    throw new DocumentError({ ids: ['Список документов изменился — обновите страницу.'] });
+  }
+  const was = new Map(rows.map((r) => [r.id, r.sort]));
+  const changed = placeInOrder(rows.map((r) => r.id), moved).flatMap((id, i) => (was.get(id) === i + 1 ? [] : [sql`(${id}::uuid, ${i + 1}::int)`]));
+  if (changed.length) await x.execute(sql`update site_document d set sort = v.n from (values ${sql.join(changed, sql`, `)}) as v(id, n) where d.id = v.id`);
 }
 
 /** Удалить документ; возвращает файлы хранилища (свой и версий), которые после транзакции надо стереть. */
@@ -208,7 +227,7 @@ async function withVersions(x: Exec, rows: DocumentRow[]): Promise<DocumentItem[
 }
 
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
-const order = [desc(siteDocument.publishedOn), desc(siteDocument.createdAt), asc(siteDocument.title)];
+const order = [asc(siteDocument.sort), desc(siteDocument.publishedOn), desc(siteDocument.createdAt), asc(siteDocument.title)];
 
 export type AdminDocument = DocumentItem & { isPublished: boolean; source: string; updatedAt: string };
 

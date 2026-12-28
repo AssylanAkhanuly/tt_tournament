@@ -285,3 +285,33 @@ test('видео: ссылка YouTube разбирается, гостю — к
   await page.getByTestId('video-confirm-submit').click();
   await expect(page.getByTestId('video-row').filter({ hasText: title })).toHaveCount(0);
 });
+
+test('порядок документов: перетащили карточку — гость видит тот же порядок', async ({ page, browser }) => {
+  const stamp = Date.now();
+  const ids: string[] = [];
+  for (const n of ['первый', 'второй']) {
+    const r = await page.request.post('/api/site/documents/', {
+      multipart: { title: `[e2e] Порядок ${stamp} ${n}`, category: 'other', published_on: '2026-12-28', file: { name: 'a.pdf', mimeType: 'application/pdf', buffer: pdf('x') } },
+    });
+    const { id } = await r.json();
+    ids.push(id);
+    await page.request.post(`/api/site/documents/${id}/publish/`, { data: { published: true } });
+  }
+  await page.goto('/dashboard/site/documents');
+  const titles = page.getByTestId('doc-title').filter({ hasText: `Порядок ${stamp}` });
+  // Новый документ — первым.
+  await expect(titles).toHaveText([/второй/, /первый/]);
+  const [a, b] = await Promise.all([page.getByTestId('doc-row').nth(0).boundingBox(), page.getByTestId('doc-row').nth(1).boundingBox()]);
+  await page.mouse.move(a!.x + a!.width / 2, a!.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(a!.x + a!.width / 2 + 12, a!.y + 66, { steps: 3 });
+  await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2, { steps: 12 });
+  const saved = page.waitForResponse((r) => r.url().includes('/api/site/documents/order/'));
+  await page.mouse.up();
+  expect((await saved).status()).toBe(200);
+  await expect(titles).toHaveText([/первый/, /второй/]);
+  const guest = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await guest.goto('/documents');
+  await expect(guest.getByTestId('doc-item').filter({ hasText: `Порядок ${stamp}` })).toHaveText([/первый/, /второй/]);
+  for (const id of ids) await page.request.delete(`/api/site/documents/${id}/`);
+});

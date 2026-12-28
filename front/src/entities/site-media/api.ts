@@ -60,6 +60,8 @@ export async function replaceDocumentFile(id: string, file: File): Promise<Admin
 }
 
 export const setDocumentPublished = (id: string, published: boolean) => send<AdminDocument>(`/api/site/documents/${id}/publish/`, 'POST', { published });
+/** Новый порядок показанных документов (сверху вниз). */
+export const orderDocuments = (ids: string[]) => send<AdminDocument[]>('/api/site/documents/order/', 'POST', { ids });
 export const deleteDocument = (id: string) => request<null>(`/api/site/documents/${id}/`, { method: 'DELETE' });
 
 // ── Альбомы ──────────────────────────────────────────────────────────

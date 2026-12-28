@@ -82,6 +82,17 @@ describe('fields', () => {
     expect(renamed.data).toMatchObject({ title: 'Итоги сезона', slug: 'itogi' });
   });
 
+  it('cover size is one of three and reaches the article', async () => {
+    const w = await world();
+    const r = await w.create({ title: 'Обложка', published_on: '2026-12-28' });
+    expect(r.data.cover_size).toBe('full');
+    const patch = (cover_size: string) => callJson(routes.updateRoute, { user: w.admin.id, method: 'PATCH', body: { cover_size }, params: { id: r.data.id } });
+    expect((await patch('small')).data.cover_size).toBe('small');
+    expect((await patch('huge')).status).toBe(400);
+    await w.publish(r.data.id, true);
+    expect((await newsArticle(db(), r.data.slug))?.coverSize).toBe('small');
+  });
+
   it('the feed is newest first, Russian only, searchable by title', async () => {
     const w = await world();
     for (const [title, day, lang] of [['Старая', '2025-01-01', 'ru'], ['Новая', '2026-11-29', 'ru'], ['Қазақша', '2026-11-30', 'kz']] as const) {

@@ -7,19 +7,23 @@
      `widgets/content-desk`): поиск, плитки («Загрузить», «Все», «Опубликованные», «Черновики») и доска карточками
      или таблицей с отбором «Категория», «Год» и порядком; «⋯» — «Опубликовать» / «Снять» и «Скачать». Файл можно
      бросить в любое место страницы — окно загрузки откроется с ним.
+   - Порядок «Как на сайте» — свой ✳ 28.12.2026 (просьба владельца продукта): документы перетаскивают карточками или строками
+     (`DragOrder`), сохраняется сразу; внутри отбора переставляются только показанные. При другом порядке и во время
+     поиска таскать нельзя — места на сайте там не видно.
    - Окно: у нового первым — поле файла: нажать или перетащить (форматы и предел — в нём самом); имя файла
      становится названием, пока его не вписали, открытая папка — категорией. У заведённого справа — «Комментарии». Дальше название, категория, год, дата. У
      заведённого — текущий файл ссылкой, «Заменить файл» (прежний уходит в «Прежние версии», список ниже) и
      «Удалить» с подтверждением. */
 
-import { AlertDialog, Button, Chip, Input, Label, Modal, TextField } from '@heroui/react';
-import { CloudUpload, Download, EyeOff, FilePen, Files, FileUp, Globe, MoreHorizontal, Send, Trash2 } from 'lucide-react';
+import { AlertDialog, Button, Chip, Input, Label, Modal, TextField, toast } from '@heroui/react';
+import { CloudUpload, Download, EyeOff, FilePen, Files, FileUp, Globe, GripVertical, MoreHorizontal, Send, Trash2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
 import {
   createDocument,
   deleteDocument,
   fetchDocuments,
+  orderDocuments,
   MediaRequestError,
   replaceDocumentFile,
   setDocumentPublished,
@@ -29,16 +33,18 @@ import {
 } from '@/entities/site-media';
 import { useNarrow } from '@/shared/kit/app';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABEL, fileFormat, type DocumentCategory } from '@/shared/lib/siteMedia';
+import { placeInOrder } from '@/shared/lib/reorder';
 import { useLoad } from '@/shared/lib/useLoad';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { DateInput } from '@/shared/ui/DateInput';
+import { DragItem, DragOrder, type DragBits } from '@/shared/ui/DragOrder';
 import { FileBadge, fileLabel } from '@/shared/ui/DocumentParts';
 import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
 import { TableTools } from '@/shared/ui/TableTools';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
-import { Desk, DeskBoard, DeskCard, DeskChip, deskGrid, DeskSearch, MiniPage, QuickTile } from '@/widgets/content-desk';
+import { Desk, DeskBoard, DeskCard, DeskChip, deskGrid, DeskSearch, DROP_SLOT, MiniPage, QuickTile } from '@/widgets/content-desk';
 
 import { AdminShell } from './AdminShell';
 
@@ -58,13 +64,14 @@ export function StateChip({ on, testId = 'site-state' }: { on: boolean; testId?:
 }
 
 type State = 'published' | 'draft' | null;
-type Sort = 'published' | 'updated' | 'title';
+type Sort = 'site' | 'published' | 'updated' | 'title';
 const SORTS: { id: Sort; label: string }[] = [
+  { id: 'site', label: 'Как на сайте' },
   { id: 'published', label: 'По дате' },
   { id: 'updated', label: 'По изменению' },
   { id: 'title', label: 'По названию' },
 ];
-const ORDER: Record<Sort, (a: AdminDocument, b: AdminDocument) => number> = {
+const ORDER: Record<Exclude<Sort, 'site'>, (a: AdminDocument, b: AdminDocument) => number> = {
   published: (a, b) => b.publishedOn.localeCompare(a.publishedOn),
   updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
   title: (a, b) => a.title.localeCompare(b.title, 'ru'),
@@ -89,7 +96,9 @@ export function AdminDocumentsView() {
   const [category, setCategory] = useState<DocumentCategory | null>(null);
   const [year, setYear] = useState(ALL);
   const [state, setState] = useState<State>(null);
-  const [sort, setSort] = useState<Sort>('published');
+  const [sort, setSort] = useState<Sort>('site');
+  // Порядок после перетаскивания — до ответа сервера.
+  const [placed, setPlaced] = useState<string[] | null>(null);
   const [cards, setCards] = useState(true);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,6 +108,8 @@ export function AdminDocumentsView() {
   const all = useMemo(() => list.data ?? [], [list.data]);
   const years = useMemo(() => [...new Set(all.map((d) => d.year).filter((y): y is number => y !== null))].sort((a, b) => b - a).map(String), [all]);
   const published = all.filter((d) => d.isPublished).length;
+  const movable = sort === 'site' && !q.trim();
+  const place = new Map((placed ?? all.map((d) => d.id)).map((id, i) => [id, i]));
   const rows = all
     .filter(
       (d) =>
@@ -107,7 +118,19 @@ export function AdminDocumentsView() {
         (state === null || d.isPublished === (state === 'published')) &&
         d.title.toLowerCase().includes(q.trim().toLowerCase()),
     )
-    .sort(ORDER[sort]);
+    // Новый документ в порядок ещё не вошёл — он первый.
+    .sort(sort === 'site' ? (a, b) => (place.get(a.id) ?? -1) - (place.get(b.id) ?? -1) : ORDER[sort]);
+
+  async function reorder(ids: string[]) {
+    setPlaced(placeInOrder([...place.keys()], ids));
+    try {
+      await orderDocuments(ids);
+    } catch (e) {
+      toast.danger((e as MediaRequestError).message);
+      setPlaced(null);
+    }
+    list.reload();
+  }
 
   async function toggle(d: AdminDocument) {
     setBusy(d.id);
@@ -138,7 +161,56 @@ export function AdminDocumentsView() {
   );
   const data = (d: AdminDocument) => ({ 'data-testid': 'doc-row', 'data-published': String(d.isPublished), 'data-id': d.id });
 
+  const card = (d: AdminDocument, drag?: DragBits) => (
+    <DeskCard
+      key={d.id}
+      drag={drag}
+      preview={<Preview d={d} />}
+      chips={
+        <>
+          <DeskChip tone="blue">{DOCUMENT_CATEGORY_LABEL[d.category]}</DeskChip>
+          {!d.isPublished && chip(d)}
+        </>
+      }
+      title={d.title}
+      titleTestId="doc-title"
+      author={fileLabel(d.format, d.size) || 'Файл'}
+      when={ddmmyyyy(d.publishedOn)}
+      comments={0}
+      menu={menu(d)}
+      open={{ onPress: () => setOpen({ doc: d }) }}
+      data={data(d)}
+      icon={<FileBadge format={d.format} className="size-6" />}
+    />
+  );
+
+  // Копия под курсором — без меток для проверок: настоящая карточка остаётся в списке.
+  const lifted = (id: string) => {
+    const d = all.find((x) => x.id === id);
+    if (!d) return null;
+    if (cards) {
+      return (
+        <ul className="m-0 h-full list-none p-0 [&>li]:h-full">
+          <DeskCard preview={<Preview d={d} />} chips={<DeskChip tone="blue">{DOCUMENT_CATEGORY_LABEL[d.category]}</DeskChip>} title={d.title} titleTestId="lifted-title" author={fileLabel(d.format, d.size) || 'Файл'} when={ddmmyyyy(d.publishedOn)} comments={0} menu={menu(d)} open={{ onPress: () => undefined }} data={{}} icon={<FileBadge format={d.format} className="size-6" />} />
+        </ul>
+      );
+    }
+    return (
+      <span className="flex h-full items-center gap-3 rounded-2xl bg-white px-6">
+        <GripVertical size={15} className="mr-4 shrink-0 text-neutral-500" aria-hidden />
+        <FileBadge format={d.format} className="size-9" />
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[14px] font-medium text-neutral-900">{d.title}</span>
+          <span className="mt-0.5 block truncate text-[12px] text-neutral-500">{DOCUMENT_CATEGORY_LABEL[d.category]}</span>
+        </span>
+      </span>
+    );
+  };
+
   const columns: DataColumn<AdminDocument>[] = [
+    ...(movable
+      ? [{ id: 'drag', label: '', className: 'w-14', render: (d: AdminDocument) => <DragItem id={d.id} name={d.title}>{(drag) => <span ref={drag.hold}>{drag.handle}</span>}</DragItem> }]
+      : []),
     {
       id: 'title',
       label: 'Название',
@@ -198,49 +270,35 @@ export function AdminDocumentsView() {
             </>
           }
         >
-          <DataTable
-            ariaLabel="Документы"
-            bare={cards}
-            rows={rows}
-            columns={columns}
-            fixed
-            pageSize={24}
-            getId={(d) => d.id}
-            loading={!list.data && !list.error}
-            error={list.error ? 'Документы не загрузились: ' + list.error : null}
-            empty={filtered ? 'По отбору документов нет' : 'Документов нет'}
-            onRowAction={(d) => setOpen({ doc: d })}
-            rowProps={data}
-            cards={
-              cards
-                ? (shown) => (
-                    <ul className={deskGrid} data-testid="docs-cards">
-                      {shown.map((d) => (
-                        <DeskCard
-                          key={d.id}
-                          preview={<Preview d={d} />}
-                          chips={
-                            <>
-                              <DeskChip tone="blue">{DOCUMENT_CATEGORY_LABEL[d.category]}</DeskChip>
-                              {!d.isPublished && chip(d)}
-                            </>
-                          }
-                          title={d.title}
-                          titleTestId="doc-title"
-                          author={fileLabel(d.format, d.size) || 'Файл'}
-                          when={ddmmyyyy(d.publishedOn)}
-                          comments={0}
-                          menu={menu(d)}
-                          open={{ onPress: () => setOpen({ doc: d }) }}
-                          data={data(d)}
-                          icon={<FileBadge format={d.format} className="size-6" />}
-                        />
-                      ))}
-                    </ul>
-                  )
-                : undefined
-            }
-          />
+          <DragOrder ids={rows.map((d) => d.id)} onOrder={(ids) => void reorder(ids)} lifted={lifted}>
+            {(ids, active) => (
+              <DataTable
+                ariaLabel="Документы"
+                bare={cards}
+                rows={ids.flatMap((id) => rows.find((d) => d.id === id) ?? [])}
+                columns={columns}
+                fixed
+                // Порядок сайта — одним списком: на другую страницу документ не перетащить.
+                pageSize={movable ? Infinity : 24}
+                getId={(d) => d.id}
+                loading={!list.data && !list.error}
+                error={list.error ? 'Документы не загрузились: ' + list.error : null}
+                empty={filtered ? 'По отбору документов нет' : 'Документов нет'}
+                onRowAction={(d) => setOpen({ doc: d })}
+                rowProps={data}
+                rowClass={(d) => (d.id === active ? DROP_SLOT + ' [&>td>*]:opacity-0' : '')}
+                cards={
+                  cards
+                    ? (shown) => (
+                        <ul className={deskGrid} data-testid="docs-cards">
+                          {shown.map((d) => (movable ? <DragItem key={d.id} id={d.id} name={d.title}>{(drag) => card(d, drag)}</DragItem> : card(d)))}
+                        </ul>
+                      )
+                    : undefined
+                }
+              />
+            )}
+          </DragOrder>
         </DeskBoard>
       </Desk>
       {open && (

@@ -138,7 +138,7 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
         <div>
           <div ref={sentinel} className="flex justify-center pt-8" data-testid="news-more">
             {failed ? (
-              <span className="text-[15px] text-neutral-700" data-testid="news-more-failed">
+              <span className="text-[0.9375rem] text-neutral-700" data-testid="news-more-failed">
                 Не удалось загрузить
               </span>
             ) : (
@@ -154,13 +154,16 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
 /** Типографика текста новости: HTML приходит готовым, поэтому оформление — на родителе. */
 const PROSE = [
   TEXT_COLOR_CLASSES,
-  'text-[17px] leading-[1.7] text-sky-950 break-words',
+  'text-[1.0625rem] leading-[1.7] text-sky-950 break-words',
   '[&_p]:my-4 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:font-semibold [&_h4]:mt-6 [&_h4]:font-semibold',
   '[&_a]:underline [&_a]:underline-offset-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_li_p]:my-0',
   '[&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-(--pv-accent) [&_blockquote]:pl-5',
   '[&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_iframe]:my-6 [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:rounded-2xl [&_iframe]:border-0',
-  '[&_table]:my-6 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[15px] [&_td]:border [&_td]:border-sky-950/15 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-sky-950/15 [&_th]:px-3 [&_th]:py-2',
+  '[&_table]:my-6 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[0.9375rem] [&_td]:border [&_td]:border-sky-950/15 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-sky-950/15 [&_th]:px-3 [&_th]:py-2',
 ].join(' ');
+
+/** Размер обложки из редактора ✳ 28.12.2026. */
+const COVER_WIDTH = { full: 'w-full', medium: 'w-full md:w-2/3', small: 'w-2/3 md:w-2/5' } as const;
 
 export function NewsArticleView({ article, more }: { article: NewsArticle; more: NewsCard[] }) {
   const href = '/news/' + article.slug;
@@ -174,13 +177,13 @@ export function NewsArticleView({ article, more }: { article: NewsArticle; more:
     <SiteFrame testId="site-news-article">
       <PageHero title={article.title} note={meta} kicker={<BackLink href="/news" testId="news-back">Все новости</BackLink>} photo={article.cover ?? undefined} soft={!!article.cover} long />
       <div className={`${INNER} flex flex-col gap-4 pt-4 md:pt-6`}>
-        <article className="mx-auto w-full max-w-[60rem] rounded-[28px] bg-white px-5 py-6 text-sky-950 md:px-16 md:py-14">
+        <article className="mx-auto w-full max-w-[60rem] rounded-[1.75rem] bg-white px-5 py-6 text-sky-950 md:px-16 md:py-14">
           {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
-          {article.cover && <img src={article.cover} alt="" className="mb-8 block h-auto w-full rounded-[18px] md:mb-10" data-testid="news-article-cover" />}
-          {article.lead && <p className="m-0 mb-6 text-[21px] leading-[1.45] font-medium tracking-[-0.02em] md:text-[24px]" data-testid="news-article-lead">{article.lead}</p>}
+          {article.cover && <img src={article.cover} alt="" className={`mx-auto mb-8 block h-auto rounded-[1.125rem] md:mb-10 ${COVER_WIDTH[article.coverSize]}`} data-testid="news-article-cover" data-size={article.coverSize} />}
+          {article.lead && <p className="m-0 mb-6 text-[1.3125rem] leading-[1.45] font-medium tracking-[-0.02em] md:text-[1.5rem]" data-testid="news-article-lead">{article.lead}</p>}
           <div className={PROSE} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
         </article>
-        <div className="mx-auto w-full max-w-[60rem] rounded-[28px] bg-white px-5 py-6 text-neutral-900 md:px-16 md:py-10">
+        <div className="mx-auto w-full max-w-[60rem] rounded-[1.75rem] bg-white px-5 py-6 text-neutral-900 md:px-16 md:py-10">
           <Comments news={article.id} look="site" back={href + '#comments'} />
         </div>
       </div>
