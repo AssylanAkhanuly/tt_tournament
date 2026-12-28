@@ -67,7 +67,8 @@ export const OLD_CONTACTS: SiteContacts = {
   lng: 71.408,
 };
 
-export const OLD_SOCIAL: SiteSocial = { facebook: 'https://www.facebook.com/TTFRK', instagram: 'https://www.instagram.com/ttfrk/', youtube: '', telegram: '', tiktok: '' };
+/** YouTube и Telegram — от владельца продукта (28.12.2026): на старом сайте их не было. */
+export const OLD_SOCIAL: SiteSocial = { facebook: 'https://www.facebook.com/TTFRK', instagram: 'https://www.instagram.com/ttfrk/', youtube: 'https://www.youtube.com/@tt_kaz/videos', telegram: 'https://t.me/ttfrk_online', tiktok: '' };
 
 async function image(media: string | null, dir: string, file: string, dry: boolean): Promise<string> {
   if (file.startsWith('/')) return file;
