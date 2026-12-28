@@ -1,24 +1,26 @@
 'use client';
 
-/* Обрезка обложки новости ✳ 28.12.2026 (просьба владельца продукта): форма (как в файле, 16:9, 4:3, квадрат, 3:4), масштаб и
-   сдвиг снимка (`react-easy-crop`, как у снимков сборной). Обрезанное собирается на холсте в полном размере и уходит в
-   редактор файлом — на сервер он попадёт вместе с новостью. */
+/* Обрезка обложки новости ✳ 28.12.2026 (просьба владельца продукта: «обрезать, перетаскивая»): рамка на снимке — за края и углы её
+   тянут, за середину переносят (`react-image-crop`). Форма — свободная или 16:9, 4:3, квадрат, 3:4: рамка держит её, пока её
+   тянут. Масштаба нет: рамку делают меньше. Обрезанное собирается на холсте в полном размере и уходит в редактор файлом — на
+   сервер он попадёт вместе с новостью. */
 
 import { Button, Modal, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
-import Cropper, { type Area } from 'react-easy-crop';
+import { useEffect, useState } from 'react';
+import ReactCrop, { centerCrop, makeAspectCrop, type PercentCrop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
 
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
-const SHAPES: { id: string; label: string; aspect: number | null }[] = [
-  { id: 'file', label: 'Как в файле', aspect: null },
+const SHAPES: { id: string; label: string; aspect?: number }[] = [
+  { id: 'free', label: 'Свободно' },
   { id: '16:9', label: '16:9', aspect: 16 / 9 },
   { id: '4:3', label: '4:3', aspect: 4 / 3 },
   { id: '1:1', label: '1:1', aspect: 1 },
   { id: '3:4', label: '3:4', aspect: 3 / 4 },
 ];
 
-async function cut(src: string, area: Area, source: File): Promise<File> {
+async function cut(src: string, area: { x: number; y: number; width: number; height: number }, source: File): Promise<File> {
   const img = new Image();
   img.src = src;
   await img.decode();
@@ -33,15 +35,20 @@ async function cut(src: string, area: Area, source: File): Promise<File> {
   return new File([blob], (source.name.replace(/\.[^.]+$/, '') || 'cover') + (type === 'image/png' ? '.png' : '.jpg'), { type });
 }
 
+/** Наибольшая рамка формы посередине снимка; свободная — весь снимок. */
+function frameOf(aspect: number | undefined, width: number, height: number): PercentCrop {
+  if (!aspect) return { unit: '%', x: 0, y: 0, width: 100, height: 100 };
+  const whole = aspect > width / height ? ({ unit: '%', width: 100 } as const) : ({ unit: '%', height: 100 } as const);
+  return centerCrop(makeAspectCrop(whole, aspect, width, height), width, height);
+}
+
 export function CoverCrop({ file, onClose, onDone }: { file: File; onClose: () => void; onDone: (f: File) => void }) {
   const [src, setSrc] = useState<string | null>(null);
-  const [natural, setNatural] = useState(16 / 9);
-  const [shape, setShape] = useState('file');
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [area, setArea] = useState<Area | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [shape, setShape] = useState('free');
+  const [crop, setCrop] = useState<PercentCrop>();
   const [error, setError] = useState<string | null>(null);
-  const onComplete = useCallback((_: Area, px: Area) => setArea(px), []);
+  const aspect = SHAPES.find((s) => s.id === shape)?.aspect;
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -51,6 +58,13 @@ export function CoverCrop({ file, onClose, onDone }: { file: File; onClose: () =
       URL.revokeObjectURL(url);
     };
   }, [file]);
+
+  const save = () => {
+    if (!src || !size || !crop) return;
+    const px = (percent: number, side: number) => Math.round((percent / 100) * side);
+    const area = { x: px(crop.x, size.width), y: px(crop.y, size.height), width: Math.max(1, px(crop.width, size.width)), height: Math.max(1, px(crop.height, size.height)) };
+    void cut(src, area, file).then(onDone, (e: Error) => setError(e.message));
+  };
 
   return (
     <ModalSheet isOpen onOpenChange={(v) => !v && onClose()} size="lg" testId="cover-crop">
@@ -66,8 +80,11 @@ export function CoverCrop({ file, onClose, onDone }: { file: File; onClose: () =
           disallowEmptySelection
           selectedKeys={[shape]}
           onSelectionChange={(keys) => {
-            setShape(String([...keys][0]));
-            setCrop({ x: 0, y: 0 });
+            const id = String([...keys][0]);
+            setShape(id);
+            // «Свободно» рамку не сбрасывает: выбранное дальше тянут как угодно.
+            const next = SHAPES.find((s) => s.id === id)?.aspect;
+            if (next && size) setCrop(frameOf(next, size.width, size.height));
           }}
           className="w-full [&>*]:flex-1"
         >
@@ -77,32 +94,39 @@ export function CoverCrop({ file, onClose, onDone }: { file: File; onClose: () =
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
-        <div className="relative h-96 overflow-hidden rounded-xl bg-sky-950 max-md:h-72" data-testid="cover-crop-area">
+        {/* Поле вокруг снимка — чтобы ручки у самого края были видны целиком и под палец. */}
+        <div className="flex min-h-48 items-center justify-center rounded-xl bg-sky-950 p-4" data-testid="cover-crop-area">
           {src && (
-            <Cropper
-              image={src}
+            <ReactCrop
               crop={crop}
-              zoom={zoom}
-              maxZoom={4}
-              aspect={SHAPES.find((s) => s.id === shape)?.aspect ?? natural}
-              onMediaLoaded={(m) => setNatural(m.naturalWidth / m.naturalHeight)}
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
-              onCropComplete={onComplete}
-            />
+              aspect={aspect}
+              minWidth={48}
+              minHeight={48}
+              keepSelection
+              ruleOfThirds
+              onChange={(_, percent) => setCrop(percent)}
+              className="[--rc-border-color:white] [--rc-drag-handle-bg-colour:white] [--rc-drag-handle-size:14px]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- файл с диска, ещё не загружен */}
+              <img
+                src={src}
+                alt=""
+                className="block max-h-[min(24rem,50vh)] w-auto max-w-full"
+                onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => {
+                  setSize({ width, height });
+                  setCrop(frameOf(aspect, width, height));
+                }}
+              />
+            </ReactCrop>
           )}
         </div>
-        <label className="flex items-center gap-3 text-[13px] text-neutral-600">
-          Масштаб
-          <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1 accent-[var(--color-brand-500)]" data-testid="cover-zoom" />
-        </label>
         {error && <p className="m-0 text-[13px] text-red-600" role="alert">{error}</p>}
       </Modal.Body>
       <Modal.Footer>
         <Button variant="tertiary" className="rounded-xl" onPress={onClose}>
           Отмена
         </Button>
-        <Button variant="primary" className="rounded-xl" isDisabled={!src || !area} onPress={() => void (src && area && cut(src, area, file).then(onDone, (e: Error) => setError(e.message)))} data-testid="cover-crop-save">
+        <Button variant="primary" className="rounded-xl" isDisabled={!size || !crop?.width || !crop.height} onPress={save} data-testid="cover-crop-save">
           Обрезать
         </Button>
       </Modal.Footer>

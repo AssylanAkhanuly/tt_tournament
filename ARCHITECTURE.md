@@ -1364,7 +1364,6 @@ erDiagram
         string source "откуда перенесена"
         int sourceId "id в базе старого сайта"
         int readers "сколько браузеров открыли"
-        string coverSize "full | medium | small"
     }
     SITE_COMMENT {
         uuid id PK

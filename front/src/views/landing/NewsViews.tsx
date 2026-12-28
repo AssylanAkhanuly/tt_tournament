@@ -162,9 +162,6 @@ const PROSE = [
   '[&_table]:my-6 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-[0.9375rem] [&_td]:border [&_td]:border-sky-950/15 [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-sky-950/15 [&_th]:px-3 [&_th]:py-2',
 ].join(' ');
 
-/** Размер обложки из редактора ✳ 28.12.2026. */
-const COVER_WIDTH = { full: 'w-full', medium: 'w-full md:w-2/3', small: 'w-2/3 md:w-2/5' } as const;
-
 export function NewsArticleView({ article, more }: { article: NewsArticle; more: NewsCard[] }) {
   const href = '/news/' + article.slug;
   const meta = (
@@ -179,7 +176,7 @@ export function NewsArticleView({ article, more }: { article: NewsArticle; more:
       <div className={`${INNER} flex flex-col gap-4 pt-4 md:pt-6`}>
         <article className="mx-auto w-full max-w-[60rem] rounded-[1.75rem] bg-white px-5 py-6 text-sky-950 md:px-16 md:py-14">
           {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
-          {article.cover && <img src={article.cover} alt="" className={`mx-auto mb-8 block h-auto rounded-[1.125rem] md:mb-10 ${COVER_WIDTH[article.coverSize]}`} data-testid="news-article-cover" data-size={article.coverSize} />}
+          {article.cover && <img src={article.cover} alt="" className="mb-8 block h-auto w-full rounded-[1.125rem] md:mb-10" data-testid="news-article-cover" />}
           {article.lead && <p className="m-0 mb-6 text-[1.3125rem] leading-[1.45] font-medium tracking-[-0.02em] md:text-[1.5rem]" data-testid="news-article-lead">{article.lead}</p>}
           <div className={PROSE} data-testid="news-article-body" dangerouslySetInnerHTML={{ __html: article.body }} />
         </article>

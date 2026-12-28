@@ -271,8 +271,8 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const EMPTY: NewsFields = { title: '', publishedOn: '', lead: '', body: '', lang: 'ru', coverSize: 'full' };
-const fieldsOf = (n: NewsItem): NewsFields => ({ title: n.title, publishedOn: n.publishedOn, lead: n.lead, body: n.body, lang: n.lang, coverSize: n.coverSize });
+const EMPTY: NewsFields = { title: '', publishedOn: '', lead: '', body: '', lang: 'ru' };
+const fieldsOf = (n: NewsItem): NewsFields => ({ title: n.title, publishedOn: n.publishedOn, lead: n.lead, body: n.body, lang: n.lang });
 
 export function AdminNewsEditView({ id }: { id: string | null }) {
   const item = useLoad(() => (id ? fetchNewsItem(id) : Promise.resolve(null)), id ?? 'new');
@@ -411,7 +411,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
         <div className="flex min-w-0 flex-1 flex-col gap-3 max-md:shrink-0">
           {/* Язык и состояние — над листом, а не в нём ✳ 12.12.2026, просьба владельца продукта. */}
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button isIconOnly size="sm" variant="ghost" aria-label="Все новости" className="rounded-xl bg-white" onPress={() => router.push(LIST)} data-testid="news-back">
+            <Button isIconOnly size="sm" variant="ghost" aria-label="Все новости" className="size-10 rounded-xl bg-white" onPress={() => router.push(LIST)} data-testid="news-back">
               <ArrowLeft size={18} />
             </Button>
             {/* Язык — флагами, название — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
@@ -442,7 +442,8 @@ function Editor({ initial }: { initial: NewsItem | null }) {
               <Button
                 size="sm"
                 variant="primary"
-                className="rounded-xl"
+                // Высота — как у вкладок «Инфо · Комментарии» рядом.
+                className="h-10 rounded-xl"
                 isDisabled={busy || (!!item?.isPublished && !dirty)}
                 onPress={() => void publish(true)}
                 data-testid="news-publish"
@@ -517,7 +518,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
               disallowEmptySelection
               selectedKeys={[side]}
               onSelectionChange={(keys) => setSide([...keys][0] === 'comments' ? 'comments' : 'info')}
-              className="w-full shrink-0 [&>*]:flex-1 [&>*:not([data-selected])]:bg-white [&>*:not([data-selected])]:text-sky-950 [&>[data-selected]]:bg-yellow-400 [&>[data-selected]]:text-sky-950"
+              className="h-10 w-full shrink-0 [&>*]:h-full [&>*]:flex-1 [&>*:not([data-selected])]:bg-white [&>*:not([data-selected])]:text-sky-950 [&>[data-selected]]:bg-yellow-400 [&>[data-selected]]:text-sky-950"
             >
               <ToggleButton id="info" data-testid="news-side-info">
                 Инфо
@@ -541,8 +542,6 @@ function Editor({ initial }: { initial: NewsItem | null }) {
               comments={talk}
               onPickCover={() => file.current?.click()}
               onCropCover={() => void openCrop()}
-              coverSize={form.coverSize}
-              onCoverSize={set('coverSize')}
             />
           )}
           {item && (narrow || side === 'comments') && <Comments key={item.id} news={item.id} look="desk" closed={!item.isPublished} onCount={setTalk} className="min-h-0 flex-1 max-md:flex-none" />}

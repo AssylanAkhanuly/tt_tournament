@@ -6,13 +6,13 @@
    автора с галочкой у опубликованной; имя, три числа новости — читатели, минуты чтения, комментарии, — значками дата
    публикации, «Копировать ссылку» и «На сайте»; ниже — другие новости автора. Через точечные линии. */
 
-import { Button, Calendar, I18nProvider, Popover, ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
+import { Button, Calendar, I18nProvider, Popover, Tooltip } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
 import { BadgeCheck, BookOpenText, CalendarDays, Check, ChevronRight, Crop, ExternalLink, Eye, ImagePlus, Link2, MessageSquareText, Newspaper } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
-import { type AuthorCard, type CoverSize, type NewsItem } from '@/entities/news';
+import { type AuthorCard, type NewsItem } from '@/entities/news';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
 const ddmmyyyy = (iso: string) => iso.split('-').reverse().join('.');
@@ -76,10 +76,10 @@ function PublishDate({ value, onChange }: { value: string; onChange: (iso: strin
   );
 }
 
-const COVER_BUTTON = 'flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-white/90 px-3 font-[inherit] text-[13px] font-medium text-neutral-900 shadow-sm backdrop-blur-sm hover:bg-white';
-const COVER_SIZES: [CoverSize, string][] = [['full', 'Большая'], ['medium', 'Средняя'], ['small', 'Маленькая']];
+/** Кнопки на обложке — значками, подпись — подсказкой ✳ 28.12.2026 (просьба владельца продукта). */
+const COVER_BUTTON = 'flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-white/90 p-0 text-neutral-900 shadow-sm backdrop-blur-sm hover:bg-white';
 
-export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dateError, body, cover, comments, onPickCover, onCropCover, coverSize, onCoverSize }: {
+export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dateError, body, cover, comments, onPickCover, onCropCover }: {
   item: NewsItem | null;
   card: AuthorCard | null;
   author: string;
@@ -92,8 +92,6 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
   comments: number;
   onPickCover: () => void;
   onCropCover: () => void;
-  coverSize: CoverSize;
-  onCoverSize: (s: CoverSize) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const live = !!item?.isPublished;
@@ -116,11 +114,11 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
             {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
             <img src={cover} alt="" className="size-full object-cover" data-testid="news-cover" />
             <span className="absolute top-3 right-3 flex gap-1.5">
-              <button type="button" onClick={onCropCover} className={COVER_BUTTON} data-testid="news-cover-crop">
-                <Crop size={15} aria-hidden /> Обрезать
+              <button type="button" onClick={onCropCover} aria-label="Обрезать" title="Обрезать" className={COVER_BUTTON} data-testid="news-cover-crop">
+                <Crop size={17} aria-hidden />
               </button>
-              <button type="button" onClick={onPickCover} className={COVER_BUTTON} data-testid="news-cover-pick">
-                <ImagePlus size={15} aria-hidden /> Изменить обложку
+              <button type="button" onClick={onPickCover} aria-label="Изменить обложку" title="Изменить обложку" className={COVER_BUTTON} data-testid="news-cover-pick">
+                <ImagePlus size={17} aria-hidden />
               </button>
             </span>
           </>
@@ -148,26 +146,6 @@ export function NewsAside({ item, card, author, avatar, publishedOn, onDate, dat
           <Stat label="Чтение" icon={<BookOpenText />} value={`${Math.max(1, Math.round(words / WPM))} мин`} testId="news-read-time" />
           <Stat label="Комментарии" icon={<MessageSquareText />} value={comments.toLocaleString('ru-RU')} testId="news-comments-total" />
         </dl>
-        {cover && (
-          <div className="mt-4 flex flex-col gap-2">
-            <span className="text-[13px] text-neutral-500">Размер обложки</span>
-            <ToggleButtonGroup
-              size="sm"
-              aria-label="Размер обложки"
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={[coverSize]}
-              onSelectionChange={(keys) => onCoverSize([...keys][0] as CoverSize)}
-              className="w-full [&>*]:flex-1"
-            >
-              {COVER_SIZES.map(([id, label]) => (
-                <ToggleButton key={id} id={id} data-testid={'news-cover-size-' + id}>
-                  {label}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
-          </div>
-        )}
         {/* Значками, подпись — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
         <div className="mt-4 flex gap-2">
           <PublishDate value={publishedOn} onChange={onDate} />
