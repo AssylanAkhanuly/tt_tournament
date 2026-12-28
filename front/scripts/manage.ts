@@ -62,6 +62,7 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
   },
   import_old_site_media: { help: 'dump.sql [--origin https://ttfrk.kz] [--dry-run] — галерея и документы старого сайта', run: async (x, a, f, out) => (await import('../src/server/commands/importOldSiteMedia')).importOldSiteMedia(x, a, f, out) },
   import_old_news: { help: 'dump.sql [--origin https://ttfrk.kz] [--media <папка public старого сайта>] [--dry-run] — новости старого сайта', run: (x, a, f, out) => importOldNews(x, a, f, out) },
+  link_news_languages: { help: '[--dry-run] — свести перенесённые русские и казахские новости в одну', run: async (x, a, _f, out) => (await import('../src/server/commands/linkNewsLanguages')).linkNewsLanguages(x, a, out) },
   import_live_site: { help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — новости и документы с живого старого сайта, которых нет в дампе', run: async (x, a, _f, out) => (await import('../src/server/commands/importLiveSite')).importLiveSite(x, a, out) },
   import_old_site_federation: {
     help: '[--media <папка public старого сайта>] [--dry-run] — руководство, партнёры и контакты старого сайта (недостающее, без перезаписи)',

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
-import { and, asc, count, desc, eq, ilike, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, ne, not, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { siteNews, usersUser } from '../db/schema';
@@ -24,6 +24,9 @@ import { decodeEntities, excerpt, htmlToText, sanitizeHtml, textToHtml } from '.
    - Адрес новости — `/news/<slug>`: slug собирается из заголовка латиницей один раз, при заведении, и
      дальше не меняется (правка заголовка не ломает ссылки, которые уже разошлись). У перенесённых — slug
      старого сайта, поэтому старые адреса `ttfrk.kz/ru/news/<slug>` переводятся на новые одной заменой.
+   - Одна новость на нескольких языках ✳ 28.12.2026 (просьба владельца продукта) — строки с общим `story_id`, на язык одна: у
+     версии свои текст, адрес, обложка и состояние. В списке администратора это одна новость (`HEAD`): русская, нет её —
+     казахская, потом английская. Из списка новость публикуют и снимают целиком, в редакторе — открытую версию.
    - Опубликовал, снял, удалил — строка журнала действий (ACCESS.md «Журнал»), в той же транзакции. */
 
 export type NewsRow = typeof siteNews.$inferSelect;
@@ -35,6 +38,12 @@ export class NewsError extends Error {
 }
 
 const LANGS = ['ru', 'kz', 'en'] as const;
+const LANG_RANK = sql`array_position(array['ru', 'kz', 'en'], ${siteNews.lang}::text)`;
+// Имя таблицы — словом: в списке полей Drizzle пишет колонку без таблицы, и внутри подзапроса она стала бы колонкой `o`.
+/** Строка, которой новость показывается в списке: одна на все её языки. */
+const HEAD = sql`not exists (select 1 from site_news o where o.story_id = site_news.story_id and array_position(array['ru', 'kz', 'en'], o.lang::text) < array_position(array['ru', 'kz', 'en'], site_news.lang::text))`;
+/** Хотя бы одна версия новости опубликована. */
+const LIVE = sql<boolean>`exists (select 1 from site_news o where o.story_id = site_news.story_id and o.is_published)`;
 
 // ── slug ─────────────────────────────────────────────────────────────
 
@@ -111,19 +120,33 @@ const logNews = async (x: Exec, user: User, action: 'news_published' | 'news_unp
 
 const now = () => new Date().toISOString();
 
-/** Новая новость — черновик. */
+/** Новая новость — черновик. `story` — id новости, к которой это версия на другом языке: обложка для начала — её. */
 export async function createNews(x: Exec, user: User, data: Record<string, unknown>): Promise<NewsRow> {
   const v = cleanNews(data, false) as NewsInput;
+  const base = data.story === undefined || data.story === null ? null : await newsRow(x, String(data.story));
+  if (data.story && !base) throw new NewsError({ story: ['Новость не найдена.'] });
+  if (base) await freeLang(x, base, v.lang ?? 'ru');
   const [row] = await x.insert(siteNews).values({
     id: randomUUID(), slug: await uniqueSlug(x, slugify(v.title)), title: v.title, lead: v.lead ?? '', body: v.body ?? '',
     publishedOn: v.publishedOn, lang: v.lang ?? 'ru', isPublished: false, authorId: user.id, authorName: user.name,
+    ...(base ? { storyId: base.storyId, cover: base.cover } : {}),
   }).returning();
   return row;
 }
 
+/** Версия на этом языке у новости уже есть — второй не бывает. */
+async function freeLang(x: Exec, row: NewsRow, lang: string) {
+  const [taken] = await x.select({ id: siteNews.id }).from(siteNews).where(and(eq(siteNews.storyId, row.storyId), eq(siteNews.lang, lang))).limit(1);
+  if (taken) throw new NewsError({ lang: ['Версия на этом языке уже есть.'] });
+}
+
+/** Все версии новости: русская, казахская, английская. */
+export const versionsOf = async (x: Exec, row: NewsRow): Promise<NewsRow[]> => x.select().from(siteNews).where(eq(siteNews.storyId, row.storyId)).orderBy(LANG_RANK);
+
 export async function updateNews(x: Exec, row: NewsRow, data: Record<string, unknown>): Promise<NewsRow> {
   const v = cleanNews(data, true);
   if (!Object.keys(v).length) return row;
+  if (v.lang && v.lang !== row.lang) await freeLang(x, row, v.lang);
   const [saved] = await x.update(siteNews).set({ ...v, updatedAt: now() }).where(eq(siteNews.id, row.id)).returning();
   return saved;
 }
@@ -152,6 +175,9 @@ export async function ownImages(x: Exec, body: string): Promise<string[]> {
   }
   return free;
 }
+
+export const coverUsed = async (x: Exec, cover: string) =>
+  (await x.select({ id: siteNews.id }).from(siteNews).where(or(eq(siteNews.cover, cover), ilike(siteNews.body, like(cover)))).limit(1)).length > 0;
 
 export async function setCover(x: Exec, row: NewsRow, cover: string): Promise<NewsRow> {
   const [saved] = await x.update(siteNews).set({ cover, updatedAt: now() }).where(eq(siteNews.id, row.id)).returning();
@@ -190,9 +216,9 @@ export const editWire = (n: NewsRow) => ({
  *  перенесённых автора нет — «автор» общий, старый сайт. */
 export async function authorCard(x: Exec, n: NewsRow) {
   const own = n.authorId ? eq(siteNews.authorId, n.authorId) : n.source ? eq(siteNews.source, n.source) : eq(siteNews.id, n.id);
-  const states = await x.select({ on: siteNews.isPublished, n: count() }).from(siteNews).where(own).groupBy(siteNews.isPublished);
+  const states = await x.select({ on: LIVE, n: count() }).from(siteNews).where(and(own, HEAD)).groupBy(LIVE);
   const of = (on: boolean) => states.find((s) => s.on === on)?.n ?? 0;
-  const others = await x.select().from(siteNews).where(and(own, ne(siteNews.id, n.id))).orderBy(...ORDER.published).limit(4);
+  const others = await x.select().from(siteNews).where(and(own, HEAD, ne(siteNews.storyId, n.storyId))).orderBy(...ORDER.published).limit(4);
   const [user] = n.authorId ? await x.select({ avatar: usersUser.avatar }).from(usersUser).where(eq(usersUser.id, n.authorId)) : [];
   return {
     avatar: user?.avatar ? fileUrl(user.avatar) : null,
@@ -213,22 +239,22 @@ const ORDER: Record<NewsSort, SQL[]> = {
   title: [asc(siteNews.title), desc(siteNews.id)],
 };
 
-/** Все новости, включая черновики, — новые первыми. */
+/** Все новости, включая черновики, — новые первыми; новость на нескольких языках — одной строкой. Отбор по языку показывает
+ *  версии на нём, поиск находит новость по заголовку на любом языке. Черновик — когда не опубликована ни одна версия. */
 export async function adminNews(x: Exec, query: AdminNewsQuery) {
-  const where: SQL[] = [];
-  if (query.state) where.push(eq(siteNews.isPublished, query.state === 'published'));
-  if (query.lang) where.push(eq(siteNews.lang, query.lang));
+  const where: SQL[] = [query.lang ? eq(siteNews.lang, query.lang) : HEAD];
+  if (query.state) where.push(query.state === 'published' ? LIVE : not(LIVE));
   const q = (query.q ?? '').trim();
-  if (q) where.push(ilike(siteNews.title, like(q)));
-  const cond = where.length ? and(...where) : undefined;
+  if (q) where.push(sql`exists (select 1 from site_news o where o.story_id = site_news.story_id and o.title ilike ${like(q)})`);
+  const cond = and(...where);
   const [{ n }] = await x.select({ n: count() }).from(siteNews).where(cond);
-  const rows = await x.select().from(siteNews).where(cond).orderBy(...ORDER[query.sort ?? 'published'])
+  const rows = await x.select({ n: siteNews, live: LIVE }).from(siteNews).where(cond).orderBy(...ORDER[query.sort ?? 'published'])
     .limit(query.pageSize).offset((query.page - 1) * query.pageSize);
   // Карточки состояний над списком: всего, без поиска и отбора.
-  const states = await x.select({ on: siteNews.isPublished, n: count() }).from(siteNews).groupBy(siteNews.isPublished);
+  const states = await x.select({ on: LIVE, n: count() }).from(siteNews).where(HEAD).groupBy(LIVE);
   const of = (on: boolean) => states.find((s) => s.on === on)?.n ?? 0;
-  const comments = await commentCounts(x, rows.map((r) => r.id));
-  return { count: n, results: rows.map((r) => ({ ...adminWire(r), comments: comments.get(r.id) ?? 0 })), totals: { published: of(true), draft: of(false) } };
+  const comments = await commentCounts(x, rows.map((r) => r.n.id));
+  return { count: n, results: rows.map((r) => ({ ...adminWire(r.n), is_published: r.live, comments: comments.get(r.n.id) ?? 0 })), totals: { published: of(true), draft: of(false) } };
 }
 
 /** `readMin` — минут чтения ✳ (10.12.2026, строка «N мин чтения» на главной по образцу «Shot News»): слов текста на

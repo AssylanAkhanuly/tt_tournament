@@ -1358,6 +1358,7 @@ erDiagram
         string body "очищенный HTML"
         string cover "файл или адрес старого сайта"
         string lang "ru | kz | en"
+        uuid storyId "общий у версий одной новости"
         date publishedOn
         boolean isPublished
         uuid authorId FK

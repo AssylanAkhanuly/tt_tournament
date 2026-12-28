@@ -27,7 +27,10 @@ export type NewsListItem = {
 };
 
 /** `body` — HTML (очищенный сервером): его открывает редактор. */
-export type NewsItem = NewsListItem & { body: string; authorCard: AuthorCard | null };
+export type NewsItem = NewsListItem & { body: string; authorCard: AuthorCard | null; versions: NewsVersion[] };
+
+/** Новость на одном из языков: у одной новости их до трёх; приходят только с чтением новости. */
+export type NewsVersion = { id: string; lang: NewsLang; title: string };
 
 /** Автор сбоку от редактора: приходит только с чтением новости. */
 export type AuthorCard = { avatar: string | null; published: number; drafts: number; others: { id: string; title: string; publishedOn: string; coverUrl: string | null }[] };
@@ -52,6 +55,7 @@ type RawItem = {
   author?: string | null;
   comments?: number;
   readers?: number;
+  versions?: NewsVersion[];
   author_card?: { avatar: string | null; published: number; drafts: number; others: { id: string; title: string; published_on: string; cover_url: string | null }[] };
 };
 
@@ -70,6 +74,7 @@ const toItem = (r: RawItem): NewsItem => ({
   author: r.author ?? null,
   comments: r.comments ?? 0,
   readers: r.readers ?? 0,
+  versions: r.versions ?? [],
   authorCard: r.author_card
     ? { ...r.author_card, others: r.author_card.others.map((o) => ({ id: o.id, title: o.title, publishedOn: o.published_on, coverUrl: o.cover_url })) }
     : null,
@@ -127,13 +132,16 @@ const wireFields = (f: Partial<NewsFields>) => ({
   ...(f.lang !== undefined ? { lang: f.lang } : {}),
 });
 
-export const createNews = async (f: NewsFields) => toItem(await request<RawItem>('/api/site/news/', jsonInit('POST', wireFields(f))));
+/** `story` — id новости, версия которой на другом языке заводится. */
+export const createNews = async (f: NewsFields, story?: string) =>
+  toItem(await request<RawItem>('/api/site/news/', jsonInit('POST', { ...wireFields(f), ...(story ? { story } : {}) })));
 
 /** Правка: уходят только изменённые поля — текст перенесённой новости без правки не переписывается. */
 export const updateNews = async (id: string, f: Partial<NewsFields>) => toItem(await request<RawItem>(`/api/site/news/${id}/`, jsonInit('PATCH', wireFields(f))));
 
-export const setNewsPublished = async (id: string, published: boolean) =>
-  toItem(await request<RawItem>(`/api/site/news/${id}/publish/`, jsonInit('POST', { published })));
+/** `all` — новость целиком, на всех языках. */
+export const setNewsPublished = async (id: string, published: boolean, all = false) =>
+  toItem(await request<RawItem>(`/api/site/news/${id}/publish/`, jsonInit('POST', { published, all })));
 
 export const deleteNews = (id: string) => request<null>(`/api/site/news/${id}/`, { method: 'DELETE' });
 

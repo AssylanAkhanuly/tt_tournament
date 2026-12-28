@@ -8,7 +8,7 @@ import { read, remove, save } from '../files/storage';
 import { siteAdminOnly } from '../users/admin';
 import { commentCounts } from './comments';
 import { refreshLanding } from './landing';
-import { adminNews, authorCard, createNews, deleteNews, editWire, NEWS_SORTS, newsRow, NewsError, ownImages, setCover, setPublished, updateNews, type NewsSort } from './news';
+import { adminNews, authorCard, coverUsed, createNews, deleteNews, editWire, NEWS_SORTS, newsRow, NewsError, ownImages, setCover, setPublished, updateNews, versionsOf, type NewsSort } from './news';
 
 /* Ручки новостей сайта ✳ (30.11.2026, flows/01 Э1.8, Э1.14; SITE.md «Новости»). Только администратору
    федерации: он один ведёт публичную часть сайта. Гостю ручки не нужны — страницы `/news` читают базу
@@ -39,7 +39,7 @@ export const listRoute = siteAdminOnly(async (request) => {
   }));
 });
 
-/** POST /api/site/news/ — новая новость (черновик). */
+/** POST /api/site/news/ — новая новость (черновик); `story` — id новости, версия которой заводится. */
 export const createRoute = siteAdminOnly(async (request, _ctx, user) => {
   try {
     const row = await createNews(db(), user, await readData(request));
@@ -49,10 +49,10 @@ export const createRoute = siteAdminOnly(async (request, _ctx, user) => {
   }
 });
 
-/** GET /api/site/news/<id>/ — новость для формы и карточка её автора. */
+/** GET /api/site/news/<id>/ — новость для формы, её версии на других языках и карточка автора. */
 export const detailRoute = siteAdminOnly<IdCtx>(async (_request, { params }) => {
   const row = await newsRow(db(), (await params).id);
-  return row ? json({ ...editWire(row), comments: (await commentCounts(db(), [row.id])).get(row.id) ?? 0, author_card: await authorCard(db(), row) }) : notFound();
+  return row ? json({ ...editWire(row), versions: (await versionsOf(db(), row)).map((v) => ({ id: v.id, lang: v.lang, title: v.title })), comments: (await commentCounts(db(), [row.id])).get(row.id) ?? 0, author_card: await authorCard(db(), row) }) : notFound();
 });
 
 /** PATCH /api/site/news/<id>/ — правка полей; присланы не все — меняется присланное. */
@@ -73,22 +73,35 @@ export const deleteRoute = siteAdminOnly<IdCtx>(async (_request, { params }, use
   const row = await newsRow(db(), (await params).id);
   if (!row) return notFound();
   await tx((x) => deleteNews(x, user, row));
-  if (row.cover.startsWith('news/')) await remove(row.cover);
+  await dropCover(row.cover);
   for (const name of await ownImages(db(), row.body)) await remove(name);
   refreshLanding();
   return noContent();
 });
 
-/** POST /api/site/news/<id>/publish/ `{published: true|false}` — «Опубликовать» / «Снять». */
+/** POST /api/site/news/<id>/publish/ `{published: true|false, all?: true}` — «Опубликовать» / «Снять»; `all` — новость целиком, на всех языках. */
 export const publishRoute = siteAdminOnly<IdCtx>(async (request, { params }, user) => {
   const row = await newsRow(db(), (await params).id);
   if (!row) return notFound();
-  const on = (await readData(request)).published;
+  const data = await readData(request);
+  const on = data.published;
   if (typeof on !== 'boolean') return json({ published: ['Укажите true или false.'] }, { status: 400 });
-  const saved = await tx((x) => setPublished(x, user, row, on));
+  const saved = await tx(async (x) => {
+    let out = row;
+    for (const v of data.all === true ? await versionsOf(x, row) : [row]) {
+      const next = await setPublished(x, user, v, on);
+      if (v.id === row.id) out = next;
+    }
+    return out;
+  });
   refreshLanding();
   return json(editWire(saved));
 });
+
+/** Файл обложки стирается, когда его не показывает ни одна новость: у версий на разных языках он бывает общим. */
+async function dropCover(cover: string) {
+  if (cover.startsWith('news/') && !(await coverUsed(db(), cover))) await remove(cover);
+}
 
 const IMAGE = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 /** Наш предел, подлежит утверждению: снимок с телефона помещается, исходник фотоаппарата — нет. */
@@ -118,8 +131,9 @@ export const coverPostRoute = siteAdminOnly<IdCtx>(async (request, { params }) =
   if (!IMAGE.has(path.extname(file.name).toLowerCase())) return json({ cover: ['Обложка — JPG, PNG или WebP.'] }, { status: 400 });
   if (file.size > MAX_COVER) return json({ cover: ['Обложка — не больше 8 МБ.'] }, { status: 400 });
   const name = await save('news', file.name, new Uint8Array(await file.arrayBuffer()));
-  if (row.cover.startsWith('news/')) await remove(row.cover);
-  return json(editWire(await setCover(db(), row, name)));
+  const saved = await setCover(db(), row, name);
+  await dropCover(row.cover);
+  return json(editWire(saved));
 });
 
 /** GET /api/site/news/<id>/cover/ — файл обложки для обрезки: у перенесённых он на старом сайте, а чужую картинку браузер
@@ -139,6 +153,7 @@ export const coverGetRoute = siteAdminOnly<IdCtx>(async (_request, { params }) =
 export const coverDeleteRoute = siteAdminOnly<IdCtx>(async (_request, { params }) => {
   const row = await newsRow(db(), (await params).id);
   if (!row) return notFound();
-  if (row.cover.startsWith('news/')) await remove(row.cover);
-  return json(editWire(await setCover(db(), row, '')));
+  const saved = await setCover(db(), row, '');
+  await dropCover(row.cover);
+  return json(editWire(saved));
 });

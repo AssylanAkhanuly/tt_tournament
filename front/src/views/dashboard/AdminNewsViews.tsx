@@ -108,7 +108,7 @@ export function AdminNewsView() {
   async function toggle(n: NewsListItem) {
     setBusy(n.id);
     try {
-      await setNewsPublished(n.id, !n.isPublished);
+      await setNewsPublished(n.id, !n.isPublished, true);
       list.reload();
     } finally {
       setBusy(null);
@@ -274,6 +274,8 @@ const today = () => {
 const EMPTY: NewsFields = { title: '', publishedOn: '', lead: '', body: '', lang: 'ru' };
 const fieldsOf = (n: NewsItem): NewsFields => ({ title: n.title, publishedOn: n.publishedOn, lead: n.lead, body: n.body, lang: n.lang });
 
+/** Новость на трёх языках ✳ 28.12.2026 (просьба владельца продукта: русская и казахская — одна новость): флаги над листом переключают
+ *  версии. У каждой свой редактор; открытый однажды остаётся на странице, поэтому несохранённое при переключении не теряется. */
 export function AdminNewsEditView({ id }: { id: string | null }) {
   const item = useLoad(() => (id ? fetchNewsItem(id) : Promise.resolve(null)), id ?? 'new');
   return (
@@ -281,10 +283,66 @@ export function AdminNewsEditView({ id }: { id: string | null }) {
       {id && !item.data ? (
         item.error ? <p className="m-0 p-6 text-[14px] text-neutral-500">{'Новость не загрузилась: ' + item.error}</p> : <Loading />
       ) : (
-        <Editor key={item.data?.id ?? 'new'} initial={item.data} />
+        <Story key={item.data?.id ?? 'new'} first={item.data} />
       )}
     </AdminShell>
   );
+}
+
+type Ids = Partial<Record<NewsLang, string>>;
+
+function Story({ first }: { first: NewsItem | null }) {
+  const router = useRouter();
+  const [lang, setLang] = useState<NewsLang>(first?.lang ?? 'ru');
+  const [opened, setOpened] = useState<NewsLang[]>([lang]);
+  const [ids, setIds] = useState<Ids>(() => Object.fromEntries((first?.versions ?? []).map((v) => [v.lang, v.id])));
+  // Новой версии для начала — дата и обложка новости.
+  const [date, setDate] = useState(first?.publishedOn ?? today());
+  const [cover, setCover] = useState(first?.coverUrl ?? null);
+  const story = Object.values(ids)[0];
+
+  const show = (l: NewsLang) => {
+    setLang(l);
+    setOpened((o) => (o.includes(l) ? o : [...o, l]));
+    // Адрес — открытой версии; без перехода: он пересоздал бы редакторы.
+    if (ids[l]) window.history.replaceState(null, '', hrefOf(ids[l]));
+  };
+  const removed = (l: NewsLang) => {
+    const rest = LANGS.map(([x]) => x).find((x) => x !== l && ids[x]);
+    router.push(rest ? hrefOf(ids[rest]!) : LIST);
+  };
+
+  return opened.map((l) => (
+    <div key={l} className={l === lang ? 'contents' : 'hidden'} data-testid="news-version" data-lang={l}>
+      <Version
+        lang={l}
+        id={ids[l]}
+        first={first?.lang === l ? first : null}
+        date={date}
+        baseCover={cover}
+        story={story}
+        ids={ids}
+        onLang={show}
+        onSaved={(n) => {
+          setIds((v) => ({ ...v, [l]: n.id }));
+          setDate(n.publishedOn);
+          setCover(n.coverUrl);
+        }}
+        onRemoved={() => removed(l)}
+      />
+    </div>
+  ));
+}
+
+type VersionProps = { lang: NewsLang; date: string; baseCover: string | null; story?: string; ids: Ids; onLang: (l: NewsLang) => void; onSaved: (n: NewsItem) => void; onRemoved: () => void };
+
+/** Версия на одном языке: заведённая читается с сервера, новой — пустой лист. */
+function Version({ id, first, ...rest }: VersionProps & { id?: string; first: NewsItem | null }) {
+  // Id появился после сохранения новой — перечитывать её незачем.
+  const [asked] = useState(first ? undefined : id);
+  const item = useLoad(() => (asked ? fetchNewsItem(asked) : Promise.resolve(null)), asked ?? 'new');
+  if (asked && !item.data) return item.error ? <p className="m-0 p-6 text-[14px] text-neutral-500">{'Новость не загрузилась: ' + item.error}</p> : <Loading />;
+  return <Editor initial={first ?? item.data} {...rest} />;
 }
 
 /** Поле листа без рамки: растёт по тексту. */
@@ -312,11 +370,11 @@ function SheetText({ value, onChange, placeholder, label, className, maxLength, 
   );
 }
 
-function Editor({ initial }: { initial: NewsItem | null }) {
+function Editor({ initial, lang, date, baseCover, story, ids, onLang, onSaved, onRemoved }: VersionProps & { initial: NewsItem | null }) {
   const router = useRouter();
   const narrow = useNarrow();
   const [item, setItem] = useState<NewsItem | null>(initial);
-  const [form, setForm] = useState<NewsFields>(initial ? fieldsOf(initial) : { ...EMPTY, publishedOn: today() });
+  const [form, setForm] = useState<NewsFields>(initial ? fieldsOf(initial) : { ...EMPTY, lang, publishedOn: date });
   const [cover, setCover] = useState<File | null>(null);
   // Исходник выбранной обложки: повторная обрезка до сохранения начинается с него, а не с уже обрезанного.
   const [source, setSource] = useState<File | null>(null);
@@ -334,7 +392,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
   const changed = (Object.keys(form) as (keyof NewsFields)[]).filter((k) => !saved || form[k] !== saved[k]);
   const dirty = changed.length > 0 || !!cover;
   const set = <K extends keyof NewsFields>(k: K) => (v: NewsFields[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const preview = useMemo(() => (cover ? URL.createObjectURL(cover) : (item?.coverUrl ?? null)), [cover, item?.coverUrl]);
+  const preview = useMemo(() => (cover ? URL.createObjectURL(cover) : (item ? item.coverUrl : baseCover)), [cover, item, baseCover]);
 
   async function run(work: () => Promise<NewsItem | null>) {
     setBusy(true);
@@ -361,14 +419,15 @@ function Editor({ initial }: { initial: NewsItem | null }) {
   const save = () =>
     run(async () => {
       let next = item;
-      if (!next) next = await createNews(form);
+      if (!next) next = await createNews(form, story);
       else if (changed.length) next = await updateNews(next.id, Object.fromEntries(changed.map((k) => [k, form[k]])));
       if (cover) next = await uploadNewsCover(next.id, cover);
       setCover(null);
       setSource(null);
       // Адрес — без перехода: router.replace пересоздал бы редактор и перечитал новость, и нажатое следом
       // «Опубликовать» могло бы показаться на старой копии. История App Router понимает replaceState.
-      if (!item) window.history.replaceState(null, '', '/dashboard/news/' + next.id);
+      if (!item) window.history.replaceState(null, '', hrefOf(next.id));
+      onSaved(next);
       return next;
     });
 
@@ -382,7 +441,8 @@ function Editor({ initial }: { initial: NewsItem | null }) {
   async function openCrop() {
     setError(null);
     try {
-      const f = source ?? (item ? await fetchNewsCover(item.id) : null);
+      const from = item?.id ?? story;
+      const f = source ?? (from ? await fetchNewsCover(from) : null);
       setSource(f);
       setCropping(f);
     } catch (e) {
@@ -396,7 +456,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
     setBusy(true);
     try {
       await deleteNews(item.id);
-      router.push('/dashboard/news');
+      onRemoved();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -414,7 +474,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
             <Button isIconOnly size="sm" variant="ghost" aria-label="Все новости" className="size-10 rounded-xl bg-white" onPress={() => router.push(LIST)} data-testid="news-back">
               <ArrowLeft size={18} />
             </Button>
-            {/* Язык — флагами, название — подсказкой ✳ 12.12.2026, просьба владельца продукта. */}
+            {/* Язык — флагами, название — подсказкой ✳ 12.12.2026, просьба владельца продукта; бледный — версии ещё нет. */}
             <div className="flex items-center gap-1.5 rounded-full bg-white px-1.5 py-1 max-md:py-1.5" role="group" aria-label="Язык">
               {LANGS.map(([l, label]) => (
                 <Tooltip key={l} delay={150} closeDelay={0}>
@@ -422,10 +482,11 @@ function Editor({ initial }: { initial: NewsItem | null }) {
                     isIconOnly
                     variant="ghost"
                     aria-label={label}
-                    aria-pressed={form.lang === l}
-                    onPress={() => set('lang')(l)}
-                    className={'size-6 min-w-6 rounded-full p-0 max-md:size-8 max-md:min-w-8 ' + (form.lang === l ? 'ring-2 ring-neutral-900 ring-offset-1' : 'opacity-45 hover:opacity-100')}
+                    aria-pressed={lang === l}
+                    onPress={() => onLang(l)}
+                    className={'size-6 min-w-6 rounded-full p-0 max-md:size-8 max-md:min-w-8 ' + (lang === l ? 'ring-2 ring-neutral-900 ring-offset-1' : ids[l] ? '' : 'opacity-35 hover:opacity-100')}
                     data-testid={'news-lang-' + l}
+                    data-exists={String(!!ids[l])}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- флаг из public/flags (flag-icons, MIT) */}
                     <img src={`/flags/${FLAG[l]}.svg`} alt="" className="size-full rounded-full" />
@@ -560,7 +621,7 @@ function Editor({ initial }: { initial: NewsItem | null }) {
       <AlertSheet isOpen={confirm} onOpenChange={(open) => !open && setConfirm(false)} testId="news-confirm">
         <AlertDialog.Header>
           <AlertDialog.Icon status="danger" />
-          <AlertDialog.Heading>Удалить новость?</AlertDialog.Heading>
+          <AlertDialog.Heading>{Object.keys(ids).length > 1 ? `Удалить версию «${LANG_LABEL[lang]}»?` : 'Удалить новость?'}</AlertDialog.Heading>
         </AlertDialog.Header>
         <AlertDialog.Body>
           <p className="m-0 text-[14px]">{item?.title}</p>

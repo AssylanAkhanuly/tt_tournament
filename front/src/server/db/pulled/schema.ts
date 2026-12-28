@@ -1514,7 +1514,9 @@ export const siteNews = pgTable("site_news", {
 	readers: integer().default(0).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	storyId: uuid("story_id").defaultRandom().notNull(),
 }, (table) => [
+	uniqueIndex("site_news_story_lang_idx").using("btree", table.storyId.asc().nullsLast().op("uuid_ops"), table.lang.asc().nullsLast().op("text_ops")),
 	index("site_news_feed_idx").using("btree", table.isPublished.asc().nullsLast().op("bool_ops"), table.publishedOn.desc().nullsFirst().op("date_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	uniqueIndex("site_news_source_idx").using("btree", table.source.asc().nullsLast().op("text_ops"), table.sourceId.asc().nullsLast().op("int4_ops")).where(sql`((source)::text <> ''::text)`),
 	foreignKey({

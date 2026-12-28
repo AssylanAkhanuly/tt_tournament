@@ -82,6 +82,33 @@ describe('fields', () => {
     expect(renamed.data).toMatchObject({ title: 'Итоги сезона', slug: 'itogi' });
   });
 
+  it('language versions are one post in the list, published together from it', async () => {
+    const w = await world();
+    const ru = await w.create({ title: 'Сезон завершился', published_on: '2026-12-27' });
+    const kz = await w.create({ title: 'Маусым аяқталды', published_on: '2026-12-28', lang: 'kz', story: ru.data.id });
+    await w.create({ title: 'Другая', published_on: '2026-12-01' });
+    expect((await w.create({ title: 'Екінші', published_on: '2026-12-28', lang: 'kz', story: ru.data.id })).data.lang).toEqual(['Версия на этом языке уже есть.']);
+
+    const list = async (query = '') => (await callJson(routes.listRoute, { user: w.admin.id, url: 'http://test/api/site/news/' + query })).data;
+    const all = await list();
+    expect(all.count).toBe(2);
+    expect(all.totals).toEqual({ published: 0, draft: 2 });
+    expect(all.results.map((n: { title: string }) => n.title)).toEqual(['Сезон завершился', 'Другая']);
+    // Поиск по казахскому заголовку находит ту же новость; отбор по языку — саму версию.
+    expect((await list('?q=' + encodeURIComponent('маусым'))).results.map((n: { id: string }) => n.id)).toEqual([ru.data.id]);
+    expect((await list('?lang=kz')).results.map((n: { id: string }) => n.id)).toEqual([kz.data.id]);
+
+    await w.publish(kz.data.id, true);
+    expect((await list('?state=published')).results.map((n: { id: string }) => n.id)).toEqual([ru.data.id]);
+    expect(await newsArticle(db(), ru.data.slug)).toBeNull();
+    await callJson(routes.publishRoute, { user: w.admin.id, method: 'POST', body: { published: true, all: true }, params: { id: ru.data.id } });
+    expect((await newsArticle(db(), ru.data.slug))?.title).toBe('Сезон завершился');
+    expect((await list()).totals).toEqual({ published: 1, draft: 1 });
+
+    const detail = await callJson(routes.detailRoute, { user: w.admin.id, params: { id: kz.data.id } });
+    expect(detail.data.versions.map((v: { lang: string }) => v.lang)).toEqual(['ru', 'kz']);
+  });
+
   it('the feed is newest first, Russian only, searchable by title', async () => {
     const w = await world();
     for (const [title, day, lang] of [['Старая', '2025-01-01', 'ru'], ['Новая', '2026-11-29', 'ru'], ['Қазақша', '2026-11-30', 'kz']] as const) {
