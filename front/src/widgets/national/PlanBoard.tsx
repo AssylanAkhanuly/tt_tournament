@@ -86,7 +86,6 @@ export function FormDialog({
     <Modal state={state}>
       {trigger}
       <ModalSheet size="sm" testId={testId}>
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">{title}</Modal.Heading>
         </Modal.Header>

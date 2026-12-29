@@ -191,7 +191,6 @@ export function RefereeDrawer({
   return (
     // Без обёртки-триггера: карточку открывает строка таблицы, а не кнопка.
     <ModalSheet isOpen={userId !== null} onOpenChange={(open) => !open && onClose()} testId="referee-drawer">
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">Судья</Modal.Heading>
           </Modal.Header>

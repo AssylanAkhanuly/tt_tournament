@@ -186,7 +186,6 @@ export function DocumentReviewPanel({ doc, catalog, onClose, onDecided, onOpenRe
 }) {
   return (
     <ModalSheet size="md" testId="review-panel" isOpen={doc !== null} onOpenChange={(v) => !v && onClose()}>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header className="border-b border-neutral-200 pb-4">
         <Modal.Heading className="text-lg font-semibold">Документ</Modal.Heading>
       </Modal.Header>

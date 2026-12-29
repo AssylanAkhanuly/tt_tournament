@@ -106,7 +106,6 @@ export function AgeCategoriesDialog({
       </Button>
       )}
       <ModalSheet size="lg" testId="age-categories-dialog">
-        <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Возрастные категории</Modal.Heading>
         </Modal.Header>

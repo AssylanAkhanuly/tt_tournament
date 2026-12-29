@@ -65,7 +65,6 @@ function ExamDialog({ memberId, exam, onSaved, trigger }: { memberId: string; ex
     <Modal state={state}>
       {trigger}
       <ModalSheet size="sm" testId="umo-exam">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">{exam ? 'Осмотр ' + dmy(exam.date) : 'Новый осмотр'}</Modal.Heading>
         </Modal.Header>

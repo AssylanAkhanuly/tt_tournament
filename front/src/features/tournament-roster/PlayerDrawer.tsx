@@ -69,7 +69,6 @@ export function PlayerDrawer({
           onClose();
         }
       }} testId="player-drawer">
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">Спортсмен</Modal.Heading>
           </Modal.Header>

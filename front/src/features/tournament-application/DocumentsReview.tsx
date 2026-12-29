@@ -29,7 +29,6 @@ export function DocumentsReview({ tournamentId }: { tournamentId: string }) {
         <Files size={16} /> Документы заявок · {list.length}
       </Button>
       <ModalSheet size="md" testId="documents-review" isOpen={open} onOpenChange={setOpen}>
-        <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Документы заявок</Modal.Heading>
         </Modal.Header>

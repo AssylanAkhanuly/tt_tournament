@@ -17,11 +17,14 @@ export function StatTiles({ children }: { children: ReactNode }) {
 }
 
 /** Панель сводки: заголовок и содержимое (список, таблица). */
-export function Panel({ title, actions, children, testId }: { title: string; actions?: ReactNode; children: ReactNode; testId?: string }) {
+export function Panel({ title, badge, actions, children, testId }: { title: string; badge?: ReactNode; actions?: ReactNode; children: ReactNode; testId?: string }) {
   return (
     <section className="flex min-w-0 flex-col rounded-xl border border-neutral-200 bg-white" data-testid={testId}>
       <div className="flex min-h-12 items-center justify-between gap-3 border-b border-neutral-200 px-4 py-2">
-        <h2 className="m-0 text-[0.875rem] font-semibold">{title}</h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h2 className="m-0 text-[0.875rem] font-semibold">{title}</h2>
+          {badge}
+        </div>
         {actions}
       </div>
       {children}

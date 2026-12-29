@@ -21,7 +21,6 @@ export function ImportListDialog({
 }) {
   return (
     <ModalSheet isOpen={isOpen} onOpenChange={onOpenChange} size="lg" testId="import-dialog">
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">Загрузить из Excel</Modal.Heading>
       </Modal.Header>

@@ -61,7 +61,6 @@ export function CorrectionDialog({
         <PenLine size={15} /> Редактировать
       </Button>
       <ModalSheet size="sm" className="rounded-xl" testId="correction-dialog">
-            <Modal.CloseTrigger aria-label="Закрыть" />
             <Modal.Header>
               <Modal.Heading className="text-lg font-semibold">Редактировать рейтинг</Modal.Heading>
               <p className="text-[13px] text-neutral-500">{name}</p>

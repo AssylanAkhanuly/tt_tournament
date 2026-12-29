@@ -54,7 +54,6 @@ function Shell({ title, error, ready, busy, onSubmit, onClose, children }: {
 }) {
   return (
     <>
-      <Modal.CloseTrigger />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">{title}</Modal.Heading>
       </Modal.Header>

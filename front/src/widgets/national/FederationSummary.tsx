@@ -149,7 +149,6 @@ export function FederationSummary() {
         rowProps={(g) => ({ 'data-testid': 'summary-row', 'data-event': g.event.title })}
       />
       <ModalSheet isOpen={open !== null} onOpenChange={(o) => !o && setOpenId(null)} size="lg" testId="summary-drawer">
-            <Modal.CloseTrigger aria-label="Закрыть" />
             <Modal.Header>
               <Modal.Heading className="text-lg font-semibold">Сводный рапорт</Modal.Heading>
             </Modal.Header>

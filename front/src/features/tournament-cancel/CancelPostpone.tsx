@@ -89,7 +89,6 @@ export function CancelPostpone({ t, onChanged }: { t: TournamentSummary; onChang
         ]}
       />
       <ModalSheet isOpen={open} onOpenChange={(v) => !v && close()} testId="cancel-dialog">
-        <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>
           <Modal.Heading>{t.name}</Modal.Heading>
         </Modal.Header>

@@ -189,7 +189,6 @@ function SupportDialog({ draft, set }: { draft: Draft; set: (f: (d: Draft) => Dr
       </Button>
       {/* Шире обычного окна: выраженность — в одну строку, заметка рядом ✳ (06.12.2026). */}
       <ModalSheet size="lg" className="rounded-xl sm:max-w-[min(64rem,calc(100vw-2rem))]" testId="umo-support-dialog">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Опора и движение</Modal.Heading>
         </Modal.Header>

@@ -48,7 +48,6 @@ export function GrantRoleDialog({
 
   return (
     <ModalSheet isOpen={isOpen} onOpenChange={(open) => !open && close()} testId="grant-dialog">
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading>Выдать роль</Modal.Heading>
         <p className="m-0 text-[13px] text-neutral-500">{user.name}</p>

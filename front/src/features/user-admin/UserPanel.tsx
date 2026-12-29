@@ -95,7 +95,6 @@ export function UserPanel({
             onClose();
           }
         }} size="lg" testId="user-panel">
-            <Modal.CloseTrigger aria-label="Закрыть" />
             <Modal.Header>
               <Modal.Heading className="flex items-center gap-2 text-lg font-semibold">
                 <span className="min-w-0 truncate" data-testid="user-panel-name">

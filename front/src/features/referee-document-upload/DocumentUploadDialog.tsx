@@ -76,7 +76,6 @@ export function DocumentUploadDialog({ catalog, isOpen, onOpenChange, onCreated,
 
   return (
     <ModalSheet isOpen={isOpen} onOpenChange={close} testId="upload-dialog">
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading>Новый документ</Modal.Heading>
       </Modal.Header>

@@ -63,7 +63,6 @@ export function TemplateVersions({ template }: { template: DocumentTemplate }) {
         <Tooltip.Content>Версии</Tooltip.Content>
       </Tooltip>
       <ModalSheet size="md" testId="template-versions">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">{template.title}</Modal.Heading>
         </Modal.Header>

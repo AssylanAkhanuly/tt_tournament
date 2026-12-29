@@ -292,7 +292,6 @@ export function RefereeProfile({ userId, tournamentHref, actions, side, dialogs,
       </div>
       {dialogs && (
         <ModalSheet size="lg" isOpen={section !== null} onOpenChange={(v) => !v && setSection(null)} testId={section ? 'profile-dialog-' + section : undefined}>
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">
               {section === 'journal' ? 'Журнал начислений' : section === 'documents' ? 'Документы' : 'История судейства'}

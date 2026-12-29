@@ -17,14 +17,16 @@ export function Stepper({
   onPick?: (i: number) => void;
   testId?: string;
 }) {
+  // Больше пяти на телефоне не помещаются с подписями — там подписан только текущий ✳ 29.12.2026.
+  const tight = steps.length > 5;
   return (
-    <ol className="flex items-start" data-testid={testId} data-step={current}>
+    <ol className="m-0 flex list-none items-start p-0" data-testid={testId} data-step={current}>
       {steps.map((label, i) => {
         const done = i < current, on = i === current;
         return (
           <Fragment key={label}>
-            {i > 0 && <li aria-hidden className={(steps.length > 3 ? '-mx-[1.25rem] ' : '-mx-[1.75rem] ') + 'mt-[1.0625rem] h-0.5 flex-1 rounded-full ' + (i <= current ? 'bg-qtt-teal' : 'bg-sky-950/15')} />}
-            <li className={'relative z-[1] flex shrink-0 flex-col items-center gap-1.5 text-center ' + (steps.length > 3 ? 'w-16' : 'w-24')} aria-current={on ? 'step' : undefined}>
+            {i > 0 && <li aria-hidden className={(steps.length > 3 ? '-mx-[1.25rem] ' : '-mx-[1.75rem] ') + (tight ? 'max-md:-mx-1 ' : '') + 'mt-[1.0625rem] h-0.5 flex-1 rounded-full ' + (i <= current ? 'bg-qtt-teal' : 'bg-sky-950/15')} />}
+            <li className={'relative z-[1] flex shrink-0 flex-col items-center gap-1.5 text-center ' + (steps.length > 3 ? 'w-16' : 'w-24') + (tight ? ' max-md:w-11' : '')} aria-current={on ? 'step' : undefined}>
               <button
                 type="button"
                 disabled={!done || !onPick}
@@ -38,7 +40,7 @@ export function Stepper({
               >
                 {done ? <Check size="1rem" strokeWidth={2.5} /> : i + 1}
               </button>
-              <span className={'text-[0.78125rem] leading-tight font-medium ' + (on ? 'text-qtt-teal' : 'text-neutral-700')}>{label}</span>
+              <span className={'text-[0.78125rem] leading-tight font-medium ' + (on ? 'whitespace-nowrap text-qtt-teal' : 'text-neutral-700' + (tight ? ' max-md:hidden' : ''))}>{label}</span>
             </li>
           </Fragment>
         );

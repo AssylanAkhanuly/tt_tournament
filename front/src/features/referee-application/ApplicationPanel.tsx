@@ -108,7 +108,6 @@ export function ApplicationPanel({ tournament, initial }: { tournament: Tourname
 
       {/* Без `Modal`-обёртки: окно открывает кнопка полосы, состояние ведём сами. */}
       <ModalSheet isOpen={dialog.isOpen} onOpenChange={dialog.setOpen} size="md" className="rounded-xl" testId="application-dialog">
-            <Modal.CloseTrigger aria-label="Закрыть" />
             <Modal.Header>
               <Modal.Heading className="text-lg font-semibold">Заявка на судейство</Modal.Heading>
             </Modal.Header>

@@ -93,7 +93,6 @@ export function AddMemberDialog({ onAdded }: { onAdded: () => void }) {
         <Plus size={16} /> Внести в сборную
       </Button>
       <ModalSheet size="md" tall testId="member-add">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Внести в сборную</Modal.Heading>
         </Modal.Header>

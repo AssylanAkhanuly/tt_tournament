@@ -109,7 +109,6 @@ export function ImageDialog({ save, kind, has, onChanged, children }: {
         size="md"
         testId={'image-dialog-' + kind}
       >
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">{shape.title}</Modal.Heading>
         </Modal.Header>

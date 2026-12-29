@@ -51,7 +51,6 @@ function GrantDialog({ row, onClose, onDone }: { row: ResultRow | null; onClose:
   }
   return (
     <ModalSheet size="sm" testId="attestation-grant" isOpen={row !== null} onOpenChange={(v) => !v && onClose()}>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">Добавить попытку</Modal.Heading>
       </Modal.Header>
@@ -169,7 +168,6 @@ function TopicDialog({ draft, onClose, onSaved }: { draft: TopicDraft | null; on
   }
   return (
     <ModalSheet size="sm" testId="attestation-topic-dialog" isOpen={draft !== null} onOpenChange={(v) => !v && (setD(null), onClose())}>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">{d?.id ? 'Тема' : 'Новая тема'}</Modal.Heading>
       </Modal.Header>
@@ -284,7 +282,6 @@ function QuestionDialog({ draft, topics, onClose, onSaved }: { draft: QuestionDr
   const close = () => (setD(null), onClose());
   return (
     <ModalSheet size="lg" testId="attestation-question-dialog" isOpen={draft !== null} onOpenChange={(v) => !v && close()}>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">{d?.id ? 'Вопрос' : 'Новый вопрос'}</Modal.Heading>
       </Modal.Header>

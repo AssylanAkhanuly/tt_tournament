@@ -107,7 +107,6 @@ export function InviteDialog({
 
   return (
     <ModalSheet isOpen={isOpen} onOpenChange={(open) => !open && close()} testId="invite-dialog">
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading>{issued ? 'Ссылка-приглашение' : 'Пригласить'}</Modal.Heading>
       </Modal.Header>

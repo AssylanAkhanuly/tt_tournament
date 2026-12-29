@@ -79,7 +79,6 @@ export function AuthorityBar({ tournamentId, onChange }: { tournamentId: string;
         </Button>
       )}
       <ModalSheet isOpen={logOpen} onOpenChange={setLogOpen} size="sm" testId="authority-log">
-        <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Журнал полномочий</Modal.Heading>
         </Modal.Header>

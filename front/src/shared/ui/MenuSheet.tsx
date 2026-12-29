@@ -81,6 +81,8 @@ export function ActionMenu({
   title,
   items,
   testId,
+  variant = 'tertiary',
+  size,
 }: {
   /** Содержимое кнопки (значок). */
   trigger: ReactNode;
@@ -89,6 +91,8 @@ export function ActionMenu({
   title: string;
   items: MenuItem[];
   testId?: string;
+  variant?: 'primary' | 'tertiary';
+  size?: 'sm';
 }) {
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
@@ -96,7 +100,7 @@ export function ActionMenu({
   if (narrow) {
     return (
       <>
-        <Button isIconOnly variant="tertiary" aria-label={ariaLabel} className="rounded-xl" data-testid={testId} onPress={() => setOpen(true)}>
+        <Button isIconOnly variant={variant} size={size} aria-label={ariaLabel} className="rounded-xl" data-testid={testId} onPress={() => setOpen(true)}>
           {trigger}
         </Button>
         <MenuSheet isOpen={open} onOpenChange={setOpen} title={title} sections={[{ items }]} testId="menu-sheet" />
@@ -106,7 +110,7 @@ export function ActionMenu({
 
   return (
     <Dropdown>
-      <Button isIconOnly variant="tertiary" aria-label={ariaLabel} className="rounded-xl" data-testid={testId}>
+      <Button isIconOnly variant={variant} size={size} aria-label={ariaLabel} className="rounded-xl" data-testid={testId}>
         {trigger}
       </Button>
       <Dropdown.Popover placement="bottom end" className="rounded-xl">

@@ -198,7 +198,6 @@ export function RecruitmentSettings({
     <Modal state={state}>
       <SettingsButton />
       <ModalSheet size="md" testId="tournament-settings-drawer">
-            <Modal.CloseTrigger aria-label="Закрыть" />
             {/* Черта под заголовком — заголовок отделён от настроек. */}
             <Modal.Header className="border-b border-neutral-200 pb-4">
               <Modal.Heading className="text-lg font-semibold">Настройки</Modal.Heading>

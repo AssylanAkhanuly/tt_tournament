@@ -86,7 +86,6 @@ function RecordDialog({ memberId, onAdded }: { memberId: string; onAdded: () => 
         <Plus size={16} /> Добавить запись
       </Button>
       <ModalSheet size="md" testId="medical-add">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Новая запись</Modal.Heading>
         </Modal.Header>

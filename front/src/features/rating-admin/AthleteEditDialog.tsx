@@ -103,7 +103,6 @@ export function AthleteEditDialog({
 
   return (
     <ModalSheet isOpen={isOpen} onOpenChange={onOpenChange} size="md" testId="athlete-edit-dialog">
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">Личные данные</Modal.Heading>
       </Modal.Header>

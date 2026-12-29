@@ -164,7 +164,6 @@ export function ApplicationDrawer({
   return (
     // Без обёртки-триггера: карточку открывает строка таблицы, а не кнопка.
     <ModalSheet isOpen={application !== null} onOpenChange={(open) => !open && onClose()} testId="application-drawer">
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">Заявка</Modal.Heading>
           </Modal.Header>

@@ -52,7 +52,6 @@ export function AddToBrigadeDialog({ tournamentId, referees, brigade, onAdded }:
         <Plus size={16} /> Добавить судью
       </Button>
       <ModalSheet size="sm" testId="brigade-add">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Судья в наряд</Modal.Heading>
         </Modal.Header>

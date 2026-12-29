@@ -17,9 +17,6 @@
 import {
   Button,
   Chip,
-  Description,
-  Label,
-  ListBox,
   Modal,
   SearchField,
   Spinner,
@@ -39,7 +36,7 @@ import {
 import { ModalSheet } from "@/shared/ui/ModalSheet";
 
 import { ApplicationDocuments } from "./ApplicationDocuments";
-import { PersonAvatar } from "@/shared/ui/PersonAvatar";
+import { PeopleList } from "@/shared/ui/PeopleList";
 import { Stepper } from "@/shared/ui/Stepper";
 
 /** Выдача с задержкой: запрос — когда ввод замер, а не на каждую букву. */
@@ -193,7 +190,6 @@ export function ApplicationDialog({
         testId="application-dialog"
         tall
       >
-        <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">
             Заявка на турнир
@@ -245,70 +241,29 @@ export function ApplicationDialog({
                 ) : !found.list ? (
                   <Spinner className="mx-auto my-6 block" />
                 ) : (
-                  <ListBox
-                    aria-label="Спортсмены"
-                    selectionMode="multiple"
-                    selectedKeys={selected}
-                    onSelectionChange={(keys) => {
-                      setSelected(
-                        new Set(
-                          [...(keys as Set<string | number>)].map(String),
-                        ),
-                      );
-                      setNames(
-                        (m) =>
-                          new Map([
-                            ...m,
-                            ...(found.list ?? []).map(
-                              (a) => [a.id, a.name] as [string, string],
-                            ),
-                          ]),
-                      );
+                  <PeopleList
+                    label="Спортсмены"
+                    people={found.list}
+                    selected={selected}
+                    onChange={(ids) => {
+                      setSelected(ids);
+                      setNames((m) => new Map([...m, ...(found.list ?? []).map((a) => [a.id, a.name] as [string, string])]));
                       setRefusal(null);
                     }}
-                    renderEmptyState={() => (
-                      <p
-                        className="py-6 text-center text-[13px] text-neutral-500"
-                        data-testid="application-empty"
-                      >
-                        Никого не найдено
-                      </p>
+                    details={details}
+                    refused={(a) => reasons.has(a.id)}
+                    extra={(a) => (
+                      <>
+                        {a.fee && <FeeChip fee={a.fee} year={a.feeYear} />}
+                        {reasons.has(a.id) && (
+                          <span className="text-[12px] text-red-600" data-testid="application-reason">
+                            {reasons.get(a.id)}
+                          </span>
+                        )}
+                      </>
                     )}
-                  >
-                    {found.list.map((a) => (
-                      <ListBox.Item
-                        key={a.id}
-                        id={a.id}
-                        textValue={a.name}
-                        className="gap-3 rounded-xl data-[selected=true]:bg-brand-50 data-[selected=true]:text-brand-900"
-                        data-testid="application-candidate"
-                        data-name={a.name}
-                        data-refused={reasons.has(a.id) || undefined}
-                      >
-                        <PersonAvatar
-                          name={a.name}
-                          src={a.avatar}
-                          id={a.id}
-                          sex={a.sex}
-                          size="md"
-                        />
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <Label>{a.name}</Label>
-                          <Description>{details(a)}</Description>
-                          {a.fee && <FeeChip fee={a.fee} year={a.feeYear} />}
-                          {reasons.has(a.id) && (
-                            <span
-                              className="text-[12px] text-red-600"
-                              data-testid="application-reason"
-                            >
-                              {reasons.get(a.id)}
-                            </span>
-                          )}
-                        </div>
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
+                    testId="application"
+                  />
                 )}
               </div>
             </>

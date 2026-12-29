@@ -146,7 +146,6 @@ export function AddToRosterDialog({
         <UserPlus size={16} /> Добавить
       </Button>
       <ModalSheet size="md" className="rounded-xl" testId="roster-dialog" tall>
-            <Modal.CloseTrigger aria-label="Закрыть" />
             <Modal.Header className="flex flex-col items-start gap-3">
               <Modal.Heading className="text-lg font-semibold">{TITLE[role]}</Modal.Heading>
               {steps.length > 1 && <Steps steps={steps} current={step} />}

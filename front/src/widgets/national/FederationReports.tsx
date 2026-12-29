@@ -106,7 +106,6 @@ function FederationDrawer({ report: r, onClose, onChanged }: { report: TravelRep
   };
   return (
     <ModalSheet isOpen={r !== null} onOpenChange={(open) => !open && onClose()} size="lg" testId="fed-report-drawer">
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">Рапорт</Modal.Heading>
           </Modal.Header>

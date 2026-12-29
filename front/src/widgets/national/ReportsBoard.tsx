@@ -154,7 +154,6 @@ function NewReportDialog({ onCreated }: { onCreated: () => void }) {
         <Plus size={16} /> Новый рапорт
       </Button>
       <ModalSheet size="md" tall testId="report-create">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Рапорт на командирование</Modal.Heading>
         </Modal.Header>
@@ -259,7 +258,6 @@ function ReportDrawer({ report, onClose, onChanged }: { report: TravelReport | n
   const r = report;
   return (
     <ModalSheet isOpen={r !== null} onOpenChange={(open) => !open && onClose()} size="lg" testId="report-drawer">
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">Рапорт</Modal.Heading>
           </Modal.Header>

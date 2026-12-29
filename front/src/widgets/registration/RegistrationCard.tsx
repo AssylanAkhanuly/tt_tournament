@@ -32,7 +32,6 @@ export function RegistrationCard({ r, onClose, onDecided }: { r: Registration; o
 
   return (
     <ModalSheet size="lg" testId="registration-card" isOpen onOpenChange={(v) => !v && onClose()}>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="flex flex-wrap items-center gap-2 text-lg font-semibold">
           {r.name}
