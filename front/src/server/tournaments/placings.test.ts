@@ -46,6 +46,20 @@ describe('placings of a double elimination net', () => {
   }, 60_000);
 });
 
+describe('placings of matches entered as a list', () => {
+  it('a list is not a final: no places, only wins and losses, best first', async () => {
+    const [a, b, c] = await Promise.all(['А', 'Б', 'В'].map((n) => player(n)));
+    const t = await tournament(a.id, { name: 'ЕЛНТ', status: 'finished', format: 'group_playoff' });
+    const played = (n: number, won: string, lost: string) =>
+      db().insert(tournamentsMatch).values(blankMatch({ tournamentId: t.id, roundNumber: 1, matchNumber: n, player1Id: won, player2Id: lost, score1: 3, score2: 0, winnerId: won, status: 'finished' }));
+    await played(1, c.id, a.id);
+    await played(2, c.id, b.id);
+    await played(3, a.id, b.id);
+    const rows = await placings(db(), (await reload(t.id))!);
+    expect(rows.map((r) => [r.player.id, r.place, r.wins, r.losses])).toEqual([[c.id, null, 2, 0], [a.id, null, 1, 1], [b.id, null, 0, 2]]);
+  });
+});
+
 describe('placings of an older single elimination net', () => {
   it('matches without sheet places: the final decides 1 and 2, semi-final losers share 3', async () => {
     const [a, b, c, d] = await Promise.all(['А', 'Б', 'В', 'Г'].map((n) => player(n)));

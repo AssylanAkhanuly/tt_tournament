@@ -233,7 +233,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
   const results: CompetitionPlacing[] = recorded.length
     ? recorded.map(({ p: part, name, prof }) => ({ place: part.place!, id: part.userId, name: fio(name), region: prof?.region ?? '', wins: 0, losses: 0 }))
     : live.status === 'finished' && (bracket || double || !bMatches.length)
-      ? (await placings(x, t)).map((r) => ({ place: r.place, id: r.player.id, name: fio(r.player.name), region: r.player.region, wins: r.wins, losses: r.losses }))
+      ? (await placings(x, t)).flatMap((r) => (r.place === null ? [] : [{ place: r.place, id: r.player.id, name: fio(r.player.name), region: r.player.region, wins: r.wins, losses: r.losses }]))
       : [];
   // Победы и поражения — по сыгранным матчам турнира (у записанных протоколом мест своих чисел нет).
   if (recorded.length) {

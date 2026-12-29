@@ -7,7 +7,8 @@
    Сверху — пьедестал: три плитки 2 · 1 · 3 с фото (фигура из профиля сборной, иначе фото профиля, иначе контур),
    первая выше и светлая, место — плашкой в углу, под плиткой — имя и регион. Ниже — таблица итоговых мест:
    место (призовые — плашкой), спортсмен, регион, победы–поражения; после завершения — рейтинг «было · изменение ·
-   стало» (как в таблице рейтинга). Внизу мелко — правки счёта, если были. */
+   стало» (как в таблице рейтинга). Матчи внесены списком (не сетка) ✳ (29.12.2026) — мест нет: ни пьедестала, ни
+   колонки «Место», порядок — по победам. Внизу мелко — правки счёта, если были. */
 
 import { Spinner } from '@heroui/react';
 
@@ -39,7 +40,7 @@ function Tile({ p, first = false }: { p: Placing | undefined; first?: boolean })
   // Нет ни фигуры, ни фото — контур, как у карточек игроков.
   const src = p ? (p.player.figure ?? p.player.avatar ?? placeholderFigure(p.player.id)) : null;
   return (
-    <div className="flex min-w-0 flex-col gap-2" data-testid="results-podium" data-place={p?.place}>
+    <div className="flex min-w-0 flex-col gap-2" data-testid="results-podium" data-place={p?.place ?? undefined}>
       <div className={'relative flex items-end overflow-hidden rounded-2xl ' + (first ? 'h-52 ' + FIRST : 'h-40 bg-neutral-100')}>
         {src && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -49,7 +50,7 @@ function Tile({ p, first = false }: { p: Placing | undefined; first?: boolean })
             className={'absolute inset-x-0 bottom-0 mx-auto h-[108%] ' + (p?.player.figure || !p?.player.avatar ? 'object-contain object-bottom' : 'w-full object-cover object-top')}
           />
         )}
-        {p && <Place n={p.place} className="absolute top-2.5 left-2.5 bg-white/90 shadow-xs" />}
+        {p?.place != null && <Place n={p.place} className="absolute top-2.5 left-2.5 bg-white/90 shadow-xs" />}
       </div>
       {p && (
         <span className="min-w-0 text-center leading-tight">
@@ -64,14 +65,14 @@ function Tile({ p, first = false }: { p: Placing | undefined; first?: boolean })
 type Row = Placing & { change?: { before: number; delta: number; after: number } };
 
 const BASE: DataColumn<Row>[] = [
-  { id: 'place', label: 'Место', className: 'w-20', sortValue: (r) => r.place, render: (r) => <Place n={r.place} /> },
+  { id: 'place', label: 'Место', className: 'w-20', sortValue: (r) => r.place, render: (r) => (r.place === null ? null : <Place n={r.place} />) },
   { id: 'player', label: 'Спортсмен', rowHeader: true, sortValue: (r) => r.player.name, render: (r) => <MatchPlayer person={r.player} /> },
   { id: 'region', label: 'Регион', sortValue: (r) => r.player.region || null, render: (r) => <span className="text-neutral-600">{r.player.region || '—'}</span> },
   {
     id: 'wl',
     label: 'Победы – поражения',
     align: 'right',
-    sortValue: (r) => r.wins - r.losses,
+    sortValue: (r) => r.wins * 1000 - r.losses,
     descFirst: true,
     render: (r) => (
       <span className="tabular-nums text-neutral-700">
@@ -109,6 +110,8 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
   const final = p.state === 'final';
   const changes = new Map(p.ratingChanges.map((c) => [c.player.id, c]));
   const rows: Row[] = p.placings.map((x) => ({ ...x, change: changes.get(x.player.id) }));
+  const placed = p.placings.some((x) => x.place !== null);
+  const base = placed ? BASE : BASE.filter((c) => c.id !== 'place');
   const at = (place: number) => p.placings.find((x) => x.place === place);
 
   return (
@@ -116,24 +119,26 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [&>*]:shrink-0" data-testid="protocol-view" data-state={p.state}>
       {p.placings.length > 0 ? (
         <>
-          <div className="mx-auto grid w-full max-w-3xl grid-cols-3 items-end gap-3 px-6 pt-8 pb-6 max-md:px-4" data-testid="results-podium-row">
-            <Tile p={at(2)} />
-            <Tile p={at(1)} first />
-            <Tile p={at(3)} />
-          </div>
+          {placed && (
+            <div className="mx-auto grid w-full max-w-3xl grid-cols-3 items-end gap-3 px-6 pt-8 pb-6 max-md:px-4" data-testid="results-podium-row">
+              <Tile p={at(2)} />
+              <Tile p={at(1)} first />
+              <Tile p={at(3)} />
+            </div>
+          )}
           {/* Обычный блок вокруг таблицы: `DataTable` заполняет родителя-колонку и прокручивается внутри себя — под
               пьедесталом от неё оставалась полоска, а заголовок уезжал. В блоке она растёт по строкам. */}
           <div>
           <DataTable
-            ariaLabel="Итоговые места"
+            ariaLabel={placed ? 'Итоговые места' : 'Результаты'}
             testId="results-table"
             rows={rows}
-            columns={final && p.isRating ? [...BASE, ...RATING] : BASE}
+            columns={final && p.isRating ? [...base, ...RATING] : base}
             getId={(r) => r.player.id}
-            defaultSort={{ column: 'place', direction: 'ascending' }}
+            defaultSort={placed ? { column: 'place', direction: 'ascending' } : { column: 'wl', direction: 'descending' }}
             pageSize={100}
             empty="Мест нет"
-            rowProps={(r) => ({ 'data-testid': 'results-row', 'data-place': String(r.place) })}
+            rowProps={(r) => ({ 'data-testid': 'results-row', ...(r.place === null ? {} : { 'data-place': String(r.place) }) })}
           />
           </div>
         </>

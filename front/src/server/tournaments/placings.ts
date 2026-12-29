@@ -16,10 +16,14 @@ import { peopleExtras } from './scoring';
    делят 3-е, четвертьфиналов — 5-е, круга k от финала — 2^k + 1 (как принято в настольном теннисе). Кто в сетку не
    вышел — дальше, по месту в группе: все третьи места групп делят одно место, за ними четвёртые и т. д.; внутри —
    очки, победы, разница партий. Без сетки (одна группа) — места группы. Ручной ввод результатов мест не даёт.
+   Матчи, внесённые списком ✳ (29.12.2026, замечание федерации): не сетка — в последнем круге не один матч; мест такой
+   список не даёт (`place: null`), остаются победы и поражения. Раньше весь список считался финалом, и каждый
+   получал 1 или 2 по своему последнему матчу.
    Сетка «до двух поражений» ✳ (04.12.2026) — места по последней встрече игрока (`bracketGraph.finalPlaces`). */
 
 export type Placing = {
-  place: number;
+  /** `null` — турнир мест не даёт (матчи внесены списком). */
+  place: number | null;
   player: { id: string; name: string; avatar: string | null; region: string; figure: string | null };
   wins: number;
   losses: number;
@@ -38,20 +42,22 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
   // даёт последняя встреча игрока (`finalPlaces`: победитель встречи без продолжения — `place_lo`, проигравший —
   // `place_hi`; у 16 два третьих места, как на листе федерации).
   const ms = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
-  if (isSheetBracket(t.format, ms)) {
+  const sheet = isSheetBracket(t.format, ms);
+  const last = Math.max(0, ...ms.map((m) => m.roundNumber));
+  const list = !sheet && ms.filter((m) => m.roundNumber === last && !m.isConsolation).length > 1;
+  if (sheet || list) {
     for (const m of ms) {
       if (!m.winnerId || !m.player1Id || !m.player2Id) continue;
       add(won, m.winnerId);
       add(lost, m.winnerId === m.player1Id ? m.player2Id : m.player1Id);
     }
-    const got = [...finalPlaces(ms)];
+    const got = sheet ? [...finalPlaces(ms)] : [];
     // «До одного поражения» (лист 32-1 на 32 позиции): при неполной сетке места листа идут с пропусками (полоса
     // проигравших первого круга — 17…32 и при восьми участниках) — места занимаются подряд в их порядке ✳
     // (07.12.2026; правило **наше**, в книге его нет).
     if (t.format === 'single_elimination') got.sort((a, b) => a[1] - b[1]).forEach((e, i) => (e[1] = i + 1));
     for (const [id, p] of got) place.set(id, p);
   } else if (ms.length) {
-    const last = Math.max(...ms.map((m) => m.roundNumber));
     for (const m of ms) {
       if (!m.winnerId) continue;
       const loser = m.player1Id === m.winnerId ? m.player2Id : m.player1Id;
@@ -74,7 +80,7 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
     won.set(p.userId, (won.get(p.userId) ?? 0) + p.wins);
     lost.set(p.userId, (lost.get(p.userId) ?? 0) + p.losses);
   }
-  const rest = parts.filter((p) => !place.has(p.userId)).sort((a, b) => groupPlace.get(a.userId)! - groupPlace.get(b.userId)! || compare(a, b));
+  const rest = list ? [] : parts.filter((p) => !place.has(p.userId)).sort((a, b) => groupPlace.get(a.userId)! - groupPlace.get(b.userId)! || compare(a, b));
   let next = place.size + 1;
   for (let i = 0; i < rest.length; ) {
     const gp = groupPlace.get(rest[i].userId);
@@ -90,7 +96,7 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
     i += j;
   }
 
-  const ids = [...place.keys()];
+  const ids = list ? [...new Set([...won.keys(), ...lost.keys()])] : [...place.keys()];
   if (!ids.length) return [];
   const users = new Map((await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]));
   const extras = await peopleExtras(x, ids);
@@ -100,11 +106,11 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
       const u = users.get(id)!;
       const e = extras.get(id) ?? {};
       return {
-        place: place.get(id)!,
+        place: place.get(id) ?? null,
         player: { id, name: u.name, avatar: fileUrl(u.avatar), region: e.region ?? '', figure: e.figure ?? null },
         wins: won.get(id) ?? 0,
         losses: lost.get(id) ?? 0,
       };
     })
-    .sort((a, b) => a.place - b.place || a.player.name.localeCompare(b.player.name, 'ru'));
+    .sort((a, b) => (a.place ?? 0) - (b.place ?? 0) || (list ? b.wins - a.wins || a.losses - b.losses : 0) || a.player.name.localeCompare(b.player.name, 'ru'));
 }

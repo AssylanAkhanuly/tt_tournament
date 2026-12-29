@@ -1127,7 +1127,8 @@ export type TournamentProtocol = {
   placings: Placing[];
 };
 export type Placing = {
-  place: number;
+  /** `null` — турнир мест не даёт (матчи внесены списком). */
+  place: number | null;
   player: { id: string; name: string; avatar: string | null; region: string; figure: string | null };
   wins: number;
   losses: number;

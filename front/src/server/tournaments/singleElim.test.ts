@@ -86,10 +86,10 @@ describe('single elimination with all places (sheet 32-1) in the database', () =
     expect([...losses.values()].every((n) => n === 1)).toBe(true);
     expect(losses.has(players[0])).toBe(false);
     const got = await placings(db(), (await reload(t.id))!);
-    expect(got.map((p) => p.place).sort((a, b) => a - b)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
+    expect(got.map((p) => p.place).sort((a, b) => a! - b!)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
     // Сильнейший всегда выигрывает: по посеву полуфиналы 1 — 4 и 2 — 3, медали — посевы 1…4 по порядку. Ниже места
     // зависят от того, кто с кем сошёлся в полосе, — с посевом не совпадают и не обязаны.
-    const top = got.filter((p) => p.place <= 4).sort((a, b) => a.place - b.place).map((p) => seedOf.get(p.player.id));
+    const top = got.filter((p) => p.place! <= 4).sort((a, b) => a.place! - b.place!).map((p) => seedOf.get(p.player.id));
     expect(top).toEqual([1, 2, 3, 4]);
   }, 180_000);
 
@@ -98,13 +98,13 @@ describe('single elimination with all places (sheet 32-1) in the database', () =
     expect((await rows(t.id)).filter((m) => m.status === IN_PROGRESS && m.player1Id && m.player2Id).map((m) => m.matchNumber)).toEqual([29, 30]);
     await playAll(t.id, new Map(players.map((p, i) => [p, i + 1])));
     const got = await placings(db(), (await reload(t.id))!);
-    expect(got.map((p) => p.place).sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
+    expect(got.map((p) => p.place).sort((a, b) => a! - b!)).toEqual([1, 2, 3, 4]);
   }, 120_000);
 
   it('20 players: places go 1…20 without gaps', async () => {
     const { t, players } = await netOf(20);
     await playAll(t.id, new Map(players.map((p, i) => [p, i + 1])));
     const got = await placings(db(), (await reload(t.id))!);
-    expect(got.map((p) => p.place).sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    expect(got.map((p) => p.place).sort((a, b) => a! - b!)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
   }, 180_000);
 });
