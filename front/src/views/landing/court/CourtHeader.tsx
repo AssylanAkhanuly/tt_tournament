@@ -2,7 +2,7 @@
 
 /* Шапка сайта ✳ 28.12.2026 (замечание федерации и просьба владельца продукта: «знак — слева, одна шапка, которая закреплена,
    у самого верха, баннер — под ней») — белая полоса во всю ширину, вверху страницы и при прокрутке та же: знак слева (ведёт на главную, сюда прилетает знак заставки —
-   `data-logo-target`), разделы поровну по ширине, справа «Войти». До того вверху стояли стеклянные кнопки по сторонам от знака в
+   `data-logo-target`), справа — разделы один за другим и «Войти» (✳ 29.12.2026, замечание федерации: «сдвинуть направо»; до того — поровну по ширине). До того вверху стояли стеклянные кнопки по сторонам от знака в
    «язычке», а полоса появлялась при прокрутке. На телефоне разделы — в меню. Раздел с подпунктами (`MENUS`) по нажатию
    открывает их список (`SectionMenu`). */
 
@@ -130,7 +130,7 @@ export function CourtHeader() {
         <Link href="/" aria-label="На главную" className="mr-auto shrink-0 rounded-[0.75rem] px-3 py-1 outline-offset-2 outline-sky-950 focus-visible:outline-2 lg:mr-2 xl:mr-6" data-testid="site-home">
           <span className="block" data-logo-target><QttLogoAnimated light className="block h-8 w-auto text-sky-950 xl:h-11" /></span>
         </Link>
-        <span className="hidden flex-1 items-center justify-between gap-1 lg:flex xl:mr-6">
+        <span className="hidden flex-1 items-center justify-end gap-1 lg:mr-2 lg:flex xl:mr-3 xl:gap-2">
           {NAV.map(([href, label], i) => {
             const cls = `inline-flex ${LINK} ${BIG} ${here(href, path) ? ON : OFF}`;
             const align = i < NAV.length / 2 ? 'start' : 'end';

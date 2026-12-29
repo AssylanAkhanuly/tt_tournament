@@ -1,5 +1,5 @@
 /* Подвал сайта ✳ 20.12.2026 (образец — dribbble.com/shots/27822301): знак, разделы, контакты, соцсети значками. Один на главную
-   и остальные страницы; контакты и ссылки — настройки сайта («Сайт → Контакты»). */
+   и остальные страницы; контакты и ссылки — настройки сайта («Сайт → Контакты»). ✳ 29.12.2026 (замечание федерации) под знаком — полное название, без цветных плашек. */
 
 import Link from 'next/link';
 
@@ -8,7 +8,6 @@ import type { SiteSettings } from '@/server/site/settings';
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
 import { LOGO } from './parts';
 
-const MARK = 'rounded-full bg-(--pv-mark) px-3 text-(--pv-on-mark)';
 const FOOT_TITLE = 'mb-2 text-[1.125rem] font-medium text-sky-950';
 // ✳ 24.12.2026 — по структуре сайта федерации: «Федерация» — история, руководство, документы, партнёры; «Спорт» — новости и
 // медиа, мероприятия, спортсмены, рейтинг.
@@ -25,7 +24,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
         <div className="flex flex-col justify-between gap-12">
           {/* eslint-disable-next-line @next/next/no-img-element -- знак из кита */}
           <img src={LOGO} alt="QAZ TABLE TENNIS" className="h-14 w-fit" />
-          <p className="m-0 max-w-sm text-[1.625rem] leading-[1.35] font-medium tracking-[-0.04em]"><span className={MARK}>Настольный теннис</span> Республики <span className={MARK}>Казахстан</span></p>
+          <p className="m-0 max-w-sm text-[1.5rem] leading-[1.3] font-medium tracking-[-0.03em] text-balance text-sky-950" data-testid="footer-name">Федерация настольного тенниса Республики Казахстан</p>
         </div>
         <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{SPORT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
         <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}>Федерация</span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
