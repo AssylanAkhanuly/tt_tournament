@@ -7,7 +7,7 @@
 
 import { hallPhoto } from '@/shared/lib/hallPhoto';
 import type { CalendarItem } from '@/server/site/calendarModel';
-import { DIVISION_TEAM, isDivision } from '@/shared/lib/divisions';
+import { DIVISION_SPORT, isDivision } from '@/shared/lib/divisions';
 
 import { CalendarFilter } from './CalendarMonths';
 import { byMonth, monthLabel, noteOf, type Params } from './calendarParts';
@@ -30,7 +30,7 @@ export function CompetitionsListView({ items, params, month: picked, regions }: 
   const filtered = Object.values(params).some(Boolean);
   return (
     <SiteFrame testId="site-competitions-list">
-      <PageHero title="Соревнования" note={isDivision(params.division) ? <span data-testid="competitions-team">{DIVISION_TEAM[params.division]}</span> : undefined} />
+      <PageHero title="Соревнования" note={isDivision(params.division) ? <span data-testid="competitions-team">{DIVISION_SPORT[params.division]}</span> : undefined} />
       <Toolbar>
         <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Название соревнования" testId="competitions-search" keep={{ ...params, q: undefined, page: undefined, month }} />
         <CalendarFilter

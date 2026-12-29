@@ -45,12 +45,6 @@ export const TEAM_TITLE: Record<TeamKey, string> = {
   cadet: 'Кадетская команда (до 15/13 лет)',
 };
 
-export const DIVISION_TITLE: Record<Division, string> = {
-  main: 'Национальная команда',
-  para: 'Пара-национальная команда',
-  deaf: 'Сурдо-национальная команда',
-};
-
 export type TeamAchievement = { place: number; tournamentId: string; tournament: string; year: number | null };
 
 export type TeamAthlete = {

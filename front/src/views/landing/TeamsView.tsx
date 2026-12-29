@@ -9,8 +9,8 @@
 import Link from 'next/link';
 
 import { db } from '@/server/db/client';
-import { DIVISION_TITLE, nationalTeams, TEAM_KEYS, type Team, type TeamKey } from '@/server/site/teams';
-import type { Division } from '@/shared/lib/divisions';
+import { nationalTeams, TEAM_KEYS, type Team, type TeamKey } from '@/server/site/teams';
+import { DIVISION_SPORT, type Division } from '@/shared/lib/divisions';
 import { placeholderFigure } from '@/shared/lib/figure';
 
 import { INNER } from './court/courtStyles';
@@ -79,7 +79,7 @@ export function TeamsView({ team, q }: { team: Team; q: string }) {
     <SiteFrame testId="site-teams">
       {/* ✳ 25.12.2026 (просьба владельца продукта) вкладки «Национальная · Пара · Сурдо» и «Основная · Юношеская · Кадетская» на снимке
           сняты: команду выбирают в меню «Спортсмены» шапки, ✳ 28.12.2026 возраст — в «Фильтре» под снимком, выбранный — под заголовком. */}
-      <PageHero title={DIVISION_TITLE[team.division]} note={age && <span data-testid="team-age">{AGES.options.find(([v]) => v === age)?.[1]}</span>} />
+      <PageHero title={DIVISION_SPORT[team.division]} note={age && <span data-testid="team-age">{AGES.options.find(([v]) => v === age)?.[1]}</span>} />
       <Toolbar>
         <HeroSearch action={base} q={q} placeholder="Поиск по имени" testId="team-search" submitTestId="team-search-submit" keep={{ team: age }} />
         <SiteFilterMenu groups={[AGES]} base={base} params={{ team: age, q: q || undefined }} testId="team-filter" />

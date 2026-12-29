@@ -123,7 +123,7 @@ test('«Календарь»: месяц листается в адресе, о�
 
   // Команда — в адресе (подменю «Календарь соревнований ›») ✳ 27.12.2026: турнир основной команды в «Пара» не виден.
   await page.goto('/calendar?category=other&division=para');
-  await expect(page.locator('[data-testid="division-tab"][aria-current="page"]')).toHaveText('Пара настольный теннис');
+  await expect(page.locator('[data-testid="division-tab"][aria-current="page"]')).toHaveText('Паранастольный теннис');
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
   await page.goto('/calendar?category=other&division=main');
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);
@@ -229,7 +229,7 @@ test('«Сборные»: карточки по возрастным групп�
   await expect(page.locator('[data-testid="team-athlete"]').filter({ hasText: String(stamp) })).toHaveCount(0);
   // В меню — только команды, возрастов нет ✳ 28.12.2026.
   await page.locator('[data-testid="site-section-menu"][data-section="Спортсмены"]').click();
-  await expect(page.getByTestId('site-nested-link')).toHaveText(['Национальная команда', 'Пара-национальная команда', 'Сурдо-национальная команда']);
+  await expect(page.getByTestId('site-nested-link')).toHaveText(['Настольный теннис', 'Паранастольный теннис', 'Сурдонастольный теннис']);
   await page.locator('[data-testid="site-nested-link"][data-href="/teams/para"]').click();
   await page.waitForURL((u) => u.pathname === '/teams/para');
   await pickAge(page, 'cadet');

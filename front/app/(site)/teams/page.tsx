@@ -9,7 +9,7 @@ import { teamPage } from '@/views/landing/TeamsView';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: 'Национальная команда — Федерация настольного тенниса Республики Казахстан' };
+export const metadata: Metadata = { title: 'Спортсмены — Федерация настольного тенниса Республики Казахстан' };
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ team?: string; q?: string }> }) {
   return teamPage('main', await searchParams);

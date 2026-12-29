@@ -54,10 +54,10 @@ test('«Соревнования › Календарь соревнований
   await page.locator('[data-testid="site-section-menu"][data-section="Соревнования"]').click();
   await page.getByTestId('site-section-link').filter({ hasText: 'Календарь соревнований' }).click();
   await expect(page).toHaveURL(/\/calendar$/);
-  await expect(page.getByTestId('division-tab')).toHaveText(['Настольный теннис', 'Пара настольный теннис', 'Сурдо настольный теннис']);
+  await expect(page.getByTestId('division-tab')).toHaveText(['Настольный теннис', 'Паранастольный теннис', 'Сурдонастольный теннис']);
   await page.locator('[data-testid="division-tab"][data-division="para"]').click();
   await expect(page).toHaveURL(/\/calendar\?division=para$/);
-  await expect(page.locator('[data-testid="division-tab"][aria-current="page"]')).toHaveText('Пара настольный теннис');
+  await expect(page.locator('[data-testid="division-tab"][aria-current="page"]')).toHaveText('Паранастольный теннис');
 });
 
 test('знак в шапке ведёт на главную, шапка остаётся при прокрутке', async ({ page }) => {
@@ -82,10 +82,10 @@ test.describe('телефон', () => {
     await page.getByTestId('site-menu').click();
     const menu = page.getByRole('dialog', { name: 'Разделы сайта' });
     await expect(menu.getByRole('link')).toHaveText([
-      'История / О нас', 'Руководство', 'Документы · Основная', 'Документы · Пара', 'Документы · Сурдо', 'Контактная информация',
+      'История / О нас', 'Руководство', 'Документы', 'Контактная информация',
       'Статьи', 'Обзоры и видео', 'Фотогалерея',
-      'Календарь · Основная', 'Календарь · Пара', 'Календарь · Сурдо', 'Главные республиканские турниры', 'Открытые республиканские турниры', 'Евразийская лига настольного тенниса',
-      'Национальная команда', 'Пара-национальная команда', 'Сурдо-национальная команда',
+      'Календарь соревнований', 'Евразийская лига настольного тенниса',
+      'Настольный теннис', 'Паранастольный теннис', 'Сурдонастольный теннис',
       'Игроки', 'Судьи',
     ]);
     await page.keyboard.press('Escape');
