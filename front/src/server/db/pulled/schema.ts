@@ -1,4 +1,4 @@
-import { pgTable, index, unique, varchar, timestamp, boolean, uuid, foreignKey, check, bigint, integer, text, smallint, date, jsonb, numeric, uniqueIndex } from "drizzle-orm/pg-core"
+import { pgTable, index, unique, varchar, timestamp, boolean, uuid, foreignKey, check, bigint, integer, text, smallint, date, jsonb, numeric, uniqueIndex, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -102,6 +102,10 @@ export const leagueLeaguerules = pgTable("league_leaguerules", {
 	promote: smallint().notNull(),
 	relegate: smallint().notNull(),
 	squadMax: smallint("squad_max").notNull(),
+	squadMin: smallint("squad_min").default(3).notNull(),
+	officialsMax: smallint("officials_max").default(4).notNull(),
+	tourMin: smallint("tour_min").default(3).notNull(),
+	tourMax: smallint("tour_max").default(5).notNull(),
 }, (table) => [
 	check("league_leaguerules_players_check", sql`players >= 0`),
 	check("league_leaguerules_wins_needed_check", sql`wins_needed >= 0`),
@@ -120,6 +124,7 @@ export const leagueLeaguedivision = pgTable("league_leaguedivision", {
 	name: varchar({ length: 80 }).notNull(),
 	level: smallint().notNull(),
 	seasonId: uuid("season_id").notNull(),
+	fee: numeric({ precision: 12, scale: 2 }),
 }, (table) => [
 	index("league_leaguedivision_season_id_739e697d").using("btree", table.seasonId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
@@ -141,6 +146,7 @@ export const leagueLeaguetour = pgTable("league_leaguetour", {
 	scheduleMatchMinutes: smallint("schedule_match_minutes").notNull(),
 	scheduleStatus: varchar("schedule_status", { length: 8 }).notNull(),
 	scheduleTables: smallint("schedule_tables").notNull(),
+	noTableReferees: boolean("no_table_referees").default(false).notNull(),
 	// Судейский контур тура ✳ (0009_league_season_close.sql).
 	chiefRefereeId: uuid("chief_referee_id"),
 	protocolClosedAt: timestamp("protocol_closed_at", { withTimezone: true, mode: 'string' }),
@@ -200,13 +206,28 @@ export const leagueTeam = pgTable("league_team", {
 	id: uuid().primaryKey().notNull(),
 	name: varchar({ length: 120 }).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
-	clubId: uuid("club_id").notNull(),
+	clubId: uuid("club_id"),
 	divisionId: uuid("division_id").notNull(),
 	submittedById: uuid("submitted_by_id"),
 	status: varchar({ length: 12 }).notNull(),
 	decisionComment: text("decision_comment").notNull(),
 	decidedById: uuid("decided_by_id"),
 	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	// Заявка команды ✳ (0037_league_application.sql).
+	ownerId: uuid("owner_id"),
+	country: varchar({ length: 60 }).default('Казахстан').notNull(),
+	city: varchar({ length: 120 }).default('').notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
+	paymentStatus: varchar("payment_status", { length: 10 }).default('none').notNull(),
+	paymentAmount: numeric("payment_amount", { precision: 12, scale: 2 }),
+	paymentReason: varchar("payment_reason", { length: 500 }).default('').notNull(),
+	paymentById: uuid("payment_by_id"),
+	paymentAt: timestamp("payment_at", { withTimezone: true, mode: 'string' }),
+	receiptFile: varchar("receipt_file", { length: 300 }).default('').notNull(),
+	receiptAt: timestamp("receipt_at", { withTimezone: true, mode: 'string' }),
+	squadOk: boolean("squad_ok").default(false).notNull(),
+	squadById: uuid("squad_by_id"),
+	squadAt: timestamp("squad_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("league_team_club_id_38a96b35").using("btree", table.clubId.asc().nullsLast().op("uuid_ops")),
 	index("league_team_decided_by_id_841a646c").using("btree", table.decidedById.asc().nullsLast().op("uuid_ops")),
@@ -242,6 +263,7 @@ export const leagueTeammatch = pgTable("league_teammatch", {
 	lineupA: jsonb("lineup_a").notNull(),
 	lineupB: jsonb("lineup_b").notNull(),
 	rubbers: jsonb().notNull(),
+	points: jsonb().default([]).notNull(),
 	noShow: varchar("no_show", { length: 1 }).notNull(),
 	rubbersA: smallint("rubbers_a").notNull(),
 	rubbersB: smallint("rubbers_b").notNull(),
@@ -1970,4 +1992,60 @@ export const playerRegistration = pgTable("player_registration", {
 	foreignKey({ columns: [table.decidedById], foreignColumns: [usersUser.id], name: "player_registration_decided_by_id_fkey" }).onDelete("set null"),
 	check("player_registration_sex_check", sql`(sex)::text = ANY ((ARRAY['m'::character varying, 'f'::character varying])::text[])`),
 	check("player_registration_status_check", sql`(status)::text = ANY ((ARRAY['pending'::character varying, 'changes'::character varying, 'confirmed'::character varying])::text[])`),
+]);
+
+// Заявка команды и роли Лиги ✳ (29.12.2026; миграция 0037, LEAGUE.md «Заявка команды», «Роли Лиги»).
+export const leagueOfficial = pgTable("league_official", {
+	id: uuid().primaryKey().notNull(),
+	teamId: uuid("team_id").notNull(),
+	name: varchar({ length: 150 }).notNull(),
+	position: varchar({ length: 16 }).notNull(),
+	phone: varchar({ length: 32 }).default('').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("league_official_team_idx").using("btree", table.teamId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({ columns: [table.teamId], foreignColumns: [leagueTeam.id], name: "league_official_team_id_fkey" }).onDelete("cascade"),
+]);
+
+export const leaguePlayer = pgTable("league_player", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	birthDate: date("birth_date").notNull(),
+	sex: varchar({ length: 1 }).notNull(),
+	region: varchar({ length: 120 }).notNull(),
+	rank: varchar({ length: 40 }).default('').notNull(),
+	status: varchar({ length: 10 }).default('pending').notNull(),
+	comment: varchar({ length: 500 }).default('').notNull(),
+	createdById: uuid("created_by_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	decidedById: uuid("decided_by_id"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	foreignKey({ columns: [table.userId], foreignColumns: [usersUser.id], name: "league_player_user_id_fkey" }).onDelete("cascade"),
+]);
+
+export const leagueToursquad = pgTable("league_toursquad", {
+	tourId: uuid("tour_id").notNull(),
+	teamId: uuid("team_id").notNull(),
+	userId: uuid("user_id").notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.tourId, table.teamId, table.userId], name: "league_toursquad_pkey" }),
+	index("league_toursquad_team_idx").using("btree", table.teamId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({ columns: [table.tourId], foreignColumns: [leagueLeaguetour.id], name: "league_toursquad_tour_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.teamId], foreignColumns: [leagueTeam.id], name: "league_toursquad_team_id_fkey" }).onDelete("cascade"),
+]);
+
+export const leagueTransfer = pgTable("league_transfer", {
+	id: uuid().primaryKey().notNull(),
+	teamId: uuid("team_id").notNull(),
+	fromId: uuid("from_id"),
+	toId: uuid("to_id").notNull(),
+	status: varchar({ length: 10 }).default('pending').notNull(),
+	comment: varchar({ length: 500 }).default('').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	decidedById: uuid("decided_by_id"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	uniqueIndex("league_transfer_pending_uniq").on(table.teamId).where(sql`status = 'pending'`),
+	foreignKey({ columns: [table.teamId], foreignColumns: [leagueTeam.id], name: "league_transfer_team_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.toId], foreignColumns: [usersUser.id], name: "league_transfer_to_id_fkey" }).onDelete("cascade"),
 ]);

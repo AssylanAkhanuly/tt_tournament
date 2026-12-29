@@ -586,6 +586,7 @@ division: LEAGUE_DIVISION {
   gender: "мужской | женский — розыгрыши раздельные"
   name: "Суперлига | 2 лига … 4 лига"
   level: "int — 1 = Суперлига; мужских 4, женских 2 (федерация, 30.11.2026)"
+  fee: "decimal — взнос за сезон; пусто — не задан, 0 — без взноса"
 }
 
 tour: LEAGUE_TOUR {
@@ -601,6 +602,7 @@ tour: LEAGUE_TOUR {
   schedule_match_minutes: "int — минут на встречу (120 ✳)"
   schedule_days: "json — [{date, start, end}]"
   referees: "m2m user — судьи стола тура"
+  no_table_referees: "bool — без судей стола ✳ 30.12.2026"
   # Протокол тура ✳ 30.11.2026 (LEAGUE.md «Протокол тура»): как у турнира.
   chief_referee_id: "uuid — главный судья тура" {constraint: foreign_key}
   protocol_closed_at: "datetime — главный судья закрыл протокол"
@@ -612,24 +614,78 @@ team: TEAM {
   shape: sql_table
   class: new
   id: uuid {constraint: primary_key}
-  club_id: "uuid — команду заявляет клуб" {constraint: foreign_key}
+  club_id: "uuid — клуб; пусто — команда без клуба" {constraint: foreign_key}
   division_id: "uuid — в какой лиге играет в этом сезоне" {constraint: foreign_key}
   name: string
-  submitted_by: "uuid — администратор клуба (ТЗ §2)" {constraint: foreign_key}
-  status: "ждёт решения | принята | отклонена — заявка клуба"
+  country: "string — по умолчанию Казахстан"
+  city: string
+  owner_id: "uuid — представитель команды" {constraint: foreign_key}
+  submitted_by: "uuid — кто завёл" {constraint: foreign_key}
+  submitted_at: datetime
+  status: "черновик | на проверке | принята | возвращена"
+  payment_status: "нет | на проверке | подтверждён | возвращён"
+  payment_amount: decimal
+  payment_reason: string
+  payment_by: "uuid — кто проверил взнос" {constraint: foreign_key}
+  receipt_file: "string — чек"
+  squad_ok: "bool — состав проверен"
+  squad_by: "uuid — кто проверил состав" {constraint: foreign_key}
   decision_comment: "string — причина отказа"
   decided_by: "uuid — кто решил" {constraint: foreign_key}
 }
 
-# Состав. tour_id пустой = заявлен на весь сезон; иначе состав на конкретный тур
-# (от тура к туру он может меняться — QUESTIONS 11.4).
+# Состав на сезон; отметки на тур — LEAGUE_TOUR_SQUAD ✳ 29.12.2026.
 team_member: TEAM_MEMBER {
   shape: sql_table
   class: new
   id: uuid {constraint: primary_key}
   team_id: uuid {constraint: foreign_key}
   user_id: uuid {constraint: foreign_key}
-  tour_id: "uuid — пусто = на сезон" {constraint: foreign_key}
+}
+
+# Заявка команды и роли Лиги ✳ 29.12.2026 (LEAGUE.md «Заявка команды»).
+tour_squad: LEAGUE_TOUR_SQUAD {
+  shape: sql_table
+  class: new
+  tour_id: uuid {constraint: foreign_key}
+  team_id: uuid {constraint: foreign_key}
+  user_id: "uuid — отмечен на тур, 3–5 игроков" {constraint: foreign_key}
+}
+
+official: LEAGUE_OFFICIAL {
+  shape: sql_table
+  class: new
+  id: uuid {constraint: primary_key}
+  team_id: uuid {constraint: foreign_key}
+  name: string
+  position: "руководитель | гл. тренер | тренер | тренер–представитель | врач | массажист"
+  phone: string
+}
+
+league_player: LEAGUE_PLAYER {
+  shape: sql_table
+  class: new
+  user_id: "uuid — игрок, которого завела команда" {constraint: primary_key}
+  birth_date: date
+  sex: string
+  region: string
+  rank: string
+  status: "на проверке | подтверждён | отклонён"
+  comment: string
+  created_by: uuid {constraint: foreign_key}
+  decided_by: uuid {constraint: foreign_key}
+}
+
+league_transfer: LEAGUE_TRANSFER {
+  shape: sql_table
+  class: new
+  id: uuid {constraint: primary_key}
+  team_id: uuid {constraint: foreign_key}
+  from_id: uuid {constraint: foreign_key}
+  to_id: uuid {constraint: foreign_key}
+  status: "ждёт | одобрена | отклонена"
+  comment: string
+  decided_by: uuid {constraint: foreign_key}
 }
 
 # Встреча «команда против команды». Счёт (4:2) — производная от личных матчей
@@ -643,6 +699,7 @@ team_match: TEAM_MATCH {
   team_b_id: uuid {constraint: foreign_key}
   status: "ожидает | идёт | завершена"
   winner_team_id: uuid {constraint: foreign_key}
+  points: "json — партии личных встреч, счёт со стола ✳ 30.12.2026"
   round_number: "int — круг расписания тура"
   scheduled_at: "datetime — время по расписанию"
   table: "int — стол"
@@ -1157,7 +1214,12 @@ division.id -> team.division_id: играет в лиге
 division.id -> tour.division_id: четыре тура за сезон
 team.id -> team_member.team_id: состав
 user.id -> team_member.user_id: заявлен за команду
-tour.id -> team_member.tour_id: состав на тур
+tour.id -> tour_squad.tour_id: состав на тур
+team.id -> tour_squad.team_id: отмеченные игроки
+user.id -> team.owner_id: представитель команды
+team.id -> official.team_id: официальные лица
+user.id -> league_player.user_id: новый игрок на проверке
+team.id -> league_transfer.team_id: передача команды
 tour.id -> team_match.tour_id: встречи тура
 user.id -> tour.chief_referee_id: главный судья тура
 season.id -> season_result.season_id: итоги сезона

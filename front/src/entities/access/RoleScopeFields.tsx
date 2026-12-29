@@ -10,7 +10,7 @@ import { Picker } from '@/shared/ui/Picker';
 
 import type { AccessOptions, RoleChoice } from './api';
 
-export const EMPTY_CHOICE: RoleChoice = { kind: '', region: '', ageGroup: '', clubId: '' };
+export const EMPTY_CHOICE: RoleChoice = { kind: '', region: '', ageGroup: '', clubId: '', divisionId: '' };
 
 /** Выбор полный: роль есть, и у роли с областью выбрана область. */
 export function choiceReady(options: AccessOptions | null, c: RoleChoice): boolean {
@@ -19,6 +19,7 @@ export function choiceReady(options: AccessOptions | null, c: RoleChoice): boole
   if (scope === 'region') return !!c.region;
   if (scope === 'age_group') return !!c.ageGroup;
   if (scope === 'club') return !!c.clubId;
+  if (scope === 'division') return !!c.divisionId;
   return true;
 }
 
@@ -73,6 +74,17 @@ export function RoleScopeFields({
           value={value.clubId || null}
           options={(options?.clubs ?? []).map((c) => ({ id: c.id, label: c.name }))}
           onChange={(clubId) => onChange({ ...value, clubId })}
+        />
+      )}
+      {scope === 'division' && (
+        <Picker
+          label="Лига"
+          showLabel
+          search
+          testId="grant-division"
+          value={value.divisionId || null}
+          options={(options?.divisions ?? []).map((d) => ({ id: d.id, label: d.name }))}
+          onChange={(divisionId) => onChange({ ...value, divisionId })}
         />
       )}
     </div>

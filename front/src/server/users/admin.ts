@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { and, asc, count, eq, exists, ilike, inArray, notExists, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, ilike, inArray, notExists, or, type SQL } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
-import { clubsClub, usersRole, usersUser } from '../db/schema';
+import { clubsClub, leagueLeaguedivision, leagueLeagueseason, usersRole, usersUser } from '../db/schema';
 import { actingRole, audit } from '../audit/log';
 import { hasRole, notAuthenticated, withUser, type User } from '../auth/session';
 import { json, noContent, notFound, readData, isUuid } from '../http/drf';
@@ -160,7 +160,7 @@ export const roleGrantRoute = adminOnly<PkCtx>(async (request, { params }, user)
   const u = await target(params);
   if (!u) return notFound();
   const data = await readData(request);
-  const input = { kind: String(data.kind ?? ''), region: data.region as string, ageGroup: data.age_group as string, clubId: data.club_id as string };
+  const input = { kind: String(data.kind ?? ''), region: data.region as string, ageGroup: data.age_group as string, clubId: data.club_id as string, divisionId: data.division_id as string };
   const x = db();
   try {
     await x.transaction(async (raw) => {
@@ -209,7 +209,11 @@ export const roleRevokeRoute = adminOnly<RoleCtx>(async (_request, { params }, u
 /** GET /api/auth/admin/options/ — из чего выбирать в окнах выдачи роли и приглашения. */
 export const accessOptionsRoute = adminOnly(async () => {
   const clubs = await db().select({ id: clubsClub.id, name: clubsClub.name }).from(clubsClub).orderBy(asc(clubsClub.name));
+  // Лиги незакрытых сезонов — область «Администратора лиги» ✳ 29.12.2026.
+  const divisions = await db().select({ d: leagueLeaguedivision, season: leagueLeagueseason.name }).from(leagueLeaguedivision).innerJoin(leagueLeagueseason, eq(leagueLeagueseason.id, leagueLeaguedivision.seasonId))
+    .where(eq(leagueLeagueseason.closed, false)).orderBy(desc(leagueLeagueseason.year), desc(leagueLeaguedivision.gender), asc(leagueLeaguedivision.level));
   return json({
+    divisions: divisions.map(({ d, season }) => ({ id: d.id, name: `${d.name}, ${d.gender === 'm' ? 'мужчины' : 'женщины'} · ${season}` })),
     roles: Object.entries(GRANTABLE).map(([kind, scope]) => ({ kind, label: roleLabel(kind), scope })),
     regions: REGIONS,
     age_groups: Object.entries(AGE_GROUPS).map(([id, label]) => ({ id, label })),

@@ -5,8 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { clubsClub, clubsClubadmin, tournamentsTournament, usersRole, usersUser } from '../db/schema';
+import { clubsClub, clubsClubadmin, leagueLeaguedivision as divisions, leagueLeagueseason as seasons, leagueTeam, tournamentsTournament, usersRole, usersUser } from '../db/schema';
 import { nowMicro } from '../http/drf';
+import { conflict, DIVISION_ADMIN, LEAGUE_KINDS } from '../league/rights';
 import { REGIONS } from '../rating/regions';
 import { roleLabel, ROLE_LABELS } from './service';
 
@@ -21,7 +22,7 @@ import { roleLabel, ROLE_LABELS } from './service';
    по одному (tournaments/roles.ts), — и назначают их в разделе «Судьи» турнира. Отозвать с экрана
    пользователей можно любую роль — это то же, что «Убрать из турнира». */
 
-export type ScopeKind = 'system' | 'region' | 'age_group' | 'club';
+export type ScopeKind = 'system' | 'region' | 'age_group' | 'club' | 'division';
 
 /** Роли, которые выдаются здесь, и вид их области. Порядок — порядок списка в окне выдачи. */
 export const GRANTABLE: Record<string, ScopeKind> = {
@@ -53,6 +54,10 @@ export const GRANTABLE: Record<string, ScopeKind> = {
   technician: 'system',
   // Технический админ ✳ (28.12.2026, роль 27): ведёт сайт — без учёток, ролей и спортивных решений.
   technical_admin: 'system',
+  // Роли Лиги ✳ (29.12.2026, LEAGUE.md «Роли Лиги»): администратор лиги — на одну лигу сезона, строка на лигу. Тренеру доступ даёт
+  // представитель команды (league/teams.ts), здесь роли нет.
+  ...Object.fromEntries(LEAGUE_KINDS.map((k) => [k, k === DIVISION_ADMIN ? 'division' : 'system'] as [string, ScopeKind])),
+  team_owner: 'system',
 };
 
 /** Возрастные группы сборной (как `AGES` в national/services.ts и подписи на экране сборной). */
@@ -62,7 +67,7 @@ export const TOURNAMENT_ONLY = 'Должность в турнире назна�
 
 export class GrantError extends Error {}
 
-export type GrantInput = { kind: string; region?: string | null; ageGroup?: string | null; clubId?: string | null };
+export type GrantInput = { kind: string; region?: string | null; ageGroup?: string | null; clubId?: string | null; divisionId?: string | null };
 export type RoleScope = { scope: string; scopeId: string | null; region: string; ageGroup: string };
 export type RoleRow = typeof usersRole.$inferSelect;
 
@@ -91,6 +96,11 @@ export function scopeFor(input: GrantInput): RoleScope {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(club)) throw new GrantError('Выберите клуб.');
       return { scope: 'club', scopeId: club, region: '', ageGroup: '' };
     }
+    case 'division': {
+      const division = String(input.divisionId ?? '');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(division)) throw new GrantError('Выберите лигу.');
+      return { scope: 'division', scopeId: division, region: '', ageGroup: '' };
+    }
     default:
       return { scope: 'system', scopeId: null, region: '', ageGroup: '' };
   }
@@ -113,6 +123,10 @@ export async function grantRole(x: Exec, userId: string, input: GrantInput, gran
     const [club] = await x.select({ id: clubsClub.id }).from(clubsClub).where(eq(clubsClub.id, s.scopeId!));
     if (!club) throw new GrantError('Клуб не найден.');
   }
+  if (s.scope === 'division' && !(await x.select({ id: divisions.id }).from(divisions).where(eq(divisions.id, s.scopeId!))).length) throw new GrantError('Лига не найдена.');
+  const held = (await x.select({ kind: usersRole.kind }).from(usersRole).where(eq(usersRole.userId, userId))).map((r) => r.kind);
+  const clash = conflict(held, kind);
+  if (clash) throw new GrantError(clash);
   const [existing] = await x.select().from(usersRole).where(sameRole(userId, kind, s)).limit(1);
   let role = existing;
   if (!existing) {
@@ -156,7 +170,14 @@ export async function scopeLabels(x: Exec, roles: Pick<RoleRow, 'scope' | 'scope
   const tournaments = new Map(tournamentIds.length
     ? (await x.select({ id: tournamentsTournament.id, name: tournamentsTournament.name }).from(tournamentsTournament).where(inArray(tournamentsTournament.id, tournamentIds))).map((t) => [t.id, t.name])
     : []);
+  const divisionIds = ids('division');
+  const teamIds = ids('team');
+  const leagues = new Map(divisionIds.length ? (await x.select({ id: divisions.id, name: divisions.name, gender: divisions.gender, season: seasons.name }).from(divisions)
+    .innerJoin(seasons, eq(seasons.id, divisions.seasonId)).where(inArray(divisions.id, divisionIds))).map((d) => [d.id, `${d.name}, ${d.gender === 'm' ? 'мужчины' : 'женщины'} · ${d.season}`]) : []);
+  const leagueTeams = new Map(teamIds.length ? (await x.select({ id: leagueTeam.id, name: leagueTeam.name }).from(leagueTeam).where(inArray(leagueTeam.id, teamIds))).map((t) => [t.id, t.name]) : []);
   return roles.map((r) => {
+    if (r.scope === 'division') return leagues.get(r.scopeId ?? '') ?? '';
+    if (r.scope === 'team') return leagueTeams.get(r.scopeId ?? '') ?? '';
     if (r.scope === 'region') return r.region;
     if (r.scope === 'club') return clubs.get(r.scopeId ?? '') ?? '';
     if (r.scope === 'tournament') return tournaments.get(r.scopeId ?? '') ?? '';

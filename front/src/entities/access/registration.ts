@@ -59,6 +59,12 @@ async function formOf(p: PersonalData, identity: File | null, truthful: boolean)
 }
 
 /** Зарегистрировать спортсмена или судью — теми же шагами ✳ 21.12.2026; ответ — учётка, сессия уже в куках. */
+/** Представитель команды ЕЛНТ ✳ 29.12.2026: ФИО, вход и согласие — без документа. */
+export function signupTeam(d: { personal: PersonalData; account: NewAccount; consent: boolean }) {
+  return send<Raw>('/api/auth/signup/', 'POST', { as: 'team', name: fullName(d.personal), consent: d.consent, ...accountBody(d.account) });
+}
+export const addTeamRole = () => send<Raw>('/api/auth/signup/role/', 'POST', { as: 'team' });
+
 export async function signup(d: { as: 'player' | 'referee'; personal: PersonalData; identity: File | null; account: NewAccount; consent: boolean; truthful: boolean }) {
   const form = await formOf(d.personal, d.identity, d.truthful);
   form.set('as', d.as);

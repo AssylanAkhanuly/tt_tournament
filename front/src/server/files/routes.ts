@@ -8,7 +8,7 @@ import { read } from './storage';
    Файлы рапортов сюда не относятся — их отдаёт ручка с проверкой прав (back/national). */
 
 const TYPES: Record<string, string> = {
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jfif': 'image/jpeg', '.jpe': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp',
   '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
 };
 
@@ -25,8 +25,10 @@ export async function mediaRoute(_request: Request, { params }: { params: Promis
   const name = (await params).path.map(decodeURIComponent).join('/');
   const data = PUBLIC.some((dir) => name.startsWith(dir)) ? await read(name) : null;
   if (!data) return new Response('Not Found', { status: 404 });
-  return new Response(data as BodyInit, {
+  // Потоком ✳ 29.12.2026: целым ответом Vercel отдаёт не больше 4,5 МБ, а снимки старого сайта бывают крупнее.
+  return new Response(new Blob([data as BlobPart]).stream(), {
     headers: {
+      'Content-Length': String(data.length),
       'Content-Type': TYPES[path.extname(name).toLowerCase()] ?? 'application/octet-stream',
       // SVG и прочее чужое — только скачиванием, чтобы загруженный файл не исполнялся на нашем домене.
       'Content-Disposition': name.toLowerCase().endsWith('.svg') ? 'attachment' : 'inline',

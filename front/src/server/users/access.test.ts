@@ -238,9 +238,9 @@ describe('adding the second self-service role', () => {
   };
   const add = (user: string, fields: Record<string, string | File>) => callJson(addRoleRoute, { user, form: form(fields) });
 
-  it('a referee becomes a player too: same account, same registration, no second document', async () => {
+  it('a referee becomes a player too: same account, same registration, no second document or consent', async () => {
     const id = (await callJson(signupRoute, { form: signupForm({ as: 'referee', email: 'ref@fnt.kz' }) })).data.id as string;
-    const r = await add(id, { as: 'player', consent: 'true' });
+    const r = await add(id, { as: 'player' });
     expect(r.status).toBe(200);
     expect(r.data.roles.map((x: { kind: string }) => x.kind).sort()).toEqual(['player', 'referee']);
     expect(await db().select().from(playerRegistration).where(eq(playerRegistration.userId, id))).toHaveLength(1);
@@ -250,15 +250,14 @@ describe('adding the second self-service role', () => {
   it('a player becomes a referee only with a Kazakh region, kept on the referee role', async () => {
     const id = (await callJson(signupRoute, { form: signupForm({ email: 'pl@fnt.kz' }) })).data.id as string;
     expect((await add(id, { as: 'referee', region: 'Москва', consent: 'true' })).data.region).toEqual(['Выберите регион Казахстана.']);
-    expect((await add(id, { as: 'referee', region: 'Алматы', consent: 'false' })).data.consent).toBeTruthy();
-    expect((await add(id, { as: 'referee', region: 'Алматы', consent: 'true' })).status).toBe(200);
+    expect((await add(id, { as: 'referee', region: 'Алматы' })).status).toBe(200);
     expect((await rolesOf(id)).map((x) => [x.kind, x.region || '']).sort()).toEqual([['player', ''], ['referee', 'Алматы']]);
   });
 
   it('an account without a registration sends the details and the document here', async () => {
     const invited = await makeUser({ email: 'inv@fnt.kz', roles: ['coach'] });
-    const bare = await add(invited.id, { as: 'player', consent: 'true' });
-    expect(Object.keys(bare.data).sort()).toEqual(['birth_date', 'identity', 'region', 'sex', 'truthful']);
+    const bare = await add(invited.id, { as: 'player' });
+    expect(Object.keys(bare.data).sort()).toEqual(['birth_date', 'consent', 'identity', 'region', 'sex', 'truthful']);
     const full = signupForm({ email: 'inv@fnt.kz' });
     full.set('as', 'player');
     expect((await callJson(addRoleRoute, { user: invited.id, form: full })).status).toBe(200);

@@ -12,9 +12,10 @@ import { isoPy, localDateOf, nowMicro } from '../http/drf';
 import { LEVEL_REPUBLIC } from '../rating/engine';
 import { applySeries } from '../rating/services';
 import { WINDOW_MS } from '../tournaments/protocol';
+import { STAFF_KINDS } from './access';
 import * as engine from './engine';
 import { tourContext, type TourContext } from './schedule';
-import { activeRules, isLeagueStaff, LeagueError, scoreRefusal, seasonPlayers, toRules, type TeamMatch, type Tour } from './services';
+import { activeRules, LeagueError, runsTours, scoreRefusal, seasonPlayers, toRules, type TeamMatch, type Tour } from './services';
 
 /* Судейский контур тура Лиги ✳ (30.11.2026, LEAGUE.md «Протокол тура»; TZ §4.10 «Судейство и протокол» —
    «тот же контур, что на других официальных стартах»; QUESTIONS 11.8). Ход — как у итогового протокола
@@ -30,7 +31,7 @@ import { activeRules, isLeagueStaff, LeagueError, scoreRefusal, seasonPlayers, t
 
 export type TourProtocolState = 'playing' | 'played' | 'closed' | 'final';
 
-const STAFF = ['federation_admin', 'gsk_chairman'];
+const STAFF = STAFF_KINDS;
 
 const msOf = (value: string) => Date.parse(isoPy(value)!);
 export const editableUntil = (t: Tour) => (t.protocolClosedAt ? new Date(msOf(t.protocolClosedAt) + WINDOW_MS) : null);
@@ -51,7 +52,7 @@ const isReferee = async (x: Exec, userId: string) =>
 
 /** Назначить главного судью тура или снять (`null`). Федерация; пока протокол не закрыт. */
 export async function setChief(x: Exec, c: TourContext, target: typeof usersUser.$inferSelect | null, by: User) {
-  if (!(await isLeagueStaff(by))) throw new LeagueError('Главного судью тура назначает федерация.', 403);
+  if (!(await runsTours(x, by))) throw new LeagueError('Главного судью тура назначает администратор Лиги или менеджер турниров.', 403);
   if (c.season.closed) throw new LeagueError('Сезон завершён — изменения закрыты.');
   if (c.tour.protocolClosedAt) throw new LeagueError('Протокол тура закрыт — главного судью не меняют.');
   if (target) {
@@ -132,7 +133,7 @@ export async function view(x: Exec, c: TourContext, user: User | null) {
   const ms = await tourMatches(x, c.tour.id);
   const state = stateOf(c.tour, ms);
   const chief = c.tour.chiefRefereeId ? { id: c.tour.chiefRefereeId, name: await nameOf(x, c.tour.chiefRefereeId) } : null;
-  const staff = await isLeagueStaff(user);
+  const staff = await runsTours(x, user);
   return {
     state,
     chief,
@@ -141,7 +142,7 @@ export async function view(x: Exec, c: TourContext, user: User | null) {
     editable_until: editableUntil(c.tour)?.toISOString() ?? null,
     finalized_at: isoPy(c.tour.finalizedAt),
     can_close: state === 'played' && !!user && c.tour.chiefRefereeId === user.id && !c.season.closed,
-    can_score: (await scoreRefusal(c, user)) === null,
+    can_score: (await scoreRefusal(x, c, user)) === null,
     can_assign: staff && !c.season.closed && !c.tour.protocolClosedAt,
   };
 }

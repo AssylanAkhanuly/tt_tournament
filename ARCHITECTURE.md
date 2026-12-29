@@ -1114,13 +1114,18 @@ erDiagram
     TOURNAMENT_TABLE ||--o{ MATCH : "проводит"
 
     CLUB ||--o{ TEAM : "заявляет команду в Евразийскую лигу"
-    USER ||--o{ TEAM : "администратор клуба подаёт"
+    USER ||--o{ TEAM : "завёл заявку"
     LEAGUE_SEASON ||--o{ LEAGUE_DIVISION : "лиги сезона"
     LEAGUE_DIVISION ||--o{ TEAM : "команды дивизиона"
     LEAGUE_DIVISION ||--|{ LEAGUE_TOUR : "четыре тура за сезон"
     TEAM ||--|{ TEAM_MEMBER : "состав"
     USER ||--o{ TEAM_MEMBER : "заявлен за команду"
-    LEAGUE_TOUR |o--o{ TEAM_MEMBER : "состав на тур"
+    LEAGUE_TOUR ||--o{ LEAGUE_TOUR_SQUAD : "состав на тур"
+    TEAM ||--o{ LEAGUE_TOUR_SQUAD : "отмеченные игроки"
+    USER |o--o{ TEAM : "представитель команды"
+    TEAM ||--o{ LEAGUE_OFFICIAL : "официальные лица"
+    USER ||--o| LEAGUE_PLAYER : "новый игрок на проверке"
+    TEAM ||--o{ LEAGUE_TRANSFER : "передача команды"
     LEAGUE_TOUR ||--o{ TEAM_MATCH : "встречи тура"
     USER |o--o{ LEAGUE_TOUR : "главный судья тура"
     LEAGUE_SEASON ||--o{ LEAGUE_SEASON_RESULT : "итоги сезона"
@@ -1480,6 +1485,7 @@ erDiagram
         string gender "мужской | женский — розыгрыши раздельные"
         string name "Суперлига | 2 лига … 4 лига"
         int level "1 = Суперлига; мужских 4, женских 2 (федерация, 30.11.2026)"
+        decimal fee "взнос за сезон; пусто — не задан, 0 — без взноса"
     }
     LEAGUE_TOUR {
         uuid id PK
@@ -1492,6 +1498,7 @@ erDiagram
         int scheduleMatchMinutes "минут на встречу"
         json scheduleDays "игровые дни"
         m2m referees "судьи стола тура"
+        bool noTableReferees "без судей стола"
         uuid chiefRefereeId FK "главный судья тура"
         datetime protocolClosedAt "протокол закрыт"
         uuid protocolClosedById FK
@@ -1499,11 +1506,22 @@ erDiagram
     }
     TEAM {
         uuid id PK
-        uuid clubId FK "команду заявляет клуб"
+        uuid clubId FK "клуб; пусто — команда без клуба"
         uuid divisionId FK "в какой лиге играет в этом сезоне"
         string name
-        uuid submittedBy FK "администратор клуба (ТЗ §2)"
-        string status "ждёт решения | принята | отклонена — заявка клуба"
+        string country "по умолчанию Казахстан"
+        string city
+        uuid ownerId FK "представитель команды"
+        uuid submittedBy FK "кто завёл"
+        datetime submittedAt
+        string status "черновик | на проверке | принята | возвращена"
+        string paymentStatus "нет | на проверке | подтверждён | возвращён"
+        decimal paymentAmount
+        string paymentReason
+        uuid paymentBy FK "кто проверил взнос"
+        string receiptFile "чек"
+        boolean squadOk "состав проверен"
+        uuid squadBy FK "кто проверил состав"
         string decisionComment "причина отказа"
         uuid decidedBy FK "кто решил"
     }
@@ -1511,7 +1529,38 @@ erDiagram
         uuid id PK
         uuid teamId FK
         uuid userId FK
-        uuid tourId FK "пусто = заявлен на весь сезон; иначе состав на конкретный тур"
+    }
+    LEAGUE_TOUR_SQUAD {
+        uuid tourId FK
+        uuid teamId FK
+        uuid userId FK "отмечен на тур, 3–5 игроков"
+    }
+    LEAGUE_OFFICIAL {
+        uuid id PK
+        uuid teamId FK
+        string name
+        string position "должность, не право доступа"
+        string phone
+    }
+    LEAGUE_PLAYER {
+        uuid userId PK "игрок, которого завела команда"
+        date birthDate
+        string sex
+        string region
+        string rank
+        string status "на проверке | подтверждён | отклонён"
+        string comment
+        uuid createdBy FK
+        uuid decidedBy FK
+    }
+    LEAGUE_TRANSFER {
+        uuid id PK
+        uuid teamId FK
+        uuid fromId FK
+        uuid toId FK
+        string status "ждёт | одобрена | отклонена"
+        string comment
+        uuid decidedBy FK
     }
     NATIONAL_TEAM_MEMBER {
         uuid id PK
@@ -1613,6 +1662,7 @@ erDiagram
         uuid teamBId FK
         string status "ожидает | идёт | завершена"
         uuid winnerTeamId FK "счёт встречи — производная от личных матчей внутри"
+        json points "партии личных встреч — счёт со стола (30.12.2026)"
         int roundNumber "круг расписания тура"
         datetime scheduledAt "время по расписанию"
         int table "стол"

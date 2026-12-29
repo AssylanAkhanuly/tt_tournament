@@ -2,7 +2,7 @@ import 'server-only';
 
 import { eq, sql } from 'drizzle-orm';
 
-import { hasRole, withLogin } from '../auth/session';
+import { hasRole, withLogin, type User } from '../auth/session';
 import { db, type Exec } from '../db/client';
 import { usersRole, usersUser } from '../db/schema';
 import { audit } from '../audit/log';
@@ -13,7 +13,8 @@ import { uploadFrom } from '../registration/routes';
 import { readIdentity, readPersonal, ticked } from '../registration/rules';
 import { createRegistration, registrationOf, storeIdentity } from '../registration/service';
 import { createAccount, readAccount, samePhone, signedIn } from './accounts';
-import { grantRole } from './grants';
+import { TEAM_OWNER } from '../league/access';
+import { GrantError, grantRole } from './grants';
 import { roleLabel, serializeUser, userById } from './service';
 
 /* Регистрация спортсмена и судьи ✳ (30.11.2026, flows/00 Э0.5, Э0.7; ACCESS.md «Регистрация»). Два пути,
@@ -28,6 +29,29 @@ import { roleLabel, serializeUser, userById } from './service';
    паролем, как у остальных учёток (временно, ТЗ §2). */
 
 const AS: Record<string, 'player' | 'referee'> = { player: 'player', referee: 'referee' };
+/** Представитель команды ЕЛНТ ✳ (29.12.2026, LEAGUE.md «Заявка команды»): без документа и проверки личности — проверяют его заявку. */
+const TEAM = 'team';
+
+const registered = (x: Exec, user: User, kind: string, title: string) => audit(x, {
+  actor: user, role: kind, action: 'registered', object: { type: 'user', id: user.id, label: user.name }, subjectId: user.id, details: [{ label: 'Роль', before: null, after: title }],
+});
+
+async function signupTeam(request: Request, data: Record<string, unknown>) {
+  const result = await db().transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    const fields = await readAccount(tx, data);
+    const errors: FieldErrors = fields.ok ? {} : { ...fields.errors };
+    if (!String(data.phone ?? '').trim()) errors.phone = ['Укажите телефон.'];
+    if (!ticked(data.consent)) errors.consent = ['Нужно согласие на обработку персональных данных.'];
+    if (!fields.ok || Object.keys(errors).length) return { errors };
+    const user = await createAccount(tx, fields.value);
+    await grantRole(tx, user.id, { kind: TEAM_OWNER }, null);
+    await registered(tx, user, TEAM_OWNER, roleLabel(TEAM_OWNER));
+    return { user };
+  });
+  if ('errors' in result) return json(result.errors, { status: 400 });
+  return signedIn(await serializeUser(result.user, request), result.user.id, 201);
+}
 
 /** GET /api/auth/signup/ — из чего выбирать регион: судье — регионы Казахстана, спортсмену — ещё и страны СНГ. */
 export const signupOptionsRoute = () => json({ regions: REGIONS, athlete_regions: ATHLETE_REGIONS });
@@ -37,8 +61,9 @@ export const signupOptionsRoute = () => json({ regions: REGIONS, athlete_regions
  *  обязательно (Э0.5); второго согласия — на запрос в Smart Bridge — нет, как нет и запроса. */
 export async function signupRoute(request: Request) {
   const data = await readData(request);
+  if (data.as === TEAM) return signupTeam(request, data);
   const kind = AS[String(data.as ?? '')];
-  if (!kind) return json({ as: ['Спортсмен или судья.'] }, { status: 400 });
+  if (!kind) return json({ as: ['Спортсмен, судья или представитель команды.'] }, { status: 400 });
   const x = db();
   const personal = readPersonal(data);
   const identity = readIdentity(await uploadFrom(data.identity));
@@ -74,15 +99,29 @@ export async function signupRoute(request: Request) {
   return signedIn(await serializeUser(result.user, request), result.user.id, 201);
 }
 
-/** POST /api/auth/signup/role/ (вошедшему, формой) {as, region, consent; без регистрации — ещё birth_date, sex, truthful,
+/** POST /api/auth/signup/role/ (вошедшему, формой) {as, region; без регистрации — ещё consent, birth_date, sex, truthful,
  *  identity} — добавить себе вторую роль из двух, что заводятся самостоятельно ✳ (21.12.2026, просьба владельца продукта:
  *  «зарегистрироваться и судьёй, и спортсменом»). Вторая регистрация той же почтой упиралась бы в «учётка уже есть», а
  *  вторая учётка не переключается из «Работать как». Данные и документ берутся из прежней регистрации — на проверке они
  *  одни на человека; нет её (учётка по приглашению) — их присылают здесь же, как при регистрации. */
 export const addRoleRoute = withLogin(async (request, _ctx, user) => {
   const data = await readData(request);
+  if (data.as === TEAM) {
+    if (await hasRole(user, TEAM_OWNER)) return json({ as: ['Эта роль у вас уже есть.'] }, { status: 400 });
+    try {
+      await db().transaction(async (raw) => {
+        const tx = raw as unknown as Exec;
+        await grantRole(tx, user.id, { kind: TEAM_OWNER }, null);
+        await registered(tx, user, TEAM_OWNER, roleLabel(TEAM_OWNER));
+      });
+    } catch (e) {
+      if (e instanceof GrantError) return json({ as: [e.message] }, { status: 400 });
+      throw e;
+    }
+    return json(await serializeUser((await userById(user.id))!, request));
+  }
   const kind = AS[String(data.as ?? '')];
-  if (!kind) return json({ as: ['Спортсмен или судья.'] }, { status: 400 });
+  if (!kind) return json({ as: ['Спортсмен, судья или представитель команды.'] }, { status: 400 });
   if (await hasRole(user, kind)) return json({ as: ['Эта роль у вас уже есть.'] }, { status: 400 });
   const x = db();
   const existing = await registrationOf(x, user.id);
@@ -91,7 +130,8 @@ export const addRoleRoute = withLogin(async (request, _ctx, user) => {
   const errors: FieldErrors = { ...personal?.errors, ...identity?.errors };
   const region = String(data.region ?? '').trim();
   if (kind === 'referee' && !REGIONS.includes(region)) errors.region = ['Выберите регион Казахстана.'];
-  if (!ticked(data.consent)) errors.consent = ['Нужно согласие на обработку персональных данных.'];
+  // Согласие — только вместе с новыми данными: у зарегистрированного оно записано в регистрации ✳ 29.12.2026.
+  if (!existing && !ticked(data.consent)) errors.consent = ['Нужно согласие на обработку персональных данных.'];
   if (Object.keys(errors).length) return json(errors, { status: 400 });
   let stored: string | null = null;
   await x.transaction(async (raw) => {

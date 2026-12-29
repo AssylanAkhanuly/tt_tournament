@@ -44,6 +44,12 @@ describe('league season', () => {
     expect((await w.api.post(r.seasonCreateRoute, { year: 2027, name: 'Сезон 2027', registration_until: until })).data.registration).toEqual({ open: true, until, active: true });
   });
 
+  it('the year is corrected in the settings', async () => {
+    expect((await patch({ year: 2028 })).year).toBe(2028);
+    expect((await w.api.patch(r.seasonPatchRoute, { year: 1990 }, w.season)).status).toBe(400);
+    expect((await w.api.get(r.seasonRoute, w.season)).data.year).toBe(2028);
+  });
+
   it('a club admin registers only while registration runs', async () => {
     const closed = await register(w.clubApi);
     expect(closed.status).toBe(400);

@@ -27,6 +27,8 @@ export type Division = {
   gender: LeagueGender;
   name: string;
   level: number;
+  /** Взнос за сезон: `null` — не задан, 0 — без взноса ✳ 29.12.2026. */
+  fee: string | null;
 };
 
 /** Сводка для календаря соревнований ✳ (19.11.2026: Лига стоит в «Месяце» и
@@ -97,11 +99,12 @@ export const registrationLabel = (s: Pick<Season, 'closed' | 'registration'>) =>
 
 /** Заявка команды ✳ (19.11.2026, LEAGUE.md «Заявка клуба»): клуб подал — ждёт
  *  решения федерации; в туры и таблицу идут только принятые. */
-export type TeamStatus = 'submitted' | 'accepted' | 'rejected';
+export type TeamStatus = 'draft' | 'submitted' | 'accepted' | 'rejected';
 export const TEAM_STATUS_LABEL: Record<TeamStatus, string> = {
-  submitted: 'Ждёт решения',
+  draft: 'Черновик',
+  submitted: 'На проверке',
   accepted: 'Принята',
-  rejected: 'Отклонена',
+  rejected: 'Возвращена',
 };
 
 export type LeagueTeam = {
@@ -130,11 +133,11 @@ export type StandingRow = {
   gamesAgainst: number;
 };
 
-export type TourSummary = { id: string; number: number; city: string; startsOn: string | null; matches: number; finished: number };
+export type TourSummary = { id: string; number: number; city: string; startsOn: string | null; matches: number; finished: number; state: TourState; problem: string };
 
 export type DivisionDetail = Division & { teams: LeagueTeam[]; tours: TourSummary[]; table: StandingRow[] };
 
-export type LeaguePerson = { id: string; name: string; region: string; rating: string | null };
+export type LeaguePerson = { id: string; name: string; region: string; rating: string | null; avatar: string | null; sex: string | null; birthYear: number | null };
 
 /** `canEdit` — может ли смотрящий менять состав; решает сервер. */
 export type TeamDetail = LeagueTeam & { division: Division; members: LeaguePerson[]; canEdit: boolean };
@@ -142,7 +145,7 @@ export type TeamDetail = LeagueTeam & { division: Division; members: LeaguePerso
 export type TeamMatch = {
   id: number;
   tourId: string;
-  status: 'pending' | 'finished';
+  status: 'pending' | 'live' | 'finished';
   teamA: { id: string; name: string };
   teamB: { id: string; name: string };
   rubbersA: number;
@@ -150,8 +153,15 @@ export type TeamMatch = {
   winner: '' | 'a' | 'b';
   noShow: '' | 'a' | 'b';
   rubbers: [number, number][];
+  /** Партии личных встреч ✳ 30.12.2026; внесён только итог — пусто. */
+  points: [number, number][][];
+  /** Что сейчас на столе у идущей встречи: номер личной встречи, игроки и её партии. */
+  live: { index: number; a: LeaguePerson | null; b: LeaguePerson | null; games: [number, number][] } | null;
   lineupA: string[];
   lineupB: string[];
+  /** Игроки из расстановок — фото и имена; до начала встречи пусто. */
+  peopleA: LeaguePerson[];
+  peopleB: LeaguePerson[];
   /** Расписание тура: круг, стол и время встречи; не сформировано — null. */
   roundNumber: number | null;
   table: number | null;
@@ -166,6 +176,10 @@ export type TeamMatchDetail = TeamMatch & {
   /** Пары индексов расстановки: [0, 0] — A против X (порядок из правил). */
   order: [number, number][];
   rules: LeagueRules;
+  /** Ведёт ли смотрящий счёт со стола; решает сервер. */
+  canLive: boolean;
+  tour: { id: string; number: number; city: string };
+  divisionName: string;
 };
 
 /** Игровой день расписания: дата `ГГГГ-ММ-ДД`, часы `ЧЧ:ММ` — как у турнира. */
@@ -179,6 +193,8 @@ export type TourSchedule = {
   tables: number;
   matchMinutes: number;
   days: TourPlayDay[];
+  /** Тур без судей стола ✳ 30.12.2026: счёт вносит главный судья тура или администратор Лиги. */
+  noTableReferees: boolean;
   /** Судьи стола тура — из них раскладка сажает судью на встречу. */
   referees: { id: string; name: string }[];
   canEdit: boolean;
@@ -245,7 +261,7 @@ export type SeasonResults = {
 
 // ── Разбор ответа ───────────────────────────────────────────────────────────
 
-type Raw = Record<string, unknown>;
+export type Raw = Record<string, unknown>;
 
 const division = (d: Raw): Division => ({
   id: String(d.id),
@@ -256,6 +272,7 @@ const division = (d: Raw): Division => ({
   gender: d.gender as LeagueGender,
   name: String(d.name),
   level: Number(d.level),
+  fee: (d.fee as string | null) ?? null,
 });
 
 const calendar = (d: Raw): CalendarSummary => ({
@@ -301,8 +318,8 @@ const season = (s: Raw): Season => {
 const team = (t: Raw): LeagueTeam => ({
   id: String(t.id),
   name: String(t.name),
-  clubId: String(t.club_id),
-  clubName: String(t.club_name),
+  clubId: String(t.club_id ?? ''),
+  clubName: String(t.club_name ?? ''),
   membersCount: Number(t.members_count ?? 0),
   status: ((t.status as TeamStatus) ?? 'accepted'),
   decisionComment: String(t.decision_comment ?? ''),
@@ -313,6 +330,9 @@ const person = (p: Raw): LeaguePerson => ({
   name: String(p.name),
   region: String(p.region ?? ''),
   rating: (p.rating as string | null) ?? null,
+  avatar: (p.avatar as string | null) ?? null,
+  sex: (p.sex as string | null) ?? null,
+  birthYear: (p.birth_year as number | null) ?? null,
 });
 
 const rules = (r: Raw): LeagueRules => ({
@@ -328,6 +348,12 @@ const rules = (r: Raw): LeagueRules => ({
   squadMax: Number(r.squad_max),
 });
 
+/** Общее с `application.ts`. */
+export const parse = { division: (d: Raw) => division(d), team: (t: Raw) => team(t), person: (p: Raw) => person(p) };
+
+const livePair = (v: Raw | null | undefined): TeamMatch['live'] =>
+  v ? { index: Number(v.index), a: v.a ? person(v.a as Raw) : null, b: v.b ? person(v.b as Raw) : null, games: v.games as [number, number][] } : null;
+
 const match = (m: Raw): TeamMatch => ({
   id: Number(m.id),
   tourId: String(m.tour_id),
@@ -339,8 +365,12 @@ const match = (m: Raw): TeamMatch => ({
   winner: (m.winner as TeamMatch['winner']) ?? '',
   noShow: (m.no_show as TeamMatch['noShow']) ?? '',
   rubbers: (m.rubbers as [number, number][]) ?? [],
+  points: (m.points as [number, number][][]) ?? [],
+  live: livePair(m.live as Raw | null),
   lineupA: ((m.lineup_a as string[]) ?? []).map(String),
   lineupB: ((m.lineup_b as string[]) ?? []).map(String),
+  peopleA: ((m.people_a as Raw[]) ?? []).map(person),
+  peopleB: ((m.people_b as Raw[]) ?? []).map(person),
   roundNumber: (m.round_number as number | null) ?? null,
   table: (m.table as number | null) ?? null,
   scheduledAt: m.scheduled_at ? new Date(String(m.scheduled_at)) : null,
@@ -349,7 +379,7 @@ const match = (m: Raw): TeamMatch => ({
 
 // ── Запросы ─────────────────────────────────────────────────────────────────
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: 'include',
     headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
@@ -361,7 +391,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-const post = <T>(url: string, data: unknown) => request<T>(url, { method: 'POST', body: JSON.stringify(data) });
+export const post = <T>(url: string, data: unknown) => request<T>(url, { method: 'POST', body: JSON.stringify(data) });
 
 export const fetchRules = async () => rules(await request<Raw>('/api/league/rules/'));
 export const updateRules = async (patch: Partial<Record<string, number | string>>) =>
@@ -398,15 +428,21 @@ export async function fetchSeason(id: string): Promise<SeasonDetail> {
   };
 }
 
-export const createSeason = async (s: { year: number; name: string; registrationUntil: string | null }) =>
-  season(await post<Raw>('/api/league/seasons/', { year: s.year, name: s.name, registration_until: s.registrationUntil }));
+/** Год сезона по его названию («ЕЛНТ 2027»); года в нём нет — ближайший сезон: со второго полугодия это следующий год. */
+const yearOf = (name: string, today = new Date()) =>
+  Number(/(?:^|\D)(20\d\d)(?!\d)/.exec(name)?.[1] ?? today.getFullYear() + (today.getMonth() > 5 ? 1 : 0));
+
+/** Сезон заводится одним названием ✳ 30.12.2026: год и регистрация — в «Настройках» сезона. */
+export const createSeason = async (name: string) =>
+  season(await post<Raw>('/api/league/seasons/', { year: yearOf(name), name, registration_until: null }));
 
 export const updateSeason = async (
   id: string,
-  patch: Partial<{ name: string; registrationOpen: boolean; registrationUntil: string | null; closed: boolean }>,
+  patch: Partial<{ name: string; year: number; registrationOpen: boolean; registrationUntil: string | null; closed: boolean }>,
 ) => {
   const body: Record<string, unknown> = {};
   if (patch.name !== undefined) body.name = patch.name;
+  if (patch.year !== undefined) body.year = patch.year;
   if (patch.registrationOpen !== undefined) body.registration_open = patch.registrationOpen;
   if (patch.registrationUntil !== undefined) body.registration_until = patch.registrationUntil;
   if (patch.closed !== undefined) body.closed = patch.closed;
@@ -425,6 +461,8 @@ export async function fetchDivision(id: string): Promise<DivisionDetail> {
       startsOn: (t.starts_on as string | null) ?? null,
       matches: Number(t.matches),
       finished: Number(t.finished),
+      state: t.state as TourState,
+      problem: String(t.problem ?? ''),
     })),
     table: (d.table as Raw[]).map((r) => ({
       place: Number(r.place),
@@ -443,15 +481,15 @@ export async function fetchDivision(id: string): Promise<DivisionDetail> {
   };
 }
 
-export const registerTeam = async (divisionId: string, clubId: string, name: string) =>
-  team(await post<Raw>(`/api/league/divisions/${divisionId}/teams/`, { club_id: clubId, name }));
+/** Без клуба — команда представителя ✳ 29.12.2026; `players` — выбранные игроки, `copyFrom` — чьих официальных лиц взять. */
+export const registerTeam = async (divisionId: string, clubId: string | null, name: string, more: { country?: string; city?: string; players?: string[]; copyFrom?: string } = {}) =>
+  team(await post<Raw>(`/api/league/divisions/${divisionId}/teams/`, { ...(clubId ? { club_id: clubId } : {}), name, country: more.country ?? '', city: more.city ?? '', players: more.players ?? [], copy_from: more.copyFrom ?? '' }));
 
 // ── Заявка клуба ✳ (19.11.2026) ──
 
 export const decideTeam = async (teamId: string, decision: 'accept' | 'reject', comment = '') =>
   team(await post<Raw>(`/api/league/teams/${teamId}/decide/`, { decision, comment }));
 
-export const resubmitTeam = async (teamId: string) => team(await post<Raw>(`/api/league/teams/${teamId}/resubmit/`, {}));
 
 /** Команда клуба в кабинете администратора клуба: сезон, лига и что можно. */
 export type ClubTeam = LeagueTeam & {
@@ -463,6 +501,22 @@ export type ClubTeam = LeagueTeam & {
   registrationActive: boolean;
   canEdit: boolean;
   canResubmit: boolean;
+  /** Представитель или тренер ✳ 29.12.2026. */
+  side: 'owner' | 'coach' | null;
+  payment: PaymentStatus;
+};
+
+/** Чек команды: нет · на проверке · подтверждён · возвращён. */
+export type PaymentStatus = 'none' | 'review' | 'confirmed' | 'returned';
+
+/** Команда, в составе которой человек играет; `marked` — отмечен ли на тур (`null` — отметок ещё нет). */
+export type PlayedTeam = {
+  id: string;
+  name: string;
+  status: TeamStatus;
+  divisionName: string;
+  seasonName: string;
+  tours: { id: string; number: number; city: string; startsOn: string | null; marked: boolean | null }[];
 };
 
 /** Сезон, в который сейчас открыта регистрация, и его лиги. */
@@ -470,14 +524,17 @@ export type OpenSeason = {
   id: string;
   name: string;
   registrationUntil: string | null;
-  divisions: { id: string; name: string; gender: LeagueGender; level: number }[];
+  divisions: { id: string; name: string; gender: LeagueGender; level: number; fee: string | null }[];
 };
 
 /** `matches` — встречи команд клуба, `judging` — встречи, которые человек
  *  судит; только из отправленных расписаний. */
 export type MyLeague = {
+  /** Сколько игроков в заявке. */
+  squad: { min: number; max: number };
   clubs: { id: string; name: string }[];
   teams: ClubTeam[];
+  played: PlayedTeam[];
   seasons: OpenSeason[];
   matches: ParticipantMatch[];
   judging: ParticipantMatch[];
@@ -497,7 +554,9 @@ export type ChiefTour = {
 
 export async function fetchMyLeague(): Promise<MyLeague> {
   const d = await request<Raw>('/api/league/my/');
+  const squad = d.squad as Raw;
   return {
+    squad: { min: Number(squad.min), max: Number(squad.max) },
     clubs: (d.clubs as Raw[]).map((c) => ({ id: String(c.id), name: String(c.name) })),
     teams: (d.teams as Raw[]).map((t) => ({
       ...team(t),
@@ -510,6 +569,16 @@ export async function fetchMyLeague(): Promise<MyLeague> {
       registrationActive: Boolean(t.registration_active),
       canEdit: Boolean(t.can_edit),
       canResubmit: Boolean(t.can_resubmit),
+      side: (t.side as ClubTeam['side']) ?? null,
+      payment: (t.payment_status as PaymentStatus) ?? 'none',
+    })),
+    played: ((d.played as Raw[]) ?? []).map((t) => ({
+      id: String(t.id),
+      name: String(t.name),
+      status: t.status as TeamStatus,
+      divisionName: String(t.division_name),
+      seasonName: String(t.season_name),
+      tours: (t.tours as Raw[]).map((v) => ({ id: String(v.id), number: Number(v.number), city: String(v.city ?? ''), startsOn: (v.starts_on as string | null) ?? null, marked: (v.marked as boolean | null) ?? null })),
     })),
     matches: ((d.matches as Raw[]) ?? []).map(participantMatch),
     judging: ((d.judging as Raw[]) ?? []).map(participantMatch),
@@ -531,6 +600,7 @@ export async function fetchMyLeague(): Promise<MyLeague> {
         name: String(v.name),
         gender: v.gender as LeagueGender,
         level: Number(v.level),
+        fee: (v.fee as string | null) ?? null,
       })),
     })),
   };
@@ -554,6 +624,10 @@ export const removeMember = (teamId: string, userId: string) =>
   request(`/api/league/teams/${teamId}/members/${userId}/`, { method: 'DELETE' });
 export const fetchCandidates = async (teamId: string, q: string) =>
   (await request<Raw[]>(`/api/league/teams/${teamId}/candidates/?q=${encodeURIComponent(q)}`)).map(person);
+
+/** Кого взять в новую команду ✳ (29.12.2026): поиском или `from` — из своей прошлой команды. */
+export const fetchDivisionCandidates = async (divisionId: string, by: { clubId?: string; q?: string; from?: string }) =>
+  (await request<Raw[]>(`/api/league/divisions/${divisionId}/candidates/?${new URLSearchParams({ q: by.q ?? '', club_id: by.clubId ?? '', from: by.from ?? '' })}`)).map(person);
 
 export async function fetchTour(id: string): Promise<TourDetail> {
   const t = await request<Raw>(`/api/league/tours/${id}/`);
@@ -626,6 +700,7 @@ const schedule = (s: Raw): TourSchedule => ({
   status: s.status as TourSchedule['status'],
   tables: Number(s.tables),
   matchMinutes: Number(s.match_minutes),
+  noTableReferees: Boolean(s.no_table_referees),
   days: (s.days as TourPlayDay[]) ?? [],
   referees: (s.referees as { id: string; name: string }[]) ?? [],
   canEdit: Boolean(s.can_edit),
@@ -642,19 +717,29 @@ export const removeTourReferee = (tourId: string, userId: string) =>
 /** Встреча в расписании участника (клуба или судьи): тур, лига, сезон рядом. */
 export type ParticipantMatch = TeamMatch & {
   tour: { id: string; number: number; city: string };
+  /* `peopleA`/`peopleB` до счёта — отмеченные на тур у своей команды, у чужой — пусто. */
+  /** Своя сторона; пусто — чужая встреча (судья) или обе команды свои. */
+  ownSide: '' | 'a' | 'b';
   divisionName: string;
+  gender: LeagueGender;
   seasonName: string;
 };
 
 const participantMatch = (m: Raw): ParticipantMatch => ({
   ...match(m),
   tour: m.tour as ParticipantMatch['tour'],
+  ownSide: (m.own_side as ParticipantMatch['ownSide']) ?? '',
+  gender: (m.division as Raw)?.gender as LeagueGender,
   divisionName: String((m.division as Raw)?.name ?? ''),
   seasonName: String(m.season_name ?? ''),
 });
 
-export const buildTourSchedule = async (tourId: string, p: { tables: number; matchMinutes: number; days: TourPlayDay[] }) =>
-  schedule(await post<Raw>(`/api/league/tours/${tourId}/schedule/build/`, { tables: p.tables, match_minutes: p.matchMinutes, days: p.days }));
+export const buildTourSchedule = async (tourId: string, p: { tables: number; matchMinutes: number; days: TourPlayDay[]; noTableReferees: boolean }) =>
+  schedule(await post<Raw>(`/api/league/tours/${tourId}/schedule/build/`, { tables: p.tables, match_minutes: p.matchMinutes, days: p.days, no_table_referees: p.noTableReferees }));
+
+/** «Без судей стола» ✳ 30.12.2026. */
+export const setTourNoReferees = async (tourId: string, value: boolean) =>
+  schedule(await post<Raw>(`/api/league/tours/${tourId}/schedule/settings/`, { no_table_referees: value }));
 
 export const finalizeTourSchedule = async (tourId: string) =>
   schedule(await post<Raw>(`/api/league/tours/${tourId}/schedule/finalize/`, {}));
@@ -668,16 +753,25 @@ export const editMatchSchedule = async (matchId: number, p: { table: number; sch
     }),
   );
 
-export async function fetchTeamMatch(id: number): Promise<TeamMatchDetail> {
-  const m = await request<Raw>(`/api/league/team-matches/${id}/`);
-  return {
+const matchDetail = (m: Raw): TeamMatchDetail => ({
     ...match(m),
     squadA: (m.squad_a as Raw[]).map(person),
     squadB: (m.squad_b as Raw[]).map(person),
     order: m.order as [number, number][],
     rules: rules(m.rules as Raw),
-  };
-}
+    canLive: !!m.can_live,
+    tour: m.tour as TeamMatchDetail['tour'],
+    divisionName: String(m.division_name ?? ''),
+});
+
+export const fetchTeamMatch = async (id: number) => matchDetail(await request<Raw>(`/api/league/team-matches/${id}/`));
+
+/** Счёт со стола ✳ 30.12.2026: начать с расстановками, записать партию на её место, подтвердить результат. */
+export type LiveAction =
+  | { action: 'start'; lineup_a: string[]; lineup_b: string[] }
+  | { action: 'game'; rubber: number; index: number; a: number; b: number }
+  | { action: 'submit' };
+export const scoreTeamMatch = async (id: number, body: LiveAction) => matchDetail(await post<Raw>(`/api/league/team-matches/${id}/live/`, body));
 
 export const saveResult = async (id: number, lineupA: string[], lineupB: string[], rubbers: [number, number][]) =>
   match(await post<Raw>(`/api/league/team-matches/${id}/result/`, { lineup_a: lineupA, lineup_b: lineupB, rubbers }));

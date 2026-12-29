@@ -10,8 +10,9 @@ import {
 import { actingRole, audit } from '../audit/log';
 import type { User } from '../auth/session';
 import { isoPy, nowMicro } from '../http/drf';
+import { STAFF_KINDS } from './access';
 import * as engine from './engine';
-import { activeRules, isLeagueStaff, LeagueError, table, toRules, type Division, type Season } from './services';
+import { activeRules, LeagueError, runsTours, table, toRules, type Division, type Season } from './services';
 
 /* Итоги сезона Лиги ✳ (30.11.2026, LEAGUE.md «Итоги сезона»; TZ §4.10 «Переходы между лигами»). «Закрыть
    сезон» — когда сыграны все встречи всех туров: таблица каждой лиги (`standings`) → переходы
@@ -19,10 +20,10 @@ import { activeRules, isLeagueStaff, LeagueError, table, toRules, type Division,
    на следующий сезон), сезон завершён. «Вернуть сезон» стирает итоги — следующее закрытие считает их
    заново. До закрытия тот же расчёт показывается предпросмотром: экран правил не повторяет. */
 
-const STAFF = ['federation_admin', 'gsk_chairman'];
+const STAFF = STAFF_KINDS;
 
-async function staff(by: User) {
-  if (!(await isLeagueStaff(by))) throw new LeagueError('Сезон закрывает администратор федерации или председатель ГСК.', 403);
+async function staff(x: Exec, by: User) {
+  if (!(await runsTours(x, by))) throw new LeagueError('Сезон закрывает администратор Лиги или менеджер турниров.', 403);
 }
 
 /** Несыгранные встречи туров сезона. */
@@ -61,7 +62,7 @@ export async function resultsView(x: Exec, s: Season) {
     : s.closed ? { ds: await seasonDivisions(x, s), outcome: [] as OutcomeRow[] } : await computeOutcome(x, s);
   const teamIds = outcome.map((o) => o.team);
   const names = new Map(teamIds.length ? (await x.select({ id: teams.id, name: teams.name, club: clubsClub.name }).from(teams)
-    .innerJoin(clubsClub, eq(clubsClub.id, teams.clubId)).where(inArray(teams.id, teamIds))).map((t) => [t.id, t]) : []);
+    .leftJoin(clubsClub, eq(clubsClub.id, teams.clubId)).where(inArray(teams.id, teamIds))).map((t) => [t.id, t]) : []);
   const nameAt = (gender: string, level: number) => ds.find((d) => d.gender === gender && d.level === level)?.name ?? '';
   const [by] = s.closedById ? await x.select({ name: usersUser.name }).from(usersUser).where(eq(usersUser.id, s.closedById)) : [];
   return {
@@ -82,7 +83,7 @@ export async function resultsView(x: Exec, s: Season) {
 
 /** Закрыть сезон с итогами: все встречи сыграны (или неявка), итоги записаны, сезон завершён. */
 export async function closeSeason(x: Exec, s: Season, by: User) {
-  await staff(by);
+  await staff(x, by);
   if (s.closed) throw new LeagueError('Сезон уже завершён.');
   const pending = await pendingMatches(x, s);
   if (pending) throw new LeagueError(`Не сыграно встреч: ${pending} — внесите счёт или неявку.`);
@@ -106,7 +107,7 @@ export async function closeSeason(x: Exec, s: Season, by: User) {
 
 /** Вернуть сезон: итоги стираются, сезон снова открыт для правки (ошибку закрытия исправляет федерация). */
 export async function reopenSeason(x: Exec, s: Season, by: User) {
-  await staff(by);
+  await staff(x, by);
   if (!s.closed) throw new LeagueError('Сезон не завершён.');
   await x.delete(results).where(eq(results.seasonId, s.id));
   const [saved] = await x.update(seasons).set({ closed: false, closedAt: null, closedById: null }).where(eq(seasons.id, s.id)).returning();

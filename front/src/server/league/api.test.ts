@@ -7,6 +7,7 @@ import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson } from '../testing/http';
 import { as, club, LEAGUE_TABLES } from '../testing/league';
+import { teamRoute } from './applicationRoutes';
 import * as r from './routes';
 
 /* Перенос back/league/tests/test_api.py ✳ (29.11.2026) — Лига через ручки: команды и составы, тур по
@@ -62,10 +63,10 @@ describe('teams and squads', () => {
   it('squad limit and one team per season', async () => {
     const a = await registerTeam(w.api, w.division, w.clubs[0].id, 'A');
     const b = await registerTeam(w.api, w.division, w.clubs[1].id, 'B');
-    await addMembers(w.api, a, w.players.slice(0, 8));
-    const ninth = await w.api.post(r.teamMembersRoute, { user_id: w.players[8].id }, a);
-    expect(ninth.status).toBe(400);
-    expect(ninth.data.detail).toContain('8');
+    await addMembers(w.api, a, w.players.slice(0, 10));
+    const eleventh = await w.api.post(r.teamMembersRoute, { user_id: w.players[10].id }, a);
+    expect(eleventh.status).toBe(400);
+    expect(eleventh.data.detail).toContain('10');
     const twice = await w.api.post(r.teamMembersRoute, { user_id: w.players[0].id }, b);
     expect([twice.status, twice.data.detail]).toEqual([400, 'Игрок 00 уже в составе команды «A» этого сезона.']);
   });
@@ -74,7 +75,7 @@ describe('teams and squads', () => {
     const team = await registerTeam(w.api, w.division, w.clubs[0].id, 'A');
     await addMembers(w.api, team, w.players.slice(0, 2));
     expect((await w.api.delete(r.teamMemberRoute, { pk: team, userId: w.players[0].id })).status).toBe(204);
-    expect((await w.api.get(r.teamRoute, team)).data.members.map((m: { name: string }) => m.name)).toEqual(['Игрок 01']);
+    expect((await w.api.get(teamRoute, team)).data.members.map((m: { name: string }) => m.name)).toEqual(['Игрок 01']);
   });
 });
 

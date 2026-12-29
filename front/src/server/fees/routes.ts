@@ -29,9 +29,9 @@ const yearOf = (request: Request) => {
   return Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : new Date().getFullYear();
 };
 
-const MIME: Record<string, string> = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+export const MIME: Record<string, string> = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const FILE_MAX = 10 * 1024 * 1024; // 10 МБ на файл — значение наше
-async function fileFrom(request: Request, field: string) {
+export async function fileFrom(request: Request, field: string) {
   const form = await request.formData().catch(() => null);
   const file = form?.get(field);
   if (!(file instanceof File)) throw new FeeError('Файл не передан.');

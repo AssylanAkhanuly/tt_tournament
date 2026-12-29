@@ -35,7 +35,7 @@ export type AdminUser = {
 export type UsersPage = { count: number; results: AdminUser[] };
 
 /** Вид области роли — какой выбор нужен в окне выдачи. */
-export type ScopeKind = 'system' | 'region' | 'age_group' | 'club';
+export type ScopeKind = 'system' | 'region' | 'age_group' | 'club' | 'division';
 export type GrantableRole = { kind: string; label: string; scope: ScopeKind };
 
 export type AccessOptions = {
@@ -43,10 +43,11 @@ export type AccessOptions = {
   regions: string[];
   ageGroups: { id: string; label: string }[];
   clubs: { id: string; name: string }[];
+  divisions: { id: string; name: string }[];
 };
 
 /** Роль с областью — то, что уходит на сервер при выдаче и приглашении. */
-export type RoleChoice = { kind: string; region: string; ageGroup: string; clubId: string };
+export type RoleChoice = { kind: string; region: string; ageGroup: string; clubId: string; divisionId: string };
 
 export type InvitationState = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
 
@@ -137,7 +138,7 @@ export const fetchUser = async (id: string) => user(await request<Raw>(`/api/aut
 export const setActive = async (id: string, active: boolean) =>
   user(await send<Raw>(`/api/auth/admin/users/${id}/`, 'PATCH', { is_active: active }));
 
-const choiceBody = (c: RoleChoice) => ({ kind: c.kind, region: c.region, age_group: c.ageGroup, club_id: c.clubId });
+const choiceBody = (c: RoleChoice) => ({ kind: c.kind, region: c.region, age_group: c.ageGroup, club_id: c.clubId, division_id: c.divisionId });
 
 export const grantRole = async (userId: string, c: RoleChoice) =>
   user(await send<Raw>(`/api/auth/admin/users/${userId}/roles/`, 'POST', choiceBody(c)));
@@ -151,6 +152,7 @@ export async function fetchAccessOptions(): Promise<AccessOptions> {
     regions: o.regions as string[],
     ageGroups: o.age_groups as { id: string; label: string }[],
     clubs: o.clubs as { id: string; name: string }[],
+    divisions: o.divisions as { id: string; name: string }[],
   };
 }
 
@@ -220,7 +222,8 @@ export function acceptInvitation(
 export const declineInvitation = (token: string) =>
   send<void>(`/api/auth/invitations/${encodeURIComponent(token)}/decline/`, 'POST', {});
 
-export type SignupAs = 'player' | 'referee';
+/** `team` — представитель команды ЕЛНТ ✳ (29.12.2026). */
+export type SignupAs = 'player' | 'referee' | 'team';
 
 // ── Журнал ──
 

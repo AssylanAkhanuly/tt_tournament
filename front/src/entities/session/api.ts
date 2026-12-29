@@ -62,10 +62,30 @@ export const ROLE_TECHNICIAN = 'technician';
 /** Технический админ ✳ (28.12.2026, роль 27): группа «Сайт» кабинета администратора — новости, документы, баннер… */
 export const ROLE_TECHNICAL_ADMIN = 'technical_admin';
 
+/** Роли Оргкомитета ЕЛНТ ✳ (29.12.2026, LEAGUE.md «Роли Лиги»): общий кабинет `/league`, разделы — по правам. */
+export const LEAGUE_ROLES = [
+  'league_admin', 'league_division_admin', 'league_applications', 'league_registry', 'league_finance', 'league_tours', 'league_judge', 'league_support', 'league_observer',
+];
+/** Представитель команды ЕЛНТ и тренер, которому он дал доступ: кабинет `/team`. */
+export const ROLE_TEAM_OWNER = 'team_owner';
+export const ROLE_TEAM_COACH = 'team_coach';
+
 /** Рабочие места ролей, у которых в приложении есть кабинет: короткое
  *  название (полное с сервера длинное для меню) и адрес. Порядок — старшинство:
  *  первая подходящая роль решает, куда вести после входа. Новая роль с
  *  кабинетом — строка здесь. `pages` — страницы роли, что лежат не под `to`. */
+const LEAGUE_TITLE: Record<string, string> = {
+  league_admin: 'Администратор ЕЛНТ',
+  league_division_admin: 'Администратор лиги',
+  league_applications: 'Менеджер по заявкам',
+  league_registry: 'Менеджер реестра',
+  league_finance: 'Финансовый менеджер ЕЛНТ',
+  league_tours: 'Менеджер турниров ЕЛНТ',
+  league_judge: 'Главный судья ЕЛНТ',
+  league_support: 'Оператор поддержки ЕЛНТ',
+  league_observer: 'Наблюдатель ЕЛНТ',
+};
+
 const WORKSPACES: { kind: string; title: string; to: string; pages?: string[] }[] = [
   { kind: ROLE_FEDERATION_ADMIN, title: 'Администратор федерации', to: '/dashboard' },
   // В MVP главная ГСК — календарь: рейтинг-лист скрыт (`shared/config/mvp.ts`).
@@ -76,6 +96,7 @@ const WORKSPACES: { kind: string; title: string; to: string; pages?: string[] }[
   { kind: ROLE_COMPETITIONS_MANAGER, title: 'Менеджер по соревнованиям', to: '/manager' },
   { kind: ROLE_REGIONAL_REFEREE_CHAIR, title: 'Председатель коллегии региона', to: '/region-referees' },
   { kind: ROLE_LAWYER, title: 'Юрист', to: '/lawyer' },
+  ...LEAGUE_ROLES.map((kind) => ({ kind, title: LEAGUE_TITLE[kind], to: '/league' })),
   { kind: ROLE_ECONOMIST, title: 'Экономист / бухгалтер', to: '/economist' },
   { kind: ROLE_TECHNICAL_ADMIN, title: 'Технический админ', to: '/dashboard/news', pages: ['banners', 'leaders', 'documents', 'gallery', 'partners', 'contacts'].map((s) => '/dashboard/site/' + s) },
   { kind: ROLE_TECHNICIAN, title: 'Технический специалист', to: '/technician' },
@@ -92,6 +113,8 @@ const WORKSPACES: { kind: string; title: string; to: string; pages?: string[] }[
   { kind: ROLE_CLUB_ADMIN, title: 'Администратор клуба', to: '/club' },
   { kind: ROLE_CLUB_HEAD_COACH, title: 'Главный тренер клуба', to: '/club-coach' },
   { kind: ROLE_CLUB_COACH, title: 'Тренер клуба', to: '/club-coach' },
+  { kind: ROLE_TEAM_OWNER, title: 'Представитель команды', to: '/team' },
+  { kind: ROLE_TEAM_COACH, title: 'Тренер команды', to: '/team' },
   { kind: ROLE_NATIONAL_HEAD_COACH, title: 'Главный тренер сборной', to: '/national' },
   { kind: ROLE_NATIONAL_CONSULTANT, title: 'Тренер-консультант', to: '/national' },
   { kind: ROLE_NATIONAL_TEAM_COACH, title: 'Тренер сборной', to: '/national' },
@@ -110,7 +133,10 @@ const REFEREE_POSITIONS = new Set([ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROL
 /** Роли человека, между которыми можно переключаться в меню профиля. */
 export function workspacesOf(user: SessionUser | null): { kind: string; title: string; to: string }[] {
   const referee = !!user?.roles.some((r) => r.kind === ROLE_REFEREE);
-  return WORKSPACES.filter((w) => cabinetShown(w.kind) && user?.roles.some((r) => r.kind === w.kind) && !(referee && REFEREE_POSITIONS.has(w.kind))).map(({ kind, title, to }) => ({
+  const own = WORKSPACES.filter((w) => cabinetShown(w.kind) && user?.roles.some((r) => r.kind === w.kind) && !(referee && REFEREE_POSITIONS.has(w.kind)));
+  // Кабинет Лиги и кабинет команды — по одному на все роли человека ✳ 29.12.2026: разделы в них складываются.
+  const once = (w: (typeof own)[number], i: number) => !['/league', '/team'].includes(w.to) || own.findIndex((v) => v.to === w.to) === i;
+  return own.filter(once).map(({ kind, title, to }) => ({
     kind,
     title,
     to,
@@ -240,4 +266,9 @@ export async function switchAccount(userId: string): Promise<SessionUser | null>
   });
   if (!res.ok) return null;
   return toUser((await res.json()) as Record<string, unknown>);
+}
+
+/** «+ Добавить роль» — пока есть чего добавить: судья, спортсмен ✳ 21.12.2026, представитель команды ✳ 29.12.2026. Роль выбирают на странице. */
+export function addRoleHref(user: SessionUser): string | undefined {
+  return ['referee', 'player', ROLE_TEAM_OWNER].every((kind) => user.roles.some((r) => r.kind === kind)) ? undefined : '/account/role';
 }

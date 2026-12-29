@@ -1,8 +1,8 @@
-import { asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { db } from '../db/client';
-import { leagueLeaguetour as tours, leagueTeam as teams, leagueTeammatch as teamMatches } from '../db/schema';
+import { leagueLeaguetour as tours, leagueTeam as teams, leagueTeammatch as teamMatches, leagueTeammember as members, leagueToursquad as tourSquads } from '../db/schema';
 import { localToday } from '../http/drf';
 import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
@@ -119,6 +119,23 @@ describe('tour referees', () => {
     expect(res.data.detail.toLowerCase()).toContain('суд');
   });
 
+  it('without table referees the schedule is built and sent', async () => {
+    for (const ref of w.refs) await w.api.delete(r.tourRefereeRemoveRoute, { pk: w.tour, userId: ref.id });
+    expect((await w.api.post(r.tourSettingsRoute, { no_table_referees: true }, w.tour)).data.no_table_referees).toBe(true);
+    expect((await build({ tables: 2, match_minutes: 120 })).status).toBe(200);
+    const ms = await matches();
+    expect(ms.every((m) => m.referee === null && m.table && m.scheduled_at)).toBe(true);
+    expect((await editMatch(ms[0].id, { referee_id: w.refs[0].id })).data.detail).toContain('без судей');
+    expect((await w.api.post(r.tourFinalizeRoute, {}, w.tour)).data.status).toBe('final');
+    expect((await w.api.post(r.tourSettingsRoute, { no_table_referees: false }, w.tour)).status).toBe(400);
+  });
+
+  it('switching to no table referees clears the draft', async () => {
+    await build({ tables: 2, match_minutes: 120 });
+    await w.api.post(r.tourSettingsRoute, { no_table_referees: true }, w.tour);
+    expect((await matches()).every((m) => m.referee === null)).toBe(true);
+  });
+
   it('a referee must have the role and not play in the season', async () => {
     expect((await w.api.post(r.tourRefereeAddRoute, { user_id: (await makeUser({ name: 'Без роли' })).id }, w.tour)).status).toBe(400);
     const player = await makeUser({ name: 'Игрок-судья', roles: ['referee'] });
@@ -143,7 +160,7 @@ describe('tour referees', () => {
     const [team] = await db().select().from(teams).where(eq(teams.divisionId, w.division)).orderBy(asc(teams.createdAt));
     const clubAdmin = await makeUser({ name: 'Админ клуба', roles: ['club_admin'] });
     const { clubsClubadmin } = await import('../db/schema');
-    await db().insert(clubsClubadmin).values({ clubId: team.clubId, userId: clubAdmin.id, addedAt: new Date().toISOString(), addedById: null });
+    await db().insert(clubsClubadmin).values({ clubId: team.clubId!, userId: clubAdmin.id, addedAt: new Date().toISOString(), addedById: null });
     const clubApi = as(clubAdmin.id);
     const refApi = as(w.refs[0].id);
     await build({ tables: 2, match_minutes: 120 });
@@ -158,6 +175,17 @@ describe('tour referees', () => {
     const judged: M[] = (await refApi.get(r.myRoute)).data.judging;
     expect(judged.length).toBeGreaterThan(0);
     expect(judged.every((m) => m.referee!.id === w.refs[0].id)).toBe(true);
+    // Отметки на тур — только своей команды: чужой состав до игры не виден, судье — ничей.
+    const rival = (await db().select().from(teams).where(and(eq(teams.divisionId, team.divisionId), ne(teams.id, team.id))))[0];
+    const [ours] = await db().select().from(members).where(eq(members.teamId, team.id));
+    const [theirs] = await db().select().from(members).where(eq(members.teamId, rival.id));
+    await db().insert(tourSquads).values([{ tourId: w.tour, teamId: team.id, userId: ours.userId }, { tourId: w.tour, teamId: rival.id, userId: theirs.userId }]);
+    const [m] = (await clubApi.get(r.myRoute)).data.matches.filter((v: M) => [v.team_a.id, v.team_b.id].includes(rival.id));
+    const [us, them] = m.team_a.id === team.id ? [m.people_a, m.people_b] : [m.people_b, m.people_a];
+    expect(m.own_side).toBe(m.team_a.id === team.id ? 'a' : 'b');
+    expect(us.map((p: { id: string }) => p.id)).toEqual([ours.userId]);
+    expect(them).toEqual([]);
+    expect((await refApi.get(r.myRoute)).data.judging.every((v: { people_a: unknown[]; people_b: unknown[] }) => !v.people_a.length && !v.people_b.length)).toBe(true);
   });
 });
 
@@ -203,5 +231,60 @@ describe('tour state for the season overview', () => {
     await tour(2, plus(localToday(), 90));
     const d = (await w.api.get(r.seasonRoute, w.season)).data.divisions[0];
     expect(d.tour_list.map((x: { number: number; state: string }) => [x.number, x.state])).toEqual([[1, 'done'], [2, 'planned']]);
+  });
+});
+
+describe('scoring from the table', () => {
+  const live = (api: ReturnType<typeof as>, id: number, body: Record<string, unknown>) => api.post(r.matchLiveRoute, body, String(id));
+  async function ready() {
+    await build({ tables: 2, match_minutes: 120 });
+    await w.api.post(r.tourFinalizeRoute, {}, w.tour);
+    const m = (await matches()).find((v) => v.referee!.id === w.refs[0].id)!;
+    for (const team of [m.team_a.id, m.team_b.id]) {
+      const have = (await db().select().from(members).where(eq(members.teamId, team))).length;
+      for (let i = have; i < 3; i++) await db().insert(members).values({ teamId: team, userId: (await makeUser({ name: `Игрок ${team.slice(0, 4)}-${i}` })).id, createdAt: new Date().toISOString() });
+    }
+    const api = as(w.refs[0].id);
+    const d = (await api.get(r.matchRoute, String(m.id))).data;
+    const ids = (list: { id: string }[]) => list.slice(0, 3).map((p) => p.id);
+    return { m, api, start: { action: 'start', lineup_a: ids(d.squad_a), lineup_b: ids(d.squad_b) } };
+  }
+  const win = async (api: ReturnType<typeof as>, id: number, rubber: number) => {
+    let res;
+    for (let index = 0; index < 3; index++) res = await live(api, id, { action: 'game', rubber, index, a: 11, b: 5 });
+    return res!;
+  };
+
+  it('only the table referee starts and scores', async () => {
+    const { m, api, start } = await ready();
+    expect((await live(w.api, m.id, start)).status).toBe(403);
+    expect((await live(api, m.id, { action: 'game', rubber: 0, index: 0, a: 11, b: 5 })).status).toBe(400);
+    const res = await live(api, m.id, start);
+    expect(res.data).toMatchObject({ status: 'live', live: { index: 0, a: { id: start.lineup_a[0] }, b: { id: start.lineup_b[0] } } });
+  });
+
+  it('games add up to rubbers and to the team score; a repeated request adds nothing', async () => {
+    const { m, api, start } = await ready();
+    await live(api, m.id, start);
+    expect((await live(api, m.id, { action: 'game', rubber: 0, index: 0, a: 11, b: 10 })).status).toBe(400);
+    await live(api, m.id, { action: 'game', rubber: 0, index: 0, a: 11, b: 5 });
+    expect((await live(api, m.id, { action: 'game', rubber: 0, index: 0, a: 11, b: 5 })).data.points).toEqual([[[11, 5]]]);
+    expect((await live(api, m.id, { action: 'game', rubber: 1, index: 0, a: 11, b: 5 })).status).toBe(400);
+    expect((await win(api, m.id, 0)).data).toMatchObject({ rubbers: [[3, 0]], rubbers_a: 1, live: { index: 1 } });
+    expect((await live(api, m.id, { action: 'submit' })).status).toBe(400);
+    await win(api, m.id, 1);
+    await win(api, m.id, 2);
+    expect((await live(api, m.id, { action: 'game', rubber: 3, index: 0, a: 11, b: 5 })).status).toBe(400);
+    expect((await live(api, m.id, { action: 'submit' })).data).toMatchObject({ status: 'finished', winner: 'a', rubbers_a: 3, rubbers_b: 0 });
+    expect((await live(api, m.id, { action: 'game', rubber: 0, index: 0, a: 5, b: 11 })).status).toBe(400);
+  });
+
+  it('a final result entered over a running match drops the games that no longer fit', async () => {
+    const { m, api, start } = await ready();
+    await live(api, m.id, start);
+    await win(api, m.id, 0);
+    const result = (rubbers: number[][]) => w.api.post(r.matchResultRoute, { lineup_a: start.lineup_a, lineup_b: start.lineup_b, rubbers }, String(m.id));
+    expect((await result([[3, 0], [0, 3]])).status).toBe(400);
+    expect((await result([[0, 3], [0, 3], [1, 3]])).data).toMatchObject({ status: 'finished', winner: 'b', points: [] });
   });
 });

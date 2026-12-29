@@ -10,7 +10,7 @@ import { callJson } from './http';
 export const LEAGUE_TABLES = [
   'users_user', 'users_role', 'clubs_club', 'clubs_clubadmin', 'rating_ratingprofile', 'league_leaguerules', 'league_leagueseason',
   'league_leaguedivision', 'league_team', 'league_teammember', 'league_leaguetour', 'league_leaguetour_referees', 'league_teammatch',
-  'league_seasonresult',
+  'league_seasonresult', 'league_official', 'league_player', 'league_toursquad', 'league_transfer',
 ];
 
 export async function club(name: string, adminId?: string) {
@@ -31,7 +31,7 @@ type Route = Parameters<typeof callJson>[0];
 /** Вызов ручки Лиги: тело — JSON, параметр адреса — `pk` (и `userId`, если нужен). */
 export const as = (user: string) => ({
   get: (route: Route, pk?: string, url?: string) => callJson(route, { user, params: pk ? { pk } : {}, url }),
-  post: (route: Route, body: Record<string, unknown>, pk?: string) => callJson(route, { user, body, params: pk ? { pk } : {} }),
+  post: (route: Route, body: Record<string, unknown>, pk?: string, item?: string) => callJson(route, { user, body, params: { ...(pk && { pk }), ...(item && { item }) } }),
   patch: (route: Route, body: Record<string, unknown>, pk?: string) => callJson(route, { user, method: 'PATCH', body, params: pk ? { pk } : {} }),
   delete: (route: Route, params: Record<string, string>) => callJson(route, { user, method: 'DELETE', params }),
 });

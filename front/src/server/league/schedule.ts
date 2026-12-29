@@ -4,13 +4,14 @@ import { and, asc, eq, inArray, ne, notInArray, ilike, or } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
-  clubsClubadmin, leagueLeaguedivision as divisions, leagueLeagueseason as seasons, leagueLeaguetour as tours, leagueLeaguetourReferees as tourReferees,
-  leagueTeam as teams, leagueTeammatch as teamMatches, usersRole, usersUser,
+  leagueLeaguedivision as divisions, leagueLeagueseason as seasons, leagueLeaguetour as tours, leagueLeaguetourReferees as tourReferees,
+  leagueTeammatch as teamMatches, leagueTeammember as members, usersRole, usersUser,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { pyInt } from '../http/py';
 import * as ts from '../tournaments/schedule';
-import { isLeagueStaff, LeagueError, seasonPlayers, type Season, type TeamMatch, type Tour } from './services';
+import { myTeamIds } from './access';
+import { LeagueError, runsTours, seasonPlayers, type Season, type TeamMatch, type Tour } from './services';
 
 /* Расписание тура Лиги ✳ (перенос back/league/schedule.py — 29.11.2026; LEAGUE.md «Расписание тура»). Ход
    тот же, что у турнира: параметры → черновик (встречи по кругам, время, стол, судья) → правка → «Отправить».
@@ -21,8 +22,8 @@ export const NONE = 'none';
 export const DRAFT = 'draft';
 export const FINAL = 'final';
 
-async function staff(by: User) {
-  if (!(await isLeagueStaff(by))) throw new LeagueError('Расписание тура ведёт администратор федерации или председатель ГСК.', 403);
+async function staff(x: Exec, by: User) {
+  if (!(await runsTours(x, by))) throw new LeagueError('Расписание тура ведёт администратор Лиги или менеджер турниров.', 403);
 }
 
 function openSeason(s: Season) {
@@ -73,7 +74,7 @@ export async function refereeCandidates(x: Exec, c: TourContext, q = '', limit =
 }
 
 export async function addReferee(x: Exec, c: TourContext, user: typeof usersUser.$inferSelect, by: User) {
-  await staff(by);
+  await staff(x, by);
   openSeason(c.season);
   if (c.tour.scheduleStatus === FINAL) throw new LeagueError('Расписание отправлено — судей не меняют.');
   if (!(await x.select({ id: usersRole.id }).from(usersRole).where(and(eq(usersRole.userId, user.id), eq(usersRole.kind, 'referee'))).limit(1)).length) {
@@ -86,7 +87,7 @@ export async function addReferee(x: Exec, c: TourContext, user: typeof usersUser
 
 /** Убрать судью; его встречи в черновике остаются без судьи. */
 export async function removeReferee(x: Exec, c: TourContext, userId: string, by: User) {
-  await staff(by);
+  await staff(x, by);
   openSeason(c.season);
   if (c.tour.scheduleStatus === FINAL) throw new LeagueError('Расписание отправлено — судей не меняют.');
   if (!/^[0-9a-f-]{32,36}$/i.test(userId)) return;
@@ -114,8 +115,8 @@ function ordered(ms: TeamMatch[]) {
 const tourMatches = (x: Exec, tourId: string) => x.select().from(teamMatches).where(eq(teamMatches.tourId, tourId)).orderBy(asc(teamMatches.id));
 
 /** Черновик заново: время, стол и судья каждой встрече. */
-export async function build(x: Exec, c: TourContext, o: { tables: unknown; matchMinutes: unknown; days: unknown }, by: User) {
-  await staff(by);
+export async function build(x: Exec, c: TourContext, o: { tables: unknown; matchMinutes: unknown; days: unknown; noTableReferees?: unknown }, by: User) {
+  await staff(x, by);
   openSeason(c.season);
   if (c.tour.scheduleStatus === FINAL) throw new LeagueError('Расписание отправлено — его уже не изменить.');
   let tables: number, minutes: number;
@@ -125,21 +126,33 @@ export async function build(x: Exec, c: TourContext, o: { tables: unknown; match
   const days = o.days !== null && o.days !== undefined ? asLeague(() => ts.cleanDays(o.days)) : tourDays(c.tour);
   const list = ordered(await tourMatches(x, c.tour.id));
   if (!list.length) throw new LeagueError('У тура нет встреч — расписывать нечего.');
+  const noTableReferees = typeof o.noTableReferees === 'boolean' ? o.noTableReferees : c.tour.noTableReferees;
   const refs = (await tourRefereeUsers(x, c.tour.id)).map((u) => u.id);
-  if (!refs.length) throw new LeagueError('Назначьте судей стола тура — встречи некому судить.');
-  const placed = asLeague(() => ts.assignSlots(list.map(({ m }) => [m.id, m.teamAId, m.teamBId] as [number, string, string]), tables, refs));
+  if (!noTableReferees && !refs.length) throw new LeagueError('Назначьте судей стола тура — встречи некому судить.');
+  const pairs = list.map(({ m }) => [m.id, m.teamAId, m.teamBId] as [number, string, string]);
+  const placed: [number, number, number, string | null][] = asLeague(() => (noTableReferees ? ts.assignSlots(pairs, tables, [] as string[], { noReferees: true }) : ts.assignSlots(pairs, tables, refs)));
   const starts = asLeague(() => ts.playSlots(days, minutes, Math.max(...placed.map((p) => p[1])) + 1));
   const round = new Map(list.map(({ m, round: r }) => [m.id, r]));
   for (const [id, slot, table, ref] of placed) {
     await x.update(teamMatches).set({ roundNumber: round.get(id) ?? null, table, scheduledAt: `${starts[slot]}+05:00`, refereeId: ref }).where(eq(teamMatches.id, id));
   }
-  await x.update(tours).set({ scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days, scheduleStatus: DRAFT }).where(eq(tours.id, c.tour.id));
+  await x.update(tours).set({ scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days, scheduleStatus: DRAFT, noTableReferees }).where(eq(tours.id, c.tour.id));
+}
+
+/** «Без судей стола» ✳ 30.12.2026, как у турнира: у встреч черновика судьи снимаются; выключили — черновик ждёт судей. */
+export async function setNoTableReferees(x: Exec, c: TourContext, value: unknown, by: User) {
+  await staff(x, by);
+  openSeason(c.season);
+  if (c.tour.scheduleStatus === FINAL) throw new LeagueError('Расписание отправлено — его уже не изменить.');
+  if (typeof value !== 'boolean') throw new LeagueError('«Без судей стола» — да или нет.');
+  await x.update(tours).set({ noTableReferees: value }).where(eq(tours.id, c.tour.id));
+  if (value) await x.update(teamMatches).set({ refereeId: null }).where(eq(teamMatches.tourId, c.tour.id));
 }
 
 /** Стол, время и судья встречи вручную; на отрезке встречи — ни занятого стола, ни команды с другой
     встречей, ни судьи, который судит другую. */
 export async function editMatch(x: Exec, c: TourContext, m: TeamMatch, o: { table?: unknown; scheduledAt?: unknown; refereeId?: unknown }, by: User) {
-  await staff(by);
+  await staff(x, by);
   openSeason(c.season);
   draftOnly(c.tour);
   const next = { ...m };
@@ -150,6 +163,7 @@ export async function editMatch(x: Exec, c: TourContext, m: TeamMatch, o: { tabl
     next.table = table;
   }
   if (o.refereeId !== null && o.refereeId !== undefined) {
+    if (c.tour.noTableReferees) throw new LeagueError('Тур идёт без судей стола.');
     const ref = (await tourRefereeUsers(x, c.tour.id)).find((u) => u.id === String(o.refereeId));
     if (!ref) throw new LeagueError('Встречу судит только судья стола этого тура.');
     next.refereeId = ref.id;
@@ -169,11 +183,13 @@ export async function editMatch(x: Exec, c: TourContext, m: TeamMatch, o: { tabl
 
 /** Отправить: расписание запирается. */
 export async function finalize(x: Exec, c: TourContext, by: User) {
-  await staff(by);
+  await staff(x, by);
   openSeason(c.season);
   draftOnly(c.tour);
   const ms = await tourMatches(x, c.tour.id);
-  if (ms.some((m) => m.scheduledAt === null || m.refereeId === null)) throw new LeagueError('Не у всех встреч есть время, стол и судья.');
+  if (ms.some((m) => m.scheduledAt === null || (m.refereeId === null && !c.tour.noTableReferees))) {
+    throw new LeagueError(c.tour.noTableReferees ? 'Не у всех встреч есть время и стол.' : 'Не у всех встреч есть время, стол и судья.');
+  }
   await x.update(tours).set({ scheduleStatus: FINAL }).where(eq(tours.id, c.tour.id));
 }
 
@@ -184,9 +200,10 @@ export async function snapshot(x: Exec, c: TourContext, user: User | null) {
     status: c.tour.scheduleStatus,
     tables: c.tour.scheduleTables,
     match_minutes: c.tour.scheduleMatchMinutes,
+    no_table_referees: c.tour.noTableReferees,
     days: stored.length ? stored : c.tour.startsOn ? tourDays(c.tour) : [],
     referees: (await tourRefereeUsers(x, c.tour.id)).map((u) => ({ id: u.id, name: u.name })),
-    can_edit: !!user && (await isLeagueStaff(user)) && !c.season.closed && c.tour.scheduleStatus !== FINAL,
+    can_edit: !!user && (await runsTours(x, user)) && !c.season.closed && c.tour.scheduleStatus !== FINAL,
   };
 }
 
@@ -195,9 +212,11 @@ export async function participantMatches(x: Exec, user: User) {
   const sent = (where: ReturnType<typeof and>) =>
     x.select({ m: teamMatches }).from(teamMatches).innerJoin(tours, eq(tours.id, teamMatches.tourId))
       .where(and(eq(tours.scheduleStatus, FINAL), where)).orderBy(asc(teamMatches.scheduledAt), asc(teamMatches.table), asc(teamMatches.id));
-  const clubs = (await x.select({ c: clubsClubadmin.clubId }).from(clubsClubadmin).where(eq(clubsClubadmin.userId, user.id))).map((r) => r.c);
-  const clubTeams = clubs.length ? (await x.select({ id: teams.id }).from(teams).where(inArray(teams.clubId, clubs))).map((r) => r.id) : [];
+  // Свои команды: владельца, клуба, тренера — и та, в составе которой человек играет ✳ 29.12.2026.
+  const played = (await x.select({ id: members.teamId }).from(members).where(eq(members.userId, user.id))).map((r) => r.id);
+  const clubTeams = [...new Set([...(await myTeamIds(x, user)), ...played])];
   return {
+    own: clubTeams,
     matches: clubTeams.length ? (await sent(or(inArray(teamMatches.teamAId, clubTeams), inArray(teamMatches.teamBId, clubTeams)))).map((r) => r.m) : [],
     judging: (await sent(eq(teamMatches.refereeId, user.id))).map((r) => r.m),
   };

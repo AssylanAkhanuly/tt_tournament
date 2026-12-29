@@ -39,6 +39,18 @@ export const ROLE_LABELS: Record<string, string> = {
   technician: 'Технический специалист',
   // Ведёт контент сайта ✳ (28.12.2026, роль 27; users/admin.ts `SITE_ROLES`).
   technical_admin: 'Технический админ',
+  // Роли Лиги ✳ (29.12.2026, документ ЕЛНТ; права — league/rights.ts).
+  league_admin: 'Администратор ЕЛНТ',
+  league_division_admin: 'Администратор лиги',
+  league_applications: 'Менеджер по заявкам',
+  league_registry: 'Менеджер реестра',
+  league_finance: 'Финансовый менеджер ЕЛНТ',
+  league_tours: 'Менеджер турниров ЕЛНТ',
+  league_judge: 'Главный судья ЕЛНТ',
+  league_support: 'Оператор поддержки ЕЛНТ',
+  league_observer: 'Наблюдатель ЕЛНТ',
+  team_owner: 'Представитель команды',
+  team_coach: 'Тренер команды',
 };
 
 export const roleLabel = (kind: string) => ROLE_LABELS[kind] ?? kind;

@@ -75,7 +75,7 @@ export async function createInvitation(x: Exec, by: User, data: InvitationInput,
   if (email && (!EMAIL.test(email) || email.length > 254)) errors.email = ['Почта указана неверно.'];
   if (phone && !/^\+?\d{10,15}$/.test(phone)) errors.phone = ['Телефон — цифрами, например +77011234567.'];
   if (birthYear !== null && !(Number.isInteger(birthYear) && birthYear >= 1920 && birthYear <= now.getFullYear())) errors.birth_year = ['Год рождения указан неверно.'];
-  const input = { kind: str(data.kind), region: str(data.region), ageGroup: str(data.age_group), clubId: str(data.club_id) };
+  const input = { kind: str(data.kind), region: str(data.region), ageGroup: str(data.age_group), clubId: str(data.club_id), divisionId: str(data.division_id) };
   let scope;
   try {
     scope = scopeFor(input);
@@ -114,7 +114,7 @@ export async function findByToken(x: Exec, token: string): Promise<Invitation | 
 export async function acceptInvitation(x: Exec, inv: Invitation, user: User, now = new Date()) {
   const state = stateOf(inv, now);
   if (state !== 'pending') throw new InvitationError(REFUSED[state]);
-  const { role } = await grantRole(x, user.id, { kind: inv.kind, region: inv.region, ageGroup: inv.ageGroup, clubId: inv.scopeId }, inv.createdById);
+  const { role } = await grantRole(x, user.id, { kind: inv.kind, region: inv.region, ageGroup: inv.ageGroup, clubId: inv.scopeId, divisionId: inv.scopeId }, inv.createdById);
   await x.update(usersInvitation).set({ status: 'accepted', acceptedById: user.id, acceptedAt: now.toISOString() }).where(eq(usersInvitation.id, inv.id));
   await audit(x, {
     actor: user, role: inv.kind, action: 'invitation_accepted',
