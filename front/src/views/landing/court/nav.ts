@@ -1,7 +1,6 @@
 /* Разделы шапки и подвала ✳ 20.12.2026. Отдельным модулем: подвал — серверный компонент. */
 
-import { DIVISION_LABEL, DIVISIONS } from '@/shared/lib/divisions';
-import { documentsHref } from '@/shared/lib/siteMedia';
+import { DIVISIONS, type Division } from '@/shared/lib/divisions';
 
 /* ✳ 24.12.2026 — по структуре сайта федерации: Главная · Федерация · Новости / Media · Мероприятия · Спортсмены · Рейтинг;
    «Галерея» и «Контакты» ушли внутрь разделов (вкладки страниц раздела — `SITE_NAV`). ✳ 28.12.2026 (решение владельца
@@ -20,9 +19,7 @@ export const MENUS: Record<string, [href: string, label: string][]> = {
   '/federation': [
     ['/federation/history', 'История / О нас'],
     ['/federation', 'Руководство'],
-    ['/documents/main', 'Документы · Основная'],
-    ['/documents/para', 'Документы · Пара'],
-    ['/documents/deaf', 'Документы · Сурдо'],
+    ['/documents', 'Документы'],
     ['/contacts', 'Контактная информация'],
   ],
   '/news': [
@@ -31,9 +28,7 @@ export const MENUS: Record<string, [href: string, label: string][]> = {
     ['/gallery', 'Фотогалерея'],
   ],
   '/competitions': [
-    ['/calendar?division=main', 'Календарь · Основная'],
-    ['/calendar?division=para', 'Календарь · Пара'],
-    ['/calendar?division=deaf', 'Календарь · Сурдо'],
+    ['/calendar', 'Календарь соревнований'],
     ['/competitions?category=main', 'Главные республиканские турниры'],
     ['/competitions?category=open', 'Открытые республиканские турниры'],
     ['/competitions?category=league', 'Евразийская лига настольного тенниса'],
@@ -49,23 +44,16 @@ export const MENUS: Record<string, [href: string, label: string][]> = {
   ],
 };
 
-/** «Федерация» в шапке — выпадающим меню с подменю ✳ 25.12.2026 (просьба владельца продукта: «многоуровневое меню, документы — только
- *  основная, пара, сурдо»): «Документы ›» открывает страницы документов команд (`documentsHref`). */
-type Mark = 'main' | 'para' | 'deaf';
-export type MenuNode = [href: string, label: string, mark?: Mark] | { label: string; items: [href: string, label: string, mark?: Mark][] };
-export const NESTED: Record<string, MenuNode[]> = {
-  '/federation': [
-    ['/federation/history', 'История / О нас'],
-    ['/federation', 'Руководство'],
-    { label: 'Документы', items: DIVISIONS.map((d): [string, string, 'main' | 'para' | 'deaf'] => [documentsHref(d), DIVISION_LABEL[d], d]) },
-    ['/contacts', 'Контактная информация'],
-  ],
-  /* ✳ 27.12.2026 (просьба владельца продукта: «календарь — тоже многоуровневым, как остальные»): команда — отбор календаря. */
-  '/competitions': [
-    { label: 'Календарь соревнований', items: DIVISIONS.map((d): [string, string, 'main' | 'para' | 'deaf'] => [`/calendar?division=${d}`, DIVISION_LABEL[d], d]) },
-    ...MENUS['/competitions'].filter(([href]) => href.startsWith('/competitions')),
-  ],
-  /* ✳ 28.12.2026 (просьба владельца продукта: «возраст — фильтром, а не в меню»): в меню — только команды, состав выбирают
-     кнопкой «Возраст» на странице команды (`TeamsView`). */
-  '/teams': MENUS['/teams'].map(([href, label], i): MenuNode => [href, label, DIVISIONS[i]]),
+/** Команды — со значками. ✳ 29.12.2026 (замечание федерации: «3 уровень тоже надо убрать с хедера и лучше оставить как табы»)
+ *  подменю «Документы ›» и «Календарь соревнований ›» нет: основная, пара и сурдо — вкладки страниц (`DivisionTabs`).
+ *  ✳ 28.12.2026 (просьба владельца продукта: «возраст — фильтром, а не в меню»): состав выбирают кнопкой «Возраст» на странице команды. */
+export type MarkedLink = [href: string, label: string, mark: Division];
+export const MARKED: Record<string, MarkedLink[]> = {
+  '/teams': MENUS['/teams'].map(([href, label], i): MarkedLink => [href, label, DIVISIONS[i]]),
 };
+
+/** Пункт меню открытой страницы: адрес целиком, а нет такого — страница, внутри которой мы находимся (`/documents/para` — «Документы»). */
+export function currentLink(hrefs: string[], at: string): string | undefined {
+  const path = at.split('?')[0];
+  return hrefs.find((h) => h === at) ?? hrefs.filter((h) => path === h || path.startsWith(h + '/')).sort((a, b) => b.length - a.length)[0];
+}

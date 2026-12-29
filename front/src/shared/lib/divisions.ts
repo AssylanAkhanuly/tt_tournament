@@ -8,7 +8,10 @@ export type Division = (typeof DIVISIONS)[number];
 
 export const DIVISION_LABEL: Record<Division, string> = { main: 'Основная', para: 'Пара', deaf: 'Сурдо' };
 
-/** Команда под заголовком страницы сайта: документы, календарь, соревнования. */
+/** Вкладки «Документов» и «Календаря» ✳ 29.12.2026 — названия федерации (`DivisionTabs`). */
+export const DIVISION_SPORT: Record<Division, string> = { main: 'Настольный теннис', para: 'Пара настольный теннис', deaf: 'Сурдо настольный теннис' };
+
+/** Команда под заголовком страницы соревнований. */
 export const DIVISION_TEAM: Record<Division, string> = { main: 'Национальная команда', para: 'Пара-национальная команда', deaf: 'Сурдо-национальная команда' };
 
 export const isDivision = (v: unknown): v is Division => typeof v === 'string' && (DIVISIONS as readonly string[]).includes(v);

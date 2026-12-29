@@ -32,7 +32,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: SP 
   const gridMonth = month ?? today.slice(0, 7);
   const f = filterFromParams(sp);
   const all = await calendarItems(db(), today);
-  const pick = { category: f.category, division: f.division, age: f.age, region: f.region, q: f.q };
+  const division = f.division ?? 'main';
+  const pick = { category: f.category, division, age: f.age, region: f.region, q: f.q };
   const picked = all.filter((i) => matches(i, pick));
   const inMonth = picked.filter((i) => matches(i, { from: `${gridMonth}-01`, to: lastDay(gridMonth) }));
   const ahead = picked.filter((i) => i.status !== 'finished');
@@ -53,7 +54,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: SP 
       gridItems={gridItems}
       months={months}
       regions={regionsOf(all)}
-      params={{ category: f.category, division: f.division, age: f.age, region: f.region, q: f.q }}
+      division={division}
+      params={{ category: f.category, division: division === 'main' ? undefined : division, age: f.age, region: f.region, q: f.q }}
       today={today}
     />
   );

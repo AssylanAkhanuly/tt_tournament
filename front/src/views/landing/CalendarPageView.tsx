@@ -2,20 +2,21 @@
    региону, ближайшие, адаптив под телефон; SITE.md). Месяц — в адресе (`?month=2026-12`), отбор считает сервер. Данные —
    `server/site/calendar.ts`.
 
-   Под снимком — поиск и «Фильтр» (месяц, категория, команда, регион); команда из меню шапки — под заголовком, как у документов; без месяца — «Предстоящие». Слева — строки по месяцам,
+   Под снимком — поиск и «Фильтр» (месяц, категория, регион); команда — вкладками, как у документов ✳ 29.12.2026; без месяца — «Предстоящие». Слева — строки по месяцам,
    справа на широком экране — сетка месяца, связанная со списком (`CalendarGrid`). ✳ 20.12.2026 — новый вид сайта: строка —
    белая карточка «дата — название — снимок», под мышью загорается цветом палитры; «Ближайших» отдельно нет: они и так
    первые в «Предстоящих». */
 
 import type { CalendarItem } from '@/server/site/calendarModel';
-import { DIVISION_TEAM, isDivision } from '@/shared/lib/divisions';
+import type { Division } from '@/shared/lib/divisions';
 
 import { CalendarGrid, type GridItem } from './CalendarGrid';
 import { CalendarFilter } from './CalendarMonths';
-import { byMonth, ItemLink, ItemPhoto, monthLabel, noteOf, type Params } from './calendarParts';
+import { byMonth, hrefWith, ItemLink, ItemPhoto, monthLabel, noteOf, type Params } from './calendarParts';
 import { stateOf } from './CompetitionsListView';
 import { INNER } from './court/courtStyles';
 import { EventBadge, When } from './court/EventCard';
+import { DivisionTabs } from './DivisionTabs';
 import { dateRange } from './format';
 import { EMPTY, FACE } from './landingStyles';
 import { HeroSearch, PageHero, Toolbar } from './PageHero';
@@ -23,7 +24,7 @@ import { HEADING, SiteFrame, SUBHEADING } from './SiteFrame';
 
 const BASE = '/calendar';
 
-export function CalendarPageView({ month, gridMonth, items, gridItems, months, regions, params, today }: {
+export function CalendarPageView({ month, gridMonth, items, gridItems, months, regions, params, division, today }: {
   /** Выбранный месяц; без него — предстоящие. */
   month?: string;
   /** Месяц сетки справа: выбранный или текущий. */
@@ -35,6 +36,8 @@ export function CalendarPageView({ month, gridMonth, items, gridItems, months, r
   months: string[];
   regions: string[];
   params: Params;
+  /** Вкладка; у первой команды в адресе нет. */
+  division: Division;
   today: string;
 }) {
   const keep = { category: params.category, division: params.division, age: params.age, region: params.region, q: params.q };
@@ -42,10 +45,11 @@ export function CalendarPageView({ month, gridMonth, items, gridItems, months, r
   const groups: [string, CalendarItem[]][] = month ? (items.length ? [['', items]] : []) : byMonth(items);
   return (
     <SiteFrame testId="site-calendar">
-      <PageHero title="Календарь" note={isDivision(params.division) ? <span data-testid="calendar-team">{DIVISION_TEAM[params.division]}</span> : undefined} />
+      <PageHero title="Календарь" />
+      <DivisionTabs current={division} href={(d) => hrefWith(BASE, { ...keep, month }, { division: d === 'main' ? undefined : d })} />
       <Toolbar>
         <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Поиск по названию" testId="calendar-search" keep={{ ...keep, q: undefined, month }} />
-        <CalendarFilter base={BASE} params={{ ...keep, month }} months={months.map((ym) => [ym, monthLabel(ym)])} regions={regions} team={isDivision(params.division)} />
+        <CalendarFilter base={BASE} params={{ ...keep, month }} months={months.map((ym) => [ym, monthLabel(ym)])} regions={regions} team />
       </Toolbar>
       <div className={`${INNER} grid grid-cols-[minmax(0,1fr)] gap-8 pt-9 md:pt-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12`}>
         <div className="min-w-0">

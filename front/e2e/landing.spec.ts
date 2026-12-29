@@ -52,11 +52,12 @@ test('галерея главной едет за мышью и открывае
 test('«Соревнования › Календарь соревнований ›» открывает календарь команды', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-testid="site-section-menu"][data-section="Соревнования"]').click();
-  await page.locator('[data-testid="site-nested-group"][data-group="Календарь соревнований"]').click();
-  await expect(page.getByTestId('site-nested-item')).toHaveText(['Основная', 'Пара', 'Сурдо']);
-  await page.getByTestId('site-nested-item').filter({ hasText: 'Пара' }).click();
+  await page.getByTestId('site-section-link').filter({ hasText: 'Календарь соревнований' }).click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(page.getByTestId('division-tab')).toHaveText(['Настольный теннис', 'Пара настольный теннис', 'Сурдо настольный теннис']);
+  await page.locator('[data-testid="division-tab"][data-division="para"]').click();
   await expect(page).toHaveURL(/\/calendar\?division=para$/);
-  await expect(page.getByTestId('calendar-team')).toHaveText('Пара-национальная команда');
+  await expect(page.locator('[data-testid="division-tab"][aria-current="page"]')).toHaveText('Пара настольный теннис');
 });
 
 test('знак в шапке ведёт на главную, шапка остаётся при прокрутке', async ({ page }) => {

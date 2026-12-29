@@ -123,7 +123,7 @@ test('«Календарь»: месяц листается в адресе, о�
 
   // Команда — в адресе (подменю «Календарь соревнований ›») ✳ 27.12.2026: турнир основной команды в «Пара» не виден.
   await page.goto('/calendar?category=other&division=para');
-  await expect(page.getByTestId('calendar-team')).toHaveText('Пара-национальная команда');
+  await expect(page.locator('[data-testid="division-tab"][aria-current="page"]')).toHaveText('Пара настольный теннис');
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(0);
   await page.goto('/calendar?category=other&division=main');
   await expect(page.getByTestId('calendar-event').filter({ hasText: EVENT })).toHaveCount(1);

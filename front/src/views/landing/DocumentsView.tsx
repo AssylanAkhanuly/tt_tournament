@@ -13,12 +13,13 @@ import { ChevronDown, Download } from 'lucide-react';
 import Link from 'next/link';
 
 import type { DocumentItem, DocumentsPage } from '@/server/site/documents';
-import { DIVISION_LABEL, DIVISION_TEAM, DIVISIONS, type Division } from '@/shared/lib/divisions';
+import { DIVISION_LABEL, type Division } from '@/shared/lib/divisions';
 import { DOCUMENT_CATEGORY_LABEL, documentsHref, type DocumentCategory } from '@/shared/lib/siteMedia';
 import { FileBadge, fileLabel, FolderBody, type DocumentFolder, type FolderCard } from '@/shared/ui/DocumentParts';
 
 import { hrefWith } from './calendarParts';
 import { CenterStrip } from './CenterStrip';
+import { DivisionTabs } from './DivisionTabs';
 import { newsDate } from './format';
 import { HeroSearch, PageHero, Toolbar } from './PageHero';
 import { SiteFilterMenu } from './SiteFilters';
@@ -30,8 +31,8 @@ export type DocumentsFilter = {
   category: DocumentCategory | null;
   year: number | null;
   q: string;
-  /** Команда — по названию документа (`divisionOfTitle`). */
-  division: Division | null;
+  /** Вкладка: команда документа — по его названию (`divisionOfTitle`). */
+  division: Division;
 };
 
 /** Колонки списка на широком экране. */
@@ -44,12 +45,10 @@ const allOf = (folders: DocumentFolder[]): FolderCard => ({
   size: folders.reduce((n, f) => n + f.size, 0),
 });
 
-/** Отбор в адресе; у страницы команды команда — в пути (`documentsHref`), не в адресе. */
-const paramsOf = (f: DocumentsFilter, team: Division | null) => ({ category: f.category ?? undefined, year: f.year ? String(f.year) : undefined, q: f.q || undefined, division: team ? undefined : (f.division ?? undefined) });
+/** Отбор в адресе; вкладка — в пути (`documentsHref`). */
+const paramsOf = (f: DocumentsFilter) => ({ category: f.category ?? undefined, year: f.year ? String(f.year) : undefined, q: f.q || undefined });
 
 /** Значок команды у каждого документа ✳ 25.12.2026 (просьба владельца продукта: значок у всех, и у основной). */
-/** Подпись под заголовком страницы команды. */
-
 const DIVISION_BADGE: Record<Division, string> = { main: 'bg-sky-950/8 text-sky-950', para: 'bg-qtt-violet/15 text-qtt-violet', deaf: 'bg-qtt-teal/15 text-qtt-teal' };
 
 function DocumentRow({ d }: { d: DocumentItem }) {
@@ -120,22 +119,21 @@ function DocumentRow({ d }: { d: DocumentItem }) {
   );
 }
 
-/** `team` — страница одной команды (`/documents/para`…): команда задана путём, в «Фильтре» её нет. */
-export function DocumentsView({ page, filter, team = null }: { page: DocumentsPage; filter: DocumentsFilter; team?: Division | null }) {
-  const params = paramsOf(filter, team);
-  const base = documentsHref(team);
+export function DocumentsView({ page, filter }: { page: DocumentsPage; filter: DocumentsFilter }) {
+  const params = paramsOf(filter);
+  const base = documentsHref(filter.division);
   const groups = [
-    ...(team ? [] : [{ label: 'Команда', name: 'division', options: DIVISIONS.map((d): [string, string] => [d, DIVISION_LABEL[d]]) }]),
     ...(page.years.length > 1 ? [{ label: 'Год', name: 'year', options: page.years.map((y): [string, string] => [String(y), String(y)]) }] : []),
   ];
-  const filtered = !!(filter.category || filter.year || filter.q || filter.division);
+  const filtered = !!(filter.category || filter.year || filter.q);
   return (
     <SiteFrame testId="site-documents">
-      <PageHero title="Документы" note={team ? <span data-testid="docs-team">{DIVISION_TEAM[team]}</span> : undefined} />
+      <PageHero title="Документы" />
+      <DivisionTabs current={filter.division} href={(d) => hrefWith(documentsHref(d), {}, { q: params.q })} />
       <Toolbar>
-        <HeroSearch action={base} q={filter.q} placeholder="Поиск по названию" testId="docs-search-input" keep={{ category: params.category, year: params.year, division: params.division }} />
+        <HeroSearch action={base} q={filter.q} placeholder="Поиск по названию" testId="docs-search-input" keep={{ category: params.category, year: params.year }} />
 
-        {/* ✳ 25.12.2026 (просьба владельца продукта) одна кнопка «Фильтр» с выпадающим меню: «Команда ›» (только у всех документов), «Год ›» */}
+        {/* ✳ 25.12.2026 (просьба владельца продукта) одна кнопка «Фильтр» с выпадающим меню «Год ›» */}
         {groups.length > 0 && <SiteFilterMenu base={base} params={params} testId="docs-filter" groups={groups} />}
       </Toolbar>
       <div className={`${INNER} flex flex-col gap-10 pt-4 md:gap-14`}>
