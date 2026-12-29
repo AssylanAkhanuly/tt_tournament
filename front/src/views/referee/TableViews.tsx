@@ -54,7 +54,7 @@ function caption(m: ScoringMatch): string {
 
 /** Очки идущей партии живут на телефоне судьи до записи партии и переживают
     перезагрузку страницы (хранилище закрыто — просто с нуля). */
-function useDraft(matchId: number): [Pair, (p: Pair) => void] {
+function useDraft(matchId: number | string): [Pair, (p: Pair) => void] {
   const key = `scoring-draft:${matchId}`;
   const [draft, setDraft] = useState<Pair>(() => {
     try {
@@ -77,7 +77,7 @@ function useDraft(matchId: number): [Pair, (p: Pair) => void] {
 
 /** Кто подаёт первым в матче (0 | 1) — на телефоне судьи, как и очки. По
     нему считается подающий в любой момент (`serverOf`). */
-function useFirstServer(matchId: number): [0 | 1, (v: 0 | 1) => void] {
+function useFirstServer(matchId: number | string): [0 | 1, (v: 0 | 1) => void] {
   const key = `scoring-serve:${matchId}`;
   const [first, setFirst] = useState<0 | 1>(() => {
     try {
@@ -99,7 +99,7 @@ function useFirstServer(matchId: number): [0 | 1, (v: 0 | 1) => void] {
 
 /** Тайм-аут и карточки матча — на телефоне судьи, как очки и подача. До 27.12.2026 здесь лежала пара «жёлтая есть / нет» —
  *  такая запись идущего матча читается как жёлтые. */
-function useMarks(matchId: number): [[Marks, Marks], (k: 0 | 1, mark: Mark) => void] {
+function useMarks(matchId: number | string): [[Marks, Marks], (k: 0 | 1, mark: Mark) => void] {
   const key = `scoring-cards:${matchId}`;
   const [marks, setMarks] = useState<[Marks, Marks]>(() => {
     try {
@@ -124,11 +124,14 @@ function useMarks(matchId: number): [[Marks, Marks], (k: 0 | 1, mark: Mark) => v
 }
 
 const same = (x?: Pair, y?: Pair) => !!x && !!y && x[0] === y[0] && x[1] === y[1];
-const decidedOf = (m: ScoringMatch) => (m.score1 ?? 0) === m.gamesToWin || (m.score2 ?? 0) === m.gamesToWin;
-/** Какую партию показать после ответа сервера: идущую, у решённого — последнюю. */
-const focusOf = (m: ScoringMatch) => (decidedOf(m) ? Math.max(0, m.games.length - 1) : m.games.length);
+/** Что нужно табло от матча: турнирный матч или личная встреча Лиги ✳ 30.12.2026. */
+export type BoardMatch = Pick<ScoringMatch, 'gamesToWin' | 'games' | 'score1' | 'score2' | 'player1' | 'player2'> & { id: number | string };
 
-function Center({ label, score, testId, note }: { label?: string; score: string; testId: string; note?: string }) {
+const decidedOf = (m: BoardMatch) => (m.score1 ?? 0) === m.gamesToWin || (m.score2 ?? 0) === m.gamesToWin;
+/** Какую партию показать после ответа сервера: идущую, у решённого — последнюю. */
+const focusOf = (m: BoardMatch) => (decidedOf(m) ? Math.max(0, m.games.length - 1) : m.games.length);
+
+export function Center({ label, score, testId, note }: { label?: string; score: string; testId: string; note?: string }) {
   return (
     <>
       {label && <div className="justify-self-end text-[11px] font-semibold tracking-[0.18em] text-[var(--acc)] uppercase" data-testid="score-game-label">{label}</div>}
@@ -140,7 +143,15 @@ function Center({ label, score, testId, note }: { label?: string; score: string;
 
 const LINK = 'text-[13px] font-medium text-current/70 underline-offset-4 hover:text-current hover:underline';
 
-function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) => Promise<ScoringMatch | null> }) {
+/** `doneLabel` — действие у решённого матча; `totalMode` — можно ли внести итог без партий. */
+export function ScoreBoard({ m, title, caption, act, doneLabel = 'Подтвердить', totalMode = true }: {
+  m: BoardMatch;
+  title: string;
+  caption: string;
+  act: (body: ScoringAction) => Promise<BoardMatch | null>;
+  doneLabel?: string;
+  totalMode?: boolean;
+}) {
   const n = m.gamesToWin;
   const s1 = m.score1 ?? 0;
   const s2 = m.score2 ?? 0;
@@ -185,7 +196,7 @@ function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) =>
     navigator.vibrate?.(8);
     put(side, shown[side] + d);
   };
-  const after = (fresh: ScoringMatch | null, then?: () => void) => {
+  const after = (fresh: BoardMatch | null, then?: () => void) => {
     if (!fresh) return;
     then?.();
     setSel(focusOf(fresh));
@@ -216,7 +227,7 @@ function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) =>
         Записать партию
       </StageTab>
     );
-    if (m.games.length === 0 && draft[0] + draft[1] === 0)
+    if (totalMode && m.games.length === 0 && draft[0] + draft[1] === 0)
       below = <button type="button" className={LINK} onClick={() => setTotal([0, 0])} data-testid="score-total-mode">Записать только итог</button>;
   } else if (edited) {
     tab = (
@@ -232,7 +243,7 @@ function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) =>
   } else {
     tab = decided ? (
       <StageTab onPress={() => void act({ action: 'submit' })} tone="success" testId="score-submit">
-        <CheckCircle2 size={18} /> Подтвердить
+        <CheckCircle2 size={18} /> {doneLabel}
       </StageTab>
     ) : (
       <StageTab onPress={() => setSel(live ?? 0)} tone="quiet" testId="score-to-live">
@@ -256,8 +267,8 @@ function ScoreBoard({ m, act }: { m: ScoringMatch; act: (body: ScoringAction) =>
           <Center score={`${s1} : ${s2}`} testId="score-total" />
         )
       }
-      title={m.tournament.name}
-        caption={caption(m)}
+      title={title}
+      caption={caption}
       games={m.games}
       rows={Math.max(2 * n - 1, m.games.length)}
       live={total ? null : live}
@@ -372,7 +383,7 @@ export function MatchScoringView({ tournamentId, matchId }: { tournamentId: stri
               </Button>
             </div>
           ) : m.canScore ? (
-            <ScoreBoard m={m} act={act} />
+            <ScoreBoard m={m} title={m.tournament.name} caption={caption(m)} act={act} />
           ) : (
             <p className="m-auto text-[14px] text-neutral-500">Счёт этого матча ведёт назначенный судья</p>
           )}

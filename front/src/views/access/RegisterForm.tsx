@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
-import { checkAccountTaken, signup, type AccessError, type NewAccount, type PersonalData } from '@/entities/access';
+import { checkAccountTaken, signup, signupTeam, type AccessError, type NewAccount, type PersonalData, type SignupAs } from '@/entities/access';
 import { afterSignIn, toUser, useSession } from '@/entities/session';
 import { IdentityField, PersonalFields, Tick } from '@/features/player-registration';
 import { Stepper } from '@/shared/ui/Stepper';
@@ -27,11 +27,16 @@ const stepOf = (fields: Record<string, string>) => {
   const i = STEP_FIELDS.findIndex((names) => names.some((n) => fields[n]));
   return i < 0 ? STEPS.length - 1 : i;
 };
+/** Какие шаги проходит роль: представителю команды данные о себе и документ не нужны ✳ 29.12.2026. */
+const STEPS_OF: Record<SignupAs, number[]> = { player: [0, 1, 2, 3, 4], referee: [0, 1, 2, 3, 4], team: [0, 3, 4] };
 
-export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
+export function RegisterForm({ as }: { as: SignupAs }) {
   const router = useRouter();
   const { reload } = useSession();
-  const [step, setStep] = useState(0);
+  const steps = STEPS_OF[as];
+  const [picked, setStep] = useState(0);
+  // Роль сменили на шаге, которого у неё нет, — на ближайший следующий.
+  const step = steps.find((s) => s >= picked) ?? steps[steps.length - 1];
   const [personal, setPersonal] = useState<PersonalData>({ lastName: '', firstName: '', middleName: '', birthDate: null, sex: null, region: '' });
   const [identity, setIdentity] = useState<File | null>(null);
   const [account, setAccount] = useState<NewAccount>(EMPTY_ACCOUNT);
@@ -44,7 +49,7 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
 
   const last = step === STEPS.length - 1;
   const today = new Date().toLocaleDateString('sv-SE');
-  const local = checkStep(step, { personal, identity, account, consent, truthful }, today);
+  const local = checkStep(step, { personal, identity, account, consent, truthful: truthful || as === 'team' }, today);
   // Ошибка сервера держится до правки; свои — только после попытки уйти с шага.
   const shown = tried.has(step) ? { ...errors, ...local } : errors;
 
@@ -73,13 +78,13 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
       }
     }
     if (!last) {
-      setStep(step + 1);
+      setStep(steps[steps.indexOf(step) + 1]);
       return;
     }
     setBusy(true);
     setErrors({});
     try {
-      const user = toUser(await signup({ as, personal, identity, account, consent, truthful }));
+      const user = toUser(await (as === 'team' ? signupTeam({ personal, account, consent }) : signup({ as, personal, identity, account, consent, truthful })));
       await reload();
       router.push(afterSignIn(user, null));
     } catch (e) {
@@ -95,9 +100,9 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="register-form" data-as={as}>
       <div className="mb-2">
-        <Stepper steps={STEPS} current={step} onPick={setStep} testId="register-steps" />
+        <Stepper steps={steps.map((s) => STEPS[s])} current={steps.indexOf(step)} onPick={(i) => setStep(steps[i])} testId="register-steps" />
       </div>
-      {step < 2 && <PersonalFields as={as} part={step === 0 ? 'name' : 'about'} value={personal} onChange={setPersonal} errors={shown} />}
+      {step < 2 && <PersonalFields as={as === 'team' ? 'player' : as} part={step === 0 ? 'name' : 'about'} value={personal} onChange={setPersonal} errors={shown} />}
       {step === 2 && <IdentityField file={identity} onPick={pickIdentity} error={shown.identity} />}
       {step === 3 && <AccountFields value={account} onChange={setAccount} errors={shown} />}
       {step === 3 && [shown.email, shown.phone].some((t) => t?.includes('уже есть')) && (
@@ -111,9 +116,11 @@ export function RegisterForm({ as }: { as: 'player' | 'referee' }) {
           <Tick on={consent} onChange={setConsent} error={shown.consent} testId="register-consent">
             Согласен на обработку персональных данных
           </Tick>
-          <Tick on={truthful} onChange={setTruthful} error={shown.truthful} testId="register-truthful">
-            Подтверждаю, что указанные данные достоверны
-          </Tick>
+          {as !== 'team' && (
+            <Tick on={truthful} onChange={setTruthful} error={shown.truthful} testId="register-truthful">
+              Подтверждаю, что указанные данные достоверны
+            </Tick>
+          )}
         </>
       )}
       {shown.form && (

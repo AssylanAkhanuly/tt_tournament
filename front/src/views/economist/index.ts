@@ -1,1 +1,1 @@
-export { EconomistFeesView, EconomistJournalView } from './EconomistViews';
+export { EconomistFeesView, EconomistJournalView, EconomistLeagueView } from './EconomistViews';

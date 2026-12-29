@@ -70,7 +70,6 @@ export function GrantAccessDialog({ org, onDone }: { org: Organization; onDone: 
         <UserPlus size={16} /> Выдать доступ
       </Button>
       <ModalSheet size="sm" testId="staff-grant">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Доступ к клубу</Modal.Heading>
         </Modal.Header>
@@ -120,7 +119,6 @@ export function CoachTeamsDialog({ org, member, onDone }: { org: Organization; m
         <Tooltip.Content>Команды тренера</Tooltip.Content>
       </Tooltip>
       <ModalSheet size="sm" testId="staff-teams-dialog">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">{member.user.name}</Modal.Heading>
         </Modal.Header>

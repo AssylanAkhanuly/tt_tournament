@@ -67,11 +67,15 @@ const PageTabsContext = createContext<PageTabs | null>(null);
  *  справа в строке заголовка, куда экран кладёт свои кнопки (`PageCorner`). Оболочка держит элемент-место,
  *  экран рисует в него порталом — так кнопки экрана живут в его же состоянии. */
 const PageCornerContext = createContext<HTMLElement | null>(null);
+/** Левый угол ✳ (30.12.2026, просьба владельца продукта: «Фильтры» сезона — слева вверху) — в строке вкладок. */
+const PageCornerLeftContext = createContext<HTMLElement | null>(null);
 
 /** Положить кнопки в правый верхний угол страницы, в строку заголовка; без заголовка (или вне оболочки) —
  *  не рисуются. */
-export function PageCorner({ children }: { children: ReactNode }) {
-  const slot = useContext(PageCornerContext);
+export function PageCorner({ children, side = 'right' }: { children: ReactNode; side?: 'left' | 'right' }) {
+  const right = useContext(PageCornerContext);
+  const left = useContext(PageCornerLeftContext);
+  const slot = side === 'left' ? left : right;
   return slot ? createPortal(children, slot) : null;
 }
 
@@ -191,6 +195,7 @@ export function AppShell({
   // Экран забрал вкладки себе (`usePageTabs`) — на телефоне полосы над ним нет.
   const [tabsTaken, setTabsTaken] = useState(false);
   const [corner, setCorner] = useState<HTMLDivElement | null>(null);
+  const [cornerLeft, setCornerLeft] = useState<HTMLDivElement | null>(null);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const [pageTabs] = useState(() => ({ claim: setTabsTaken }));
   // Телефон: виды текущего раздела (подпункты сайдбара) — над содержимым.
@@ -264,6 +269,7 @@ export function AppShell({
   return (
     <PageTabsContext.Provider value={{ tabs: tabs ?? [], open: (href) => onOpen?.(href), claim: pageTabs.claim }}>
     <PageCornerContext.Provider value={corner}>
+    <PageCornerLeftContext.Provider value={cornerLeft}>
     <PageFooterSlot value={footer}>
     {/* `hero-scope` — локальный сброс вместо preflight; `relative` — диалоги
         рабочей области рисуются абсолютным слоем внутри. */}
@@ -556,7 +562,10 @@ export function AppShell({
               )}
               {/* Без строки заголовка угол страницы («Настройки», «⋯») — справа вверху шапки, на уровне вкладок. */}
               {heading === undefined && !back && (
-                <div ref={setCorner} className="absolute top-5 right-6 flex items-center gap-2 empty:hidden max-md:top-3 max-md:right-4 [&_button]:pointer-events-auto" data-testid="page-corner" />
+                <>
+                  <div ref={setCornerLeft} className="absolute top-5 left-3 flex items-center gap-2 empty:hidden max-md:top-3 [&_button]:pointer-events-auto" data-testid="page-corner-left" />
+                  <div ref={setCorner} className="absolute top-5 right-6 flex items-center gap-2 empty:hidden max-md:top-3 max-md:right-4 [&_button]:pointer-events-auto" data-testid="page-corner" />
+                </>
               )}
               {tabs.length > 0 && !inlineTabs && (
               <div className={(heading !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-3'}>
@@ -677,10 +686,11 @@ export function AppShell({
               />
             ) : (
               <>
-            {narrow && phoneViews && phoneViews.length > 0 && (
-              // Телефон: виды раздела («Месяц · Таблица») — переключателем над содержимым.
-              <div className="flex shrink-0 justify-center px-4 pt-3 pb-1">
-                <div className="flex gap-1 rounded-full bg-shell-side p-1 ring-1 ring-shell-line" role="group" aria-label="Виды">
+            {narrow && !tabs?.length && phoneViews && phoneViews.length > 0 && (
+              // Телефон: виды раздела («Месяц · Таблица») — переключателем над содержимым; длинный прокручивается. У страницы
+              // со своими вкладками — только они. Запас под нижнюю панель — у содержимого, а не у полосы.
+              <div className="flex shrink-0 overflow-x-auto px-4 pt-3 !pb-1 [scrollbar-width:none] [&+*]:pb-[calc(96px+env(safe-area-inset-bottom))]">
+                <div className="mx-auto flex w-max shrink-0 gap-1 rounded-full bg-shell-side p-1 ring-1 ring-shell-line" role="group" aria-label="Виды">
                   {phoneViews.map((sub) => (
                     <button
                       key={sub.href}
@@ -796,7 +806,6 @@ export function AppShell({
       {/* Без `Modal`-обёртки: она — триггер (DialogTrigger) и ждёт кнопку
           внутри, а профиль открывается пунктом меню. Окно ведёт состояние. */}
       <ModalSheet isOpen={profile.isOpen} onOpenChange={profile.setOpen} size="sm" className={RADIUS} testId="profile">
-            <Modal.CloseTrigger />
             <Modal.Header className="flex flex-col items-center gap-3 pt-2 text-center">
               <Avatar size="lg">
                 {person.avatar && <Avatar.Image src={person.avatar} alt="" className="object-cover object-top" />}
@@ -815,6 +824,7 @@ export function AppShell({
           </ModalSheet>
     </div>
     </PageFooterSlot>
+    </PageCornerLeftContext.Provider>
     </PageCornerContext.Provider>
     </PageTabsContext.Provider>
   );

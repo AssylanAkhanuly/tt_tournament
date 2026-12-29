@@ -49,7 +49,6 @@ export function FeeTermsDialog({ fee, onClose, onSaved }: { fee: Fee; onClose: (
 
   return (
     <ModalSheet size="sm" testId="fee-kind-dialog" isOpen onOpenChange={(v) => !v && onClose()}>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">
           {fee.title} · {fee.year}

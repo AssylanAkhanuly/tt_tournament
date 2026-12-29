@@ -8,7 +8,7 @@ import { AdminTourView } from '@/views/dashboard';
 
 export const metadata: Metadata = { title: 'Тур — Лига — ФНТ РК' };
 
-const SECTIONS = ['matches', 'referees', 'schedule'] as const;
+const SECTIONS = ['matches', 'referees', 'schedule', 'tables'] as const;
 
 export default async function Page({ params }: { params: Promise<{ id: string; section: string }> }) {
   const { id, section } = await params;

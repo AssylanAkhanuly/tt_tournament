@@ -2,9 +2,8 @@
 
 /* Дивизион Евразийской лиги ✳ (19.11.2026, LEAGUE.md) — разделы:
    «Таблица» (места, очки, встречи и партии — считает сервер движком),
-   «Команды» (заявка команды клуба, состав на сезон в окне команды —
-   `SquadDialog`, общий с кабинетом клуба; колонка «Заявка» — решение федерации),
-   «Туры» (новый тур — сервер сразу составляет встречи по круговой; строка
+   «Команды» (заявка команды клуба, заявка целиком в окне команды — `TeamDialog`; колонка «Заявка» — решение федерации),
+   «Туры» — первыми, с них лига и открывается ✳ 30.12.2026 (новый тур — сервер сразу составляет встречи по круговой; карточка
    ведёт на тур). Без обёрток и полей: таблицы от края до края.
    HeroUI + Tailwind. */
 
@@ -16,6 +15,7 @@ import {
   createClub,
   createTour,
   fetchClubs,
+  GENDER_LABEL,
   registerTeam,
   useLoad,
   type DivisionDetail,
@@ -23,18 +23,22 @@ import {
   type StandingRow,
   type TourSummary,
 } from '@/entities/league';
+import { leaguePhoto } from '@/features/league-application';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { DateInput } from '@/shared/ui/DateInput';
 import { Picker } from '@/shared/ui/Picker';
 
-import { SquadDialog, TeamStatusChip } from './SquadDialog';
+import { TabsLine } from './TabsLine';
+import { Facts, stateText, Timeline, TourCard } from './TourCards';
+import { TeamStatusChip } from './team/parts';
+import { TeamDialog } from './team/TeamDialog';
 
 export type DivisionSection = 'table' | 'teams' | 'tours';
 export const DIVISION_SECTIONS: { id: DivisionSection; label: string }[] = [
-  { id: 'table', label: 'Таблица' },
-  { id: 'teams', label: 'Команды' },
   { id: 'tours', label: 'Туры' },
+  { id: 'teams', label: 'Команды' },
+  { id: 'table', label: 'Таблица' },
 ];
 
 const diff = (a: number, b: number) => a + ':' + b;
@@ -50,7 +54,7 @@ const TABLE: DataColumn<StandingRow>[] = [
   { id: 'points', label: 'Очки', align: 'right', sortable: false, render: (r) => <span className="font-semibold">{r.points}</span> },
 ];
 
-function TeamDialog({ divisionId, onCreated }: { divisionId: string; onCreated: () => void }) {
+function NewTeamDialog({ divisionId, onCreated }: { divisionId: string; onCreated: () => void }) {
   const state = useOverlayState();
   const clubs = useLoad(fetchClubs, divisionId);
   const [clubId, setClubId] = useState<string>('');
@@ -88,7 +92,6 @@ function TeamDialog({ divisionId, onCreated }: { divisionId: string; onCreated: 
         <Plus size={16} /> Заявить команду
       </Button>
       <ModalSheet size="sm" testId="team-create">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Заявка команды</Modal.Heading>
         </Modal.Header>
@@ -161,7 +164,6 @@ function TourDialog({ divisionId, next, onCreated }: { divisionId: string; next:
         <Plus size={16} /> Новый тур
       </Button>
       <ModalSheet size="sm" testId="tour-create">
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Новый тур</Modal.Heading>
         </Modal.Header>
@@ -201,29 +203,47 @@ const TEAMS: DataColumn<LeagueTeam>[] = [
   { id: 'status', label: 'Заявка', sortValue: (t) => t.status, render: (t) => <TeamStatusChip status={t.status} /> },
 ];
 
-const TOURS: DataColumn<TourSummary>[] = [
-  { id: 'number', label: 'Тур', rowHeader: true, sortValue: (t) => t.number, render: (t) => <span className="font-medium">Тур {t.number}</span> },
-  { id: 'city', label: 'Город', sortValue: (t) => t.city, render: (t) => t.city || '—' },
-  { id: 'date', label: 'Дата', sortValue: (t) => t.startsOn, render: (t) => (t.startsOn ? t.startsOn.split('-').reverse().join('.') : '—') },
-  { id: 'matches', label: 'Сыграно', align: 'right', sortable: false, render: (t) => t.finished + ' из ' + t.matches },
-];
+/** «Туры» — карточками на ленте времени, как расписание команды ✳ (30.12.2026, просьба владельца продукта; до того — таблица). */
+function Tours({ division, onOpen }: { division: DivisionDetail; onOpen: (id: string) => void }) {
+  if (!division.tours.length) return <p className="m-0 py-10 text-center text-[13px] text-neutral-500" data-testid="table-empty">Туров нет</p>;
+  const day = (t: TourSummary) => t.startsOn ?? '9999';
+  const teams = division.teams.filter((t) => t.status === 'accepted').length;
+  return (
+    <Timeline
+      testId="league"
+      stops={[...division.tours].sort((a, b) => day(a).localeCompare(day(b)) || a.number - b.number).map((t) => ({
+        id: t.id,
+        date: t.startsOn ? new Date(t.startsOn + 'T12:00:00') : null,
+        done: t.state === 'done',
+        card: (
+          <TourCard photo={leaguePhoto(division.gender, t.number - 1)} title={t.city || 'Тур ' + t.number} note={t.city ? 'Тур ' + t.number : GENDER_LABEL[division.gender]} label={['Тур ' + t.number, t.city].filter(Boolean).join(' · ')} testId="tour-row" onOpen={() => onOpen(t.id)}>
+            <Facts items={[{ label: 'Команды', value: String(teams) }, { label: 'Встречи', value: t.finished && t.finished < t.matches ? `${t.finished} / ${t.matches}` : String(t.matches) }]} />
+            <span className={'text-[14px] ' + (t.state === 'issue' ? 'font-medium text-red-600' : 'text-neutral-600')} data-testid="tour-state">{stateText(t)}</span>
+          </TourCard>
+        ),
+      }))}
+    />
+  );
+}
 
 export function DivisionPage({
   division,
   section,
   canEdit,
-  squadMax,
+  canEnter,
   onOpenTour,
   onChanged,
 }: {
   division: DivisionDetail;
   section: DivisionSection;
+  /** Заводит туры. */
   canEdit: boolean;
-  squadMax: number;
+  /** Вносит команды. */
+  canEnter: boolean;
   onOpenTour: (tourId: string) => void;
   onChanged: () => void;
 }) {
-  const [squad, setSquad] = useState<LeagueTeam | null>(null);
+  const [squad, setSquad] = useState<string | null>(null);
 
   if (section === 'teams') {
     return (
@@ -235,29 +255,22 @@ export function DivisionPage({
           columns={TEAMS}
           getId={(t) => t.id}
           empty="Команд нет"
-          actions={canEdit ? <TeamDialog divisionId={division.id} onCreated={onChanged} /> : undefined}
-          onRowAction={(t) => setSquad(t)}
+          actions={canEnter ? <NewTeamDialog divisionId={division.id} onCreated={onChanged} /> : undefined}
+          onRowAction={(t) => setSquad(t.id)}
           rowProps={(t) => ({ 'data-testid': 'team-row', 'data-name': t.name })}
         />
-        <SquadDialog team={squad} squadMax={squadMax} onClose={() => setSquad(null)} onChanged={onChanged} />
+        {squad && <TeamDialog id={squad} onClose={() => setSquad(null)} onChanged={onChanged} />}
       </>
     );
   }
   if (section === 'tours') {
     return (
-      <DataTable
-        ariaLabel="Туры"
-        testId="league-tours"
-        rows={division.tours}
-        columns={TOURS}
-        getId={(t) => t.id}
-        empty="Туров нет"
-        actions={
-          canEdit ? <TourDialog divisionId={division.id} next={division.tours.length + 1} onCreated={onChanged} /> : undefined
-        }
-        onRowAction={(t) => onOpenTour(t.id)}
-        rowProps={(t) => ({ 'data-testid': 'tour-row' })}
-      />
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto" data-testid="league-tours">
+        <div className="shrink-0 px-3 empty:hidden max-lg:pb-3">
+          <TabsLine right={canEdit && <TourDialog divisionId={division.id} next={division.tours.length + 1} onCreated={onChanged} />} />
+        </div>
+        <Tours division={division} onOpen={onOpenTour} />
+      </div>
     );
   }
   return (

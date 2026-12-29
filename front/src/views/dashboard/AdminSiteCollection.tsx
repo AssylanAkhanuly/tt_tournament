@@ -276,7 +276,6 @@ function Editor({ config, initial, onChanged, onClose }: { config: CollectionCon
 
   return (
     <>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="flex flex-wrap items-center gap-2 text-lg font-semibold">
           <span className="min-w-0 truncate">{item ? config.title(item) : config.newTitle}</span>

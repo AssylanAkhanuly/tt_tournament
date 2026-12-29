@@ -1,2 +1,2 @@
-export { ClubView } from './ClubView';
+export { ClubTeamView, ClubView } from './ClubView';
 export { ClubScheduleView } from './ClubScheduleView';

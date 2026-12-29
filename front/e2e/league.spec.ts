@@ -46,15 +46,18 @@ async function addTeam(page: Page, club: string) {
 
 async function fillSquad(page: Page, team: string, athletes: string[], stamp: number) {
   await page.locator(`[data-testid="team-row"][data-name="${team}"]`).click();
-  const squad = page.getByTestId('squad-dialog');
-  for (const name of athletes) {
-    await squad.getByTestId('squad-search').fill(String(stamp));
-    await squad.locator(`[data-testid="squad-candidate"][data-name="${name}"]`).click();
-    await expect(squad.locator(`[data-testid="squad-member"][data-name="${name}"]`)).toBeVisible();
+  const dialog = page.getByTestId('team-dialog');
+  await dialog.getByTestId('team-tab-players').click();
+  await dialog.getByTestId('squad-add-open').click();
+  for (const [i, name] of athletes.entries()) {
+    await page.getByTestId('squad-search').fill(String(stamp));
+    await page.locator(`[data-testid="squad-candidate"][data-name="${name}"]`).click();
+    await expect(page.getByTestId('squad-add')).toContainText(`${i + 1}/10`);
   }
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await expect(squad).toHaveCount(0);
+  await page.getByTestId('squad-add-done').click();
+  await expect(dialog.getByTestId('squad-member')).toHaveCount(athletes.length);
+  await dialog.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(dialog).toHaveCount(0);
 }
 
 async function pick(page: Page, testId: string, option: string) {
@@ -82,10 +85,11 @@ test('лига: сезон, лига, команды с составом, тур
   const create = page.getByTestId('tournament-create');
   const seasonName = `[e2e] Сезон ${stamp}`;
   const division = `[e2e] Лига ${stamp}`;
-  await create.getByLabel('Название').fill(seasonName);
-  await pick(page, 'tournament-kind-picker', 'Евразийская лига');
-  await expect(create.getByTestId('tournament-date')).toHaveCount(0);
-  await expect(create.getByTestId('season-year')).toHaveValue(String(now.getFullYear()));
+  await create.locator('[data-testid="tournament-kind-card"][data-name="Евразийская лига"]').click();
+  await create.getByTestId('tournament-create-next').click();
+  await create.getByRole('textbox', { name: 'Название' }).fill(seasonName);
+  // Год и регистрация — не здесь, а в «Настройках» сезона.
+  await expect(create.getByTestId('season-year')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/league/create.png' });
   await create.getByRole('button', { name: 'Завести' }).click();
   await page.waitForURL(/\/dashboard\/league\/seasons\/[0-9a-f-]{36}\/leagues$/);
@@ -100,6 +104,7 @@ test('лига: сезон, лига, команды с составом, тур
   const drawer = page.getByTestId('season-settings-drawer');
   const save = drawer.getByTestId('season-save');
   await expect(save).toBeDisabled();
+  await drawer.getByTestId('season-year').fill(String(now.getFullYear()));
   await drawer.getByTestId('season-registration-switch').click();
   await expect(drawer.getByTestId('season-registration-until')).toBeVisible();
   await page.screenshot({ path: 'test-results/league/season-settings.png' });
@@ -109,6 +114,7 @@ test('лига: сезон, лига, команды с составом, тур
   // Лига сезона.
   await page.getByRole('button', { name: 'Лиги', exact: true }).click();
   await page.waitForURL(/\/leagues$/);
+  await page.getByTestId('season-create').click();
   await page.getByTestId('league-create-open').click();
   const newLeague = page.getByTestId('league-create');
   await newLeague.getByTestId('league-name').fill(division);
@@ -116,11 +122,12 @@ test('лига: сезон, лига, команды с составом, тур
   await newLeague.getByRole('button', { name: 'Завести' }).click();
   await expect(newLeague).toHaveCount(0);
   await page.screenshot({ path: 'test-results/league/season.png' });
-  // Строка лиги раскрывается: туров ещё нет; «Открыть лигу» — на её страницу.
-  await page.locator(`[data-testid="league-row"][data-name="${division}"]`).click();
-  await expect(page.getByTestId('league-tours')).toContainText('Туров нет');
-  await page.getByTestId('league-open').click();
-  await page.waitForURL(/\/dashboard\/league\/[0-9a-f-]{36}\/table$/);
+  // Туров ещё нет — линии на карточке нет; карточка ведёт на страницу лиги.
+  const card0 = page.locator(`[data-testid="league-row"][data-name="${division}"]`);
+  await expect(card0.getByTestId('league-tour-stop')).toHaveCount(0);
+  await card0.getByTestId('league-open').click();
+  await page.waitForURL(/\/dashboard\/league\/[0-9a-f-]{36}\/tours$/);
+  const leagueUrl = page.url();
 
   // Две команды из новых клубов, по три игрока в составе.
   await page.getByRole('button', { name: 'Команды', exact: true }).click();
@@ -143,6 +150,7 @@ test('лига: сезон, лига, команды с составом, тур
   await page.getByTestId('tour-create').getByRole('spinbutton', { name: /день/ }).click();
   await page.keyboard.type(tourDay.split('-').reverse().join(''));
   await page.getByTestId('tour-create').getByRole('button', { name: 'Завести' }).click();
+  await expect(page.getByTestId('league-tour')).toHaveCount(1);
   await page.getByTestId('tour-row').first().click();
   await page.waitForURL(/\/dashboard\/league\/tours\/[0-9a-f-]{36}\/matches$/);
   await expect(page.getByTestId('match-row')).toHaveCount(1);
@@ -177,14 +185,12 @@ test('лига: сезон, лига, команды с составом, тур
   // дня тура; карточка — сведения сезона, «Подробнее» ведёт на страницу сезона.
   await page.getByTestId('home-link').click();
   await page.waitForURL(seasonUrl);
-  // Сводка лиги: две команды, в раскрытии первый тур — «Сыграно».
+  // Сводка лиги: две команды, на линии первый тур — «Сыграно».
   const leagueRow = page.locator(`[data-testid="league-row"][data-name="${division}"]`);
-  await expect(leagueRow).toContainText('2 команды');
-  await expect(leagueRow.getByTestId('league-tour-seg')).toHaveCount(0);
-  await leagueRow.click();
-  await expect(page.getByTestId('league-tour-row').first()).toContainText('Сыграно');
+  await expect(leagueRow.getByTestId('league-teams')).toContainText('2');
+  await expect(leagueRow.getByTestId('league-tour-stop').first()).toHaveAttribute('data-state', 'done');
   // «Команды» сезона — обе команды с лигой и составом, внесены федерацией —
-  // «Принята»; строка открывает карточку заявки, из неё — в команды лиги.
+  // «Принята»; строка открывает карточку команды; в команды лиги — через «Лиги».
   await page.getByRole('button', { name: 'Команды', exact: true }).click();
   await page.waitForURL(/\/teams$/);
   const teamA = page.locator(`[data-testid="season-team-row"][data-name="${clubA}"]`);
@@ -194,9 +200,11 @@ test('лига: сезон, лига, команды с составом, тур
   await expect(teamA.getByTestId('team-status')).toHaveText('Принята');
   await page.screenshot({ path: 'test-results/league/season-teams.png' });
   await teamA.click();
-  await expect(page.getByTestId('team-decision-squad').locator('li')).toHaveCount(3);
-  await page.getByTestId('team-decision').getByRole('button', { name: 'Открыть лигу' }).click();
-  await page.waitForURL(/\/dashboard\/league\/[0-9a-f-]{36}\/teams$/);
+  const teamCard = page.getByTestId('team-dialog');
+  await teamCard.getByTestId('team-tab-players').click();
+  await expect(teamCard.getByTestId('squad-member')).toHaveCount(3);
+  await teamCard.getByRole('button', { name: 'Закрыть' }).click();
+  await page.goto(leagueUrl.replace(/\/[a-z]+$/, '/teams'));
   // Знак ведёт в сезон, когда лига загрузилась (до того — в календарь).
   await expect(page.locator(`[data-testid="team-row"][data-name="${clubA}"]`)).toBeVisible();
   await page.getByTestId('home-link').click();

@@ -23,7 +23,7 @@ import { BarChart3, CalendarDays, LogIn, ScrollText, SlidersHorizontal, Trophy }
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { useSession, workspacesOf } from '@/entities/session';
+import { addRoleHref, useSession, workspacesOf } from '@/entities/session';
 import { FullScreen, SiteHeader } from '@/shared/kit/app';
 import { useInSiteFrame } from '@/shared/lib/siteFrame';
 import { AppShell, type ShellSubItem } from '@/widgets/app-shell';
@@ -42,22 +42,24 @@ export type RatingNavItem = [string, string, ReactNode, ShellSubItem[]?];
    `/rating/journal`, `/rating/calibration`, `/calendar` перенаправляются
    (`next.config.ts`); `/rating` и карточка `/rating/<id>` — публичные. */
 const FULL_NAV: RatingNavItem[] = [
+  // Тот же раздел, что главная у администратора федерации ✳ (28.10.2026).
+  ['Календарь', '/gsk/calendar', <CalendarDays size={16} key="c" />],
   ['Рейтинг игроков', '/gsk', <BarChart3 size={16} key="r" />],
   ['Журнал', '/gsk/journal', <ScrollText size={16} key="j" />],
   ['Калибровка', '/gsk/calibration', <SlidersHorizontal size={16} key="k" />],
-  // Тот же раздел, что главная у администратора федерации ✳ (28.10.2026).
-  ['Календарь', '/gsk/calendar', <CalendarDays size={16} key="c" />],
   // Рейтинг судей по Положению ✳ (07.12.2026, TZ.md §7.2; REFEREES.md «Рейтинг судей»). «Судьи» (реестр) и
   // «Документы» из меню сняты ✳ (08.12.2026, просьба владельца продукта): судьи — в рейтинге, строка ведёт в
   // карточку; страницы `/gsk/referees` и `/gsk/documents` остались по адресу.
   ['Рейтинг судей', '/gsk/referee-rating', <Trophy size={16} key="t" />],
 ];
 
-/** В MVP у ГСК — только «Календарь» (и турниры из него) ✳ 21.12.2026. */
-const NAV = mvpOnly(FULL_NAV, ([label]) => label === 'Календарь');
+/** В MVP у ГСК — «Календарь» (и турниры из него) ✳ 21.12.2026, «Рейтинг игроков» и «Журнал» ✳ 30.12.2026 (просьба владельца
+ *  продукта). */
+const MVP_NAV = new Set(['Календарь', 'Рейтинг игроков', 'Журнал']);
+const NAV = mvpOnly(FULL_NAV, ([label]) => MVP_NAV.has(label));
 
 /** Второстепенные разделы: на телефоне — в «Меню», а не во вкладках ✳ (23.11.2026). */
-const SECONDARY = new Set(['Журнал', 'Калибровка']);
+const SECONDARY = new Set(['Калибровка']);
 
 /** Подписи разделов в полосе вкладок телефона — одним словом. */
 const TAB: Record<string, string> = { 'Рейтинг игроков': 'Рейтинг' };
@@ -143,7 +145,7 @@ export function RatingShell({
       <AppShell
         role={{ title: 'Председатель ГСК' }}
         roles={workspacesOf(user)}
-        addRoleHref={!user.roles.some((r) => r.kind === 'referee') ? '/account/role?as=referee' : !user.roles.some((r) => r.kind === 'player') ? '/account/role?as=player' : undefined}
+        addRoleHref={addRoleHref(user)}
         person={{ name: user.name, email: user.email, avatar: user.avatar }}
         nav={nav.map(([label, , icon, children]) => ({
           label,

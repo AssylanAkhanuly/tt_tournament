@@ -28,7 +28,7 @@ export function RefereeCalendarView() {
   const roles = useSession().user?.roles ?? [];
   return (
     <RefereeShell active="Календарь" bleed sub={boardViews('/referee/calendar', useBoardView())}>
-      <TournamentBoard detailsPath={(id) => refereeTournamentHref(roles, id)} badges={(id) => positionsAt(roles, id)} canCreate={false} />
+      <TournamentBoard detailsPath={(id) => refereeTournamentHref(roles, id)} leaguePath={() => '/referee/league'} badges={(id) => positionsAt(roles, id)} canCreate={false} />
     </RefereeShell>
   );
 }

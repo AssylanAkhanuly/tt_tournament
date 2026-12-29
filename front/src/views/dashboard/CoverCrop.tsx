@@ -68,7 +68,6 @@ export function CoverCrop({ file, onClose, onDone }: { file: File; onClose: () =
 
   return (
     <ModalSheet isOpen onOpenChange={(v) => !v && onClose()} size="lg" testId="cover-crop">
-      <Modal.CloseTrigger />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">Обложка</Modal.Heading>
       </Modal.Header>

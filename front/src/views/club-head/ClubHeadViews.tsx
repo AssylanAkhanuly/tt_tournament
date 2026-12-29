@@ -30,7 +30,7 @@ import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { Picker } from '@/shared/ui/Picker';
 import { Panel, StatTile, StatTiles } from '@/shared/ui/StatTile';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
-import { SquadDialog, TeamStatusChip } from '@/widgets/league';
+import { TeamDialog, TeamStatusChip } from '@/widgets/league';
 
 const BASE = '/club-head';
 
@@ -149,14 +149,10 @@ const TEAM_COLUMNS: DataColumn<ClubTeam>[] = [
 ];
 const TEAM_PHONE = [TEAM_COLUMNS[0], TEAM_COLUMNS[4]];
 
-/** Предел состава на сезон — тот же, что у кабинета клуба (`LeagueRules.squad_max`) ✳. */
-const SQUAD_MAX = 8;
-
 export function ClubHeadTeamsView() {
   const narrow = useNarrow();
   const my = useLoad(fetchMyLeague, 'my');
   const [open, setOpen] = useState<string | null>(null);
-  const team = my.data?.teams.find((t) => t.id === open) ?? null;
   return (
     <HeadShell active="Команды">
       {my.error ? (
@@ -177,23 +173,7 @@ export function ClubHeadTeamsView() {
             onRowAction={(t) => setOpen(t.id)}
             rowProps={(t) => ({ 'data-testid': 'club-head-team', 'data-name': t.name, 'data-status': t.status })}
           />
-          <SquadDialog team={team} squadMax={SQUAD_MAX} onClose={() => setOpen(null)} onChanged={my.reload}>
-            {team && (
-              <div className="flex flex-col gap-2 rounded-xl bg-neutral-50 px-3 py-3 text-[13px]" data-testid="club-head-team-state">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-neutral-600">
-                    {team.seasonName} · {team.divisionName}
-                  </span>
-                  <TeamStatusChip status={team.status} />
-                </div>
-                {team.decisionComment && (
-                  <p className="m-0 text-neutral-700" data-testid="club-head-team-comment">
-                    Комментарий федерации: {team.decisionComment}
-                  </p>
-                )}
-              </div>
-            )}
-          </SquadDialog>
+          {open && <TeamDialog id={open} onClose={() => setOpen(null)} onChanged={my.reload} />}
         </>
       )}
     </HeadShell>

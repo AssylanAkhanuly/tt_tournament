@@ -42,6 +42,7 @@ import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-
 import { NationalMemberView } from './NationalViews';
 import { playerMenuShell } from './playerAccount';
 import { EditDataLink, PLAYER_PROFILE } from './playerNav';
+import { MyTeams } from '@/widgets/league';
 import { MyFeesBoard } from '@/widgets/fees';
 import { MyRegistration } from '@/widgets/registration';
 
@@ -217,6 +218,15 @@ export function PlayerFeesView() {
   return (
     <PlayerShell active="Взносы">
       <MyFeesBoard year={new Date().getFullYear()} />
+    </PlayerShell>
+  );
+}
+
+/** Свои команды ЕЛНТ ✳ (29.12.2026; LEAGUE.md «Игрок»): туры с отметкой и расписание встреч — только смотреть. */
+export function PlayerLeagueView() {
+  return (
+    <PlayerShell active="Лига">
+      <MyTeams />
     </PlayerShell>
   );
 }

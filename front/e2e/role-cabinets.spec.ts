@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Browser, type Page, type Locator } from '@playwright/test';
 
 import {
   E2E_ADMIN, E2E_CLUB_COACH, E2E_CLUB_HEAD, E2E_COMPETITIONS_MANAGER, E2E_LAWYER, E2E_REGION_CHAIR, E2E_REGION_REFEREE, E2E_SPORTS_MANAGER,
@@ -13,6 +13,15 @@ import {
       карточку игрока; снятый доступ закрывает команду;
    5. юрист загружает новую версию шаблона — её скачивает кто угодно.
    Всё «[e2e] » сносит засев в global-setup. */
+
+/** «Заявка команды» по шагам: выбрать карточку с подписью, если такой шаг есть, и дальше ✳ 29.12.2026. */
+async function choose(apply: Locator, step: string, label: string) {
+  const cards = apply.getByTestId(`club-apply-${step}`);
+  await expect(cards.or(apply.getByTestId('club-apply-division')).first()).toBeVisible();
+  if (!(await cards.count())) return;
+  await cards.getByRole('button', { name: label }).click();
+  await apply.getByTestId('club-apply-next').click();
+}
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -198,20 +207,23 @@ test('руководитель клуба заявляет команду и д�
   await page.goto('/club-head/teams');
   await page.getByTestId('club-apply-open').click();
   const apply = page.getByTestId('club-apply');
-  await pick(page, 'club-apply-season', season.name);
-  await pick(page, 'club-apply-division', `${league} · мужчины`);
+  await choose(apply, 'season', season.name);
+  await choose(apply, 'gender', 'Мужчины');
+  await choose(apply, 'division', league);
   const teamName = `[e2e] Команда руководителя ${stamp}`;
   await apply.getByTestId('club-apply-name').fill(teamName);
-  await apply.getByRole('button', { name: 'Подать заявку' }).click();
-  // Состав руководителю — на чтение: кандидатов для добавления нет.
-  const squad = page.getByTestId('squad-dialog');
-  await expect(squad.getByTestId('team-status')).toHaveText('Ждёт решения');
-  await expect(squad.getByTestId('squad-candidate')).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await apply.getByTestId('club-apply-next').click();
+  await expect(apply.getByTestId('club-apply-players-candidate').first()).toBeVisible();
+  // Чек — последним; у лиги без взноса этого шага нет. Игроков набирают на странице команды.
+  if (await apply.getByTestId('club-apply-next').filter({ hasText: 'Далее' }).count()) await apply.getByTestId('club-apply-next').click();
+  await apply.getByRole('button', { name: 'Создать заявку' }).click();
+  const card = page.getByTestId('team-dialog');
+  await expect(card.getByTestId('team-application')).toHaveAttribute('data-status', 'draft');
+  await card.getByRole('button', { name: 'Закрыть' }).click();
   await expect(page.locator(`[data-testid="club-head-team"][data-name="${teamName}"]`)).toBeVisible();
   await page.screenshot({ path: DIR + 'club-head-teams.png' });
 
-  // Игрок в составе — федерация, по API (состав клубу правит администратор клуба).
+  // Игрок в составе — федерация, по API.
   const teams = (await (await page.request.get('/api/league/my/')).json()) as { teams: { id: string; name: string }[] };
   const teamId = teams.teams.find((t) => t.name === teamName)!.id;
   const athlete = await request.post('/api/rating/athletes/', { data: { name: `[e2e] Игрок клуба ${stamp}`, region: 'Астана', sex: 'm', birth_date: '2008-05-01' } });

@@ -5,15 +5,18 @@
    `/economist` — «Спортсмены» (Э2.1 → карточка Э2.2 с тремя действиями; сумма и основание взноса — окном с плитки
    «Взнос», Э2.5), `/economist/journal` — «Журнал платежей». Год — в адресе (`?year=`). */
 
-import { ScrollText, UserRound } from 'lucide-react';
+import { ScrollText, Trophy, UserRound } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { ROLE_ECONOMIST } from '@/entities/session';
 import { AthleteFeesBoard, FeeJournal } from '@/widgets/fees';
+import { ApplicationsBoard } from '@/widgets/league';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 
 const NAV: RoleNavItem[] = [
   { label: 'Спортсмены', href: '/economist', icon: <UserRound size={16} /> },
+  // Взносы команд ЕЛНТ ✳ 29.12.2026: тот же раздел, что у финансового менеджера Лиги.
+  { label: 'Взносы лиги', href: '/economist/league', icon: <Trophy size={16} /> },
   { label: 'Журнал платежей', href: '/economist/journal', icon: <ScrollText size={16} /> },
 ];
 
@@ -41,6 +44,14 @@ export function EconomistFeesView() {
   return (
     <RoleShell kind={ROLE_ECONOMIST} title="Экономист / бухгалтер" nav={NAV} active="Спортсмены" home="/economist" bleed>
       <AthleteFeesBoard year={year} years={YEARS} onYear={(y) => set({ year: String(y) })} />
+    </RoleShell>
+  );
+}
+
+export function EconomistLeagueView() {
+  return (
+    <RoleShell kind={ROLE_ECONOMIST} title="Экономист / бухгалтер" nav={NAV} active="Взносы лиги" home="/economist" bleed>
+      <ApplicationsBoard kind="payments" />
     </RoleShell>
   );
 }

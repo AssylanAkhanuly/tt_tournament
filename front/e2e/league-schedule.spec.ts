@@ -47,8 +47,9 @@ test('расписание тура: судьи, сформировать, сп�
 
   // Без судей расписания нет: «Сформировать» отказывает.
   await page.goto(`/dashboard/league/tours/${tourId}/schedule`);
-  await page.getByTestId('tour-schedule-params').getByTestId('tour-schedule-build').click();
-  await expect(page.getByTestId('tour-schedule-error')).toContainText('судей');
+  for (let i = 0; i < 2; i++) await page.getByTestId('schedule-next').click();
+  await page.getByTestId('tour-schedule-build').click();
+  await expect(page.getByText(/судей/).first()).toBeVisible();
 
   // «Судьи»: двое судей стола из учёток проверок (роль «судья»).
   await page.getByRole('button', { name: 'Судьи', exact: true }).click();
@@ -67,10 +68,14 @@ test('расписание тура: судьи, сформировать, сп�
   await page.getByRole('button', { name: 'Расписание', exact: true }).click();
   await page.waitForURL(/\/schedule$/);
   const params = page.getByTestId('tour-schedule-params');
-  await params.getByTestId('tour-schedule-tables').fill('2');
-  await params.getByTestId('tour-schedule-minutes').fill('120');
+  for (const [id, v] of [['tour-schedule-tables', '2'], ['tour-schedule-minutes', '120']]) {
+    await params.getByTestId(id).fill(v);
+    await params.getByTestId(id).blur();
+  }
   await expect(params.getByTestId('play-days-summary')).toContainText('1 день');
   await page.screenshot({ path: 'test-results/league-schedule/params.png' });
+  for (let i = 0; i < 2; i++) await page.getByTestId('schedule-next').click();
+  await expect(page.getByTestId('tour-schedule-review')).toContainText('Слотов на встречи8');
   await params.getByTestId('tour-schedule-build').click();
 
   // «Список»: шесть встреч в трёх временах, по два стола — 10:00, 12:00, 14:00.
@@ -118,14 +123,22 @@ test('расписание тура: судьи, сформировать, сп�
   await signIn(club, E2E_CLUB_ADMIN, '/club');
   await club.getByRole('button', { name: 'Расписание', exact: true }).click();
   await club.waitForURL(/\/club\/schedule$/);
-  await club.getByTestId('club-schedule-search').fill(String(stamp));
-  await expect(club.getByTestId('club-schedule-row')).toHaveCount(3);
+  await club.getByTestId('club-schedule-tour').filter({ hasText: String(stamp) }).getByTestId('club-schedule-open').click();
+  await expect(club.getByTestId('club-schedule-dialog').getByTestId('club-schedule-row')).toHaveCount(3);
   await club.screenshot({ path: 'test-results/league-schedule/club.png' });
   const referee = await (await browser.newContext()).newPage();
   await signIn(referee, E2E_REFEREE, '/referee');
   await referee.goto('/referee/league');
-  await referee.getByTestId('referee-league-search').fill(String(stamp));
-  await expect(referee.getByTestId('referee-league-row').first()).toBeVisible();
-  for (const text of await referee.getByTestId('referee-league-row').allTextContents()) expect(text).toContain('Судья (проверки)');
+  await referee.getByTestId('referee-league-tour').filter({ hasText: String(stamp) }).getByTestId('referee-league-open').click();
+  // Карточка ведёт на «Мой стол»: встреча первой по времени, до расстановок не начинается.
+  await referee.waitForURL(/\/my-table$/);
+  await referee.getByTestId('league-table-start').first().click();
+  await expect(referee.getByTestId('lineup-a').getByRole('button')).toHaveCount(3);
+  await expect(referee.getByTestId('league-start-submit')).toBeDisabled();
   await referee.screenshot({ path: 'test-results/league-schedule/referee.png' });
+
+  // «Столы» у федерации: два стола, на обоих — ближайшая встреча.
+  await page.goto(page.url().replace(/\/schedule.*$/, '/tables'));
+  await expect(page.locator('[data-testid="table-card"][data-state="next"]')).toHaveCount(2);
+  await expect(page.getByTestId('tables-upcoming').getByRole('listitem')).toHaveCount(6);
 });

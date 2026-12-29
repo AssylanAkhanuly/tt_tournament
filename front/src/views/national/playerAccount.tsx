@@ -5,13 +5,13 @@
    (`NationalMemberView` с кабинетом `player`). Без второй «Меню», открытое после «Профиля», теряло баннер и цифры. */
 
 
-import { Banknote, Camera, Check, ChevronRight, HeartPulse, IdCard, Info, Languages, ListChecks, PenLine, Swords, TrendingUp } from 'lucide-react';
+import { Banknote, Camera, Check, ChevronRight, HeartPulse, IdCard, Info, Languages, ListChecks, PenLine, Swords, TrendingUp, Trophy } from 'lucide-react';
 import { Dropdown, Label } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchMember, fetchNationalMe, useLoad, type NationalMember } from '@/entities/national';
+import { fetchMember, fetchNationalMe, type NationalMember } from '@/entities/national';
 import { num2, useAnalytics, useRatingCard } from '@/entities/rating';
 import { ROLE_PLAYER, setMyAvatar, setMyFigure, useSession } from '@/entities/session';
 import { REGISTRATION_PATH, RegistrationNotice } from '@/features/player-registration';
@@ -154,6 +154,7 @@ function useProfileGroups(): ProfileGroup[] | null {
       items: [
         { label: t('rating'), href: page('rating'), icon: <TrendingUp /> },
         { label: t('h2h'), href: page('h2h'), icon: <Swords /> },
+        { label: t('league'), href: `${PLAYER_PROFILE}/league`, icon: <Trophy /> },
       ],
     },
     {

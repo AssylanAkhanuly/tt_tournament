@@ -16,7 +16,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { ROLE_REFEREE, useSession, workspacesOf } from '@/entities/session';
+import { addRoleHref, ROLE_REFEREE, useSession, workspacesOf } from '@/entities/session';
 import { AppShell, type ShellNavItem, type ShellSubItem } from '@/widgets/app-shell';
 
 import { MENU_PATH, rememberShell } from './lastShell';
@@ -134,8 +134,7 @@ export function RoleShell({
     <AppShell
       role={{ title }}
       roles={workspacesOf(user)}
-      // Недостающая роль из двух, что заводятся самостоятельно ✳ 21.12.2026: сначала судья, потом спортсмен.
-      addRoleHref={!user.roles.some((r) => r.kind === 'referee') ? '/account/role?as=referee' : !user.roles.some((r) => r.kind === 'player') ? '/account/role?as=player' : undefined}
+      addRoleHref={addRoleHref(user)}
       person={{ name: user.name, email: user.email, avatar: user.avatar }}
       nav={sub && !sections ? nav.map((n) => (n.label === active ? { ...n, children: sub } : n)) : nav}
       tabs={sections?.map((s) => ({

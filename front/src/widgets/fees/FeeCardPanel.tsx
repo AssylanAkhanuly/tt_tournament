@@ -80,7 +80,6 @@ export function FeeCardPanel({ fee, payer, onClose, onChanged }: { fee: string; 
 
   return (
     <ModalSheet size="md" testId="fee-card" isOpen={!!payer} onOpenChange={(v) => !v && onClose()}>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">{shown?.payer.name ?? ''}</Modal.Heading>
       </Modal.Header>

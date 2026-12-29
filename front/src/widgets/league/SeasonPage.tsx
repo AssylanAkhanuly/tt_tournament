@@ -1,18 +1,18 @@
 'use client';
 
 /* Сезон Евразийской лиги ✳ (19.11.2026, LEAGUE.md «Сезон») — разделы:
-   «Лиги» (строки-сводки `LeagueSummary`: полоска туров, ближайший тур, раскрытие туров; «Новая лига») и
+   «Лиги» (строки `LeagueSummary` на общей оси дат) и
    «Команды» (все команды сезона с клубом, лигой, составом и состоянием
-   заявки; строка открывает решение по заявке клуба — `TeamDecision`; «Настройки» — регистрация команд, как
-   приём заявок у спортсменов турнира, решение владельца продукта) и
-   «Итоги» ✳ (30.11.2026: места, переходы, «Закрыть сезон» — `SeasonResults`). Без обёрток
+   заявки; строка открывает заявку — `TeamDialog`; решение владельца продукта) и
+   «Итоги» ✳ (30.11.2026: места, переходы, «Закрыть сезон» — `SeasonResults`). Над разделами ✳ (30.12.2026) — сезоны блоками в
+   ряд; в строке вкладок слева — «Фильтры» (розыгрыш), справа — «Настройки» и «+» (сезон, лига). Без обёрток
    и полей: таблицы от края до края. Что можно — решает сервер (завершённый сезон отбивает
-   правку); экран прячет «Новую лигу» у завершённого, чтобы не звать на отказ.
+   правку); экран прячет «Лигу» в «+» у завершённого, чтобы не звать на отказ.
    HeroUI + Tailwind. */
 
-import { Button, Input, Label, Modal, TextField, useOverlayState } from '@heroui/react';
-import { Plus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Input, Label, TextField } from '@heroui/react';
+import { CalendarDays, Plus, Trophy } from 'lucide-react';
+import { useState } from 'react';
 
 import {
   createDivision,
@@ -21,14 +21,19 @@ import {
   type SeasonDetail,
   type SeasonTeam,
 } from '@/entities/league';
-import { SeasonSettings, TeamDecision } from '@/features/league-season';
+import { SeasonSettings } from '@/features/league-season';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
-import { ModalSheet } from '@/shared/ui/ModalSheet';
+import { FormDialog } from '@/shared/ui/FormDialog';
+import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { Picker } from '@/shared/ui/Picker';
+import { TableTools } from '@/shared/ui/TableTools';
 
 import { LeagueSummary } from './LeagueSummary';
+import { NewSeasonDialog, SeasonStrip } from './office/SeasonsBoard';
 import { SeasonResults } from './SeasonResults';
-import { TeamStatusChip } from './SquadDialog';
+import { TabsLine } from './TabsLine';
+import { TeamStatusChip } from './team/parts';
+import { TeamDialog } from './team/TeamDialog';
 
 export type SeasonSection = 'leagues' | 'teams' | 'results';
 export const SEASON_SECTIONS: { id: SeasonSection; label: string }[] = [
@@ -38,70 +43,64 @@ export const SEASON_SECTIONS: { id: SeasonSection; label: string }[] = [
   { id: 'results', label: 'Итоги' },
 ];
 
-function NewLeagueDialog({ seasonId, onCreated }: { seasonId: string; onCreated: () => void }) {
-  const state = useOverlayState();
+function NewLeagueDialog({ seasonId, onClose, onCreated }: { seasonId: string; onClose: () => void; onCreated: () => void }) {
   const [name, setName] = useState('Суперлига');
   const [gender, setGender] = useState<LeagueGender>('m');
   const [level, setLevel] = useState('1');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await createDivision({ seasonId, gender, name: name.trim(), level: Number(level) || 1 });
-      state.close();
-      onCreated();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <Modal state={state}>
-      <Button variant="primary" size="sm" className="rounded-xl" data-testid="league-create-open">
-        <Plus size={16} /> Новая лига
-      </Button>
-      <ModalSheet size="sm" testId="league-create">
-        <Modal.CloseTrigger />
-        <Modal.Header>
-          <Modal.Heading className="text-lg font-semibold">Новая лига</Modal.Heading>
-        </Modal.Header>
-        <form onSubmit={submit}>
-          <Modal.Body className="flex flex-col gap-4">
-            <TextField isRequired value={name} onChange={setName}>
-              <Label>Название</Label>
-              <Input className="rounded-xl" data-testid="league-name" />
-            </TextField>
-            <Picker
-              label="Розыгрыш"
-              showLabel
-              value={gender}
-              options={(['m', 'f'] as LeagueGender[]).map((g) => ({ id: g, label: GENDER_LABEL[g] }))}
-              onChange={(k) => setGender(k as LeagueGender)}
-              testId="league-gender"
-            />
-            <TextField value={level} onChange={(v) => setLevel(v.replace(/\D/g, ''))}>
-              <Label>Уровень (1 — Суперлига)</Label>
-              <Input inputMode="numeric" className="rounded-xl" data-testid="league-level" />
-            </TextField>
-            {error && <p className="text-[13px] text-red-600" data-testid="league-error">{error}</p>}
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="tertiary" className="rounded-xl" onPress={state.close}>
-              Отмена
-            </Button>
-            <Button type="submit" variant="primary" className="rounded-xl" isDisabled={!name.trim() || busy}>
-              Завести
-            </Button>
-          </Modal.Footer>
-        </form>
-      </ModalSheet>
-    </Modal>
+    <FormDialog
+      title="Новая лига"
+      submit="Завести"
+      testId="league-create"
+      ready={!!name.trim()}
+      onClose={onClose}
+      onSubmit={async () => {
+        await createDivision({ seasonId, gender, name: name.trim(), level: Number(level) || 1 });
+        onCreated();
+      }}
+    >
+      <TextField isRequired value={name} onChange={setName}>
+        <Label>Название</Label>
+        <Input className="rounded-xl" data-testid="league-name" />
+      </TextField>
+      <Picker
+        label="Розыгрыш"
+        showLabel
+        value={gender}
+        options={(['m', 'f'] as LeagueGender[]).map((g) => ({ id: g, label: GENDER_LABEL[g] }))}
+        onChange={(k) => setGender(k as LeagueGender)}
+        testId="league-gender"
+      />
+      <TextField value={level} onChange={(v) => setLevel(v.replace(/\D/g, ''))}>
+        <Label>Уровень (1 — Суперлига)</Label>
+        <Input inputMode="numeric" className="rounded-xl" data-testid="league-level" />
+      </TextField>
+    </FormDialog>
+  );
+}
+
+/** «+» — завести сезон или лигу открытого сезона ✳ (30.12.2026, просьба владельца продукта: одна кнопка с меню). */
+function CreateMenu({ season, onOpenSeason, onChanged }: { season: SeasonDetail; onOpenSeason: (id: string) => void; onChanged: () => void }) {
+  const [creating, setCreating] = useState<'season' | 'league' | null>(null);
+  const close = () => setCreating(null);
+  return (
+    <>
+      <ActionMenu
+        variant="primary"
+        size="sm"
+        trigger={<Plus size={18} />}
+        ariaLabel="Создать"
+        title="Создать"
+        testId="season-create"
+        items={[
+          { id: 'season', label: 'Сезон', icon: <CalendarDays size={16} />, testId: 'season-new-open', onAction: () => setCreating('season') },
+          // Завершённый сезон новых лиг не принимает.
+          ...(season.closed ? [] : [{ id: 'league', label: 'Лига', icon: <Trophy size={16} />, testId: 'league-create-open', onAction: () => setCreating('league') }]),
+        ]}
+      />
+      {creating === 'season' && <NewSeasonDialog onClose={close} onCreated={onOpenSeason} />}
+      {creating === 'league' && <NewLeagueDialog seasonId={season.id} onClose={close} onCreated={onChanged} />}
+    </>
   );
 }
 
@@ -114,18 +113,9 @@ const TEAM_COLUMNS: DataColumn<SeasonTeam>[] = [
   { id: 'status', label: 'Заявка', sortValue: (t) => t.status, render: (t) => <TeamStatusChip status={t.status} /> },
 ];
 
-/** «Команды» сезона: строка открывает решение по заявке клуба. */
-function SeasonTeams({
-  season,
-  onOpenDivision,
-  onChanged,
-}: {
-  season: SeasonDetail;
-  onOpenDivision: (divisionId: string, divisionSection?: 'teams') => void;
-  onChanged: () => void;
-}) {
+/** «Команды» сезона: строка открывает заявку — что с ней можно, решает сервер. */
+function SeasonTeams({ season, onChanged }: { season: SeasonDetail; onChanged: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = season.teams.find((t) => t.id === openId) ?? null;
   return (
     <>
       <DataTable
@@ -141,48 +131,59 @@ function SeasonTeams({
           text: (t) => [t.name, t.clubName, t.divisionName].join(' '),
         }}
         defaultSort={{ column: 'league', direction: 'ascending' }}
-        actions={<SeasonSettings season={season} onChanged={onChanged} />}
         onRowAction={(t) => setOpenId(t.id)}
         rowProps={(t) => ({ 'data-testid': 'season-team-row', 'data-name': t.name, 'data-status': t.status })}
       />
-      <TeamDecision
-        team={open}
-        onClose={() => setOpenId(null)}
-        onDecided={onChanged}
-        onOpenLeague={(divisionId) => onOpenDivision(divisionId, 'teams')}
-      />
+      {openId && <TeamDialog id={openId} onClose={() => setOpenId(null)} onChanged={onChanged} />}
     </>
   );
 }
 
+const ALL = 'Все';
+
 export function SeasonPage({
   season,
   section,
+  canEdit,
+  onOpenSeason,
   onOpenDivision,
   onOpenTour,
   onChanged,
 }: {
   season: SeasonDetail;
   section: SeasonSection;
-  /** Лига сезона; у команды — сразу её раздел «Команды». */
-  onOpenDivision: (divisionId: string, divisionSection?: 'teams') => void;
+  /** Ведёт ли смотрящий сезоны и туры (`LeagueAccess`) ✳ 29.12.2026. */
+  canEdit: boolean;
+  /** Другой сезон — в том же разделе. */
+  onOpenSeason: (seasonId: string) => void;
+  onOpenDivision: (divisionId: string) => void;
   onOpenTour: (tourId: string) => void;
   onChanged: () => void;
 }) {
-  if (section === 'results') return <SeasonResults seasonId={season.id} canEdit onChanged={onChanged} />;
-  if (section === 'teams') {
-    // Все команды сезона; «Настройки» — регистрация и завершение сезона, как
-    // приём заявок у спортсменов турнира; строка — решение по заявке клуба.
-    return <SeasonTeams season={season} onOpenDivision={onOpenDivision} onChanged={onChanged} />;
-  }
-  // Строки-сводки ✳ (21.11.2026): лига — полоска туров и ближайший тур,
-  // щелчок раскрывает туры (LeagueSummary).
+  const [gender, setGender] = useState<string>(ALL);
+  const leagues = section === 'leagues';
+  const filter = leagues && <TableTools place="filters" groups={[{ label: 'Розыгрыш', items: [ALL, GENDER_LABEL.m, GENDER_LABEL.f], active: gender, onPick: setGender }]} />;
+  const buttons = section !== 'results' && canEdit && (
+    <>
+      <SeasonSettings season={season} divisions={season.divisions} onChanged={onChanged} />
+      {leagues && <CreateMenu season={season} onOpenSeason={onOpenSeason} onChanged={onChanged} />}
+    </>
+  );
   return (
-    <LeagueSummary
-      leagues={season.divisions}
-      actions={season.closed ? undefined : <NewLeagueDialog seasonId={season.id} onCreated={onChanged} />}
-      onOpenLeague={(id) => onOpenDivision(id)}
-      onOpenTour={onOpenTour}
-    />
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col">
+      <div className="flex shrink-0 items-center gap-3 px-3 pb-3 max-lg:flex-col max-lg:items-stretch max-md:pt-3">
+        <SeasonStrip id={season.id} onOpen={onOpenSeason} />
+        <TabsLine left={filter} right={buttons} />
+      </div>
+      {leagues ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 max-md:pb-28">
+          <LeagueSummary leagues={season.divisions.filter((d) => gender === ALL || GENDER_LABEL[d.gender] === gender)} closed={season.closed} onOpenLeague={onOpenDivision} onOpenTour={onOpenTour} />
+        </div>
+      ) : section === 'results' ? (
+        <SeasonResults seasonId={season.id} canEdit={canEdit} onChanged={onChanged} />
+      ) : (
+        <SeasonTeams season={season} onChanged={onChanged} />
+      )}
+    </div>
   );
 }

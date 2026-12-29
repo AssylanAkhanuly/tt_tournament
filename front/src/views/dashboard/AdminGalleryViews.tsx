@@ -1,7 +1,8 @@
 'use client';
 
 /* «Галерея» кабинета администратора федерации ✳ (03.12.2026, «ТЗ новый сайт» — «Галерея»; SITE.md «Документы и
-   галерея»; сервер — `src/server/site/gallery.ts`). Два вида раздела — подпункты «Альбомы» и «Видео».
+   галерея»; сервер — `src/server/site/gallery.ts`). Альбомы — «Галерея», ролики — «Видео YouTube» (✳ 29.12.2026 — своим
+   пунктом меню).
 
    - Альбомы — таблица: обложка, название, под ним дата, число фото, турнир (у перенесённого со старого сайта —
      пометка); состояние; «Опубликовать» / «Снять». Строка открывает редактор альбома.
@@ -9,8 +10,8 @@
      турнир платформы (только опубликованные, по желанию); фото — добавить несколько сразу (уходят по одному,
      счётчик показывает, сколько ушло), подпись, «можно скачать», обложка, порядок стрелками, удалить.
      Опубликовать можно альбом с фото.
-   - Видео — таблица (кадр ролика, название, дата, «трансляция», турнир) и окно: ссылка YouTube любого вида
-     (`watch`, `youtu.be`, `shorts`, `live`, `embed`) — кадр ролика появляется сразу, как ссылка разобрана. */
+   - Видео — таблица (кадр ролика, название, дата) и окно: название и ссылка YouTube любого вида (`watch`, `youtu.be`,
+     `shorts`, `live`, `embed`), больше ничего ✳ 29.12.2026, просьба владельца продукта. */
 
 import { AlertDialog, Button, Checkbox, Chip, Input, Label, Modal, TextArea, TextField } from '@heroui/react';
 import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Plus, Star, Trash2, X } from 'lucide-react';
@@ -64,11 +65,6 @@ const photosWord = (n: number) => `${n} фото`;
 
 export type GalleryView = 'albums' | 'video';
 
-const sub = (view: GalleryView) => [
-  { label: 'Альбомы', href: '/dashboard/site/gallery', active: view === 'albums' },
-  { label: 'Видео', href: '/dashboard/site/gallery?view=video', active: view === 'video' },
-];
-
 function Thumb({ src, wide }: { src: string | null; wide?: boolean }) {
   return (
     <span className={`block shrink-0 overflow-hidden bg-neutral-100 ${wide ? 'h-10 w-16' : 'size-10'}`}>
@@ -97,7 +93,7 @@ function TournamentField({ value, onChange, testId }: { value: string | null; on
 
 export function AdminGalleryView({ view }: { view: GalleryView }) {
   return (
-    <AdminShell active="Галерея" bleed sub={sub(view)}>
+    <AdminShell active={view === 'video' ? 'Видео YouTube' : 'Галерея'} bleed>
       {view === 'video' ? <VideosTable /> : <AlbumsTable />}
     </AdminShell>
   );
@@ -563,6 +559,7 @@ function VideosTable() {
 const videoFields = (v: AdminVideo): VideoFields => ({ url: youtubeWatchUrl(v.youtubeId), title: v.title, publishedOn: v.publishedOn, isLive: v.isLive, tournamentId: v.tournament?.id ?? null });
 
 function VideoDialog({ initial, onClose, onChanged }: { initial: AdminVideo | null; onClose: () => void; onChanged: () => void }) {
+  // Дата нового ролика — сегодня; у прежних дата, «трансляция» и турнир остаются, какими были: уходит только изменённое.
   const [video, setVideo] = useState<AdminVideo | null>(initial);
   const [form, setForm] = useState<VideoFields>(initial ? videoFields(initial) : { url: '', title: '', publishedOn: today(), isLive: false, tournamentId: null });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -594,11 +591,12 @@ function VideoDialog({ initial, onClose, onChanged }: { initial: AdminVideo | nu
   }
 
   const save = () => run(async () => (!video ? createVideo(form) : changed.length ? updateVideo(video.id, Object.fromEntries(changed.map((k) => [k, form[k]]))) : video));
-  const publish = (on: boolean) =>
-    run(async () => {
-      const current = !video || changed.length ? await save() : video;
-      return current ? setVideoPublished(current.id, on) : null;
-    });
+  /** Новое сразу публикуется; правка состояние не меняет — его меняет кнопка в строке таблицы. */
+  async function submit() {
+    const current = await save();
+    if (!current) return;
+    if (initial || (await run(() => setVideoPublished(current.id, true)))) onClose();
+  }
 
   async function remove() {
     if (!video) return;
@@ -618,46 +616,19 @@ function VideoDialog({ initial, onClose, onChanged }: { initial: AdminVideo | nu
     <>
       <ModalSheet isOpen onOpenChange={(v) => !v && onClose()} size="lg" testId="video-dialog">
         <Modal.Header>
-          <Modal.Heading className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-            {video ? video.title : 'Новое видео'}
-            {video && <StateChip on={video.isPublished} testId="video-dialog-state" />}
-          </Modal.Heading>
+          <Modal.Heading className="text-lg font-semibold">{initial ? 'Видео' : 'Новое видео'}</Modal.Heading>
         </Modal.Header>
         <Modal.Body className="flex flex-col gap-4">
-          <TextField value={form.url} onChange={set('url')} isInvalid={!!errors.url || (!!form.url.trim() && !youtubeId)}>
-            <Label>Ссылка YouTube</Label>
-            <Input className="rounded-xl" placeholder="https://www.youtube.com/watch?v=…" data-testid="video-field-url" />
-            <ErrorText text={errors.url ?? (form.url.trim() && !youtubeId ? 'Нужна ссылка на ролик YouTube.' : undefined)} testId="video-url-error" />
-          </TextField>
-          {youtubeId && (
-            // eslint-disable-next-line @next/next/no-img-element -- кадр ролика с серверов YouTube
-            <img src={youtubeThumbUrl(youtubeId)} alt="" className="aspect-video w-full max-w-60 object-cover" data-testid="video-preview" data-youtube-id={youtubeId} />
-          )}
           <TextField value={form.title} onChange={set('title')} isInvalid={!!errors.title}>
             <Label>Название</Label>
             <Input className="rounded-xl" data-testid="video-field-title" />
             <ErrorText text={errors.title} />
           </TextField>
-          <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-            <div className="flex flex-col gap-1">
-              <DateInput label="Дата" value={form.publishedOn || null} onChange={(v) => set('publishedOn')(v ?? '')} testId="video-field-date" />
-              <ErrorText text={errors.published_on} />
-            </div>
-            <div className="flex pb-2">
-              <Checkbox isSelected={form.isLive} onChange={set('isLive')} data-testid="video-field-live">
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <Label className="text-[14px]">Трансляция</Label>
-                </Checkbox.Content>
-              </Checkbox>
-            </div>
-          </div>
-          <div className="flex flex-col gap-1">
-            <TournamentField value={form.tournamentId} onChange={set('tournamentId')} testId="video-field-tournament" />
-            <ErrorText text={errors.tournament_id} />
-          </div>
+          <TextField value={form.url} onChange={set('url')} isInvalid={!!errors.url || (!!form.url.trim() && !youtubeId)}>
+            <Label>Ссылка YouTube</Label>
+            <Input className="rounded-xl" placeholder="https://www.youtube.com/watch?v=…" data-testid="video-field-url" />
+            <ErrorText text={errors.url ?? (form.url.trim() && !youtubeId ? 'Нужна ссылка на ролик YouTube.' : undefined)} testId="video-url-error" />
+          </TextField>
           {error && !Object.keys(errors).length && (
             <p className="m-0 text-[13px] text-red-600" role="alert" data-testid="video-error">
               {error}
@@ -665,23 +636,14 @@ function VideoDialog({ initial, onClose, onChanged }: { initial: AdminVideo | nu
           )}
         </Modal.Body>
         <Modal.Footer className="flex flex-wrap gap-2">
-          {video && (
+          {initial && (
             <Button variant="tertiary" className="rounded-xl text-red-600" isDisabled={busy} onPress={() => setConfirm(true)} data-testid="video-delete">
               <Trash2 size={15} /> Удалить
             </Button>
           )}
-          <Button variant="outline" className="rounded-xl" isDisabled={busy || (!!video && !changed.length)} onPress={() => void save()} data-testid="video-save">
-            Сохранить
+          <Button variant="primary" className="rounded-xl" isDisabled={busy || (!!initial && !changed.length)} onPress={() => void submit()} data-testid="video-save">
+            {initial ? 'Сохранить' : 'Опубликовать'}
           </Button>
-          {video?.isPublished ? (
-            <Button variant="outline" className="rounded-xl" isDisabled={busy} onPress={() => void publish(false)} data-testid="video-unpublish">
-              Снять
-            </Button>
-          ) : (
-            <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void publish(true)} data-testid="video-publish">
-              Опубликовать
-            </Button>
-          )}
         </Modal.Footer>
       </ModalSheet>
       <AlertSheet isOpen={confirm} onOpenChange={(v) => !v && setConfirm(false)} testId="video-confirm">

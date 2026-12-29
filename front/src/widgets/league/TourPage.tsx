@@ -32,17 +32,18 @@ import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { Picker } from '@/shared/ui/Picker';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 
-const SIDE_A = ['A', 'B', 'C', 'D', 'E'];
-const SIDE_B = ['X', 'Y', 'Z', 'U', 'V'];
+import { LineupFields, SIDE_A, SIDE_B } from './LineupFields';
 
 const score = (m: TeamMatch) =>
-  m.status === 'finished' || m.rubbers.length ? m.rubbersA + ' : ' + m.rubbersB + (m.noShow ? ' (неявка)' : '') : '—';
+  m.status !== 'pending' || m.rubbers.length ? m.rubbersA + ' : ' + m.rubbersB + (m.noShow ? ' (неявка)' : '') : '—';
+
+const STATUS = { pending: 'Ожидает', live: 'Идёт', finished: 'Завершена' } as const;
 
 const COLUMNS: DataColumn<TeamMatch>[] = [
   { id: 'a', label: 'Команда', rowHeader: true, sortable: false, render: (m) => <span className={m.winner === 'a' ? 'font-semibold' : ''}>{m.teamA.name}</span> },
   { id: 'score', label: 'Счёт', sortable: false, render: (m) => <span className="tabular-nums">{score(m)}</span> },
   { id: 'b', label: 'Соперник', sortable: false, render: (m) => <span className={m.winner === 'b' ? 'font-semibold' : ''}>{m.teamB.name}</span> },
-  { id: 'status', label: 'Статус', sortable: false, render: (m) => (m.status === 'finished' ? 'Завершена' : 'Ожидает') },
+  { id: 'status', label: 'Статус', sortable: false, render: (m) => STATUS[m.status] },
 ];
 
 function ResultForm({ match, canEdit, onSaved }: { match: TeamMatchDetail; canEdit: boolean; onSaved: () => void }) {
@@ -97,30 +98,7 @@ function ResultForm({ match, canEdit, onSaved }: { match: TeamMatchDetail; canEd
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-4">
-        {[
-          { team: match.teamA, squad: match.squadA, lineup: lineupA, set: setLineupA, letters: SIDE_A, side: 'a' },
-          { team: match.teamB, squad: match.squadB, lineup: lineupB, set: setLineupB, letters: SIDE_B, side: 'b' },
-        ].map(({ team, squad, lineup, set, letters, side }) => (
-          <section key={side} className="flex flex-col gap-2" data-testid={'lineup-' + side}>
-            <h3 className="m-0 text-[13px] font-semibold">{team.name}</h3>
-            {lineup.map((id, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <span className="w-5 text-[13px] font-semibold text-neutral-500">{letters[i]}</span>
-                <Picker
-                  label={team.name + ' — ' + letters[i]}
-                  value={id || null}
-                  placeholder="Игрок"
-                  isDisabled={!canEdit}
-                  options={squad.map((p) => ({ id: p.id, label: p.name, isDisabled: lineup.includes(p.id) && p.id !== id }))}
-                  onChange={(v) => set(lineup.map((x, j) => (j === i ? v : x)))}
-                  testId={'lineup-' + side + '-' + i}
-                />
-              </div>
-            ))}
-          </section>
-        ))}
-      </div>
+      <LineupFields match={match} lineupA={lineupA} lineupB={lineupB} onA={setLineupA} onB={setLineupB} canEdit={canEdit} />
 
       <section className="flex flex-col gap-1.5" data-testid="rubbers">
         <h3 className="m-0 text-[13px] font-semibold">Личные встречи</h3>
@@ -132,6 +110,8 @@ function ResultForm({ match, canEdit, onSaved }: { match: TeamMatchDetail; canEd
               <span className="w-6 text-[12px] text-neutral-500">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate text-[13px]">
                 {SIDE_A[ia]} {name(match.squadA, lineupA[ia])} — {SIDE_B[ib]} {name(match.squadB, lineupB[ib])}
+                {/* Партии — когда счёт вели со стола. */}
+                {!!match.points[i]?.length && <span className="block text-[12px] text-neutral-500 tabular-nums" data-testid="rubber-games">{match.points[i].map((g) => g.join(':')).join('  ')}</span>}
               </span>
               <Picker
                 label={'Счёт встречи ' + (i + 1)}
@@ -174,12 +154,11 @@ function ResultForm({ match, canEdit, onSaved }: { match: TeamMatchDetail; canEd
   );
 }
 
-function MatchDialog({ matchId, canEdit, onClose, onSaved }: { matchId: number | null; canEdit: boolean; onClose: () => void; onSaved: () => void }) {
+export function MatchDialog({ matchId, canEdit, onClose, onSaved }: { matchId: number | null; canEdit: boolean; onClose: () => void; onSaved: () => void }) {
   const detail = useLoad(() => (matchId ? fetchTeamMatch(matchId) : Promise.resolve(null)), String(matchId));
   const m = detail.data;
   return (
     <ModalSheet isOpen={matchId !== null} onOpenChange={(open) => !open && onClose()} size="lg" testId="match-dialog">
-          <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">
               {m ? m.teamA.name + ' — ' + m.teamB.name : 'Встреча'}

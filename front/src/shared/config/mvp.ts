@@ -20,6 +20,18 @@ export const MVP_CABINETS = new Set([
   'player',
   // ✳ 29.12.2026 (замечание федерации «роль экономист/бухгалтер не заведена»): вместе со «Взносами» спортсмена.
   'economist',
+  // ✳ 29.12.2026: Евразийская лига — Оргкомитет, представитель и тренер команды.
+  'league_admin',
+  'league_division_admin',
+  'league_applications',
+  'league_registry',
+  'league_finance',
+  'league_tours',
+  'league_judge',
+  'league_support',
+  'league_observer',
+  'team_owner',
+  'team_coach',
 ]);
 
 /** Виден ли кабинет роли. */

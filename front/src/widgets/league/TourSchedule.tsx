@@ -2,8 +2,8 @@
 
 /* «Расписание» тура Лиги ✳ (19.11.2026, решение владельца продукта: «как у
    обычного турнира»; LEAGUE.md «Расписание тура»). Пока расписания нет —
-   параметры (столов, минут на встречу, игровые дни — `PlayDays` турнира) и
-   «Сформировать». Черновик и отправленное — два вида (подпункты в сайдбаре,
+   те же шаги, что у турнира ✳ (30.12.2026): «Дни» (столы, минуты, даты) → «Время» →
+   «Проверка» и «Сформировать» (`SetupSteps`). Черновик и отправленное — два вида (подпункты в сайдбаре,
    `?view=day`): «Список» — встречи по времени (время, стол, круг, встреча,
    счёт) и «День» — по образцу владельца продукта: полоса дней сверху, столы
    колонками с числом встреч, шкала часов и линия «сейчас», встреча — карточка
@@ -12,8 +12,8 @@
    (сформировать заново) и «Отправить» с подтверждением; отправленное — только
    смотреть. Что можно — решает сервер (`schedule.canEdit`). HeroUI + Tailwind. */
 
-import { AlertDialog, Button, Chip, I18nProvider, Input, Label, Modal, TextField, useOverlayState } from '@heroui/react';
-import { Send, SlidersHorizontal } from 'lucide-react';
+import { AlertDialog, Button, Chip, I18nProvider, Modal, Switch, toast, useOverlayState } from '@heroui/react';
+import { CalendarClock, Send, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import {
@@ -24,11 +24,14 @@ import {
   type TourDetail,
   type TourPlayDay,
 } from '@/entities/league';
-import { Clock, PlayDays, toneAt } from '@/features/tournament-schedule';
+import { CARD, Clock, Count, PlayDates, PlayHours, ROWS, Row, SetupReview, SetupSteps, slotsIn, toneAt } from '@/features/tournament-schedule';
+import { useNarrow } from '@/shared/lib/useNarrow';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { DateInput } from '@/shared/ui/DateInput';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 import { Picker } from '@/shared/ui/Picker';
+
+import { TeamSide } from './TeamSide';
 
 export type TourScheduleView = 'list' | 'day';
 
@@ -39,52 +42,113 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 
 const when = (d: Date | null) => (d ? d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + hhmm(d) : '—');
 const score = (m: TeamMatch) => (m.status === 'finished' ? m.rubbersA + ' : ' + m.rubbersB : '—');
 
-/** Параметры расписания: столов, минут на встречу, игровые дни → «Сформировать». */
-function ScheduleParams({ tour, onBuilt, submitLabel }: { tour: TourDetail; onBuilt: () => void; submitLabel: string }) {
+/** Черновик параметров: столов, минут на встречу, игровые дни. Отказ сервера — тостом, как у турнира. */
+function useParams(tour: TourDetail, onBuilt: () => void) {
   const s = tour.schedule;
-  const [tables, setTables] = useState(String(s.tables));
-  const [minutes, setMinutes] = useState(String(s.matchMinutes));
-  const [days, setDays] = useState<TourPlayDay[]>(
-    s.days.length ? s.days : [{ date: tour.startsOn ?? isoDay(new Date()), start: '10:00', end: '18:00' }],
-  );
-  const [error, setError] = useState<string | null>(null);
+  const [tables, setTables] = useState(s.tables);
+  const [minutes, setMinutes] = useState(s.matchMinutes);
+  const [days, setDays] = useState<TourPlayDay[]>(s.days.length ? s.days : [{ date: tour.startsOn ?? isoDay(new Date()), start: '10:00', end: '18:00' }]);
+  const [alone, setAlone] = useState(s.noTableReferees);
   const [busy, setBusy] = useState(false);
-
   async function build() {
     setBusy(true);
-    setError(null);
     try {
-      await buildTourSchedule(tour.id, { tables: Number(tables) || 0, matchMinutes: Number(minutes) || 0, days });
+      await buildTourSchedule(tour.id, { tables, matchMinutes: minutes, days, noTableReferees: alone });
       onBuilt();
     } catch (e) {
-      setError((e as Error).message);
+      toast.danger((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
+  const counts = (
+    <>
+      <Row label="Столов">
+        <Count label="Столов" value={tables} min={1} onChange={setTables} testId="tour-schedule-tables" />
+      </Row>
+      <Row label="Встреча, минут">
+        <Count label="Встреча, минут" value={minutes} min={5} step={5} onChange={setMinutes} testId="tour-schedule-minutes" />
+      </Row>
+      <Row label="Без судей стола">
+        <Switch aria-label="Без судей стола" isSelected={alone} onChange={setAlone} data-testid="tour-schedule-no-referees">
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+          </Switch.Content>
+        </Switch>
+      </Row>
+    </>
+  );
+  return { tables, minutes, alone, days, setDays, busy, build, counts };
+}
 
+/** Расписания ещё нет — те же шаги, что у турнира ✳ (30.12.2026, просьба владельца продукта): «Дни» → «Время» → «Проверка». */
+function TourSetup({ tour, onBuilt }: { tour: TourDetail; onBuilt: () => void }) {
+  const p = useParams(tour, onBuilt);
+  const [step, setStep] = useState(0);
   return (
-    <div className="flex flex-col gap-4" data-testid="tour-schedule-params">
-      <div className="flex gap-3">
-        <TextField value={tables} onChange={(v) => setTables(v.replace(/\D/g, ''))} className="w-40">
-          <Label>Столов</Label>
-          <Input inputMode="numeric" className="rounded-xl" data-testid="tour-schedule-tables" />
-        </TextField>
-        <TextField value={minutes} onChange={(v) => setMinutes(v.replace(/\D/g, ''))} className="w-48">
-          <Label>Минут на встречу</Label>
-          <Input inputMode="numeric" className="rounded-xl" data-testid="tour-schedule-minutes" />
-        </TextField>
-      </div>
-      <PlayDays value={days} onChange={setDays} />
-      {error && (
-        <p className="text-[13px] text-red-600" data-testid="tour-schedule-error">
-          {error}
-        </p>
-      )}
-      <Button variant="primary" className="self-start rounded-xl" isDisabled={busy} onPress={() => void build()} data-testid="tour-schedule-build">
-        {submitLabel}
-      </Button>
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col" data-testid="tour-schedule-params">
+      <SetupSteps
+        steps={['Дни', 'Время', 'Проверка']}
+        current={step}
+        onStep={setStep}
+        canNext={p.days.length > 0}
+        submit={
+          <Button variant="primary" className="rounded-xl" isDisabled={p.busy} onPress={() => void p.build()} data-testid="tour-schedule-build">
+            <CalendarClock size={16} /> Сформировать
+          </Button>
+        }
+      >
+        {step === 0 && (
+          <div className="flex flex-col gap-3">
+            <div className={CARD + ' ' + ROWS}>{p.counts}</div>
+            <div className={CARD}>
+              <PlayDates value={p.days} onChange={p.setDays} />
+            </div>
+          </div>
+        )}
+        {step === 1 && (
+          <div className={CARD}>
+            <PlayHours value={p.days} onChange={p.setDays} />
+          </div>
+        )}
+        {step === 2 && (
+          <SetupReview
+            testId="tour-schedule-review"
+            facts={[
+              ['Столов', String(p.tables)],
+              ['Встреча', p.minutes + ' мин'],
+              ['Судьи стола', p.alone ? 'Нет' : String(tour.schedule.referees.length)],
+              ['Встреч', String(tour.matches.length)],
+              ['Слотов на встречи', String(p.days.reduce((n, d) => n + slotsIn(d, p.minutes, p.tables), 0))],
+            ]}
+            days={p.days}
+            minutes={p.minutes}
+            tables={p.tables}
+          />
+        )}
+      </SetupSteps>
     </div>
+  );
+}
+
+/** «Параметры» черновика — окном: всё разом, внизу «Сформировать заново». */
+function ParamsForm({ tour, onBuilt }: { tour: TourDetail; onBuilt: () => void }) {
+  const p = useParams(tour, onBuilt);
+  return (
+    <>
+      <Modal.Body className="flex flex-col gap-6 pt-5" data-testid="tour-schedule-params">
+        <div className={ROWS}>{p.counts}</div>
+        <PlayDates value={p.days} onChange={p.setDays} />
+        <PlayHours value={p.days} onChange={p.setDays} />
+      </Modal.Body>
+      <Modal.Footer className="flex justify-end">
+        <Button variant="primary" className="rounded-xl" isDisabled={p.busy || !p.days.length} onPress={() => void p.build()} data-testid="tour-schedule-build">
+          Сформировать заново
+        </Button>
+      </Modal.Footer>
+    </>
   );
 }
 
@@ -124,7 +188,6 @@ function MatchEdit({ tour, match, onClose, onSaved }: { tour: TourDetail; match:
 
   return (
     <ModalSheet isOpen={!!match} onOpenChange={(open) => !open && onClose()} testId="tour-match-edit">
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">
               {match?.teamA.name} — {match?.teamB.name}
@@ -147,14 +210,14 @@ function MatchEdit({ tour, match, onClose, onSaved }: { tour: TourDetail; match:
               onChange={setTable}
               testId="tour-match-table"
             />
-            <Picker
+            {!tour.schedule.noTableReferees && <Picker
               label="Судья стола"
               showLabel
               value={referee}
               options={tour.schedule.referees.map((r) => ({ id: r.id, label: r.name }))}
               onChange={setReferee}
               testId="tour-match-referee"
-            />
+            />}
             {error && (
               <p className="text-[13px] text-red-600" data-testid="tour-match-error">
                 {error}
@@ -229,9 +292,9 @@ function NowLine({ start, end }: { start: number; end: number }) {
   );
 }
 
-/** Карточка встречи цвета круга: команды, «10:00 › 12:00», метки — круг,
- *  судья, счёт. Значков нет (решение владельца продукта 20.11.2026). */
-function MatchCard({ match, minutes, top, onOpen }: { match: TeamMatch; minutes: number; top: number; onOpen?: (m: TeamMatch) => void }) {
+/** Карточка встречи цвета круга: «10:00 › 12:00», метки — круг, судья; команды с фото игроков
+ *  по сторонам от счёта. Значков нет (решение владельца продукта 20.11.2026). */
+function MatchCard({ match, sex, tight, minutes, top, onOpen }: { match: TeamMatch; sex: string; /** Узкая колонка: телефон или столов больше двух. */ tight: boolean; minutes: number; top: number; onOpen?: (m: TeamMatch) => void }) {
   const tone = toneAt((match.roundNumber ?? 1) - 1);
   const from = match.scheduledAt!;
   const to = new Date(from.getTime() + minutes * 60_000);
@@ -245,9 +308,10 @@ function MatchCard({ match, minutes, top, onOpen }: { match: TeamMatch; minutes:
   ]
     .filter(Boolean)
     .join(' · ');
-  // Короткая встреча (меньше ~55 минут на шкале) — одна строка: время и пара;
+  const size = minutes * PX < 135 || tight ? 'xs' : 'lg';
+  // Короткая встреча (меньше 110 px на шкале) — одна строка: время и пара;
   // остальное — в подсказке, иначе метки обрезаются краем карточки.
-  if (minutes * PX < 90) {
+  if (minutes * PX < 110) {
     return (
       <button
         type="button"
@@ -279,21 +343,24 @@ function MatchCard({ match, minutes, top, onOpen }: { match: TeamMatch; minutes:
       title={details}
       data-testid="tour-day-match"
     >
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-[13px] font-semibold leading-tight">{match.teamA.name}</span>
-        <span className="truncate text-[13px] font-semibold leading-tight">{match.teamB.name}</span>
-      </span>
-      <span className="text-[12px] tabular-nums opacity-80">
-        {hhmm(from)} › {hhmm(to)}
-      </span>
-      <span className="flex flex-wrap items-center gap-1.5">
+      {/* Как встреча у команды ✳ 30.12.2026: игроки по сторонам от счёта; сверху — время и метки. */}
+      <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap">
+        <span className="mr-auto text-[12px] tabular-nums opacity-80">
+          {hhmm(from)} › {hhmm(to)}
+        </span>
         <span className={'rounded-md px-1.5 py-0.5 text-[11px] font-medium ' + tone.chip}>Круг {match.roundNumber ?? '—'}</span>
         {match.referee && (
-          <span className={'rounded-md px-1.5 py-0.5 text-[11px] font-medium ' + tone.chip} title={match.referee.name}>
-            Судья: {words(match.referee.name)[0] ?? match.referee.name}
+          <span className={'min-w-0 truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium ' + tone.chip} title={match.referee.name}>
+            {tight ? '' : 'Судья: '}{words(match.referee.name)[0] ?? match.referee.name}
           </span>
         )}
-        {done && <span className="rounded-md bg-white/70 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">{score(match)}</span>}
+      </span>
+      <span className="my-auto grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-neutral-900" data-testid="tour-day-sides">
+        <TeamSide name={match.teamA.name} people={match.peopleA} lost={match.winner === 'b'} sex={sex} size={size} />
+        <span className={'min-w-12 text-center text-[20px] font-semibold whitespace-nowrap tabular-nums ' + (match.status === 'pending' ? 'text-neutral-500' : '')}>
+          {match.status === 'pending' ? '– : –' : match.rubbersA + ' : ' + match.rubbersB}
+        </span>
+        <TeamSide name={match.teamB.name} people={match.peopleB} lost={match.winner === 'a'} sex={sex} size={size} />
       </span>
     </button>
   );
@@ -318,92 +385,95 @@ function DayGrid({ tour, toolbar, onOpen }: { tour: TourDetail; toolbar: ReactNo
   const tables = Array.from({ length: schedule.tables }, (_, i) => i + 1);
   const count = (d: string) => matches.filter((m) => m.scheduledAt && isoDay(m.scheduledAt) === d).length;
   const today = isoDay(new Date());
+  const narrow = useNarrow();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-testid="tour-schedule-day">
-      {/* Полоса дней — как у образца: день недели и число, выбранный — тёмная плашка. */}
-      <div className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-6 py-2.5">
-        <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto" role="tablist" aria-label="Игровые дни">
-          {days.map((d) => {
-            const date = new Date(d + 'T12:00:00');
-            const on = d === key;
-            const n = count(d);
-            return (
-              <button
-                key={d}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                onClick={() => setPicked(d)}
-                className={
-                  'relative flex w-16 shrink-0 flex-col items-center rounded-xl px-2 py-1.5 transition ' +
-                  (on ? 'bg-brand-600 text-white' : 'text-neutral-600 hover:bg-neutral-100')
-                }
-                data-testid="tour-day-tab"
-                data-day={d}
-              >
-                <span className="text-[11px] font-medium capitalize opacity-80">
-                  {date.toLocaleDateString('ru-RU', { weekday: 'short' })}
-                </span>
-                <span className="text-[18px] font-semibold leading-tight tabular-nums">{date.getDate()}</span>
-                {n > 0 && (
-                  <span
-                    className={
-                      'absolute right-1 top-1 grid min-w-4 place-items-center rounded-full px-1 text-[9px] font-bold leading-4 ' +
-                      (on ? 'bg-white text-brand-700' : 'bg-brand-500 text-white')
-                    }
-                  >
-                    {n}
+    <div className="flex min-h-0 flex-1 flex-col md:px-3 md:pb-3" data-testid="tour-schedule-day">
+      <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden md:rounded-3xl">
+        {/* Полоса дней — как у образца: день недели и число, выбранный — тёмная плашка. */}
+        <div className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-6 py-2.5">
+          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto" role="tablist" aria-label="Игровые дни">
+            {days.map((d) => {
+              const date = new Date(d + 'T12:00:00');
+              const on = d === key;
+              const n = count(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => setPicked(d)}
+                  className={
+                    'relative flex w-16 shrink-0 flex-col items-center rounded-xl px-2 py-1.5 transition ' +
+                    (on ? 'bg-brand-600 text-white' : 'text-neutral-600 hover:bg-neutral-100')
+                  }
+                  data-testid="tour-day-tab"
+                  data-day={d}
+                >
+                  <span className="text-[11px] font-medium capitalize opacity-80">
+                    {date.toLocaleDateString('ru-RU', { weekday: 'short' })}
                   </span>
-                )}
-                {d === today && !on && <span className="absolute bottom-0.5 size-1 rounded-full bg-red-500" aria-label="сегодня" />}
-              </button>
-            );
-          })}
-        </div>
-        {toolbar}
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-auto">
-        <div className="grid min-w-max" style={{ gridTemplateColumns: `4.5rem repeat(${tables.length}, minmax(15rem, 1fr))` }}>
-          {/* Шапка: подпись колонки времени и столы с числом встреч. */}
-          <div className="sticky top-0 z-20 border-b border-neutral-200 bg-white px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-            Столы
+                  <span className="text-[18px] font-semibold leading-tight tabular-nums">{date.getDate()}</span>
+                  {n > 0 && (
+                    <span
+                      className={
+                        'absolute right-1 top-1 grid min-w-4 place-items-center rounded-full px-1 text-[9px] font-bold leading-4 ' +
+                        (on ? 'bg-white text-brand-700' : 'bg-brand-500 text-white')
+                      }
+                    >
+                      {n}
+                    </span>
+                  )}
+                  {d === today && !on && <span className="absolute bottom-0.5 size-1 rounded-full bg-red-500" aria-label="сегодня" />}
+                </button>
+              );
+            })}
           </div>
-          {tables.map((t) => (
-            <div
-              key={t}
-              className="sticky top-0 z-20 flex items-baseline justify-center gap-1.5 border-b border-l border-neutral-200 bg-white px-3 py-3"
-            >
-              <span className="text-[14px] font-semibold">Стол {t}</span>
-              <span className="text-[12px] tabular-nums text-neutral-400">{ofDay.filter((m) => m.table === t).length}</span>
-            </div>
-          ))}
+          {toolbar}
+        </div>
 
-          <div className="relative" style={{ height: (end - start) * PX }}>
-            {marks.map((t) => (
-              <span key={t} className="absolute right-3 -translate-y-1/2 text-[11px] tabular-nums text-neutral-400 first:translate-y-0" style={{ top: (t - start) * PX }}>
-                {pad(Math.floor(t / 60))}:{pad(t % 60)}
-              </span>
+        <div className="min-h-0 flex-1 overflow-auto">
+          <div className="grid min-w-max" style={{ gridTemplateColumns: `4.5rem repeat(${tables.length}, minmax(15rem, 1fr))` }}>
+            {/* Шапка: подпись колонки времени и столы с числом встреч. */}
+            <div className="sticky top-0 z-20 border-b border-neutral-200 bg-white px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Столы
+            </div>
+            {tables.map((t) => (
+              <div
+                key={t}
+                className="sticky top-0 z-20 flex items-baseline justify-center gap-1.5 border-b border-l border-neutral-200 bg-white px-3 py-3"
+              >
+                <span className="text-[14px] font-semibold">Стол {t}</span>
+                <span className="text-[12px] tabular-nums text-neutral-400">{ofDay.filter((m) => m.table === t).length}</span>
+              </div>
+            ))}
+
+            <div className="relative" style={{ height: (end - start) * PX }}>
+              {marks.map((t) => (
+                <span key={t} className="absolute right-3 -translate-y-1/2 text-[11px] tabular-nums text-neutral-400 first:translate-y-0" style={{ top: (t - start) * PX }}>
+                  {pad(Math.floor(t / 60))}:{pad(t % 60)}
+                </span>
+              ))}
+            </div>
+            {tables.map((t, k) => (
+              <div key={t} className="relative border-l border-neutral-200" style={{ height: (end - start) * PX }} data-testid="tour-day-table" data-table={t}>
+                {marks.map((h) => (
+                  <div key={h} className="pointer-events-none absolute inset-x-0 h-px bg-neutral-900/6" style={{ top: (h - start) * PX }} />
+                ))}
+                {key === today && k === 0 && (
+                  <div className="absolute inset-y-0 left-0" style={{ width: `calc(${tables.length * 100}% + ${tables.length - 1}px)` }}>
+                    <NowLine start={start} end={end} />
+                  </div>
+                )}
+                {ofDay
+                  .filter((m) => m.table === t)
+                  .map((m) => (
+                    <MatchCard sex={tour.division.gender} tight={narrow || tables.length > 2} key={m.id} match={m} minutes={schedule.matchMinutes} top={(at(m) - start) * PX} onOpen={onOpen} />
+                  ))}
+              </div>
             ))}
           </div>
-          {tables.map((t, k) => (
-            <div key={t} className="relative border-l border-neutral-200" style={{ height: (end - start) * PX }} data-testid="tour-day-table" data-table={t}>
-              {marks.map((h) => (
-                <div key={h} className="absolute inset-x-0 border-t border-dashed border-neutral-200" style={{ top: (h - start) * PX }} />
-              ))}
-              {key === today && k === 0 && (
-                <div className="absolute inset-y-0 left-0" style={{ width: `calc(${tables.length * 100}% + ${tables.length - 1}px)` }}>
-                  <NowLine start={start} end={end} />
-                </div>
-              )}
-              {ofDay
-                .filter((m) => m.table === t)
-                .map((m) => (
-                  <MatchCard key={m.id} match={m} minutes={schedule.matchMinutes} top={(at(m) - start) * PX} onOpen={onOpen} />
-                ))}
-            </div>
-          ))}
         </div>
       </div>
     </div>
@@ -418,13 +488,13 @@ export function TourSchedule({ tour, view, onChanged }: { tour: TourDetail; view
 
   if (s.status === 'none') {
     return s.canEdit ? (
-      <div className="h-full overflow-y-auto px-6 py-5">
-        <ScheduleParams tour={tour} onBuilt={onChanged} submitLabel="Сформировать" />
-      </div>
+      <TourSetup tour={tour} onBuilt={onChanged} />
     ) : (
-      <p className="p-6 text-[14px] text-neutral-500" data-testid="tour-schedule-empty">
-        Расписания пока нет
-      </p>
+      <div className="flex h-full min-h-[60vh] w-full items-center justify-center">
+        <p className="m-0 text-[14px] text-neutral-500" data-testid="tour-schedule-empty">
+          Расписания пока нет
+        </p>
+      </div>
     );
   }
 
@@ -487,7 +557,7 @@ export function TourSchedule({ tour, view, onChanged }: { tour: TourDetail; view
           ariaLabel={'Расписание тура ' + tour.number}
           testId="tour-schedule"
           rows={tour.matches}
-          columns={COLUMNS}
+          columns={s.noTableReferees ? COLUMNS.filter((c) => c.id !== 'referee') : COLUMNS}
           getId={(m) => String(m.id)}
           empty="Встреч нет"
           defaultSort={{ column: 'time', direction: 'ascending' }}
@@ -498,20 +568,16 @@ export function TourSchedule({ tour, view, onChanged }: { tour: TourDetail; view
       )}
       <MatchEdit tour={tour} match={editing} onClose={() => setEditing(null)} onSaved={onChanged} />
       <ModalSheet isOpen={params.isOpen} onOpenChange={params.setOpen} size="lg" testId="tour-schedule-params-drawer">
-            <Modal.CloseTrigger aria-label="Закрыть" />
             <Modal.Header>
               <Modal.Heading className="text-lg font-semibold">Параметры расписания</Modal.Heading>
             </Modal.Header>
-            <Modal.Body className="pt-5">
-              <ScheduleParams
-                tour={tour}
-                submitLabel="Сформировать заново"
-                onBuilt={() => {
-                  params.close();
-                  onChanged();
-                }}
-              />
-            </Modal.Body>
+            <ParamsForm
+              tour={tour}
+              onBuilt={() => {
+                params.close();
+                onChanged();
+              }}
+            />
           </ModalSheet>
     </>
   );

@@ -23,6 +23,9 @@ import {
 } from '@/entities/league';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
+import { PageCorner } from '@/widgets/app-shell';
+
+import { TourSettings } from './TourSettings';
 
 type Ref = { id: string; name: string };
 
@@ -79,7 +82,6 @@ function PickReferee({
     <Modal state={state}>
       {trigger}
       <ModalSheet size="sm" testId={testId}>
-        <Modal.CloseTrigger />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">{title}</Modal.Heading>
         </Modal.Header>
@@ -155,7 +157,7 @@ function ChiefReferee({ tour, onChanged }: { tour: TourDetail; onChanged: () => 
 }
 
 export function TourReferees({ tour, onChanged }: { tour: TourDetail; onChanged: () => void }) {
-  const { referees, canEdit } = tour.schedule;
+  const { referees, canEdit, noTableReferees } = tour.schedule;
   const [error, setError] = useState<string | null>(null);
   const load = (r: Ref) => tour.matches.filter((m) => m.referee?.id === r.id).length;
   const searchTable = useCallback((q: string) => fetchTourRefereeCandidates(tour.id, q), [tour.id]);
@@ -196,18 +198,24 @@ export function TourReferees({ tour, onChanged }: { tour: TourDetail; onChanged:
   ];
 
   return (
+    <>
+      {canEdit && (
+        <PageCorner>
+          <TourSettings tour={tour} onChanged={onChanged} />
+        </PageCorner>
+      )}
     <DataTable
       ariaLabel="Судьи стола тура"
       testId="tour-referees"
       rows={referees}
       columns={columns}
       getId={(r) => r.id}
-      empty="Судей нет — без них расписание не сформировать"
+      empty={noTableReferees ? 'Без судей стола' : 'Судей стола нет'}
       actions={
         <>
           {error && <span className="text-[13px] text-red-600">{error}</span>}
           <ChiefReferee tour={tour} onChanged={onChanged} />
-          {canEdit && (
+          {canEdit && !noTableReferees && (
             <PickReferee
               title="Судья стола"
               testId="tour-referee-add"
@@ -228,5 +236,6 @@ export function TourReferees({ tour, onChanged }: { tour: TourDetail; onChanged:
       }
       rowProps={(r) => ({ 'data-testid': 'tour-referee-row', 'data-name': r.name })}
     />
+    </>
   );
 }

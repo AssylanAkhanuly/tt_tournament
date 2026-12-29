@@ -86,7 +86,6 @@ function DecisionDialog({ row, files, onClose, onDecide }: { row: MedicalRow | n
   };
   return (
     <ModalSheet isOpen={!!row} onOpenChange={(v) => !v && onClose()} size="sm" testId="medical-decision">
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="flex items-center gap-3 text-lg font-semibold">
           {row && <PersonAvatar name={row.name} src={row.avatar} id={row.userId} sex={row.sex} size="lg" />}

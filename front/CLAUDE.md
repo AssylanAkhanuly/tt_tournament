@@ -366,7 +366,7 @@ OBS (1400 × 100). Знаки в ряд через тонкие линии, бе
 | `/news`, `/news/<slug>` ✳ (30.11.2026) | лента новостей (`site-news-feed`: `news-card` — блоками «крупная и три сбоку» по всей ленте (`news-block`, ✳ 17.12.2026; до того — плитки «Ранее») ✳ 11.12.2026, образец Inkbyte, SITE.md «Новости»; вырез с кнопкой — `Notch` в `NewsCards.tsx`; поиск `news-feed-search` формой `?q=`, дальше — бесконечной прокруткой: метка `news-more`, порции `GET /api/site/news/feed/`; главная — те же карточки и фон, `NewsCards.tsx`) и новость (`site-news-article`: `news-article-body` — очищенный HTML с сервера); рамка сайта — макет `app/(site)/layout.tsx`, данные — `server/site/news.ts` прямо из базы | всем |
 | `/competitions/<id>` ✳ (30.11.2026) | страница соревнования для гостя (`site-competition`): только опубликованное, условия, участники, группы, матчи — ✳ (10.12.2026, образец — расписание NBA в X) ✳ (11.12.2026, образец «Sport Tournament Management App») — светлая: шапка-градиент с фактами и вкладками-таблетками `competition-tab` (`?tab=`, «Инфо» с условиями — первой), белый лист прокруткой заполняет `sticky`-снимок (копия вкладок `competition-tab-sticky`), участники карточками; расписание по дням — `CompetitionSchedule` — `views/landing/CompetitionView`, данные — `server/site/competition.ts`; `/tournaments/<id>` без кабинета ведёт сюда | всем |
 | страницы сайта ✳ (03.12.2026) | группа маршрутов `app/(site)/`: макет рисует шапку (`SiteHeader`, меню — `views/landing/siteNav.ts`) и подвал (`SiteFooter`, контакты и соцсети из `site_setting`); `/federation`, `/partners`, `/contacts` (форма → `site_feedback`), `/search`, `/documents`, `/gallery`, `/gallery/<slug>`, `/competitions` (✳ 11.12.2026 по образцу «Find a Court»: шапка-снимок со стеклянными таблетками месяцев `competitions-month-tab` — отбор `?month=`, без отборов — они только в адресе; карточки `competition-row` строкой — текст слева, снимок справа; поиск — `SiteSearch pill` с кнопкой и `id` для кружка в шапке), `/calendar` (+ `/calendar.ics`, `/competitions/<id>/calendar.ics`), `/teams`; 404 — `app/not-found.tsx` в той же рамке. Гость на `/rating` и `/rating/<id>` — тоже в рамке сайта. Устройство, данные и проверки (`e2e/site-federation|site-media|site-sport.spec.ts`) — [SITE.md](../SITE.md) | всем |
-| `/dashboard/site/…` ✳ (03.12.2026) | контент сайта у администратора федерации, группа «Сайт» в `NAV` (`AdminShell`): `banners`, `leaders`, `partners` (один экран списка с панелью правки), `documents`, `gallery`, `contacts`, `feedback` (`calendar` снят ✳ 12.12.2026: календарь сайта — опубликованный «Календарь») — [SITE.md](../SITE.md) | администратор федерации; технический админ ✳ 28.12.2026 — кроме `feedback` (`AdminShell` сам сужает меню) |
+| `/dashboard/site/…` ✳ (03.12.2026) | контент сайта у технического админа, `SITE_NAV` (`AdminShell`; у администратора федерации — только `feedback`, ✳ 29.12.2026): `banners`, `leaders`, `partners` (один экран списка с панелью правки), `documents`, `gallery`, `contacts`, `feedback` (`calendar` снят ✳ 12.12.2026: календарь сайта — опубликованный «Календарь») — [SITE.md](../SITE.md) | администратор федерации; технический админ ✳ 28.12.2026 — кроме `feedback` (`AdminShell` сам сужает меню) |
 | `/rating/referees` ✳ (12.12.2026) | рейтинг судей на сайте: `RefereeRatingView` (`public-referees`, строка `public-referee-row` с `data-name`; `public-referee-place|total`), шапка раздела — `RatingHero` (`rating-tab` с `data-value`), она же над `/rating`; наружу — без слагаемых и журнала | всем |
 | `/teams` ✳ (12.12.2026) | три карусели `TeamStage` (`team-coaches|men|women`: `team-carousel`, карточки `team-coach` / `team-athlete` с `data-on`, `team-place`, `team-prev|next`, выбранный — `team-current` с `data-athlete`) — SITE.md «Сборные» | всем |
 | `/rating` | рейтинг-лист — живые значения; колонки ✳ (15.09.2026, замечания федерации) ровно «№» (порядок в показанном списке с учётом страницы), «Рейтинг» (значение), «Фамилия Имя Отчество» (фамилия прописными — `fio()` в `entities/rating/lib/format`), «Год рождения», «Регион»; сортировка щелчком по заголовку колонки ✳ (16.09.2026); фильтры по полу, возрасту, статусу, поиск; справа над таблицей — «Выгрузить в Excel» ✳ (01.10.2026): весь отбор файлом `.xlsx`; председателю внизу — «Добавить спортсмена» ✳ (11.09.2026), после заведения открывается карточка | всем без входа, заведение — председатель ГСК |
@@ -648,7 +648,8 @@ TypeScript-копия движка удалена вместе с её тест�
   потолок 85 % — перебит), `tall` — ровно 90 % (выбор из списка с поиском:
   «Добавить спортсменов / судью»). Отступ 20 px между телом и подвалом у
   HeroUI (`.modal__body + .modal__footer`) в панели снят;
-- **окна** — `shared/ui/ModalSheet` / `AlertSheet`: на десктопе `Modal` /
+- **окна** — `shared/ui/ModalSheet` / `AlertSheet` (крестик рисует сама обёртка ✳ 29.12.2026, свой `CloseTrigger` внутри не
+  добавляют; на телефоне его нет — панель закрывается жестом): на десктопе `Modal` /
   `AlertDialog` HeroUI посередине, на телефоне то же содержимое — в
   `BottomSheet`, без крестика (закрывается жестом и кликом мимо). Заменяет
   обёртку целиком (`Backdrop` + `Container` + `Dialog`); все окна приложения
@@ -1564,9 +1565,11 @@ pinterest.com/pin/35254809579435495 и …/281263939223866267). `widgets/player-
 нет (решение владельца продукта), страницы — по адресу.
 
 **Вид соревнования — значок и выбор при заведении** ✳ (19.11.2026,
-[ADMISSION.md](../ADMISSION.md)). «Новый турнир» первым полем спрашивает вид
-(`Picker`, `tournament-kind-picker`; список — `useTemplates()` →
-`GET /api/tournaments/templates/`, первым «Без вида»). Вид засевает на сервере
+[ADMISSION.md](../ADMISSION.md)). «Новый турнир» ✳ 30.12.2026 — два шага (`tournament-create-steps`):
+«Вид» — карточками со снимком (`ChoiceCards`, `tournament-kind-card` с `data-name`; «Турнир» — без вида, остальные —
+`useTemplates()` → `GET /api/tournaments/templates/`, «Евразийская лига» — сезон Лиги), «Название» — одно поле
+(`tournament-create-next|back`). Дат и формата в окне нет: турнир заводится без даты и сразу открывается своей
+страницей (в «Месяце» турнира без даты не видно), систему спрашивает «Расписание». Вид засевает на сервере
 условия допуска турнира; фронт их не считает. Значок — `KindBadge` из
 `entities/tournament` (`Chip` HeroUI, `tournament-kind`, `data-category`): в
 карточке календаря под датой, колонкой «Вид» в таблице (поиск находит и по
@@ -1706,15 +1709,12 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 `TournamentFacts` пишет города туров, ход («встреч сыграно N из M»), лиг и
 туров, команд и регистрацию вместо формата, уровня и возраста. Сезон без туров —
 «Без даты». Заводится «Новым турниром» с видом «Евразийская лига»
-(`withLeague`): название, год, «Регистрация команд до» (`shared/ui/DateInput` —
-`DatePicker` HeroUI по-русски, значение `ГГГГ-ММ-ДД`) — и сразу ведёт на
-страницу сезона. Страницы: сезон `/dashboard/league/seasons/<id>/leagues|teams`
-(`widgets/league/SeasonPage`: «Лиги» — строки-сводки `LeagueSummary` ✳ 21.11.2026 (ближайший тур, раскрытие туров с состоянием с сервера; полоска туров снята 30.11.2026; LEAGUE.md «Обзор сезона») и «Новая лига», у
+(`withLeague`) одним названием — и сразу ведёт на страницу сезона. Страницы: сезон `/dashboard/league/seasons/<id>/leagues|teams`
+(`widgets/league/SeasonPage`: «Лиги» — строки `LeagueSummary` на общей оси дат ✳ 30.12.2026, над ними — сезоны блоками в ряд (`SeasonStrip`) и «Фильтры»; кнопки — в строке вкладок (`PageCorner`) (LEAGUE.md «Обзор сезона») и «Новая лига», у
 завершённого сезона кнопки нет; «Команды» — все команды сезона с поиском,
-строка ведёт в команды лиги, над таблицей «Настройки» —
-`features/league-season/SeasonSettings`, панель справа как у приёма заявок
-спортсменов турнира: «Регистрация команд», «Срок, до», «Сезон завершён»
-черновиком; прежний адрес `…/registration` ведёт в «Команды»), лига
+строка ведёт в команды лиги, в шапке «Лиг» и «Команд» «Настройки» —
+`features/league-season/SeasonSettings`, окно: «Год», «Регистрация команд», «Срок, до», взносы лиг
+черновиком; новый сезон заводится одним названием ✳ 30.12.2026; прежний адрес `…/registration` ведёт в «Команды»), лига
 `/dashboard/league/<id>/table|teams|tours`, тур `/dashboard/league/tours/<id>`;
 адреса — `views/dashboard/leagueHref.ts`. Знак QTT ведёт на уровень выше: тур →
 туры лиги → сезон → календарь. Проверка — `e2e/league.spec.ts`; таблица
@@ -1723,8 +1723,10 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 **Кабинет администратора клуба (`/club`)** ✳ (19.11.2026, роль 13; LEAGUE.md
 «Заявка клуба»): `views/club/ClubView` — раздел «Команды»: команды клуба по
 сезонам (лига, игроков, «Заявка» — `TeamStatusChip`), «Заявить команду»
-(`features/league-application/ApplyTeamDialog`: сезон с открытой регистрацией,
-лига, клуб, если их несколько, название). Строка — состав (`widgets/league/SquadDialog`,
+(`features/league-application/ApplyTeamDialog` — по шагам ✳ 29.12.2026: сезон с открытой регистрацией, категория,
+лига, команда, игроки платформы — `PlayersStep` (список `shared/ui/PeopleList`, общий с
+заявкой тренера региона), страна и город — `PlaceFields`, чек — `shared/ui/FileDrop`; выбор — карточками со снимком `shared/ui/ChoiceCards` (снимки — `photos.ts`), шага с одним
+вариантом нет). Строка — состав (`widgets/league/SquadDialog`,
 общий с федерацией): правка — по `canEdit` с сервера; над списком — сезон и
 лига, состояние, комментарий федерации и «Подать снова» у отклонённой. У
 федерации «Команды» сезона — колонка «Заявка», строка — `features/league-season/TeamDecision`
@@ -1781,9 +1783,9 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 
 **Расписание тура Лиги** ✳ (19.11.2026, LEAGUE.md «Расписание тура»): страница
 тура — разделы «Встречи» и «Расписание» (`/dashboard/league/tours/<id>/matches|schedule`,
-`AdminTourView`). `widgets/league/TourSchedule`: без расписания — параметры
-(столов, минут на встречу, `PlayDays` из `features/tournament-schedule`) и
-«Сформировать»; с расписанием — подпункты «Список» (`DataTable`) и «День»
+`AdminTourView`). `widgets/league/TourSchedule`: без расписания — шаги турнира
+✳ (30.12.2026) «Дни» → «Время» → «Проверка» (`SetupSteps`, `SetupReview` из `features/tournament-schedule/SetupParts`, общие с
+`ScheduleSection`; `tour-schedule-review`), отказ сервера — тостом; «Без судей стола» — `tour-schedule-no-referees` и шестерёнка на «Судьях» (`TourSettings`, `tour-settings`); один игровой день — «Время» сразу с его часами; с расписанием — подпункты «Список» (`DataTable`) и «День»
 (`?view=day`, своя сетка «столы × часы»: `ScheduleDay` турнира завязан на
 группы), правка стола и времени — панель справа (`Clock` в русской локали),
 «Параметры» и «Отправить» с подтверждением. «Новый тур» открывается с
@@ -1793,11 +1795,18 @@ iPhone (`env(safe-area-inset-bottom)`); текст полей 16 px (`TextInput`
 поиск кандидатов, убрать); судья — колонкой в «Списке», меткой в карточке и
 выбором в правке. «День» — по образцу владельца продукта: полоса дней сверху
 (`tour-day-tab`), столы колонками с числом встреч, шкала часов, линия «сейчас»
-(`tour-day-now`), карточки цвета круга (`toneAt` — палитра групп турнира) без
+(`tour-day-now`), карточки цвета круга (`toneAt` — палитра групп турнира), ✳ 30.12.2026 команды с фото игроков по сторонам от счёта (`TeamSide`; до расстановки — буквы команды), без
 значков, короткая встреча — одной строкой. Отправленное расписание участнику —
-`widgets/league/ParticipantSchedule`: кабинет клуба «Расписание»
+`widgets/league/ParticipantSchedule` ✳ 29.12.2026 — лента времени, а не таблица: дни туров соединены линией, «Сегодня» на ней, на карточке тура — итог (встречи, победы, поражения, личные встречи) и игроки стопкой (`shared/ui/PeopleStack`), карточка открывает окно со встречами: кабинет клуба «Расписание»
 (`views/club/ClubScheduleView`, `ClubShell`) и у судьи — страница `/referee/league`
 (`views/referee/RefereeLeagueView`; пункта «Лига» в меню судьи нет ✳ 23.11.2026; с 17.12.2026 в главном меню судьи только «Календарь», «Аттестация» и «Документы»; матчи стола — во вкладке «Мой стол» турнира ✳ 27.12.2026; главная, рейтинг судей, журнал начислений и история судейства открываются по адресу, `views/workspace/refereeCabinet.tsx`, решение владельца продукта).
+
+**«Столы» и счёт со стола у тура Лиги** ✳ (30.12.2026, LEAGUE.md «Счёт со стола»): `widgets/league/TourTables` — «Столы» и «Мой
+стол». «Столы» — тот же экран, что у турнира: каркас `tournament-schedule/TablesFrame` один на `TablesBoard` и тур (testid те же:
+`tables-board`, `table-card`, `tables-upcoming`, `tables-results`, `tables-view-*`; строка итога `tables-result` открывает партии),
+«Мой стол» — крупная карточка судьи (`league-my-table`, `league-table`, `league-table-start`, `league-table-played`);
+табло — `views/referee/LeagueScoringView` (`/referee/league/matches/<id>`) на общем `ScoreBoard`. Проверка —
+`e2e/league-schedule.spec.ts`.
 
 **Страницы Лиги — одни на кабинеты** ✳ (30.11.2026, LEAGUE.md «Лига у председателя
 ГСК»): `widgets/league/useLeaguePages` (`useSeasonPage`, `useDivisionPage`,
@@ -1940,3 +1949,14 @@ HeroUI, карточка пункта — `Popover`. Состояния пунк
 `localStorage` значило бы отдать их любому скрипту на странице. Читается список
 только после гидратации — иначе разметка сервера и браузера разойдётся;
 закрытое хранилище (приватное окно) просто оставляет форму без карточек.
+
+## Кабинеты Лиги и команды (`/league`, `/team`) ✳ (29.12.2026)
+
+Правила и права — [LEAGUE.md](../LEAGUE.md); здесь — как собраны экраны.
+
+- **Меню Лиги строит сервер прав**, а не список ролей во фронте: `GET /api/league/access/` → разделы; новая роль — строка в
+  `src/server/league/rights.ts`, экраны не трогаются.
+- Экраны — виджеты `src/widgets/league/office` (Лига) и `…/team` (команда); одни и те же стоят в `/team`, `/club`,
+  `/economist/league` и в окне заявки у Лиги. Страницы `app/` — только маршруты.
+- Окна с формой — `shared/ui/FormDialog`; боковых панелей нет.
+- **Телефон**: таблицы показывают главное (`widgets/league/phoneColumns.ts`) — остальное на странице или в окне строки.

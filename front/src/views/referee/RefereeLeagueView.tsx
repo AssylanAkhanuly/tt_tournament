@@ -2,7 +2,7 @@
 
 /* «Лига» кабинета судьи ✳ (19.11.2026, LEAGUE.md «Расписание тура»): встречи
    Евразийской лиги, на которые его посадили судьёй стола, — из отправленных
-   расписаний туров. Только смотреть.
+   расписаний туров. Карточка тура ведёт на «Мой стол» ✳ (30.12.2026).
 
    ✳ (30.11.2026, LEAGUE.md «Протокол тура») Если он главный судья туров —
    сверху их список; строка открывает тур (`RefereeChiefTourView`): встречи,
@@ -61,13 +61,13 @@ export function RefereeLeagueView() {
                 columns={CHIEF_COLUMNS}
                 getId={(t) => t.id}
                 defaultSort={{ column: 'date', direction: 'ascending' }}
-                onRowAction={(t) => router.push(`/referee/league/tours/${t.id}`)}
+                onRowAction={(t) => router.push(`/referee/league/tours/${t.id}/matches`)}
                 rowProps={(t) => ({ 'data-testid': 'referee-chief-tour', 'data-tour': t.id })}
               />
               <h2 className="m-0 px-6 pt-5 text-[15px] font-semibold">Встречи</h2>
             </>
           )}
-          <ParticipantSchedule matches={my.data.judging} testId="referee-league" empty="Назначений на встречи Лиги нет" />
+          <ParticipantSchedule matches={my.data.judging} testId="referee-league" empty="Назначений на встречи Лиги нет" onOpenTour={(id) => router.push(`/referee/league/tours/${id}/my-table`)} />
         </div>
       )}
     </RefereeShell>
