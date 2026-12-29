@@ -133,12 +133,17 @@ export function PlayHours({ value, onChange }: { value: PlayDay[]; onChange: (da
   const title = new Date(day.date + 'T00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'long' });
   return (
     <section className="flex flex-col gap-3" data-testid="play-hours">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[14px] font-semibold">День</h3>
-        <span className="text-[12.5px] text-neutral-500">{plural(days.length)}</span>
-      </div>
-      <ToggleRail label="День" items={items} on={days.map((_, i) => i === at)} onToggle={setSel} testId="play-hours-days" />
-      <div className="mt-2 flex items-baseline justify-between gap-3">
+      {/* День один — выбирать не из чего: сразу его часы ✳ (30.12.2026). */}
+      {days.length > 1 && (
+        <>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-[14px] font-semibold">День</h3>
+            <span className="text-[12.5px] text-neutral-500">{plural(days.length)}</span>
+          </div>
+          <ToggleRail label="День" items={items} on={days.map((_, i) => i === at)} onToggle={setSel} testId="play-hours-days" />
+        </>
+      )}
+      <div className={(days.length > 1 ? 'mt-2 ' : '') + 'flex items-baseline justify-between gap-3'}>
         <h3 className="text-[14px] font-semibold first-letter:uppercase" data-testid="play-hours-title">
           {title}
         </h3>
@@ -159,15 +164,5 @@ export function PlayHours({ value, onChange }: { value: PlayDay[]; onChange: (da
         testId="play-hours-rail"
       />
     </section>
-  );
-}
-
-/** Дни и часы вместе — для туров лиги (`TourSchedule`), где шагов нет. */
-export function PlayDays({ value, onChange }: { value: PlayDay[]; onChange: (days: PlayDay[]) => void }) {
-  return (
-    <div className="flex flex-col gap-6 border-t border-neutral-200 pt-4">
-      <PlayDates value={value} onChange={onChange} />
-      <PlayHours value={value} onChange={onChange} />
-    </div>
   );
 }

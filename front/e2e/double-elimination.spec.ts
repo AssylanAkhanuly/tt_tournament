@@ -47,26 +47,21 @@ test('до двух поражений: заведение, расписание
   // ── «Новый турнир» с форматом «До двух поражений» ───────────────────────
   const now = new Date();
   const day = new Date(now.getFullYear(), now.getMonth(), 20, 12);
-  const mm = String(day.getMonth() + 1).padStart(2, '0');
   const name = `[e2e] До двух поражений ${Date.now()}`;
   await page.getByRole('button', { name: 'Новый турнир' }).click();
   const form = page.getByTestId('tournament-create');
-  await form.getByLabel('Название').fill(name);
-  const dates = form.getByTestId('tournament-date');
-  await dates.locator('[data-type="day"]').first().click();
-  await page.keyboard.type('20' + mm + day.getFullYear());
-  await dates.locator('[data-type="day"]').nth(1).click();
-  await page.keyboard.type('20' + mm + day.getFullYear());
-  await form.getByRole('button', { name: /До одного поражения/ }).click();
-  await page.getByRole('option', { name: 'До двух поражений' }).click();
-  await expect(form.getByLabel('Игроков в группе')).toHaveCount(0);
+  await form.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
+  await form.getByTestId('tournament-create-next').click();
+  await form.getByRole('textbox', { name: 'Название' }).fill(name);
   await page.screenshot({ path: `${SHOTS}/create.png` });
   await form.getByRole('button', { name: 'Завести' }).click();
   await expect(form).toHaveCount(0);
 
-  const created = ((await (await page.request.get('/api/tournaments/')).json()) as { id: string; name: string; format: string }[]).find((t) => t.name === name)!;
-  expect(created.format).toBe('double_elimination');
-  const id = created.id;
+  // Даты и система — уже на странице турнира: окно спрашивает только вид и название ✳ (30.12.2026).
+  await page.waitForURL(/\/dashboard\/tournaments\/[0-9a-f-]{36}\/info$/);
+  const id = new URL(page.url()).pathname.split('/')[3];
+  const set = await page.request.patch(`/api/tournaments/${id}/update/`, { data: { starts_at: day.toISOString(), format: 'double_elimination' } });
+  expect(set.status(), await set.text()).toBe(200);
   const referee = await playwright.request.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 3000}` });
   const schedule = async () => (await (await page.request.get(`/api/tournaments/${id}/schedule/`)).json()) as { matches: SMatch[] };
 

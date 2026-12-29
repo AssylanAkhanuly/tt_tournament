@@ -169,47 +169,32 @@ test('день, где турниры не влезают: «Ещё N» откр
   await expect(page.getByTestId('tournament-details').getByRole('heading')).toHaveText(имена[9]);
 });
 
-test('«Новый турнир» заводит турнир, и он встаёт в календарь на свой день', async ({ page }) => {
+test('«Новый турнир» — по шагам: вид карточкой, название; заведённый открывается своей страницей', async ({ page }) => {
   await войти(page, E2E_ADMIN);
   await page.waitForURL((url) => url.pathname === '/dashboard');
-
-  const now = new Date();
-  const день = new Date(now.getFullYear(), now.getMonth(), 20, 12);
   const name = `[e2e] Первенство области ${Date.now()}`;
 
   await page.getByRole('button', { name: 'Новый турнир' }).click();
   const форма = page.getByTestId('tournament-create');
-  await expect(форма).toBeVisible();
-  const сохранить = форма.getByRole('button', { name: 'Завести' });
-  await expect(сохранить).toBeDisabled(); // без названия не заводится
+  const дальше = форма.getByTestId('tournament-create-next');
+  await expect(форма.getByTestId('tournament-kind-card')).toHaveCount(4);
+  await expect(дальше).toBeDisabled(); // без вида не дальше
+  await форма.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
+  await дальше.click();
 
-  await форма.getByLabel('Название').fill(name);
-  // Даты — диапазон HeroUI по-русски, как в «Сведениях» ✳ (03.11.2026): начало и
-  // окончание, сегменты день.месяц.год вводятся подряд. Описания в окне нет.
-  await expect(форма.getByLabel('Описание')).toHaveCount(0);
-  const дата = форма.getByTestId('tournament-date');
-  const мм = String(день.getMonth() + 1).padStart(2, '0');
-  await дата.locator('[data-type="day"]').first().click();
-  await page.keyboard.type('20' + мм + день.getFullYear());
-  await дата.locator('[data-type="day"]').nth(1).click();
-  await page.keyboard.type('22' + мм + день.getFullYear());
-  await expect(дата.locator('[data-type="day"]').first()).toHaveText('20');
-  await expect(дата.locator('[data-type="day"]').nth(1)).toHaveText('22');
-  await expect(форма.getByLabel('Игроков в группе')).toHaveCount(0);
-  await форма.getByRole('button', { name: /До одного поражения/ }).click();
-  await page.getByRole('option', { name: 'Группы', exact: true }).click();
-  await expect(форма.getByLabel('Игроков в группе')).toBeVisible();
+  await expect(дальше).toHaveText('Завести');
+  await expect(дальше).toBeDisabled(); // без названия не заводится
+  await expect(форма.getByLabel('Даты')).toHaveCount(0);
+  await expect(форма.getByLabel('Формат')).toHaveCount(0);
+  await форма.getByRole('textbox', { name: 'Название' }).fill(name);
   await page.screenshot({ path: 'test-results/dashboard/create.png' });
-  await сохранить.click();
+  await дальше.click();
 
-  await expect(форма).toHaveCount(0);
-  await expect(page.locator(`[data-day="${ключ(день)}"]`).getByText(name)).toBeVisible();
-  await page.locator(`[data-day="${ключ(день)}"]`).getByText(name).click();
-  await expect(page.getByTestId('tournament-details')).toContainText('Группы');
-  const заведён = ((await (await page.request.get('/api/tournaments/')).json()) as { name: string; ends_at: string | null }[]).find(
-    (t) => t.name === name,
-  )!;
-  expect(заведён.ends_at).toBe(`${день.getFullYear()}-${мм}-22`);
+  await page.waitForURL(/\/dashboard\/tournaments\/[0-9a-f-]{36}\/info$/);
+  await expect(page.getByTestId('params-name')).toHaveValue(name);
+  const id = new URL(page.url()).pathname.split('/')[3];
+  const заведён = (await (await page.request.get(`/api/tournaments/${id}/`)).json()) as { starts_at: string | null; category: string };
+  expect([заведён.starts_at, заведён.category]).toEqual([null, '']);
 });
 
 test('вид соревнования: «Главный старт» засевает допуск и ставит значок в карточке, таблице и сайдбаре', async ({ page }) => {
@@ -223,17 +208,18 @@ test('вид соревнования: «Главный старт» засев�
 
   await page.getByRole('button', { name: 'Новый турнир' }).click();
   const form = page.getByTestId('tournament-create');
-  await form.getByLabel('Название').fill(mainName);
-  await expect(form.getByTestId('tournament-kind-picker')).toHaveText(/Без вида/);
-  await form.getByTestId('tournament-kind-picker').click();
-  // Командный вид у администратора есть, но заводит дивизион Лиги, а не турнир
-  // (e2e/league.spec.ts).
-  await expect(page.getByRole('option', { name: 'Евразийская лига' })).toHaveCount(1);
-  await page.getByRole('option', { name: 'Главный республиканский старт' }).click();
-  await expect(form.getByTestId('tournament-kind-picker')).toHaveText(/Главный республиканский старт/);
+  // Командный вид у администратора есть, но заводит сезон Лиги, а не турнир (e2e/league.spec.ts).
+  await expect(form.locator('[data-testid="tournament-kind-card"][data-name="Евразийская лига"]')).toHaveCount(1);
+  await form.locator('[data-testid="tournament-kind-card"][data-name="Главный республиканский старт"]').click();
+  await form.getByTestId('tournament-create-next').click();
+  await form.getByRole('textbox', { name: 'Название' }).fill(mainName);
   await page.screenshot({ path: 'test-results/dashboard/create-kind.png' });
-  await form.getByRole('button', { name: 'Завести' }).click();
-  await expect(form).toHaveCount(0);
+  await form.getByTestId('tournament-create-next').click();
+  await page.waitForURL(/\/dashboard\/tournaments\/[0-9a-f-]{36}\/info$/);
+  // Дата — уже у турнира: без неё его нет в «Месяце».
+  const mainId = new URL(page.url()).pathname.split('/')[3];
+  expect((await page.request.patch(`/api/tournaments/${mainId}/update/`, { data: { starts_at: new Date().toISOString() } })).status()).toBe(200);
+  await page.goto('/dashboard');
 
   // Сервер засеял условия допуска из вида.
   const all = (await (await page.request.get('/api/tournaments/')).json()) as {
@@ -601,18 +587,18 @@ test('у председателя ГСК тот же «Календарь»: с�
   await page.waitForURL((url) => url.pathname === '/gsk/calendar');
   await expect(page.getByRole('grid')).toBeVisible();
   await expect(page.getByTestId('calendar-month')).toBeVisible();
-  // «Новый турнир» — и у председателя ✳ (03.11.2026): заводит, и турнир встаёт на свой день.
+  // «Новый турнир» — и у председателя ✳ (03.11.2026): заведённый открывается своей страницей.
   const name = `[e2e] Турнир председателя ${Date.now()}`;
-  const сегодня = new Date();
   await page.getByRole('button', { name: 'Новый турнир' }).click();
   const форма = page.getByTestId('tournament-create');
-  await форма.getByLabel('Название').fill(name);
-  await форма.getByRole('button', { name: 'Завести' }).click();
-  await expect(форма).toHaveCount(0);
-  // Сегодняшняя клетка бывает тесной («Ещё N»), поэтому заведённый сверяем по ответу сервера.
-  const все = (await (await page.request.get('/api/tournaments/')).json()) as { name: string; starts_at: string }[];
-  const заведён = все.find((t) => t.name === name)!;
-  expect(new Date(заведён.starts_at).toDateString()).toBe(сегодня.toDateString());
+  await форма.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
+  await форма.getByTestId('tournament-create-next').click();
+  await форма.getByRole('textbox', { name: 'Название' }).fill(name);
+  await форма.getByTestId('tournament-create-next').click();
+  await page.waitForURL(/\/gsk\/tournaments\/[0-9a-f-]{36}\/info$/);
+  await expect(page.getByTestId('params-name')).toHaveValue(name);
+  await page.goto('/gsk/calendar');
+  await expect(page.getByTestId('calendar-month')).toBeVisible();
   await page.screenshot({ path: 'test-results/dashboard/gsk-calendar.png' });
 
   await page.getByTestId('nav-sub').filter({ hasText: 'Таблица' }).click();

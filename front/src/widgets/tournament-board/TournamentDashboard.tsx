@@ -151,7 +151,6 @@ function PlaceCard({ t, onSave, readOnly = false }: { t: TournamentSummary; onSa
         <MapPin size={15} />
       </Button>}
       <ModalSheet isOpen={open} onOpenChange={setOpen} size="sm" testId="place-dialog">
-        <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Место проведения</Modal.Heading>
         </Modal.Header>

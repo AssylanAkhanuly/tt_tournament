@@ -223,7 +223,7 @@ export function ScheduleGroups({
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
+    <div className="glass mx-3 mb-3 min-h-0 flex-1 overflow-auto rounded-3xl">
       <DndContext
         sensors={sensors}
         onDragStart={(e: DragStartEvent) => setDragging((e.active.data.current?.name as string) ?? null)}

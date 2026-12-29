@@ -414,34 +414,18 @@ export async function fetchParticipants(id: string): Promise<TournamentParticipa
 
 export type NewTournament = {
   name: string;
-  /** День начала, `ГГГГ-ММ-ДД`. */
-  date: string;
-  /** День окончания, `ГГГГ-ММ-ДД`, включительно ✳ 03.11.2026; пусто — однодневный. */
-  endsAt: string;
-  format: Exclude<TournamentFormat, 'manual'>;
-  groupSize: number;
   /** Код вида соревнования ✳ (19.11.2026); пусто — без вида. */
   template: string;
 };
 
 /** Завести турнир (`POST /api/tournaments/`, право — `is_staff` или админ клуба).
- *  Время начала — полдень местного дня: так турнир не уезжает на соседнюю дату
- *  ни в одном поясе республики. Час начала форма не спрашивает — полдень
- *  наш, подлежит утверждению. */
+ *  Без даты и формата ✳ 30.12.2026: даты — в «Сведениях», систему спрашивает «Расписание». */
 export async function createTournament(input: NewTournament): Promise<TournamentSummary> {
-  const [y, m, d] = input.date.split('-').map(Number);
   const res = await fetch('/api/tournaments/', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: input.name.trim(),
-      starts_at: new Date(y, m - 1, d, 12).toISOString(),
-      format: input.format,
-      group_size: input.groupSize,
-      ends_at: input.endsAt || null,
-      template: input.template || undefined,
-    }),
+    body: JSON.stringify({ name: input.name.trim(), template: input.template || undefined }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {

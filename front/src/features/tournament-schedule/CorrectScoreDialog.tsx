@@ -80,7 +80,6 @@ function CorrectForm({
   );
   return (
     <>
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">{entering ? 'Внести счёт' : 'Исправить счёт'}</Modal.Heading>
         <p className="m-0 text-[13px] text-neutral-500" data-testid="correct-match">

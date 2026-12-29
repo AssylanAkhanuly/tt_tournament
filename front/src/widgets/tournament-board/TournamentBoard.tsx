@@ -96,9 +96,9 @@ export function TournamentBoard({
         <CreateTournamentDialog
           withLeague={!!leaguePath}
           onCreated={(created) => {
-            // Новый сезон пуст — сразу на его страницу: дальше лиги и регистрация.
-            if (created?.seasonId && leaguePath) router.push(leaguePath(created.seasonId));
-            else tournaments.reload();
+            // Сразу на страницу заведённого: у сезона дальше лиги и регистрация, у турнира — даты и условия.
+            if (created.seasonId && leaguePath) router.push(leaguePath(created.seasonId));
+            else if (created.tournamentId) router.push(detailsPath(created.tournamentId));
           }}
         />
       )}

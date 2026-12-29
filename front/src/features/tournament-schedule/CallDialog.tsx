@@ -41,7 +41,6 @@ export function CallDialog({ tournamentId, match, noTableReferees, onClose, onCa
   const withReferee = !!match && (!!match.referee || noTableReferees);
   return (
     <ModalSheet isOpen={!!match} onOpenChange={(v) => !v && onClose()} size="sm" testId="call-dialog">
-      <Modal.CloseTrigger aria-label="Закрыть" />
       <Modal.Header>
         <Modal.Heading className="text-lg font-semibold">Вызвать на стол {match?.table}</Modal.Heading>
       </Modal.Header>

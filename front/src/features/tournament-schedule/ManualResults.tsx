@@ -130,7 +130,6 @@ function AddMatch({ s, tournamentId, onSaved }: { s: Schedule; tournamentId: str
         <Plus size={16} /> Добавить матч
       </Button>
       <ModalSheet size="sm" testId="manual-dialog">
-        <Modal.CloseTrigger aria-label="Закрыть" />
         <Modal.Header>
           <Modal.Heading className="text-lg font-semibold">Матч</Modal.Heading>
         </Modal.Header>

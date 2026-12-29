@@ -18,8 +18,8 @@
    щелчок по сыгранному матчу — «Исправить счёт» с основанием тому, кто правит (`canCorrect`); в полосе —
    «Закрыть протокол» (`ProtocolClose`) — в нижней полосе. */
 
-import { AlertDialog, Button, Label, Modal, NumberField, Switch, TextArea, TextField, toast } from '@heroui/react';
-import { ArrowLeft, ArrowRight, CalendarClock, Check, CheckCircle2, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
+import { AlertDialog, Button, Label, Modal, Switch, TextArea, TextField, toast } from '@heroui/react';
+import { CalendarClock, Check, CheckCircle2, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
@@ -45,7 +45,6 @@ import { shortName } from '@/shared/lib/name';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { Picker } from '@/shared/ui/Picker';
 import { PageFooter } from '@/shared/ui/PageFooter';
-import { Stepper } from '@/shared/ui/Stepper';
 
 import { FormatArt } from './formatArt';
 import { groupTone } from './groupTone';
@@ -56,6 +55,7 @@ import { opensScore } from './opensScore';
 import { PlayDates, PlayHours } from './PlayDays';
 import { ScheduleDay } from './ScheduleDay';
 import { ScheduleGroups } from './ScheduleGroups';
+import { CARD, Count, Row, SetupReview, SetupSteps, slotsIn } from './SetupParts';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 
 import { CorrectScoreDialog } from './CorrectScoreDialog';
@@ -93,31 +93,6 @@ function Pick<T extends string | number>({
       className={width}
       testId={testId}
     />
-  );
-}
-
-/** Белая карточка шага мастера. */
-const CARD = 'rounded-3xl glass px-6 py-5 max-md:px-4';
-
-/** Строка настройки: подпись слева, поле справа. */
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-9 items-center justify-between gap-4 py-3">
-      <span className="text-[14px] font-medium">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-function Count({ label, value, onChange, min, testId }: { label: string; value: number; onChange: (v: number) => void; min: number; testId: string }) {
-  return (
-    <NumberField aria-label={label} value={value} onChange={(v) => !Number.isNaN(v) && onChange(v)} minValue={min} className="w-32">
-      <NumberField.Group className="rounded-xl">
-        <NumberField.DecrementButton />
-        <NumberField.Input data-testid={testId} />
-        <NumberField.IncrementButton />
-      </NumberField.Group>
-    </NumberField>
   );
 }
 
@@ -293,7 +268,6 @@ function MatchDrawer({
 }) {
   return (
     <ModalSheet isOpen={match !== null} onOpenChange={(open) => !open && onClose()} testId="schedule-match-drawer">
-          <Modal.CloseTrigger aria-label="Закрыть" />
           <Modal.Header>
             <Modal.Heading className="text-lg font-semibold">Матч</Modal.Heading>
           </Modal.Header>
@@ -529,22 +503,23 @@ export function ScheduleSection({
         toast.danger((e as Error).message);
       }
     };
-    const perDay = (d: { start: string; end: string }) => {
-      const m = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
-      return Math.max(0, Math.floor((m(d.end) - m(d.start)) / settings.matchMinutes)) * settings.tables;
-    };
-    const slots = settings.days.reduce((n, d) => n + perDay(d), 0);
-    const dayName = (v: string) => new Date(v + 'T00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', weekday: 'short' });
+    const slots = settings.days.reduce((n, d) => n + slotsIn(d, settings.matchMinutes, settings.tables), 0);
     return (
       <div className="flex min-h-0 flex-1 flex-col" data-testid="schedule" data-status="none">
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {/* Шаг «Система» — во всю ширину и высоту области ✳ (07.12.2026, просьба владельца продукта). */}
-          <div className={'mx-auto flex w-full flex-col gap-8 p-6 max-md:gap-6 max-md:p-4 ' + (at === 1 ? 'box-border min-h-full' : 'max-w-5xl')}>
-            <div className="mx-auto w-full max-w-md">
-              <Stepper steps={names} current={at - first} onPick={(i) => setStep(i + first)} testId="schedule-steps" />
-            </div>
-
-
+        {/* Шаг «Система» — во всю ширину и высоту области ✳ (07.12.2026, просьба владельца продукта). */}
+        <SetupSteps
+          steps={names}
+          current={at - first}
+          onStep={(i) => setStep(i + first)}
+          fill={at === 1}
+          backTestId={at === 1 ? 'results-way-back' : undefined}
+          canNext={!busy && (at !== 0 || s.canBuild) && (at !== 1 || !!format) && (at !== 2 || settings.days.length > 0)}
+          submit={
+            <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => buildSchedule(tournamentId, settings))} data-testid="schedule-build">
+              <CalendarClock size={16} /> Сформировать
+            </Button>
+          }
+        >
             {at === 0 && (
               <div className="grid w-full gap-4 sm:grid-cols-2" data-testid="results-way">
                 {(
@@ -609,63 +584,22 @@ export function ScheduleSection({
             {at === 3 && <SettingsFields value={settings} onChange={setDraft} part="hours" />}
 
             {at === 4 && (
-              <div className="flex flex-col gap-3" data-testid="schedule-review">
-                <div className={CARD + ' divide-y divide-neutral-200 *:first:pt-0 *:last:pb-0'}>
-                  {(
-                    [
-                      ['Система', format ? FORMAT_LABEL[format] ?? format : '—'],
-                      ['Столов', String(settings.tables)],
-                      ['Матч', settings.matchMinutes + ' мин'],
-                      ['Судьи стола', settings.noTableReferees ? 'Нет' : String(s.referees.length)],
-                      ['Игровых дней', String(settings.days.length)],
-                      ['Слотов на матчи', String(slots)],
-                    ] as const
-                  ).map(([k, v]) => (
-                    <Row key={k} label={k}>
-                      <span className="text-[15px] font-semibold text-sky-950 tabular-nums">{v}</span>
-                    </Row>
-                  ))}
-                </div>
-                <div className={CARD + ' divide-y divide-neutral-200 *:first:pt-0 *:last:pb-0'}>
-                  {settings.days.map((d) => (
-                    <div key={d.date} className="flex items-center justify-between gap-4 py-3 text-[14px]">
-                      <span className="font-medium first-letter:uppercase">{dayName(d.date)}</span>
-                      <span className="text-neutral-500 tabular-nums">
-                        {d.start} – {d.end} · {perDay(d)} слотов
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <SetupReview
+                testId="schedule-review"
+                facts={[
+                  ['Система', format ? FORMAT_LABEL[format] ?? format : '—'],
+                  ['Столов', String(settings.tables)],
+                  ['Матч', settings.matchMinutes + ' мин'],
+                  ['Судьи стола', settings.noTableReferees ? 'Нет' : String(s.referees.length)],
+                  ['Игровых дней', String(settings.days.length)],
+                  ['Слотов на матчи', String(slots)],
+                ]}
+                days={settings.days}
+                minutes={settings.matchMinutes}
+                tables={settings.tables}
+              />
             )}
-          </div>
-        </div>
-
-        {/* Кнопки шагов — внизу ✳ (01.12.2026). */}
-        <footer className="flex items-center justify-between gap-3 px-6 py-3 max-md:px-4">
-          {at > first ? (
-            <Button variant="tertiary" className="rounded-xl" onPress={() => setStep(at - 1)} data-testid={at === 1 ? 'results-way-back' : 'schedule-back'}>
-              <ArrowLeft size={15} /> Назад
-            </Button>
-          ) : (
-            <span />
-          )}
-          {at < 4 ? (
-            <Button
-              variant="primary"
-              className="rounded-xl"
-              isDisabled={busy || (at === 0 && !s.canBuild) || (at === 1 && !format) || (at === 2 && settings.days.length === 0)}
-              onPress={() => setStep(at + 1)}
-              data-testid="schedule-next"
-            >
-              Далее <ArrowRight size={15} />
-            </Button>
-          ) : (
-            <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => buildSchedule(tournamentId, settings))} data-testid="schedule-build">
-              <CalendarClock size={16} /> Сформировать
-            </Button>
-          )}
-        </footer>
+        </SetupSteps>
       </div>
     );
   }
@@ -686,7 +620,6 @@ export function ScheduleSection({
               <SlidersHorizontal size={16} /> Параметры
             </Button>
             <ModalSheet size="lg" testId="schedule-params-drawer">
-                      <Modal.CloseTrigger aria-label="Закрыть" />
                       <Modal.Header>
                         <Modal.Heading className="text-lg font-semibold">Параметры</Modal.Heading>
                       </Modal.Header>
