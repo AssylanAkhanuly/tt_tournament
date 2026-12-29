@@ -19,8 +19,9 @@ export function hrefWith(base: string, params: Params, changes: Params = {}): st
   return base + (s ? '?' + s : '');
 }
 
-/** Ссылка строки — страница соревнования. */
+/** Ссылка строки — страница соревнования; у события старого сайта страницы нет — просто строка. */
 export function ItemLink({ item, className, children, testId }: { item: CalendarItem; className: string; children: ReactNode; testId?: string }) {
+  if (!item.href) return <div className={className.replace(/\S*hover:\S+/g, '')} data-testid={testId} data-key={item.key}>{children}</div>;
   return <Link href={item.href} className={className} data-testid={testId} data-key={item.key}>{children}</Link>;
 }
 
@@ -55,5 +56,5 @@ export function byMonth(items: CalendarItem[]): [string, CalendarItem[]][] {
 }
 
 /** Подпись карточки: место, категория, команда (кроме основной — её не пишем) и возраст. */
-export const noteOf = (i: Pick<CalendarItem, 'place' | 'region' | 'category' | 'division' | 'ageBand'>) =>
-  [whereOf(i), SITE_CATEGORY_LABEL[i.category], i.division !== 'main' && DIVISION_LABEL[i.division], AGE_BAND_LABEL[i.ageBand]].filter(Boolean).join(' · ');
+export const noteOf = (i: Pick<CalendarItem, 'place' | 'region' | 'category' | 'division' | 'ageBand' | 'href'>) =>
+  [whereOf(i), (i.href || i.category !== 'other') && SITE_CATEGORY_LABEL[i.category], i.division !== 'main' && DIVISION_LABEL[i.division], i.ageBand && AGE_BAND_LABEL[i.ageBand]].filter(Boolean).join(' · ');

@@ -25,8 +25,10 @@ test('черновик не виден гостю; опубликованная 
 
   await signIn(page, E2E_ADMIN);
   await page.waitForURL((url) => url.pathname === '/dashboard');
-  await page.getByRole('button', { name: 'Новости' }).first().click();
-  await page.waitForURL('**/dashboard/news');
+  // В меню администратора федерации разделов сайта нет ✳ 29.12.2026 — они у технического админа.
+  await expect(page.locator('aside').getByText('Обращения', { exact: true })).toBeVisible();
+  await expect(page.locator('aside').getByText('Новости', { exact: true })).toHaveCount(0);
+  await page.goto('/dashboard/news');
   await expect(page.getByTestId('news-row').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/news/admin-list.png' });
 

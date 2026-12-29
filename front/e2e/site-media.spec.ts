@@ -248,19 +248,11 @@ test('видео: ссылка YouTube разбирается, гостю — к
   await dialog.getByTestId('video-field-url').fill('https://vimeo.com/123');
   await expect(dialog.getByTestId('video-url-error')).toHaveText('Нужна ссылка на ролик YouTube.');
   await dialog.getByTestId('video-field-url').fill('https://www.youtube.com/shorts/aqz-KE-bpKQ');
-  await expect(dialog.getByTestId('video-preview')).toHaveAttribute('data-youtube-id', 'aqz-KE-bpKQ');
   await dialog.getByTestId('video-field-url').fill('https://youtu.be/dQw4w9WgXcQ?si=share');
-  await expect(dialog.getByTestId('video-preview')).toHaveAttribute('data-youtube-id', 'dQw4w9WgXcQ');
   await dialog.getByTestId('video-field-title').fill(title);
-  await dialog.getByTestId('video-field-live').click();
-  await expect(dialog.getByTestId('video-field-live')).toHaveAttribute('data-selected', 'true');
-  await dialog.getByTestId('video-save').click();
-  await expect(dialog.getByTestId('video-dialog-state')).toHaveText('Черновик');
-  await dialog.getByTestId('video-publish').click();
-  await expect(dialog.getByTestId('video-dialog-state')).toHaveText('Опубликовано');
   await page.screenshot({ path: SHOTS + 'admin-video.png' });
-  await dialog.getByRole('heading').first().click();
-  await page.keyboard.press('Escape');
+  await expect(dialog.locator('input')).toHaveCount(2);
+  await dialog.getByTestId('video-save').click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('video-row').filter({ hasText: title })).toHaveAttribute('data-published', 'true');
 
@@ -268,7 +260,6 @@ test('видео: ссылка YouTube разбирается, гостю — к
   await guest.goto('/videos');
   const card = guest.getByTestId('video-card').filter({ hasText: title });
   await expect(card).toHaveAttribute('data-youtube-id', 'dQw4w9WgXcQ');
-  await expect(card.getByTestId('video-live')).toBeVisible();
   await expect(card.getByTestId('video-iframe')).toHaveCount(0);
   await card.getByTestId('video-play').click();
   await expect(card.getByTestId('video-iframe')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1');

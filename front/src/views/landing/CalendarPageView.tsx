@@ -81,7 +81,7 @@ function EventRow({ item }: { item: CalendarItem }) {
       <ItemLink
         item={item}
         testId="calendar-event"
-        className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 rounded-[1.5rem] bg-white p-5 text-sky-950 outline-offset-2 outline-(--pv-accent) transition-colors duration-300 hover:bg-(--pv-accent) hover:text-(--pv-on) focus-visible:outline-2 md:grid-cols-[10.5rem_minmax(0,1fr)_9.5rem] md:p-4 md:pl-7 ${state === 'cancelled' ? 'opacity-70' : ''}`}
+        className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 rounded-[1.5rem] bg-white p-5 text-sky-950 outline-offset-2 outline-(--pv-accent) transition-colors duration-300 hover:bg-(--pv-accent) hover:text-(--pv-on) focus-visible:outline-2 md:grid-cols-[12.5rem_minmax(0,1fr)_9.5rem] md:p-4 md:pl-7 ${state === 'cancelled' ? 'opacity-70' : ''}`}
       >
         <span className="max-md:col-start-1 max-md:row-start-1"><When from={item.startsOn} to={item.endsOn} small /></span>
         <span className="flex min-w-0 flex-col items-start gap-1.5 max-md:col-span-2 max-md:row-start-2">

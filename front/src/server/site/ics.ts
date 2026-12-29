@@ -74,7 +74,7 @@ export function buildIcs(items: CalendarItem[], opts: IcsOptions): string {
       `SUMMARY:${escapeText(i.title)}`,
       ...(location ? [`LOCATION:${escapeText(location)}`] : []),
       ...(i.description.trim() ? [`DESCRIPTION:${escapeText(i.description.trim())}`] : []),
-      `URL:${opts.origin}${i.href}`,
+      ...(i.href ? [`URL:${opts.origin}${i.href}`] : []),
       `STATUS:${i.cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
       'TRANSP:TRANSPARENT',
       'END:VEVENT',

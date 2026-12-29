@@ -37,10 +37,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: SP 
   const picked = all.filter((i) => matches(i, pick));
   const inMonth = picked.filter((i) => matches(i, { from: `${gridMonth}-01`, to: lastDay(gridMonth) }));
   const ahead = picked.filter((i) => i.status !== 'finished');
-  // Полоса — месяцы с событиями от начала года (перенесённый архив старого сайта — сотни строк за прошлые годы) и
-  // выбранный, даже пустой: иначе в полосе не видно, где находишься.
+  // «Фильтр» — все месяцы с событиями ✳ 29.12.2026 (в январе прошлый год не должен пропасть), и выбранный, даже пустой.
   const season = today.slice(0, 4) + '-01';
-  const months = [...new Set([...picked.flatMap((i) => (i.startsOn && i.startsOn.slice(0, 7) >= season ? [i.startsOn.slice(0, 7)] : [])), ...(month ? [month] : [])])].sort();
+  const months = [...new Set([...picked.flatMap((i) => (i.startsOn ? [i.startsOn.slice(0, 7)] : [])), ...(month ? [month] : [])])].sort();
   // Сетка листается вслед за списком: ей нужны все события сезона и открытого месяца, но только даты и названия.
   const gridItems = picked.flatMap((i) => {
     const endsOn = i.endsOn ?? i.startsOn;

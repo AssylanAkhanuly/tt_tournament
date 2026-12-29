@@ -52,7 +52,7 @@ export function CompetitionsListView({ items, params, month: picked, regions }: 
                 <ul className="m-0 grid list-none gap-x-4 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-4">
                   {rows.map((i) => (
                     <li key={i.key}>
-                      <EventCard compact href={i.href} title={i.title} from={i.startsOn} to={i.endsOn} photo={hallPhoto(i.id)} state={stateOf(i)} testId="competition-row" category={i.category} note={noteOf(i)} />
+                      <EventCard compact href={i.href!} title={i.title} from={i.startsOn} to={i.endsOn} photo={hallPhoto(i.id)} state={stateOf(i)} testId="competition-row" category={i.category} note={noteOf(i)} />
                     </li>
                   ))}
                 </ul>

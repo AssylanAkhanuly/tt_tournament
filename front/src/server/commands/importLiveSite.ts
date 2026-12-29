@@ -37,7 +37,7 @@ export type Fetcher = (url: string) => Promise<Response>;
 /** Страница защиты от роботов вместо содержимого: ответ 200, сама себя перезагружает. */
 export const isChallenge = (html: string) => /setTimeout\(function\(\)\s*\{\s*window\.location\.reload\(\)/.test(html);
 
-const fetchSlowly: Fetcher = async (url) => {
+export const fetchSlowly: Fetcher = async (url) => {
   await new Promise((done) => setTimeout(done, PAUSE_MS));
   for (let attempt = 1; ; attempt++) {
     try {
@@ -53,7 +53,7 @@ const fetchSlowly: Fetcher = async (url) => {
 };
 
 /** Скачанное — в папку и из неё: содержимое и дата файла. */
-function cached(dir: string, get: Fetcher): Fetcher {
+export function cached(dir: string, get: Fetcher): Fetcher {
   mkdirSync(dir, { recursive: true });
   return async (url) => {
     const file = path.join(dir, createHash('sha1').update(url).digest('hex'));

@@ -305,7 +305,7 @@ test('технический админ: в меню — только разде
   await page.getByRole('button', { name: 'Войти' }).click();
   await page.waitForURL((url) => url.pathname === '/dashboard/news');
   const menu = page.locator('aside');
-  for (const name of ['Новости', 'Баннер', 'Руководство', 'Документы', 'Галерея', 'Партнёры', 'Контакты']) await expect(menu.getByText(name, { exact: true })).toBeVisible();
+  for (const name of ['Новости', 'Баннер', 'Руководство', 'Документы', 'Галерея', 'Видео YouTube', 'Партнёры', 'Контакты']) await expect(menu.getByText(name, { exact: true })).toBeVisible();
   for (const name of ['Обращения', 'Пользователи', 'Журнал']) await expect(menu.getByText(name, { exact: true })).toHaveCount(0);
   await page.goto('/dashboard/site/feedback');
   await page.waitForURL((url) => url.pathname === '/login');

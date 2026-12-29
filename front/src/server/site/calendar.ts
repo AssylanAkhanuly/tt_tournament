@@ -1,20 +1,24 @@
 import 'server-only';
 
-import { asc } from 'drizzle-orm';
+import { and, asc, eq, like } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { tournamentsTournament as tournaments } from '../db/schema';
+import { siteEvent, tournamentsTournament as tournaments } from '../db/schema';
 import { localDateOf, localToday } from '../http/drf';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
-import { ageBandOf, divisionOf, inferCategory, matches, platformStatus, type CalendarFilter, type CalendarItem } from './calendarModel';
+import { ageBandOf, divisionOf, eventCategory, inferCategory, matches, platformStatus, sameEvent, statusByDates, type CalendarFilter, type CalendarItem } from './calendarModel';
 
 /* Календарь сайта ✳ (03.12.2026, «ТЗ новый сайт» — «Раздел соревнования», «Раздел Календарь»; SITE.md). Одна лента
    на три места: список соревнований, календарь и выгрузка .ics.
 
    Источник один — опубликованный календарь платформы ✳ (12.12.2026, решение владельца продукта): турниры, которые
    администратор или председатель ГСК опубликовали из «Календаря», в опубликованном виде (TZ.md §4.3; `publication.ts`).
-   Черновиков нет, отменённый остаётся с отметкой. Своих событий у сайта больше нет. Категория — по виду соревнования, без вида — по названию
+   Черновиков нет, отменённый остаётся с отметкой. Категория — по виду соревнования, без вида — по названию
    (`inferCategory`).
+
+   Календарь старого сайта ✳ (29.12.2026, просьба федерации: «эти ивенты тоже показать на новом календаре») — `site_event`,
+   перенос — `import_old_calendar`. У события нет своей страницы, поэтому в «Соревнованиях» его нет, только в календаре и
+   .ics. То же соревнование есть в платформе — показана платформа.
 
    Отбор считает сервер: лента собирается целиком и фильтруется в памяти — турниров федерации десятки в год, а не
    тысячи. Вырастет — перенести условия в SQL. */
@@ -36,7 +40,26 @@ export async function calendarItems(x: Exec, today = localToday()): Promise<Cale
       cancelled: live.status === 'cancelled', ageBand: ageBandOf(t.ageMax), href: `/competitions/${t.id}`, description: t.description,
     }];
   });
+  items.push(...(await oldEvents(x, today)).filter((e) => !items.some((i) => sameEvent(i, e))));
   return items.sort((a, b) => (a.startsOn ?? '9').localeCompare(b.startsOn ?? '9') || a.title.localeCompare(b.title, 'ru'));
+}
+
+/** Метка событий, перенесённых со старого сайта, — адрес его календаря в `url`. */
+export const OLD_CALENDAR = 'https://ttfrk.kz/ru/calendar/calendar';
+
+/** Верхняя граница возраста из названия: «2011 года рождения и моложе» в сезоне 2026 — 15 лет. */
+const birthAge = (title: string, startsOn: string) => {
+  const m = /(\d{4}) года рождения/.exec(title);
+  return m ? ageBandOf(Number(startsOn.slice(0, 4)) - Number(m[1])) : null;
+};
+
+async function oldEvents(x: Exec, today: string): Promise<CalendarItem[]> {
+  const rows = await x.select().from(siteEvent).where(and(eq(siteEvent.isPublished, true), like(siteEvent.url, OLD_CALENDAR + '%')));
+  return rows.map((e) => ({
+    key: 'e-' + e.id, id: e.id, title: e.title, startsOn: e.startsOn, endsOn: e.endsOn, place: e.place, region: e.region,
+    category: eventCategory(e.title), division: 'main', status: statusByDates(e.startsOn, e.endsOn, today), cancelled: false,
+    ageBand: birthAge(e.title, e.startsOn), href: null, description: e.description,
+  }));
 }
 
 /** Лента с отбором. */

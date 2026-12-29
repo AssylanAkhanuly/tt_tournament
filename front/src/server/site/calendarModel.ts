@@ -84,9 +84,25 @@ export function platformStatus(status: string, startsOn: string | null, endsOn: 
   return byDates === 'live' ? 'upcoming' : byDates;
 }
 
-/** Строка календаря сайта — опубликованный турнир платформы. */
+/** Категория события старого сайта — по названию: туры Лиги и открытого командного чемпионата РК (так Лига звалась в 2025 году) —
+ *  Лига, старты «Республики Казахстан» и TOP-12 — главные, «открытый» — открытые; чужие чемпионаты и сборы — другие. */
+export function eventCategory(title: string): SiteCategory {
+  const n = title.toLowerCase();
+  if (/евраз\S* лиг|открытого командного чемпионата республики казахстан/.test(n)) return 'league';
+  if (/открыт/.test(n)) return 'open';
+  if (/республики казахстан|(топ|top)\s*[-–—]?\s*12/.test(n) && /чемпионат|кубок|сильнейших|спортивные игры/.test(n)) return 'main';
+  return 'other';
+}
+
+/** Одно и то же событие: названия совпали без знаков и регистра, а даты пересеклись. */
+export const sameEvent = (a: Pick<CalendarItem, 'title' | 'startsOn' | 'endsOn'>, b: Pick<CalendarItem, 'title' | 'startsOn' | 'endsOn'>) => {
+  const plain = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, '');
+  return !!a.startsOn && !!b.startsOn && plain(a.title) === plain(b.title) && a.startsOn <= (b.endsOn ?? b.startsOn) && b.startsOn <= (a.endsOn ?? a.startsOn);
+};
+
+/** Строка календаря сайта — опубликованный турнир платформы или событие старого сайта (без своей страницы). */
 export type CalendarItem = {
-  /** `t-<uuid>`: от него UID в .ics — менять нельзя, иначе у подписавшихся события задвоятся. */
+  /** `t-<uuid>`, у события — `e-<uuid>`: от него UID в .ics — менять нельзя, иначе у подписавшихся события задвоятся. */
   key: string;
   id: string;
   title: string;
@@ -99,9 +115,10 @@ export type CalendarItem = {
   division: Division;
   status: SiteStatus;
   cancelled: boolean;
-  ageBand: AgeBand;
-  /** Страница соревнования. */
-  href: string;
+  /** `null` — возраст события неизвестен. */
+  ageBand: AgeBand | null;
+  /** Страница соревнования; у события старого сайта её нет. */
+  href: string | null;
   description: string;
 };
 
