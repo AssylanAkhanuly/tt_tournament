@@ -39,7 +39,7 @@ function useQuery() {
 export function EconomistFeesView() {
   const { year, set } = useQuery();
   return (
-    <RoleShell kind={ROLE_ECONOMIST} title="Экономист" nav={NAV} active="Спортсмены" home="/economist" bleed>
+    <RoleShell kind={ROLE_ECONOMIST} title="Экономист / бухгалтер" nav={NAV} active="Спортсмены" home="/economist" bleed>
       <AthleteFeesBoard year={year} years={YEARS} onYear={(y) => set({ year: String(y) })} />
     </RoleShell>
   );
@@ -47,7 +47,7 @@ export function EconomistFeesView() {
 
 export function EconomistJournalView() {
   return (
-    <RoleShell kind={ROLE_ECONOMIST} title="Экономист" nav={NAV} active="Журнал платежей" home="/economist" bleed>
+    <RoleShell kind={ROLE_ECONOMIST} title="Экономист / бухгалтер" nav={NAV} active="Журнал платежей" home="/economist" bleed>
       <FeeJournal />
     </RoleShell>
   );

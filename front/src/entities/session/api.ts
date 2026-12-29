@@ -76,7 +76,7 @@ const WORKSPACES: { kind: string; title: string; to: string; pages?: string[] }[
   { kind: ROLE_COMPETITIONS_MANAGER, title: 'Менеджер по соревнованиям', to: '/manager' },
   { kind: ROLE_REGIONAL_REFEREE_CHAIR, title: 'Председатель коллегии региона', to: '/region-referees' },
   { kind: ROLE_LAWYER, title: 'Юрист', to: '/lawyer' },
-  { kind: ROLE_ECONOMIST, title: 'Экономист', to: '/economist' },
+  { kind: ROLE_ECONOMIST, title: 'Экономист / бухгалтер', to: '/economist' },
   { kind: ROLE_TECHNICAL_ADMIN, title: 'Технический админ', to: '/dashboard/news', pages: ['banners', 'leaders', 'documents', 'gallery', 'partners', 'contacts'].map((s) => '/dashboard/site/' + s) },
   { kind: ROLE_TECHNICIAN, title: 'Технический специалист', to: '/technician' },
   { kind: ROLE_REFEREE, title: 'Судья', to: '/referee' },

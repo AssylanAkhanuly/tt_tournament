@@ -18,6 +18,8 @@ export const MVP_CABINETS = new Set([
   'deputy_chief_referee',
   'regional_head_coach',
   'player',
+  // ✳ 29.12.2026 (замечание федерации «роль экономист/бухгалтер не заведена»): вместе со «Взносами» спортсмена.
+  'economist',
 ]);
 
 /** Виден ли кабинет роли. */

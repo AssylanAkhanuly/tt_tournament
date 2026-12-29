@@ -173,8 +173,7 @@ function useProfileGroups(): ProfileGroup[] | null {
         { label: t('my_data'), href: PLAYER_DATA, icon: <PenLine /> },
         // Только у того, кто регистрировался сам ✳ 20.12.2026.
         ...(user?.registration ? [{ label: t('registration'), href: REGISTRATION_PATH, icon: <IdCard /> }] : []),
-        // Взносы в MVP скрыты ✳ 21.12.2026.
-        ...(MVP ? [] : [{ label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> }]),
+        { label: t('fees'), href: `${PLAYER_PROFILE}/fees`, icon: <Banknote /> },
       ],
     },
   ];

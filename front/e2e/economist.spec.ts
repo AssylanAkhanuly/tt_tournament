@@ -178,14 +178,14 @@ test('экономист среди других ролей: выдача в «�
   await page.getByTestId('users-search').fill(name);
   await page.locator(`[data-testid="user-row"][data-user="${name}"]`).click();
   const panel = page.getByTestId('user-panel');
-  for (const role of ['Юрист', 'Менеджер по спортивной работе', 'Экономист']) {
+  for (const role of ['Юрист', 'Менеджер по спортивной работе', 'Экономист / бухгалтер']) {
     await panel.getByTestId('grant-open').click();
     await page.getByTestId('grant-kind').click();
     await page.getByRole('option', { name: role, exact: true }).click();
     await page.getByTestId('grant-dialog').getByTestId('grant-submit').click();
     await expect(page.getByTestId('grant-dialog')).toHaveCount(0);
   }
-  await expect(panel.locator('[data-testid="user-role"][data-kind="economist"]')).toContainText('Экономист');
+  await expect(panel.locator('[data-testid="user-role"][data-kind="economist"]')).toContainText('Экономист / бухгалтер');
   await expect(panel.getByTestId('user-role')).toHaveCount(4);
   await page.screenshot({ path: DIR + 'all-roles-grant.png' });
 
@@ -194,8 +194,8 @@ test('экономист среди других ролей: выдача в «�
   const me = await ctx.newPage();
   await signIn(me, who, '/manager');
   await me.getByTestId('workspace-switch').click();
-  for (const title of ['Менеджер по спортивной работе', 'Юрист', 'Экономист', 'Спортсмен']) await expect(me.getByRole('menuitemradio', { name: title, exact: true })).toBeVisible();
-  await me.getByRole('menuitemradio', { name: 'Экономист', exact: true }).click();
+  for (const title of ['Менеджер по спортивной работе', 'Юрист', 'Экономист / бухгалтер', 'Спортсмен']) await expect(me.getByRole('menuitemradio', { name: title, exact: true })).toBeVisible();
+  await me.getByRole('menuitemradio', { name: 'Экономист / бухгалтер', exact: true }).click();
   await me.waitForURL((url) => url.pathname === '/economist', { timeout: LOAD });
   await expect(me.getByTestId('fees')).toBeVisible({ timeout: LOAD });
   await expect(me.getByTestId('fee-terms-open')).toBeVisible({ timeout: LOAD });

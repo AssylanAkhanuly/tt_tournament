@@ -34,7 +34,7 @@ export const ROLE_LABELS: Record<string, string> = {
   club_coach: 'Тренер клуба',
   club_head_coach: 'Главный тренер клуба',
   lawyer: 'Юрист',
-  economist: 'Экономист',
+  economist: 'Экономист / бухгалтер',
   // Проверяет регистрации спортсменов ✳ (20.12.2026, роль 26; registration/service.ts).
   technician: 'Технический специалист',
   // Ведёт контент сайта ✳ (28.12.2026, роль 27; users/admin.ts `SITE_ROLES`).
