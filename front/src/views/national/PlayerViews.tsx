@@ -37,7 +37,7 @@ import { MENU_PATH } from '@/views/workspace';
 import { SelfApplicationBar } from '@/features/self-application';
 import { EventEntryDialog } from '@/features/tournament-application';
 import { PlayerHome } from '@/widgets/player-home';
-import { PlayerTournament } from '@/widgets/player-tournament';
+import { partLabel, PlayerTournament, PlayerTournamentPart, type TournamentPart } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
 
 import { NationalMemberView } from './NationalViews';
@@ -168,8 +168,29 @@ export function PlayerTournamentView({ id }: { id: string }) {
       ) : !t ? (
         <Spinner className="m-auto self-center" />
       ) : (
-        <div className="h-full overflow-y-auto ">
-          {user && <PlayerTournament t={t} me={user.id} onBack={() => (history.length > 1 ? router.back() : router.push('/player/calendar'))} />}
+        <div className="h-full overflow-y-auto bg-shell-page">
+          {user && <PlayerTournament t={t} href={tournamentPath(id)} onBack={() => (history.length > 1 ? router.back() : router.push('/player/calendar'))} />}
+        </div>
+      )}
+    </PlayerShell>
+  );
+}
+
+/** Раздел турнира своей страницей ✳ (31.12.2026): «назад» — на страницу турнира. */
+export function PlayerTournamentPartView({ id, part }: { id: string; part: TournamentPart }) {
+  const router = useRouter();
+  const tournament = useTournament(id);
+  const { user } = useSession();
+  const t = tournament.data;
+  return (
+    <PlayerShell active="" title={t ? partLabel(t, part) : ' '} back={{ label: 'Турнир', onPress: () => (history.length > 1 ? router.back() : router.push(tournamentPath(id))) }}>
+      {tournament.error ? (
+        <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">{tournament.error}</p>
+      ) : !t || !user ? (
+        <Spinner className="m-auto self-center" />
+      ) : (
+        <div className="h-full overflow-y-auto">
+          <PlayerTournamentPart t={t} me={user.id} part={part} />
         </div>
       )}
     </PlayerShell>

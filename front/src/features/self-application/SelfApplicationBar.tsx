@@ -94,6 +94,10 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged, apply }: {
   // Приём без срока виден по самой кнопке; срок и «закрыт» — подписью.
   const term = m.recruitment.active && !m.recruitment.until ? null : recruitmentLabel({ ...m.recruitment, open: m.recruitment.active });
   const why = m.entry ? null : !m.selfAllowed ? `Заявку подаёт: ${m.applicantsLabel || 'никто — приём не настроен'}` : m.closed;
+  // Сказать и сделать нечего (заявлен, отозвать уже нельзя) — полосы нет ✳ 31.12.2026: оставалась пустая плашка.
+  const e = m.entry;
+  const says = e ? !!e.side || (e.medical.required && e.medical.status === 'admitted') || e.medical.status === 'denied' || (!e.byMe && !!e.enteredBy) : !!term || !!why;
+  if (!says && !m.canApply && !apply && !e?.canWithdraw) return null;
 
   return (
     <div

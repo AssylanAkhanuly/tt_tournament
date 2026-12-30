@@ -7,11 +7,12 @@ import type { CompetitionBracketMatch, CompetitionGroup, CompetitionPlacing } fr
 import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
 import { firstPool, layoutSections, ofPool, poolChoices, poolsOf } from '@/entities/bracket/sections';
 import { Picker } from '@/shared/ui/Picker';
-import { SectionBracket } from '@/widgets/bracket/SectionBracket';
+import { matchTime } from '@/shared/lib/matchTime';
 
-import { matchTime } from './format';
+import { SectionBracket } from './SectionBracket';
 
-/* Сетка соревнования на сайте ✳ (04.12.2026, образец владельца продукта — сетка ЧМ-2026 с Pinterest, pin 858709853996422582).
+
+/* Сетка соревнования на сайте и у спортсмена (вкладка «Сетка», ✳ 31.12.2026 — поэтому в `widgets`) ✳ (04.12.2026, образец владельца продукта — сетка ЧМ-2026 с Pinterest, pin 858709853996422582).
    Сверху — полоса этапов («Группы», «1/8», «1/4», «1/2», «Финал»); показанные этапы выделены окном со стрелками,
    окно двигается стрелками и нажатием на этап. Этапы — колонками: группы таблицами, круги плей-офф карточками матча
    (время по расписанию, два игрока, счёт; победитель ярко, проигравший приглушён), пары кругов соединены линиями.
@@ -19,7 +20,7 @@ import { matchTime } from './format';
    этапы сразу, карточки компактнее. Плакат `BracketPoster` остаётся у кабинетов платформы.
 
    Сетка «до двух поражений» ✳ (04.12.2026): этапы — разделы («Верхняя», «Нижняя», «Места»), в окне — один раздел
-   деревьями карточек с номерами федерации и линиями (`widgets/bracket/SectionBracket`, вид `dark`); «Вся сетка» —
+   деревьями карточек с номерами федерации и линиями (`SectionBracket`, вид `light` ✳ 31.12.2026: на светлом сайте вид `dark` был не виден); «Вся сетка» —
    все разделы друг под другом.
 
    ✳ 11.12.2026 (просьбы владельца продукта): подписи этапов — как у образца (GS, R32, R16, QF, SF, F; у «до двух
@@ -134,7 +135,7 @@ function SiteSections({ sections }: { sections: SectionMatch<Person>[] }) {
         {stages.length > 1 && <WholeToggle all={all} onToggle={() => setAll((v) => !v)} />}
       </div>
       <div className="flex flex-col gap-8 overflow-x-auto pt-4">
-        <SectionBracket matches={sections} tone="dark" only={brackets} />
+        <SectionBracket matches={sections} tone="light" only={brackets} />
       </div>
     </div>
   );

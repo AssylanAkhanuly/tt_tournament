@@ -25,7 +25,7 @@ import type { Competition, CompetitionAlbum, CompetitionVideo } from '@/server/s
 
 import { CompetitionSchedule } from './CompetitionSchedule';
 import { dateRange, newsDate } from './format';
-import { SiteBracket, SitePlacings } from './SiteBracket';
+import { SiteBracket, SitePlacings } from '@/widgets/bracket/SiteBracket';
 import { FILL, INNER } from './court/courtStyles';
 import { CARD, FACE, FOCUS } from './landingStyles';
 import { BackLink, PageHero } from './PageHero';

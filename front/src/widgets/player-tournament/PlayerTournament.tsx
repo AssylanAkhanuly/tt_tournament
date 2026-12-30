@@ -1,33 +1,31 @@
 'use client';
 
-/* Страница турнира в кабинете спортсмена ✳ (30.11.2026, решение владельца продукта: «сделать так» —
-   образец Deuce, Tennis Analytics, pinterest.com/pin/35254809579435495). Светлый фон, белые карточки с
-   большим скруглением, один акцент — фирменный, плотно: без вложенных рамок и лишних полей (user: «слишком
-   много отступов»).
+/* Турнир в кабинете спортсмена ✳ (30.11.2026, образец — Deuce; ✳ 31.12.2026, просьба владельца продукта: «вместо вкладок —
+   меню, как в профиле; расписание, результаты, сетка, информация — отдельными страницами»).
 
-   - Сверху — название, даты и место и вкладки страницы «Обзор · Расписание · Участники» ✳ (30.11.2026,
-     решение владельца продукта). «Обзор» — фото зала (`/tournament/hall.webp`) с матовой карточкой у нижнего
-     края, как «Live match» у образца, — мой ближайший матч, когда он есть; заявка — полосой внизу экрана
-     (`SelfApplicationBar` в `PlayerTournamentView`; user: «убрать» её с фото). Рядом — «Турнир», как
-     «Tournament State» образца: показатели строками, у участников и сыгранных матчей — полоса.
-   - «Расписание» — по образцу планировщика (pinterest.com/pin/1108378158347957438): дни капсулами, «Все · Мои»,
-     «Утро · День · Вечер», матчи карточками на линии времени (без времени — по кругам). Мои матчи подсвечены.
-   - «Участники» — состав с рейтингом и местом.
+   - `PlayerTournament` — фото, название с датой и местом, вызов на стол и меню разделов строками, как в профиле, но
+     без карточки (`AccountLinks plain`); заявка — полосой внизу (`SelfApplicationBar` в `PlayerTournamentView`).
+   - `PlayerTournamentPart` — один раздел своей страницей: `/player/tournaments/<id>/<раздел>` (`TOURNAMENT_PARTS`).
+     «Расписание» — дни капсулами, «Все · Мои», «Утро · День · Вечер», матчи на линии времени. «Результаты» — итоговые
+     места, а пока их нет — сыгранные матчи.
 
    Данные — опубликованная версия, как у гостя (`/api/site/competitions/<id>/`, `server/site/competition.ts`):
    несыгранные матчи видны, когда главный судья отправил расписание. HeroUI + Tailwind. */
 
 import { Chip, Spinner } from '@heroui/react';
-import { CalendarDays, ChevronLeft, Layers, MapPin, Medal, Moon, Sun, Sunrise, Swords, Trophy, Users } from 'lucide-react';
+import { CalendarDays, ChevronLeft, Info, Moon, Network, Sun, Sunrise, Trophy, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { SideCard } from '@/shared/ui/SideCard';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { MatchCallBanner } from '@/features/match-call';
-import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, EventSwitch, tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
+import { AccountLinks } from '@/widgets/app-shell';
+import { SiteBracket } from '@/widgets/bracket/SiteBracket';
+import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, EventSwitch, tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type Competition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
-const CARD = 'rounded-[18px] glass';
+const CARD = 'rounded-3xl glass';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -37,20 +35,13 @@ const range = (from: string | null, to: string | null) => {
   const f = (d: Date, y: boolean) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(y ? { year: 'numeric' } : {}) });
   return !b || b.toDateString() === a.toDateString() ? f(a, true) : `${f(a, false)} — ${f(b, true)}`;
 };
-const initials = (name: string | null) => (name ?? '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const matchesWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'матч' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'матча' : 'матчей');
 
-function Face({ name, mine, size = 'size-9' }: { name: string | null; mine?: boolean; size?: string }) {
-  return (
-    <span className={size + ' flex shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ' + (mine ? 'bg-brand-600 text-white' : 'bg-neutral-100 text-neutral-600')}>
-      {initials(name)}
-    </span>
-  );
-}
+type SexOf = (id: string | null) => string | undefined;
 
 /** Матч на линии времени, как задача у образца: слева время и стол, под ними — линия к следующему; справа —
  *  «Фамилия — Фамилия», круг и стол, значки игроков и состояние (счёт или «Скоро»). */
-function MatchRow({ m, me, last }: { m: CompetitionMatch; me: string; last: boolean }) {
+function MatchRow({ m, me, last, sexOf }: { m: CompetitionMatch; me: string; last: boolean; sexOf: SexOf }) {
   const mine1 = m.player1Id === me, mine2 = m.player2Id === me;
   const mine = mine1 || mine2;
   const surname = (n: string | null) => (n ?? 'Определится').split(' ')[0];
@@ -70,9 +61,9 @@ function MatchRow({ m, me, last }: { m: CompetitionMatch; me: string; last: bool
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="flex">
-            <Face name={m.player1} mine={mine1} size="size-7" />
+            <PersonAvatar name={m.player1 ?? ''} id={m.player1Id ?? undefined} sex={sexOf(m.player1Id)} />
             <span className="-ml-2 rounded-full ring-2 ring-white">
-              <Face name={m.player2} mine={mine2} size="size-7" />
+              <PersonAvatar name={m.player2 ?? ''} id={m.player2Id ?? undefined} sex={sexOf(m.player2Id)} />
             </span>
           </span>
           {m.finished ? (
@@ -98,7 +89,7 @@ const PART: [string, ReactNode, (h: number) => boolean][] = [
  *  1108378158347957438): дни турнира — капсулами (день недели и число, выбранный — тёмный), отбор «Все · Мои»,
  *  внутри дня — «Утро · День · Вечер», матчи — карточками на линии времени. У матчей без времени (протокол, сетка без
  *  расписания) капсул нет — разделы по кругам. */
-function Schedule({ matches, me }: { matches: CompetitionMatch[]; me: string }) {
+function Schedule({ matches, me, sexOf }: { matches: CompetitionMatch[]; me: string; sexOf: SexOf }) {
   const [only, setOnly] = useState<'all' | 'mine'>('all');
   const days = useMemo(() => [...new Set(matches.filter((m) => m.at).map((m) => m.at!.slice(0, 10)))].sort(), [matches]);
   const today = new Date().toISOString().slice(0, 10);
@@ -187,7 +178,7 @@ function Schedule({ matches, me }: { matches: CompetitionMatch[]; me: string }) 
             </div>
             <ul className="m-0 flex list-none flex-col p-0">
               {s.items.map((m, i) => (
-                <MatchRow key={m.key} m={m} me={me} last={i === s.items.length - 1} />
+                <MatchRow key={m.key} m={m} me={me} last={i === s.items.length - 1} sexOf={sexOf} />
               ))}
             </ul>
           </div>
@@ -197,45 +188,65 @@ function Schedule({ matches, me }: { matches: CompetitionMatch[]; me: string }) 
   );
 }
 
-function Stat({ label, value, share }: { label: string; value: ReactNode; share?: number }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1.5 border-b border-neutral-100 py-2 last:border-b-0">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] text-neutral-500">{label}</span>
-        <span className="text-right text-[13.5px] font-semibold text-neutral-900">{value}</span>
-      </div>
-      {share !== undefined && (
-        <span className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-          <span className="block h-full rounded-full bg-brand-600" style={{ width: `${Math.round(Math.min(1, share) * 100)}%` }} />
-        </span>
-      )}
+    <div className="flex items-baseline justify-between gap-4 border-b border-neutral-100 py-3.5 last:border-b-0" data-testid="player-fact">
+      <dt className="shrink-0 text-[14px] text-neutral-500">{label}</dt>
+      <dd className="m-0 text-right text-[14.5px] font-medium text-neutral-900">{value}</dd>
     </div>
   );
 }
 
-type Tab = 'overview' | 'schedule' | 'players';
-
-/** Сведение-плитка ряда под заголовком (как «4 Beds · 5 Baths» образца-шторки). */
-function Fact({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
+/** Таблицы групп ✳ 31.12.2026: группа — карточка, своя строка выделена цветом. */
+function GroupTables({ groups, me }: { groups: Competition['groups']; me: string }) {
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1 rounded-[16px] border border-neutral-200 px-1.5 py-2.5 text-center" title={label}>
-      <span className="text-neutral-500">{icon}</span>
-      <span className="w-full truncate text-[12.5px] text-neutral-800">{value}</span>
+    <div className="grid gap-3 md:grid-cols-2" data-testid="player-groups">
+      {groups.map((g) => (
+        <div key={g.name} className={CARD + ' self-start px-4 py-1'} data-testid="player-group">
+          <table className="w-full table-fixed border-collapse text-[14.5px]">
+            <thead>
+              <tr className="text-[13px] text-neutral-500">
+                <th className="py-2 text-left text-[16px] font-semibold text-neutral-900">Группа {g.name}</th>
+                <th className="w-9 py-2 text-center font-medium" title="Победы">В</th>
+                <th className="w-9 py-2 text-center font-medium" title="Поражения">П</th>
+                <th className="w-9 py-2 text-center font-medium" title="Очки">О</th>
+              </tr>
+            </thead>
+            <tbody>
+              {g.rows.map((r, i) => (
+                <tr key={r.id} className={'border-t border-neutral-100 ' + (r.id === me ? 'font-semibold text-brand-700' : 'text-neutral-900')} data-mine={r.id === me || undefined}>
+                  <td className="truncate py-3">
+                    <span className="mr-2 inline-block w-5 text-neutral-500 tabular-nums">{i + 1}</span>
+                    {r.name}
+                  </td>
+                  <td className="py-3 text-center tabular-nums">{r.wins}</td>
+                  <td className="py-3 text-center tabular-nums">{r.losses}</td>
+                  <td className="py-3 text-center font-semibold tabular-nums">{r.points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
     </div>
   );
 }
 
-// Сведения плиток — одним коротким словом (user: «слишком много текста»); полные — в подсказке.
-const FORMAT_SHORT: Record<string, string> = { single_elimination: 'До одного поражения', groups: 'Группы', group_playoff: 'Группы и плей-офф', pools: 'Подгруппы и финал', double_elimination: 'До двух поражений', manual: 'Вручную' };
-const LEVEL_SHORT: Record<string, string> = { top: 'ТОП-12', republic: 'Республика', region: 'Область', amateur: 'Любители' };
-const players = (n: number) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'игрок' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'игрока' : 'игроков');
+export const TOURNAMENT_PARTS = ['info', 'schedule', 'results', 'bracket', 'players'] as const;
+export type TournamentPart = (typeof TOURNAMENT_PARTS)[number];
 
-/* Вид «шторкой» ✳ (30.11.2026, решение владельца продукта: «как шторка» — pinterest.com/pin/281263939223866267):
-   фото зала во всю ширину сверху, на нём — белый лист со скруглённым верхом, наезжающий на низ фото; в листе —
-   название и место, ряд из четырёх плиток-сведений, мой ближайший матч, затем вкладки страницы. Главное
-   действие (заявка) — полосой внизу экрана, как «Confirm Booking» образца. */
-/** `onBack` — круглая кнопка «назад» на фото, слева сверху, как у образца-шторки ✳ (30.11.2026). */
-export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: string; onBack?: () => void }) {
+export const partLabel = (t: TournamentSummary, part: TournamentPart) =>
+  ({
+    info: 'Информация',
+    schedule: 'Расписание',
+    results: 'Результаты',
+    bracket: t.format === 'groups' ? 'Группы' : 'Сетка',
+    players: t.discipline === 'singles' ? 'Участники' : DISCIPLINE_SIDES[t.discipline],
+  })[part];
+const PART_ICON: Record<TournamentPart, ReactNode> = { info: <Info />, schedule: <CalendarDays />, results: <Trophy />, bracket: <Network />, players: <Users /> };
+
+/** Страница турнира: фото, на нём — лист с названием и меню разделов. `onBack` — круглая «назад» на фото. */
+export function PlayerTournament({ t, href, onBack }: { t: TournamentSummary; href: string; onBack?: () => void }) {
   const c = useCompetition(t.id);
   const root = useRef<HTMLDivElement>(null);
   // Лист «раскрывается» при прокрутке ✳ (30.11.2026, решение владельца продукта): доля пути листа к верху —
@@ -254,33 +265,11 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
     scroller.addEventListener('scroll', ask, { passive: true });
     return () => { cancelAnimationFrame(raf); scroller.removeEventListener('scroll', ask); };
   }, []);
-  const [tab, setTab] = useState<Tab>('overview');
   const data = c.data;
-  const matches = data?.matches ?? [];
-  const next = matches.find((m) => !m.finished && (m.player1Id === me || m.player2Id === me));
   const place = [data?.city || t.city, data?.venue || t.venue].filter(Boolean).join(', ');
-  const people = data?.participants ?? [];
-  // В паре и команде матчи идут на первого игрока ✳ (30.12.2026).
-  const lead = people.find((p) => p.members.some((m) => m.id === me))?.id ?? me;
-  const count = data?.participants.length ?? t.participants;
-  const ages = data && (data.ageMin || data.ageMax) ? [data.ageMin && 'от ' + data.ageMin, data.ageMax && 'до ' + data.ageMax].filter(Boolean).join(' ') + ' лет' : null;
-  const info: [string, string][] = (
-    [
-      ['Место', place || null],
-      ['Регион', data?.region || null],
-      ['Даты', range(data?.startsOn ?? null, data?.endsOn ?? null)],
-      ['Начало', t.startsAt ? t.startsAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : null],
-      ['Разряд', DISCIPLINE_LABEL[t.discipline]],
-      ['Пол', data?.sex === 'm' ? 'Мужчины' : data?.sex === 'f' ? 'Женщины' : data?.sex === 'x' ? 'Смешанный' : null],
-      ['Возраст', ages],
-      ['Участников', t.participantLimit ? 'до ' + t.participantLimit : null],
-      ['Рейтинговый', data ? (data.isRating ? 'Да' : 'Нет') : null],
-    ] as [string, string | null][]
-  ).filter((row): row is [string, string] => !!row[1]);
-  const tabs: [Tab, string, number | null][] = [['overview', 'О турнире', null], ['schedule', 'Расписание', matches.length], ['players', t.discipline === 'singles' ? 'Участники' : DISCIPLINE_SIDES[t.discipline], people.length]];
 
   return (
-    <div ref={root} className="min-h-full " data-testid="player-tournament">
+    <div ref={root} className="min-h-full" data-testid="player-tournament">
       {/* Фото зала во всю ширину. */}
       <div className="sticky top-0 z-0 h-[clamp(220px,40vh,400px)] overflow-hidden bg-neutral-200" data-testid="player-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -299,123 +288,150 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
         )}
         <div className="absolute top-4 right-4 flex flex-wrap justify-end gap-1.5 max-md:top-3 max-md:right-3">
           {data?.kind && <Chip size="sm" className="bg-white/85 backdrop-blur">{data.kind}</Chip>}
-          {data?.isRating && <Chip size="sm" className="bg-white/85 backdrop-blur">Рейтинговый</Chip>}
         </div>
-
-          {/* Вкладки страницы — «пилюлями» над верхним краем листа, поверх фото ✳ (30.11.2026, решение владельца
-              продукта); при прокрутке лист с ними уходит вверх и они остаются у верха экрана. */}
-          <nav className="absolute inset-x-4 bottom-12 z-10 mx-auto flex max-w-[560px] gap-1.5 overflow-x-auto rounded-full glass p-1 [scrollbar-width:none] max-md:inset-x-3" aria-label="Разделы турнира">
-            {tabs.map(([id, label, n]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                aria-current={tab === id || undefined}
-                className={
-                  'flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium whitespace-nowrap transition-colors max-sm:px-2 max-sm:text-[13px] ' +
-                  (tab === id ? 'bg-yellow-400 text-sky-950 shadow-sm' : 'text-neutral-600 hover:text-neutral-900')
-                }
-                data-testid={'player-tab-' + id}
-              >
-                {label}
-                {n !== null && n > 0 && <span className={'text-[11px] max-sm:hidden ' + (tab === id ? 'text-sky-950/70' : 'text-neutral-400')}>{n}</span>}
-              </button>
-            ))}
-          </nav>
       </div>
 
       {/* Лист, наезжающий на фото. */}
-      <div className="relative z-10 -mt-8 bg-shell-page shadow-[0_-10px_30px_-20px_rgb(16_24_40_/_.35)]" style={{ borderRadius: 'calc((1 - var(--open, 0)) * 28px) calc((1 - var(--open, 0)) * 28px) 0 0' }} data-testid="player-sheet">
-        <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-6 pt-5 pb-8 max-md:px-4">
-          {c.error && <p className="text-[13px] text-red-600">{c.error}</p>}
-          {/* В «О турнире» разряд — под названием турнира. */}
-          {tab !== 'overview' && <EventSwitch t={t} />}
-
-          {tab === 'overview' && (
-            // Общие сведения ✳ (30.11.2026, user: «общие сведения — место, время и т. д.» вместо показателей).
-            <div className="flex flex-col gap-4" data-testid="player-tournament-info">
-              {/* Название, даты и плитки — в «О турнире» ✳ (30.11.2026, решение владельца продукта). */}
-            <header className="flex flex-col gap-1">
+      <div className="relative z-10 -mt-8 bg-shell-page" style={{ borderRadius: 'calc((1 - var(--open, 0)) * 28px) calc((1 - var(--open, 0)) * 28px) 0 0' }} data-testid="player-sheet">
+        <div className="mx-auto flex max-w-[640px] flex-col gap-4 pt-5 pb-8">
+          <header className="flex flex-col gap-3 px-4" data-testid="tournament-about">
+            <div>
               <h1 className="m-0 text-[26px] leading-tight font-semibold tracking-tight max-md:text-[20px]">{t.name}</h1>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] text-neutral-500">
-                {place && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin size={14} /> {place}
-                  </span>
-                )}
-                <span className="flex items-center gap-1.5">
-                  <CalendarDays size={14} /> {range(data?.startsOn ?? null, data?.endsOn ?? null)}
-                </span>
-              </div>
-            </header>
+              <p className="m-0 mt-1 text-[14px] text-neutral-600">{[data && range(data.startsOn, data.endsOn), place].filter(Boolean).join(' · ')}</p>
+            </div>
             <EventSwitch t={t} />
-
-            <div className="grid grid-cols-4 gap-2 max-sm:gap-1.5">
-              <Fact icon={<Users size={18} />} value={t.discipline === 'singles' ? players(count) : `${DISCIPLINE_SIDES[t.discipline]}: ${count}`} label="Участники" />
-              <Fact icon={<Swords size={18} />} value={`до ${data?.gamesToWin ?? t.gamesToWin} побед`} label="Матч" />
-              <Fact icon={<Layers size={18} />} value={FORMAT_SHORT[t.format] ?? '—'} label={FORMAT_LABEL[t.format] ?? 'Система'} />
-              <Fact icon={<Medal size={18} />} value={LEVEL_SHORT[t.level] ?? '—'} label={LEVEL_LABEL[t.level] ?? 'Уровень'} />
-            </div>
-
+            {c.error && <p className="m-0 text-[13px] text-red-600">{c.error}</p>}
             <MatchCallBanner tournamentId={t.id} />
-
-            {next && (
-              <section className="flex items-center gap-3 rounded-[18px] bg-brand-600 px-4 py-3 text-white" data-testid="player-next-match">
-                <div className="min-w-0 flex-1">
-                  <p className="m-0 text-[12px] text-white/75">Мой матч · {[next.table && 'Стол ' + next.table, next.label].filter(Boolean).join(' · ')}</p>
-                  <p className="m-0 truncate text-[15px] font-semibold">
-                    {next.player1 ?? 'Определится'} <span className="font-normal text-white/70">vs</span> {next.player2 ?? 'Определится'}
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-shell-page px-3 py-1.5 text-[13px] font-semibold text-brand-700">{next.at ? day(next.at) + ', ' + time(next.at) : 'Скоро'}</span>
-              </section>
-            )}
-              <div className={CARD + ' px-4 py-1'}>
-                {info.map(([label, value]) => (
-                  <Stat key={label} label={label} value={value} />
-                ))}
-              </div>
-              {data?.description && <p className="m-0 text-[14px] leading-relaxed whitespace-pre-line text-neutral-700">{data.description}</p>}
-            </div>
-          )}
-
-          {tab === 'schedule' && (!data ? <Spinner className="m-auto self-center" /> : <Schedule matches={matches} me={lead} />)}
-
-          {tab === 'players' &&
-            (!data ? (
-              <Spinner className="m-auto self-center" />
-            ) : !people.length ? (
-              <p className={CARD + ' m-0 py-10 text-center text-[13px] text-neutral-500'}>Участников пока нет</p>
-            ) : (
-              // Карточками, как состав у тренера ✳ (30.11.2026, решение владельца продукта; `PlayerCard`, общий с
-          // `RosterBoard`): фигура, место контурной цифрой, фамилия и имя, регион, сведения.
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="player-participants">
-            {people.map((p) => {
-              if (p.members.length) return <SideCard key={p.id} title={p.name.startsWith('«') ? p.name : ''} members={p.members} rating={p.rating} on={p.id === lead} testId="player-participant" />;
-              const [surname, ...rest] = p.name.split(/\s+/);
-              return (
-                <PlayerCard
-                  key={p.id}
-                  figure={<PlayerFigure src={placeholderFigure(p.id, p.sex)} />}
-                  place={p.place}
-                  surname={surname}
-                  rest={rest.join(' ')}
-                  region={p.region}
-                  facts={[
-                    { label: 'Рейтинг', value: p.rating ?? '—' },
-                    { label: 'Год рождения', value: p.birthYear ?? '—' },
-                  ]}
-                  selected={p.id === me}
-                  onPress={() => {}}
-                  testId="player-participant"
-                  data={{ name: p.name }}
-                />
-              );
-            })}
-          </div>
-            ))}
+          </header>
+          <AccountLinks plain items={TOURNAMENT_PARTS.map((part) => ({ label: partLabel(t, part), href: `${href}/${part}`, icon: PART_ICON[part] }))} />
         </div>
       </div>
     </div>
+  );
+}
+
+const Empty = ({ children }: { children: string }) => (
+  <p className="m-0 py-10 text-center text-[14px] text-neutral-500" data-testid="player-part-empty">
+    {children}
+  </p>
+);
+
+/** Раздел турнира своей страницей. */
+export function PlayerTournamentPart({ t, me, part }: { t: TournamentSummary; me: string; part: TournamentPart }) {
+  const c = useCompetition(t.id);
+  return (
+    <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-3 pt-2 pb-8 md:px-6" data-testid="player-tournament-part" data-part={part}>
+      <EventSwitch t={t} />
+      {c.error ? <p className="m-0 text-[13px] text-red-600">{c.error}</p> : !c.data ? <Spinner className="m-auto self-center" /> : <PartBody t={t} data={c.data} me={me} part={part} />}
+    </div>
+  );
+}
+
+function PartBody({ t, data, me, part }: { t: TournamentSummary; data: Competition; me: string; part: TournamentPart }) {
+  const people = data.participants;
+  // В паре и команде матчи идут на первого игрока ✳ (30.12.2026).
+  const lead = people.find((p) => p.members.some((m) => m.id === me))?.id ?? me;
+  const sexOf: SexOf = (id) => people.find((p) => p.id === id)?.sex;
+  if (part === 'info') return <InfoList t={t} data={data} />;
+  if (part === 'schedule')
+    return (
+      <>
+        <MatchCallBanner tournamentId={t.id} />
+        <Schedule matches={data.matches} me={lead} sexOf={sexOf} />
+      </>
+    );
+  if (part === 'results') {
+    if (data.placings.length) return <Placings rows={data.placings} me={lead} />;
+    const played = data.matches.filter((m) => m.finished);
+    return played.length ? <Schedule matches={played} me={lead} sexOf={sexOf} /> : <Empty>Результатов пока нет</Empty>;
+  }
+  if (part === 'bracket') {
+    const drawn = data.bracket.length > 0 || data.sections.length > 0;
+    if (!data.groups.length && !drawn) return <Empty>{t.format === 'groups' ? 'Групп пока нет' : 'Сетки пока нет'}</Empty>;
+    return (
+      <div className="flex flex-col gap-8" data-testid="player-bracket">
+        {data.groups.length > 0 && <GroupTables groups={data.groups} me={lead} />}
+        {drawn && <SiteBracket matches={data.bracket} groups={[]} sections={data.sections} />}
+      </div>
+    );
+  }
+  if (!people.length) return <Empty>Участников пока нет</Empty>;
+  // Карточками, как состав у тренера ✳ (30.11.2026, решение владельца продукта; `PlayerCard`, общий с `RosterBoard`).
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="player-participants">
+      {people.map((p) => {
+        if (p.members.length) return <SideCard key={p.id} title={p.name.startsWith('«') ? p.name : ''} members={p.members} rating={p.rating} on={p.id === lead} testId="player-participant" />;
+        const [surname, ...rest] = p.name.split(/\s+/);
+        return (
+          <PlayerCard
+            key={p.id}
+            figure={<PlayerFigure src={placeholderFigure(p.id, p.sex)} />}
+            place={p.place}
+            surname={surname}
+            rest={rest.join(' ')}
+            region={p.region}
+            facts={[
+              { label: 'Рейтинг', value: p.rating ?? '—' },
+              { label: 'Год рождения', value: p.birthYear ?? '—' },
+            ]}
+            selected={p.id === me}
+            onPress={() => {}}
+            testId="player-participant"
+            data={{ name: p.name }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function InfoList({ t, data }: { t: TournamentSummary; data: Competition }) {
+  const place = [data?.city || t.city, data?.venue || t.venue].filter(Boolean).join(', ');
+  const count = data.participants.length;
+  const ages = data && (data.ageMin || data.ageMax) ? [data.ageMin && 'от ' + data.ageMin, data.ageMax && 'до ' + data.ageMax].filter(Boolean).join(' ') + ' лет' : null;
+  const info: [string, string][] = (
+    [
+      ['Место', place || null],
+      ['Регион', data?.region && data.region !== data.city ? data.region : null],
+      ['Даты', range(data?.startsOn ?? null, data?.endsOn ?? null)],
+      ['Начало', t.startsAt ? t.startsAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : null],
+      ['Разряд', DISCIPLINE_LABEL[t.discipline]],
+      ['Пол', data?.sex === 'm' ? 'Мужчины' : data?.sex === 'f' ? 'Женщины' : data?.sex === 'x' ? 'Смешанный' : null],
+      ['Возраст', ages],
+      ['Система', FORMAT_LABEL[t.format] ?? null],
+      ['Матч', `до ${data?.gamesToWin ?? t.gamesToWin} побед`],
+      [t.discipline === 'singles' ? 'Участники' : DISCIPLINE_SIDES[t.discipline], t.participantLimit ? `${count} из ${t.participantLimit}` : String(count)],
+      ['Уровень', LEVEL_LABEL[t.level] ?? null],
+      ['Рейтинговый', data ? (data.isRating ? 'Да' : 'Нет') : null],
+    ] as [string, string | null][]
+  ).filter((row): row is [string, string] => !!row[1]);
+  return (
+    <>
+      <dl className={CARD + ' m-0 px-4 py-1'}>
+        {info.map(([label, value]) => (
+          <Row key={label} label={label} value={value} />
+        ))}
+      </dl>
+      {data.description && <p className="m-0 px-1 text-[14px] leading-relaxed whitespace-pre-line text-neutral-700">{data.description}</p>}
+    </>
+  );
+}
+
+/** Итоговые места: место, игрок с регионом, победы и поражения; своя строка — цветом. */
+function Placings({ rows, me }: { rows: Competition['placings']; me: string }) {
+  const wl = rows.some((r) => r.wins || r.losses);
+  return (
+    <ol className={CARD + ' m-0 list-none px-4 py-1'} data-testid="player-placings">
+      {rows.map((r) => (
+        <li key={r.place + r.id} className={'flex items-center gap-3 border-t border-neutral-100 py-3 first:border-t-0 ' + (r.id === me ? 'text-brand-700' : 'text-neutral-900')} data-testid="player-placing" data-place={r.place} data-mine={r.id === me || undefined}>
+          <span className="w-7 shrink-0 text-[17px] font-semibold tabular-nums">{r.place}</span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className={'truncate text-[15px] ' + (r.id === me ? 'font-semibold' : 'font-medium')}>{r.name}</span>
+            {r.region && <span className="truncate text-[12.5px] text-neutral-500">{r.region}</span>}
+          </span>
+          {wl && <span className="shrink-0 text-[14px] text-neutral-600 tabular-nums" title="Победы и поражения">{r.wins}–{r.losses}</span>}
+        </li>
+      ))}
+    </ol>
   );
 }

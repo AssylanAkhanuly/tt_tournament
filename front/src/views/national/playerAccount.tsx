@@ -206,7 +206,7 @@ export function PlayerProfileMenu() {
         .map((g) => (
           <Dropdown.Section key={g.title}>
             <Dropdown.Item textValue={g.title} isDisabled className="rounded-xl opacity-100! py-1">
-              <span className="font-[family-name:var(--font-poster)] text-[13px] font-bold tracking-wide text-yellow-400 uppercase">{g.title}</span>
+              <span className="text-[12px] font-semibold tracking-wider text-shell-muted uppercase">{g.title}</span>
             </Dropdown.Item>
             {g.items.map((i) => (
               <Dropdown.Item key={i.href} id={i.href} textValue={i.label} className="rounded-xl [&_svg]:size-4" onAction={() => router.push(i.href)} data-testid="person-menu-link">
@@ -229,7 +229,7 @@ export function PlayerSettings() {
   const [langOpen, setLangOpen] = useState(false);
   return (
     <section data-testid="account-settings">
-      <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">{t('group_settings')}</p>
+      <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-muted uppercase">{t('group_settings')}</p>
       <div className="mx-3 overflow-hidden rounded-3xl glass divide-y divide-shell-line">
         <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px]" onClick={() => setLangOpen(true)} data-testid="settings-lang">
           <span className="text-shell-muted [&_svg]:size-[18px]">

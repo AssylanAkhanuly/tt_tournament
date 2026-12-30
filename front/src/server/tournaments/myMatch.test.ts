@@ -35,6 +35,9 @@ describe('pickMatches', () => {
     const p = pickMatches(all);
     expect([p.current?.id, p.next?.id, p.last?.id]).toEqual([2, 1, 4]);
   });
+  it('a match called to a table goes before an earlier one of another tournament', () => {
+    expect(pickMatches([m(1, 'pending', '2026-12-31T09:40'), { ...m(2, 'pending', '2026-12-31T10:00'), called_at: '2026-12-31T09:35' }]).next?.id).toBe(2);
+  });
   it('a match without time goes after timed ones; nothing — nulls', () => {
     expect(pickMatches([m(-6, 'pending', null), m(7, 'pending', '2026-11-15T10:00')]).next?.id).toBe(7);
     expect(pickMatches([])).toEqual({ current: null, next: null, last: null });

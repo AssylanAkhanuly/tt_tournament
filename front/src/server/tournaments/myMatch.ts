@@ -29,10 +29,11 @@ const LIVE_STATUSES = new Set(['in_progress', 'score_proposed']);
 const time = (iso: string | null) => (iso ? Date.parse(iso) : Number.POSITIVE_INFINITY);
 
 /** Какой из матчей идёт, какой следующий и какой сыгран последним — по виду для экрана. */
-export function pickMatches<M extends { status: string; scheduled_at: string | null; result_at: string | null; id: number }>(all: M[]) {
+export function pickMatches<M extends { status: string; scheduled_at: string | null; result_at: string | null; id: number; called_at?: string | null }>(all: M[]) {
   const byTime = (a: M, b: M) => time(a.scheduled_at) - time(b.scheduled_at) || Math.abs(a.id) - Math.abs(b.id);
   const current = all.filter((m) => LIVE_STATUSES.has(m.status)).sort(byTime)[0] ?? null;
-  const next = all.filter((m) => m.status === 'pending' && m !== current).sort(byTime)[0] ?? null;
+  // Вызванный на стол — первым ✳ 31.12.2026: в тот же день в другом турнире матч может стоять раньше.
+  const next = all.filter((m) => m.status === 'pending' && m !== current).sort((a, b) => Number(!!b.called_at) - Number(!!a.called_at) || byTime(a, b))[0] ?? null;
   const last = all.filter((m) => m.status === 'finished').sort((a, b) => time(b.result_at) - time(a.result_at) || byTime(b, a))[0] ?? null;
   return { current, next, last };
 }

@@ -86,9 +86,9 @@ export function PlayerHome({ userId, name, avatar, tournamentHref }: { userId: s
       upcoming={upcoming}
       tournamentHref={tournamentHref}
     />
-    {/* Синяя шапка со знаком ✳ (14.12.2026) — во всю ширину, под карточкой сезона. */}
+    {/* Синяя шапка со знаком ✳ (14.12.2026) — во всю ширину, над карточкой сезона. */}
     <div className="relative md:hidden">
-      <BrandBand className="h-[150px]" />
+      <BrandBand />
       <div className="relative mx-auto flex max-w-[760px] flex-col gap-5 px-5 py-5 max-md:px-4 max-md:pt-0" data-testid="player-home">
       {/* Приветствия с фото и именем нет ✳ (13.12.2026, просьба владельца продукта): фото — во вкладке «Профиль». */}
       <SeasonCard title={tr('season_progress')} share={share} shareLabel={tr('wins_word')} testId="home-progress">

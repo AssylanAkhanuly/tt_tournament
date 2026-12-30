@@ -210,8 +210,8 @@ export function PlayedTournaments({ me, tournamentHref }: { me: Person; tourname
       {/* Телефон — лентой и списком (образец «Matches»). */}
       <div className="md:hidden">
         {/* Синяя шапка со знаком ✳ (14.12.2026): уходит под ленту последних турниров. */}
-        <BrandBand className="h-[170px]" />
-        <h2 className="relative m-0 px-5 text-[18px] font-bold max-md:text-white md:pt-5">{t('latest_tournaments')}</h2>
+        <BrandBand />
+        <h2 className="relative m-0 px-5 text-[18px] font-bold md:pt-5">{t('latest_tournaments')}</h2>
         <div className="relative flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-3 [scrollbar-width:none]" data-testid="played-strip">
           {all.slice(0, 6).map((t) => (
             <RecentCard key={t.id} t={t} href={tournamentHref(t.id)} />

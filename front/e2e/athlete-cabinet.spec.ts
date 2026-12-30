@@ -62,6 +62,12 @@ test('заявка спортсмена: отказ допуска, подача
     await signIn(page, E2E_PLAYER);
     await page.waitForURL((u) => u.pathname === '/player/home');
     await page.goto(`/player/tournaments/${id}`);
+    // Разделы — меню строками, каждый своей страницей.
+    await expect(page.getByTestId('account-link')).toHaveText(['Информация', 'Расписание', 'Результаты', 'Сетка', 'Участники']);
+    await page.getByRole('link', { name: 'Информация' }).click();
+    await page.waitForURL((u) => u.pathname === `/player/tournaments/${id}/info`);
+    await expect(page.getByTestId('player-fact').filter({ hasText: 'Матч' })).toContainText('побед');
+    await page.getByTestId('page-back').click();
     const bar = page.getByTestId('self-application');
     await expect(bar).toHaveAttribute('data-state', 'open');
     await expect(bar.getByTestId('self-recruitment')).toHaveText('Приём до 15.12.2026');

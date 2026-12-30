@@ -735,7 +735,7 @@ export function AppShell({
             data-testid="page-footer"
           >
             {floatActions && actions ? (
-              <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-3xl glass px-4 py-3 max-md:w-full" data-testid="page-actions-float">
+              <div className="pointer-events-auto flex max-w-full items-center gap-3 rounded-3xl glass px-4 py-3 empty:hidden max-md:w-full" data-testid="page-actions-float">
                 {actions}
               </div>
             ) : (
@@ -841,15 +841,18 @@ export function AppShell({
     (`extra`, отдельным рядом: у спортсмена — рейтинг, матчи, победы); метки роли нет, обёрток-карточек нет, разделители
     строк — во всю ширину (13.12.2026). */
 const ROW = 'flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px]';
+/* Группа строк «Меню» — белой карточкой, подпись над ней серая: одинаково у всех групп ✳ 31.12.2026 (замечание владельца продукта: цвета). */
+const GROUP = 'mx-3 overflow-hidden rounded-3xl glass divide-y divide-shell-line';
+const GROUP_TITLE = 'px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-muted uppercase';
 
 /** Строки-ссылки на «Меню» тем же видом, что «Разделы»: значок, подпись, стрелка, разделители во всю ширину ✳ (13.12.2026). */
-export function AccountLinks({ title, items }: { title: string; items: { label: string; href: string; icon: ReactNode }[] }) {
+export function AccountLinks({ title, items, plain }: { title?: string; /** Без карточки — строки прямо на странице ✳ 31.12.2026 (страница турнира спортсмена). */ plain?: boolean; items: { label: string; href: string; icon: ReactNode }[] }) {
   if (!items.length) return null;
   return (
     // Каждая группа — своим контейнером над узором ✳ 16.12.2026 (просьба владельца продукта).
     <section>
-      <p className="px-4 pb-2 font-[family-name:var(--font-poster)] text-[13px] font-bold tracking-wide text-yellow-400 uppercase">{title}</p>
-      <div className="mx-3 overflow-hidden rounded-3xl glass divide-y divide-shell-line">
+      {title && <p className={GROUP_TITLE}>{title}</p>}
+      <div className={plain ? 'divide-y divide-shell-line' : GROUP}>
         {items.map((item) => (
           <Link key={item.href} href={item.href} className={ROW} data-testid="account-link">
             <span className="text-shell-muted [&_svg]:size-[18px]">{item.icon}</span>
@@ -894,7 +897,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
   const { t } = useTranslation();
   const row = ROW;
   return (
-    // Без карточек-обёрток ✳ (13.12.2026, просьба владельца продукта): баннер во всю ширину, разделители строк — от края до края.
+    // Баннер — во всю ширину; группы строк — белыми карточками (`GROUP`) ✳ 31.12.2026.
     // Прокручивает сама ✳ (13.12.2026): у `bleed` рамка не прокручивается, прокрутка — у первого ребёнка; запас снизу — под панель вкладок.
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-28 [&>*]:shrink-0" data-testid="account-page">
       <div data-testid="account-card">
@@ -922,8 +925,8 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
           тогда ни «Разделов», ни строки «Профиль» — кабинет сам раскладывает их по группам. */}
       {!links && more.length > 0 && (
         <section>
-          <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Разделы</p>
-          <div className="divide-y divide-shell-line border-y border-shell-line">
+          <p className={GROUP_TITLE}>Разделы</p>
+          <div className={GROUP}>
             {more.map((item) => {
               const on = item.label === active;
               return (
@@ -949,8 +952,8 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
       )}
       {(roles.length > 1 || addRoleHref) && (
         <section>
-          <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-faint uppercase">Работать как</p>
-          <div className="divide-y divide-shell-line border-y border-shell-line">
+          <p className={GROUP_TITLE}>Работать как</p>
+          <div className={GROUP}>
             {roles.map((r) => {
               const on = r.title === role.title;
               return (
@@ -969,7 +972,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
           </div>
         </section>
       )}
-      <div className="divide-y divide-shell-line border-y border-shell-line">
+      <div className={GROUP}>
         {!links && (
           <button type="button" className={row} onClick={onProfile} data-testid="person-profile">
             <User size={18} className="text-shell-muted" />

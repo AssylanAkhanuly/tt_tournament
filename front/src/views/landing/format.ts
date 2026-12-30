@@ -27,9 +27,7 @@ export function dateTile(start: string | null): { day: string; month: string } |
 /** Дата новости: «30 ноября 2026». */
 export const newsDate = (iso: string) => strip(full.format(parse(iso)));
 
-/** Время матча по Алматы: «15 дек, 10:30». */
-export const matchTime = (iso: string) =>
-  new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' }).format(new Date(iso)).replace('.', '');
+export { matchTime } from '@/shared/lib/matchTime';
 
 const almatyDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Almaty' });
 
