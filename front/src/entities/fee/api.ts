@@ -5,7 +5,8 @@
 import { request, send } from '@/shared/lib/http';
 import { useLoad } from '@/shared/lib/useLoad';
 
-export type FeeStatus = 'unpaid' | 'review' | 'paid';
+/** `free` — по возрасту взнос не платят (до 18 лет) ✳ 31.12.2026. */
+export type FeeStatus = 'unpaid' | 'review' | 'paid' | 'free';
 export type FeeMethod = '' | 'bank' | 'receipt' | 'manual';
 
 /** Взнос года: сумма вместе с основанием; `configured` — сумма и основание заданы. */
@@ -38,15 +39,16 @@ export type FeePayment = {
 };
 
 export type Totals = { paid: number; review: number; unpaid: number };
-export type PayerRow = { payer: string; name: string; avatar?: string | null; sex?: string; club: string; region: string; birthYear: number | null; payment: FeePayment | null };
+export type PayerRow = { payer: string; name: string; avatar?: string | null; sex?: string; club: string; region: string; birthYear: number | null; free: boolean; payment: FeePayment | null };
 export type Athletes = { fee: Fee; rows: PayerRow[]; totals: Totals };
 export type FeeCard = {
   fee: Fee;
   payer: { id: string; name: string; region: string; club: string };
+  free: boolean;
   payment: FeePayment | null;
   history: { at: string | null; who: string; action: string; details: { label: string; before: string | null; after: string | null }[] }[];
 };
-export type MyFee = { fee: Fee; payment: FeePayment | null };
+export type MyFee = { fee: Fee; free: boolean; payment: FeePayment | null };
 
 /** Что правит экономист: сумма — вместе с основанием. */
 export type FeeTerms = { amount: string; basisTitle: string; basisNumber: string; validFrom: string | null };
@@ -54,9 +56,9 @@ export type FeeTerms = { amount: string; basisTitle: string; basisNumber: string
 export type FeeAction = { do: 'confirm'; amount: string } | { do: 'confirm_note'; note: string; amount: string } | { do: 'reject'; reason: string };
 export type JournalRow = { id: string; at: string | null; who: string; action: string; actionLabel: string; object: string; details: { label: string; before: string | null; after: string | null }[] };
 
-export const STATUS_TONE: Record<FeeStatus, 'success' | 'warning' | 'default'> = { paid: 'success', review: 'warning', unpaid: 'default' };
-export const STATUS_LABEL: Record<FeeStatus, string> = { unpaid: 'Не оплачен', review: 'Квитанция на проверке', paid: 'Оплачен' };
-export const statusOf = (p: FeePayment | null): FeeStatus => p?.status ?? 'unpaid';
+export const STATUS_TONE: Record<FeeStatus, 'success' | 'warning' | 'default'> = { paid: 'success', review: 'warning', unpaid: 'default', free: 'default' };
+export const STATUS_LABEL: Record<FeeStatus, string> = { unpaid: 'Не оплачен', review: 'Квитанция на проверке', paid: 'Оплачен', free: 'До 18 лет — не платит' };
+export const statusOf = (p: FeePayment | null, free = false): FeeStatus => (free && (p?.status ?? 'unpaid') === 'unpaid' ? 'free' : (p?.status ?? 'unpaid'));
 
 /** «12500.00» → «12 500 ₸». */
 export const tenge = (v: string | number) => Number(v).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₸';

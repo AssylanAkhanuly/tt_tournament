@@ -18,6 +18,27 @@ export type State = { status: Status; method: Method } | null;
 
 export type Action = { do: 'receipt' } | { do: 'confirm' } | { do: 'confirm_note'; note: string } | { do: 'reject'; reason: string };
 
+/** До скольких лет взнос не платят ✳ (31.12.2026, просьба федерации в переписке, со слов владельца продукта). */
+export const FREE_UNDER = 18;
+
+/** Освобождён ли от взноса по возрасту на день `on` («ГГГГ-ММ-ДД»): по дате рождения — полных лет меньше 18; известен только год — считаем
+    год минус год рождения (наше допущение, QUESTIONS 6.5). Ни даты, ни года — платит. */
+export function freeByAge(p: { birthDate: string | null; birthYear: number | null } | undefined, on: string): boolean {
+  if (!p) return false;
+  const year = Number(on.slice(0, 4));
+  if (p.birthDate) {
+    const born = p.birthDate.slice(0, 10);
+    return year - Number(born.slice(0, 4)) - (on.slice(5, 10) < born.slice(5) ? 1 : 0) < FREE_UNDER;
+  }
+  return p.birthYear !== null && year - p.birthYear < FREE_UNDER;
+}
+
+/** День, на который смотрят возраст в списке взносов года: сегодня, у другого года — его ближайший край. */
+export const dayOfYear = (year: number, today: string) => {
+  const now = Number(today.slice(0, 4));
+  return year === now ? today : year > now ? `${year}-01-01` : `${year}-12-31`;
+};
+
 export class FeeError extends Error {}
 
 const need = (v: string, text: string) => {

@@ -34,15 +34,16 @@ export const athleteDetails = (a: ApplicationAthlete) =>
   [a.birthYear, a.region, a.rating === null ? null : num2(a.rating)].filter((x) => x !== null && x !== "").join(" · ");
 
 /** Взнос года у кандидата ✳ (09.12.2026, TZ §9.2): тренер видит, кого заявка не пропустит, до подачи. */
-const FEE: Record<"paid" | "review" | "unpaid", { label: string; color: "success" | "warning" | "danger" }> = {
+const FEE: Record<"paid" | "review" | "unpaid" | "free", { label: string; color: "success" | "warning" | "danger" | "default" }> = {
   paid: { label: "Взнос оплачен", color: "success" },
   review: { label: "Взнос на проверке", color: "warning" },
   unpaid: { label: "Взнос не оплачен", color: "danger" },
+  free: { label: "До 18 лет — без взноса", color: "default" },
 };
-export function FeeChip({ fee, year }: { fee: "paid" | "review" | "unpaid"; year?: number }) {
+export function FeeChip({ fee, year }: { fee: "paid" | "review" | "unpaid" | "free"; year?: number }) {
   return (
     <Chip size="sm" variant="soft" color={FEE[fee].color} className="mt-0.5 w-fit" data-testid="application-fee" data-fee={fee}>
-      {FEE[fee].label}{year ? " · " + year : ""}
+      {FEE[fee].label}{year && fee !== "free" ? " · " + year : ""}
     </Chip>
   );
 }

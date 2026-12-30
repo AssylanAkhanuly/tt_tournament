@@ -11,7 +11,7 @@ import {
   tournamentsSidemember as sideMembers, tournamentsTournamentparticipant as participants, tournamentsTournamenttemplate as templates, usersRole, usersUser,
 } from '../db/schema';
 import type { User } from '../auth/session';
-import { localToday } from '../http/drf';
+import { localDateOf, localToday } from '../http/drf';
 import { anyCategory } from '../rating/ages';
 import { ageCategoriesOf } from '../rating/services';
 import { categoryLabel } from '../rating/ages';
@@ -190,13 +190,25 @@ const listedProfiles = (x: Exec, ids: string[]) =>
 /** `sides` — сколько сторон в заявке: у одиночного турнира столько же, сколько спортсменов. */
 type Check = (x: Exec, t: Tournament, athletes: User[], sides: number) => Promise<AthleteError[]>;
 
-/** Возраст: хотя бы одна возрастная категория турнира (то же правило, что у отбора протокола). */
-const age: Check = async (x, t, athletes) => {
+/** Возраст по правилам соревнований — год турнира минус год рождения (решение совещания 04.11.2026, TZ §4.1) ✳ 31.12.2026: границы
+    «Возраст от / до» включительно. Год рождения неизвестен — не проходит, как в категориях. */
+function ageBounds(t: Tournament): SQL[] {
+  const year = feeYearOf(t);
+  const out: SQL[] = [];
+  if (t.ageMin !== null) out.push(lte(profiles.birthYear, year - t.ageMin));
+  if (t.ageMax !== null) out.push(gte(profiles.birthYear, year - t.ageMax));
+  return out;
+}
+const boundsLabel = (t: Tournament) => [t.ageMin !== null ? 'от ' + t.ageMin : '', t.ageMax !== null ? 'до ' + t.ageMax : ''].filter(Boolean).join(' ') + ' лет';
+
+/** Возраст: границы «от / до» и хотя бы одна возрастная категория турнира (то же правило, что у отбора протокола). */
+export const age: Check = async (x, t, athletes) => {
   const cats = await ageCategoriesOf(x, t.id);
-  if (!cats.length) return [];
+  const bounds = ageBounds(t);
+  if (!cats.length && !bounds.length) return [];
   const fits = new Set((await x.select({ u: profiles.userId }).from(profiles)
-    .where(and(inArray(profiles.userId, athletes.map((a) => a.id)), isNull(profiles.removedAt), anyCategory(cats)))).map((r) => r.u));
-  const allowed = cats.map(categoryLabel).join('; ');
+    .where(and(inArray(profiles.userId, athletes.map((a) => a.id)), isNull(profiles.removedAt), ...bounds, cats.length ? anyCategory(cats) : undefined))).map((r) => r.u));
+  const allowed = [bounds.length ? boundsLabel(t) : '', ...cats.map(categoryLabel)].filter(Boolean).join('; ');
   return athletes.filter((a) => !fits.has(a.id)).map((a) => athleteError(a, `Не проходит по возрасту (${allowed}).`));
 };
 
@@ -261,10 +273,13 @@ const regionQuota: Check = async (x, t, athletes) => {
 /** Год взноса турнира — год его начала (без даты — текущий). */
 export const feeYearOf = (t: Pick<Tournament, 'startsAt'>) => (t.startsAt ? Number(String(t.startsAt).slice(0, 4)) : new Date().getFullYear());
 
+/** День, на который считают возраст для взноса, — начало турнира (без даты — сегодня) ✳ 31.12.2026. */
+export const feeDayOf = (t: Pick<Tournament, 'startsAt'>) => (t.startsAt ? localDateOf(t.startsAt)! : localToday());
+
 const annualFee: Check = async (x, t, athletes) => {
   if (!t.annualFeeRequired) return [];
   const year = feeYearOf(t);
-  const unpaid = await unpaidRequired(x, year, athletes.map((a) => a.id));
+  const unpaid = await unpaidRequired(x, year, athletes.map((a) => a.id), feeDayOf(t));
   return athletes.filter((a) => unpaid.has(a.id)).map((a) => athleteError(a, `Не оплачен регистрационный взнос за ${year} год.`));
 };
 
@@ -277,19 +292,24 @@ const confirmed: Check = async (x, _t, athletes) => {
 /** Порядок — порядок сообщений на экране. */
 export const CHECKS: Check[] = [confirmed, annualFee, age, sex, ratingCutoff, participantLimit, regionQuota];
 
+/** Условия по возрасту на рейтинговую карточку: границы «от / до» и категории. Пусто — возраст не ограничен. */
+export async function ageWhere(x: Exec, t: Tournament): Promise<SQL[]> {
+  const cats = await ageCategoriesOf(x, t.id);
+  return [...ageBounds(t), ...(cats.length ? [anyCategory(cats)] : [])];
+}
+
 /** Карточки, проходящие условия турнира, которые от состава не зависят: пол, ценз, возраст. */
 export async function eligibleWhere(x: Exec, t: Tournament): Promise<SQL[]> {
   const where: SQL[] = [isNull(profiles.removedAt)];
   if (t.sex && t.sex !== 'x') where.push(eq(profiles.sex, t.sex));
   if (t.ratingMin !== null) where.push(gte(profiles.value, t.ratingMin));
   if (t.ratingMax !== null) where.push(lte(profiles.value, t.ratingMax));
-  const cats = await ageCategoriesOf(x, t.id);
-  if (cats.length) where.push(anyCategory(cats));
+  where.push(...(await ageWhere(x, t)));
   return where;
 }
 
 export async function hasConditions(x: Exec, t: Tournament) {
-  return Boolean((t.sex && t.sex !== 'x') || t.ratingMin !== null || t.ratingMax !== null || (await ageCategoriesOf(x, t.id)).length);
+  return Boolean((t.sex && t.sex !== 'x') || t.ratingMin !== null || t.ratingMax !== null || t.ageMin !== null || t.ageMax !== null || (await ageCategoriesOf(x, t.id)).length);
 }
 
 // ── Заявка ───────────────────────────────────────────────────────────

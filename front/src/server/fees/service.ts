@@ -27,7 +27,7 @@ import {
 } from '../db/schema';
 import { fileUrl } from '../files/storage';
 import { isoPy, localToday, nowMicro } from '../http/drf';
-import { FeeError, next, type Action, type State } from './rules';
+import { dayOfYear, FeeError, freeByAge, next, type Action, type State } from './rules';
 
 export const MANAGERS = ['economist', 'federation_admin'];
 export const TITLE = 'Годовой взнос спортсмена';
@@ -140,7 +140,7 @@ export async function athletesOf(x: Exec, year: number) {
   const by = new Map(rows.map((r) => [r.payerUserId, r]));
   const deciders = await namesOf(x, rows.map((r) => r.decidedById ?? ''));
   const people = await x
-    .select({ id: users.id, name: users.name, region: profiles.region, birthYear: profiles.birthYear, avatar: users.avatar, sex: profiles.sex })
+    .select({ id: users.id, name: users.name, region: profiles.region, birthYear: profiles.birthYear, birthDate: profiles.birthDate, avatar: users.avatar, sex: profiles.sex })
     .from(profiles)
     .innerJoin(users, eq(users.id, profiles.userId))
     .where(isNull(profiles.removedAt));
@@ -148,19 +148,20 @@ export async function athletesOf(x: Exec, year: number) {
   const listed = new Set(people.map((p) => p.id));
   const extra = [...by.keys()].filter((id) => !listed.has(id));
   const named = await namesOf(x, extra);
-  const all = [...people, ...extra.map((id) => ({ id, name: named.get(id) ?? '', region: '', birthYear: null as number | null, avatar: null as string | null, sex: '' }))];
+  const all = [...people, ...extra.map((id) => ({ id, name: named.get(id) ?? '', region: '', birthYear: null as number | null, birthDate: null as string | null, avatar: null as string | null, sex: '' }))];
   const clubOf = await clubsOf(x, all.map((p) => p.id));
+  const day = dayOfYear(year, localToday());
   const list = all
-    .map((p) => ({ payer: p.id, name: p.name, avatar: fileUrl(p.avatar), sex: p.sex ?? '', club: clubOf.get(p.id) ?? '', region: p.region, birthYear: p.birthYear, payment: paymentWire(by.get(p.id), deciders) }))
+    .map((p) => ({ payer: p.id, name: p.name, avatar: fileUrl(p.avatar), sex: p.sex ?? '', club: clubOf.get(p.id) ?? '', region: p.region, birthYear: p.birthYear, free: freeByAge(p, day), payment: paymentWire(by.get(p.id), deciders) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   const set = configured(y);
-  const count = (st: string) => list.filter((r) => (r.payment?.status ?? 'unpaid') === st && (set || st !== 'unpaid' || r.payment)).length;
+  const count = (st: string) => list.filter((r) => (r.payment?.status ?? 'unpaid') === st && (st !== 'unpaid' || (!r.free && (set || r.payment)))).length;
   return { fee: feeWire(y), rows: list, totals: { paid: count('paid'), review: count('review'), unpaid: count('unpaid') } };
 }
 
 async function athlete(x: Exec, userId: string) {
-  const [u] = await x.select({ name: users.name, region: profiles.region }).from(users).leftJoin(profiles, eq(profiles.userId, users.id)).where(eq(users.id, userId));
-  return u ? { name: u.name, region: u.region ?? '', club: (await clubsOf(x, [userId])).get(userId) ?? '' } : null;
+  const [u] = await x.select({ name: users.name, region: profiles.region, birthDate: profiles.birthDate, birthYear: profiles.birthYear }).from(users).leftJoin(profiles, eq(profiles.userId, users.id)).where(eq(users.id, userId));
+  return u ? { name: u.name, region: u.region ?? '', club: (await clubsOf(x, [userId])).get(userId) ?? '', birthDate: u.birthDate, birthYear: u.birthYear } : null;
 }
 
 /** «Карточка взноса» (Э2.2): спортсмен, взнос года, платёж и история из журнала. */
@@ -175,7 +176,8 @@ export async function cardOf(x: Exec, yearId: string, userId: string) {
     : [];
   return {
     fee: feeWire(y),
-    payer: { id: userId, ...who },
+    payer: { id: userId, name: who.name, region: who.region, club: who.club },
+    free: freeByAge(who, dayOfYear(y.year, localToday())),
     payment: paymentWire(row, deciders),
     history: history.map((h) => ({ at: isoPy(h.createdAt), who: h.actorName, action: ACTIONS[h.action]?.label ?? h.action, details: h.details })),
   };
@@ -254,27 +256,37 @@ export async function myFees(x: Exec, user: User, year: number) {
   if (!list.length) return [];
   const rows = await x.select().from(payments).where(and(inArray(payments.kindId, list.map((y) => y.id)), eq(payments.payerUserId, user.id)));
   const by = new Map(rows.map((r) => [r.kindId, r]));
-  return list.map((y) => ({ fee: feeWire(y), payment: paymentWire(by.get(y.id), new Map()) }));
+  const [card] = await x.select({ birthDate: profiles.birthDate, birthYear: profiles.birthYear }).from(profiles).where(eq(profiles.userId, user.id));
+  return list.map((y) => ({ fee: feeWire(y), free: freeByAge(card, dayOfYear(y.year, localToday())), payment: paymentWire(by.get(y.id), new Map()) }));
+}
+
+/** Кто из спортсменов не платит по возрасту на день `on` ✳ (31.12.2026). */
+async function freeOf(x: Exec, userIds: string[], on: string): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const cards = await x.select({ u: profiles.userId, birthDate: profiles.birthDate, birthYear: profiles.birthYear }).from(profiles).where(inArray(profiles.userId, userIds));
+  return new Set(cards.filter((c) => freeByAge(c, on)).map((c) => c.u));
 }
 
 /** Кто из спортсменов не оплатил взнос года — для заявки на турнир с флагом взноса (решение совещания 04.11.2026:
     «неоплаченный взнос блокирует заявку, а не регистрацию»). Взнос года не задан — никто. */
-export async function unpaidRequired(x: Exec, year: number, userIds: string[]): Promise<Set<string>> {
+export async function unpaidRequired(x: Exec, year: number, userIds: string[], on = dayOfYear(year, localToday())): Promise<Set<string>> {
   if (!userIds.length) return new Set();
   const [y] = await x.select().from(years).where(eq(years.year, year));
   if (!y || !configured(y)) return new Set();
   const paid = new Set(
     (await x.select({ u: payments.payerUserId }).from(payments).where(and(eq(payments.kindId, y.id), inArray(payments.payerUserId, userIds), eq(payments.status, 'paid')))).map((r) => r.u),
   );
-  return new Set(userIds.filter((u) => !paid.has(u)));
+  const free = await freeOf(x, userIds, on);
+  return new Set(userIds.filter((u) => !paid.has(u) && !free.has(u)));
 }
 
 /** Взнос года по спортсменам для окна заявки ✳ (09.12.2026, TZ §9.2: «тренер видит взносы своих спортсменов при
     подаче»): оплачен, на проверке или не оплачен. Взнос года не задан — `null`: требовать нечего (как `unpaidRequired`). */
-export async function feeStatuses(x: Exec, year: number, userIds: string[]): Promise<Map<string, 'paid' | 'review' | 'unpaid'> | null> {
+export async function feeStatuses(x: Exec, year: number, userIds: string[], on = dayOfYear(year, localToday())): Promise<Map<string, 'paid' | 'review' | 'unpaid' | 'free'> | null> {
   const [y] = await x.select().from(years).where(eq(years.year, year));
   if (!y || !configured(y)) return null;
-  const out = new Map<string, 'paid' | 'review' | 'unpaid'>(userIds.map((u) => [u, 'unpaid']));
+  const free = await freeOf(x, userIds, on);
+  const out = new Map<string, 'paid' | 'review' | 'unpaid' | 'free'>(userIds.map((u) => [u, free.has(u) ? 'free' : 'unpaid']));
   if (!userIds.length) return out;
   for (const p of await x.select({ u: payments.payerUserId, s: payments.status }).from(payments).where(and(eq(payments.kindId, y.id), inArray(payments.payerUserId, userIds)))) {
     if (p.s === 'paid' || p.s === 'review') out.set(p.u, p.s);

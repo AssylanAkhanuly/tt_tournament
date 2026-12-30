@@ -14,7 +14,7 @@ function ReceiptButton({ fee, onDone }: { fee: MyFee; onDone: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const status = statusOf(fee.payment);
+  const status = statusOf(fee.payment, fee.free);
   if (status === 'paid') return null;
   return (
     <span className="inline-flex flex-col items-end gap-1">
@@ -69,7 +69,7 @@ export function MyFeesBoard({ year }: { year: number }) {
         </p>
       )}
       {rows.map((f) => {
-        const s = statusOf(f.payment);
+        const s = statusOf(f.payment, f.free);
         const basis = [f.fee.basisTitle, f.fee.basisNumber && '№ ' + f.fee.basisNumber].filter(Boolean).join(' ');
         return (
           <article key={f.fee.id} className={CARD} data-testid="my-fee-row" data-kind={f.fee.title}>
@@ -99,7 +99,7 @@ export function MyFeesBoard({ year }: { year: number }) {
               )}
             </span>
             <span className="ml-auto">
-              <ReceiptButton fee={f} onDone={fees.reload} />
+              {s !== 'free' && <ReceiptButton fee={f} onDone={fees.reload} />}
             </span>
           </article>
         );

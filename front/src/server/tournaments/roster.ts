@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomInt, randomUUID } from 'node:crypto';
 
-import { and, asc, count, desc, eq, ilike, inArray, max, ne, notExists, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, max, ne, notExists, notInArray, or, sql, type SQL } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
@@ -22,7 +22,7 @@ import { canApply } from '../attestation/rules';
 import { chairsRefereeOf } from '../regional/scope';
 import { serializeUser } from '../users/service';
 import {
-  AdmissionError, apply, singly, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament, feeYearOf,
+  AdmissionError, age, ageWhere, apply, singly, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament, feeDayOf, feeYearOf,
 } from './admission';
 import { feeStatuses } from '../fees/service';
 import { isUnconfirmed, UNCONFIRMED } from '../registration/service';
@@ -95,6 +95,9 @@ export async function addParticipantRule(x: Exec, t: Tournament, side: Side) {
     if (people.has(a.id)) throw new RosterError(who ? `${who}уже в турнире.` : 'Спортсмен уже в турнире.');
     if (await isUnconfirmed(x, a.id)) throw new RosterError(who + UNCONFIRMED);
   }
+  // Возраст — и при добавлении организатором ✳ (31.12.2026; TZ §4.1: «система при добавлении участников сама отбирает»).
+  const [old] = await age(x, t, side.athletes, 1);
+  if (old) throw new RosterError(isSides(t) ? `${old.name}: ${old.detail}` : old.detail);
   return x.transaction((tx) => insertSide(tx as unknown as Exec, t, side, { joinedAt: nowMicro() }));
 }
 
@@ -261,6 +264,8 @@ export const candidatesRoute = federationOnly(async (request, t, user) => {
     : await peopleOf(db(), t.id);
   const where: SQL[] = [eq(usersUser.isActive, true)];
   if (taken.length) where.push(notInArray(usersUser.id, taken));
+  const byAge = role === 'player' ? await ageWhere(db(), t) : [];
+  if (byAge.length) where.push(inArray(usersUser.id, db().select({ u: profiles.userId }).from(profiles).where(and(isNull(profiles.removedAt), ...byAge))));
   const text = (q.get('q') ?? '').trim();
   if (text) {
     const like = `%${text.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
@@ -583,7 +588,7 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
     .where(and(...where)).orderBy(desc(sql`(${own})`), asc(usersUser.name), asc(usersUser.id)).limit(50);
   // Взнос года у каждого ✳ (09.12.2026, TZ §9.2) — только у турнира с флагом «годовой взнос» и заданным взносом года.
   // Чужой взнос не показываем — его назовёт отказ.
-  const fees = t.annualFeeRequired ? await feeStatuses(x, feeYearOf(t), rows.filter((r) => r.own).map((r) => r.u.id)) : null;
+  const fees = t.annualFeeRequired ? await feeStatuses(x, feeYearOf(t), rows.filter((r) => r.own).map((r) => r.u.id), feeDayOf(t)) : null;
   return json(rows.map(({ u, card, own: mine }) => athleteRow(u, card ?? undefined, fees && mine ? { fee: fees.get(u.id) ?? 'unpaid', fee_year: feeYearOf(t) } : {})));
 });
 

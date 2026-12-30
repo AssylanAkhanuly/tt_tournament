@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FeeError, isPaid, next } from './rules';
+import { dayOfYear, FeeError, freeByAge, isPaid, next } from './rules';
 
 const none = null;
 const review = { status: 'review', method: 'receipt' } as const;
@@ -43,5 +43,24 @@ describe('fee payment transitions (карта ролей, роль 2: подтв
 
   it('only «paid» counts as paid', () => {
     expect([none, review, unpaid, paidReceipt, paidManual, paidBank].map((p) => isPaid(p))).toEqual([false, false, false, true, true, true]);
+  });
+});
+
+describe('до 18 лет взнос не платят (TZ §9.2)', () => {
+  const born = (birthDate: string | null, birthYear: number | null) => ({ birthDate, birthYear });
+  it('по дате рождения — полных лет на день: накануне 18-летия бесплатно, в день — платит', () => {
+    expect(freeByAge(born('2009-04-12', 2009), '2027-04-11')).toBe(true);
+    expect(freeByAge(born('2009-04-12', 2009), '2027-04-12')).toBe(false);
+  });
+  it('известен только год — разность годов; нет ничего — платит', () => {
+    expect(freeByAge(born(null, 2010), '2027-04-12')).toBe(true);
+    expect(freeByAge(born(null, 2009), '2027-04-12')).toBe(false);
+    expect(freeByAge(born(null, null), '2027-04-12')).toBe(false);
+    expect(freeByAge(undefined, '2027-04-12')).toBe(false);
+  });
+  it('день списка: этот год — сегодня, другой — ближайший край', () => {
+    expect(dayOfYear(2026, '2026-12-31')).toBe('2026-12-31');
+    expect(dayOfYear(2027, '2026-12-31')).toBe('2027-01-01');
+    expect(dayOfYear(2025, '2026-12-31')).toBe('2025-12-31');
   });
 });

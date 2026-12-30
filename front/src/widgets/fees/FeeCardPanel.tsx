@@ -72,10 +72,10 @@ export function FeeCardPanel({ fee, payer, onClose, onChanged }: { fee: string; 
 
   const shown = card && card.payer.id === payer ? card : null;
   const p = shown?.payment ?? null;
-  const status = statusOf(p);
+  const status = statusOf(p, shown?.free);
   const editable = !!shown && p?.method !== 'bank';
   const canConfirm = editable && status !== 'paid';
-  const canReject = editable && status !== 'unpaid';
+  const canReject = editable && status !== 'unpaid' && status !== 'free';
   const amountOk = Number(amount.replace(',', '.').replace(/\s/g, '')) > 0;
 
   return (

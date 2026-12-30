@@ -25,8 +25,8 @@ const ALL = 'Все';
 
 const sorted = (list: string[]) => [...new Set(list.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
 
-function StatusChip({ payment }: { payment: FeePayment | null }) {
-  const s = statusOf(payment);
+function StatusChip({ payment, free }: { payment: FeePayment | null; free: boolean }) {
+  const s = statusOf(payment, free);
   return (
     <Chip size="sm" variant="soft" color={STATUS_TONE[s]} data-testid="fee-row-status">
       {STATUS_LABEL[s]}
@@ -79,7 +79,7 @@ export function AthleteFeesBoard({ year, years, onYear }: { year: number; years:
   const regions = useMemo(() => sorted((data?.rows ?? []).map((r) => r.region)), [data]);
   const rows = (data?.rows ?? []).filter((r) => (club === ALL || r.club === club) && (region === ALL || r.region === region));
   // Взнос года не задан — не долг: без платежа «Сумма не задана»; отмеченное вручную видно как есть.
-  const shown = (r: PayerRow) => !!data?.fee.configured || !!r.payment;
+  const shown = (r: PayerRow) => !!data?.fee.configured || !!r.payment || r.free;
 
   const columns: DataColumn<PayerRow>[] = [
     {
@@ -100,10 +100,10 @@ export function AthleteFeesBoard({ year, years, onYear }: { year: number; years:
     {
       id: 'status',
       label: 'Состояние',
-      sortValue: (r) => statusOf(r.payment),
+      sortValue: (r) => statusOf(r.payment, r.free),
       render: (r) =>
         shown(r) ? (
-          <StatusChip payment={r.payment} />
+          <StatusChip payment={r.payment} free={r.free} />
         ) : (
           <span className="text-[13px] text-neutral-400" data-testid="fee-row-status">
             Сумма не задана
@@ -140,7 +140,7 @@ export function AthleteFeesBoard({ year, years, onYear }: { year: number; years:
             </span>
           }
           onRowAction={(r) => setOpen(r.payer)}
-          rowProps={(r) => ({ 'data-testid': 'fee-row', 'data-payer': r.name, 'data-club': r.club, 'data-status': shown(r) ? statusOf(r.payment) : 'none' })}
+          rowProps={(r) => ({ 'data-testid': 'fee-row', 'data-payer': r.name, 'data-club': r.club, 'data-status': shown(r) ? statusOf(r.payment, r.free) : 'none' })}
         />
       </div>
       {data && <FeeCardPanel fee={data.fee.id} payer={open} onClose={() => setOpen(null)} onChanged={fees.reload} />}
