@@ -12,6 +12,7 @@ import { sideRating } from '@/shared/lib/side';
 import type { Tournament } from './admission';
 import type { GraphMatch } from './bracketGraph';
 import { notifyMatchReady } from './notify';
+import { holdsFinal } from './bracketDraw';
 import { planNumber, poolOf, sheetNumber } from './poolsPlan';
 import { seedOrder as standardSeedOrder } from './playoffDraw';
 
@@ -425,7 +426,7 @@ async function permEmptyLive(x: Exec, nxt: MatchRow, slot: number) {
 }
 
 /** Пересмотреть матч после того, как закончился один из питающих: начат, проход (bye), пустой или ждёт. */
-async function resolveAfterFill(x: Exec, nxt: MatchRow): Promise<void> {
+export async function resolveAfterFill(x: Exec, nxt: MatchRow): Promise<void> {
   if (nxt.status === FINISHED) return;
   const [p1, p2] = [nxt.player1Id, nxt.player2Id];
   if (p1 !== null && p2 !== null) {
@@ -451,6 +452,13 @@ async function resolveAfterFill(x: Exec, nxt: MatchRow): Promise<void> {
   await advanceWinnerAndLoser(x, await saveMatch(x, nxt), bye, null);
 }
 
+/** Вышедший из подгруппы ждёт жеребьёвки финала ✳ (30.12.2026): в сетку его поставит она (`draw.ts`), а не этот результат. */
+export async function heldForDraw(x: Exec, from: MatchRow, to: MatchRow): Promise<boolean> {
+  if (from.pool === null || to.pool !== null || to.placeLo !== 1) return false;
+  const [t] = await x.select().from(tournaments).where(eq(tournaments.id, from.tournamentId));
+  return holdsFinal(t);
+}
+
 /** Сыгран матч: победитель — в `winner_next`, проигравший — в `loser_next`; цели пересматриваются всегда. */
 export async function advanceWinnerAndLoser(x: Exec, match: MatchRow, winner: string | null, loser: string | null): Promise<void> {
   let nxt: MatchRow | null = null;
@@ -465,13 +473,13 @@ export async function advanceWinnerAndLoser(x: Exec, match: MatchRow, winner: st
     )).limit(1);
     nxt = nxt ?? null;
   }
-  if (nxt) {
+  if (nxt && !(await heldForDraw(x, match, nxt))) {
     if (winner) { if (slot === 1) nxt.player1Id = winner; else nxt.player2Id = winner; }
     await resolveAfterFill(x, nxt);
   }
   if (match.loserNextId) {
     const lm = await fetchMatch(x, match.loserNextId);
-    if (lm) {
+    if (lm && !(await heldForDraw(x, match, lm))) {
       if (loser) { if (match.loserNextSlot === 1) lm.player1Id = loser; else lm.player2Id = loser; }
       await resolveAfterFill(x, lm);
     }

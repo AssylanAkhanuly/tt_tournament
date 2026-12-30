@@ -28,6 +28,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { SideAvatar } from '@/shared/ui/SideAvatar';
+import { useUnderHeader } from '@/shared/ui/useUnderHeader';
 import { GripVertical } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -156,7 +157,8 @@ function GroupTable({
   return (
     <section
       ref={setNodeRef}
-      className={'border-b border-neutral-200 ' + (target ? 'bg-brand-50 ring-2 ring-inset ring-brand-400' : '')}
+      // Каждая группа — своей карточкой ✳ (31.12.2026, просьба владельца продукта).
+      className={'glass shrink-0 overflow-hidden rounded-3xl ' + (target ? 'bg-brand-50 ring-2 ring-brand-400' : '')}
       data-testid="schedule-group"
       data-group={group.name}
       data-over={target || undefined}
@@ -166,7 +168,18 @@ function GroupTable({
         <span className={'h-3 w-3 rounded-full ' + tone.bar} aria-hidden />
         Группа {group.name}
       </h3>
-      <table className="w-full border-collapse text-[14px]">
+      <div className="overflow-x-auto">
+      {/* Ширины заданы: столбцы соседних карточек стоят друг под другом. */}
+      <table className="w-full table-fixed border-collapse text-[14px] [&_tr:last-child>td]:border-b-0" style={{ minWidth: `${44 + group.players.length * 4.5}rem` }}>
+        <colgroup>
+          <col className="w-16" />
+          <col />
+          {group.players.map((p) => <col key={p.id} className="w-18" />)}
+          <col className="w-24" />
+          <col className="w-28" />
+          <col className="w-20" />
+          <col className="w-24" />
+        </colgroup>
         <thead>
           <tr>
             <th className={th + ' pl-6 text-left'}>№</th>
@@ -196,6 +209,7 @@ function GroupTable({
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
@@ -209,6 +223,7 @@ export function ScheduleGroups({
   tournamentId: string;
   onChanged: (s: Schedule) => void;
 }) {
+  const scroller = useUnderHeader<HTMLDivElement>();
   const [dragging, setDragging] = useState<string | null>(null);
   const draggable = schedule.canEdit && schedule.groups.length > 1;
   // Мышь — с порогом 5 px: щелчок по строке не начинает перенос.
@@ -226,7 +241,8 @@ export function ScheduleGroups({
   }
 
   return (
-    <div className="glass mx-3 mb-3 min-h-0 flex-1 overflow-auto rounded-3xl">
+    <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto" data-under-footer data-testid="schedule-groups">
+      <div className="flex flex-col gap-3 p-3 pb-6">
       <DndContext
         sensors={sensors}
         onDragStart={(e: DragStartEvent) => setDragging((e.active.data.current?.name as string) ?? null)}
@@ -262,6 +278,7 @@ export function ScheduleGroups({
           )}
         </DragOverlay>
       </DndContext>
+      </div>
     </div>
   );
 }

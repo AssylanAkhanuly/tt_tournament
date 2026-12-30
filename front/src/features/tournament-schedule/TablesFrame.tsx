@@ -203,24 +203,24 @@ export function TableCardFrame({
 }
 
 /** Половина стола: кто играет и счёт у сетки. Без подложки ✳ (23.11.2026, решение владельца продукта): фамилия с тенью текста. */
-export function TableSide({ face, name, title, wrap, score, lead, align }: { face?: ReactNode; name: string; title: string; wrap?: boolean; score: number | null; lead: boolean; align: 'left' | 'right' }) {
+export function TableSide({ face, name, lines, title, wrap, score, lead, align }: { face?: ReactNode; name: string; /** Пара: фамилия на строку — вдвоём в одну не влезают. */ lines?: string[]; title: string; wrap?: boolean; score: number | null; lead: boolean; align: 'left' | 'right' }) {
   return (
-    <span className={'flex min-w-0 flex-1 items-center gap-3 px-4 @max-md:gap-1 @max-md:px-2 ' + (align === 'right' ? 'flex-row-reverse' : '')}>
+    <span className={'flex min-w-0 flex-1 items-center gap-3 px-4 @max-md:gap-1 @max-md:px-2 ' + (score === null ? '@max-md:justify-center ' : '') + (align === 'right' ? 'flex-row-reverse' : '')}>
       <span
         className={
-          'flex min-w-0 items-center gap-2 [text-shadow:0_1px_3px_var(--color-brand-950),0_0_8px_var(--color-brand-950)] @max-md:flex-col @max-md:gap-1 ' +
+          'flex min-w-0 items-center gap-2 @max-md:flex-col @max-md:gap-1 ' +
           (align === 'right' ? '@md:flex-row-reverse' : '')
         }
       >
         {face}
         <span
-          className={'min-w-0 text-[12px] font-semibold text-white @max-md:text-[10.5px] @md:max-w-none ' + (wrap ? 'line-clamp-2 max-w-full text-center leading-tight' : 'max-w-[76px] truncate')}
+          className={'min-w-0 text-[12px] font-semibold text-white [text-shadow:0_1px_3px_var(--color-brand-950),0_0_8px_var(--color-brand-950)] @max-md:text-[10.5px] @md:max-w-none ' + (wrap ? 'line-clamp-2 max-w-full text-center leading-tight' : lines ? 'max-w-full' : 'max-w-[76px] truncate')}
           title={title}
         >
-          {name}
+          {lines?.map((x, i) => <span key={i} className="block truncate text-center leading-tight">{x}</span>) ?? name}
         </span>
       </span>
-      <span className="flex-1" />
+      <span className={'flex-1' + (score === null ? ' @max-md:hidden' : '')} />
       {score !== null && <span className={NUM + ' text-[28px] ' + (lead ? 'text-white' : 'text-white/60')}>{score}</span>}
     </span>
   );

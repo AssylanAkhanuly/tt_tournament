@@ -11,6 +11,7 @@ import { isoDateTime, isUuid, localDateOf } from '../http/drf';
 import { num } from '../rating/decimal';
 import { fio } from '../rating/routes';
 import { kindsOf, playersOpen, REGISTRY } from '../tournaments/admission';
+import { finalOpen } from '../tournaments/bracketDraw';
 import { sectionLabel, sectionMatches, type SectionMatch } from '../tournaments/bracketGraph';
 import { hasLowerBracket, isSheetBracket } from '../tournaments/doubleElimPlan';
 import { placings } from '../tournaments/placings';
@@ -284,7 +285,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
     placings: results,
     bracket: bracketMatches,
     sections: double
-      ? sectionMatches(bMatches, (u) => ({ id: u, name: who(u) ?? '—' }), { at: (m) => isoDateTime(m.scheduledAt), shown: (m) => shown(m.status === 'finished'), lower })
+      ? sectionMatches(bMatches, (u) => ({ id: u, name: who(u) ?? '—' }), { at: (m) => isoDateTime(m.scheduledAt), shown: (m) => shown(m.status === 'finished'), lower, finalOpen: finalOpen(t) })
       : [],
     albums: albums.map((a) => ({ slug: a.slug, title: a.title, cover: a.cover ? (/^https?:\/\//.test(a.cover) ? a.cover : `/media/${a.cover}`) : null, eventOn: a.eventOn })),
     videos: videos.map((v) => ({ id: v.id, title: v.title, youtubeId: v.youtubeId, isLive: v.isLive, publishedOn: v.publishedOn })),

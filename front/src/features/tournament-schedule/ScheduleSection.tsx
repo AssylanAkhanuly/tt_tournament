@@ -18,20 +18,29 @@
    щелчок по сыгранному матчу — «Исправить счёт» с основанием тому, кто правит (`canCorrect`); в полосе —
    «Закрыть протокол» (`ProtocolClose`) — в нижней полосе. */
 
-import { AlertDialog, Button, Label, Modal, Switch, TextArea, TextField, toast } from '@heroui/react';
-import { CalendarClock, CheckCircle2, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
+import { AlertDialog, Button, Label, Modal, TextArea, TextField, toast } from '@heroui/react';
+import { CalendarClock, CheckCircle2, Undo2, PenLine, RotateCcw, Send, Shuffle, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import {
   bracketFacts,
   bracketOf,
-  bracketRows,
+  drawnPlaces,
+  resetSchedule,
+  saveScheduleSettings,
+  startDraw,
+  startFinalDraw,
+  seatFinal,
   CHOOSABLE_FORMATS,
   sameBracket,
   withFormat,
   type BracketSettings,
   FORMAT_LABEL,
+  FormatArt,
+  fitBracket,
+  systemLimit,
+  systemPossible,
   buildSchedule,
   editScheduledMatch,
   finalizeSchedule,
@@ -50,18 +59,20 @@ import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { Picker } from '@/shared/ui/Picker';
 import { PageFooter } from '@/shared/ui/PageFooter';
 
-import { FormatArt } from './formatArt';
+import { FormatSettings } from './FormatSettings';
 import { groupTone } from './groupTone';
 import { MatchPair, MatchPlayer } from './MatchPlayer';
 import { MatchResult } from './MatchResult';
 import { ManualResults } from './ManualResults';
 import { opensScore } from './opensScore';
-import { PlayDates, PlayHours } from './PlayDays';
+import { PlayPlan } from './PlayPlan';
 import { ScheduleDay } from './ScheduleDay';
 import { ScheduleGroups } from './ScheduleGroups';
-import { CARD, Count, Row, SetupReview, SetupSteps, slotsIn } from './SetupParts';
+import { CARD, Count, Row, ROWS, SetupReview, SetupSteps, slotsIn } from './SetupParts';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
+import { FLOAT_BAR } from '@/shared/ui/useUnderHeader';
 
+import { Confirm, DrawBoard } from './DrawBoard';
 import { CorrectScoreDialog } from './CorrectScoreDialog';
 import { ProtocolClose } from './ProtocolDrawer';
 
@@ -100,58 +111,24 @@ function Pick<T extends string | number>({
   );
 }
 
-/** Параметры расписания ✳ (01.12.2026): столов, минуты на матч и «Без судей стола» — строками списка ✳ 27.12.2026, ниже
- *  «рельсы» игровых дней и часов (`PlayDays`). */
-function SettingsFields({
-  value,
-  onChange,
-  part = 'all',
-}: {
-  value: ScheduleSettings;
-  onChange: (s: ScheduleSettings) => void;
-  /** Шаг «Дни» — столы, минуты и даты; шаг «Время» — часы по дням; в панели «Параметры» — всё. */
-  part?: 'days' | 'hours' | 'all';
-}) {
-  const days = (v: ScheduleSettings['days']) => onChange({ ...value, days: v });
-  // Шаги мастера лежат на песочном фоне — каждая часть своей белой карточкой; панель «Параметры» белая сама.
-  const box = part === 'all' ? '' : CARD;
-  if (part === 'hours') {
-    return (
-      <div className={box}>
-        <PlayHours value={value.days} onChange={days} />
-      </div>
-    );
-  }
+/** Дни, часы, столы и минуты — одним календарём ✳ (31.12.2026, просьба владельца продукта: «как в „Сведениях“»): шаг «Дни» и окно «Параметры». */
+function SettingsFields({ value, onChange }: { value: ScheduleSettings; onChange: (s: ScheduleSettings) => void }) {
   return (
-    <div className={'flex w-full flex-col ' + (part === 'all' ? 'gap-6' : 'gap-3')} data-testid="schedule-settings">
-      <div className={box + ' divide-y divide-neutral-200 *:first:pt-0 *:last:pb-0'}>
-        <Row label="Столов">
-          <Count label="Столов" value={value.tables} min={1} onChange={(tables) => onChange({ ...value, tables })} testId="schedule-tables" />
-        </Row>
-        <Row label="Матч, минут">
-          <Count label="Матч, минут" value={value.matchMinutes} min={5} onChange={(matchMinutes) => onChange({ ...value, matchMinutes })} testId="schedule-minutes" />
-        </Row>
-        {/* «Без судей стола» — и здесь ✳ 27.12.2026 (замечание федерации: в «Настройках» судей не нашли). */}
-        <Row label="Без судей стола">
-          <Switch aria-label="Без судей стола" isSelected={value.noTableReferees} onChange={(noTableReferees) => onChange({ ...value, noTableReferees })} data-testid="schedule-no-referees">
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-            </Switch.Content>
-          </Switch>
-        </Row>
-      </div>
-      <div className={box}>
-        <PlayDates value={value.days} onChange={days} />
-      </div>
-      {part === 'all' && <PlayHours value={value.days} onChange={days} />}
+    <div className="text-[14px]" data-testid="schedule-settings">
+      <PlayPlan
+        days={value.days}
+        onDays={(days) => onChange({ ...value, days })}
+        rows={[
+          ['Столов', <Count key="tables" label="Столов" value={value.tables} min={1} onChange={(v) => onChange({ ...value, tables: v })} testId="schedule-tables" />],
+          ['Матч, минут', <Count key="minutes" label="Матч, минут" value={value.matchMinutes} min={5} onChange={(v) => onChange({ ...value, matchMinutes: v })} testId="schedule-minutes" />],
+        ]}
+      />
     </div>
   );
 }
 
 /** Кого нет в черновике ✳ 27.12.2026: добавленных после сборки — одной кнопкой внести, ждущих врача — видно числом. */
-function LeftOut({ out, busy, onRebuild }: { out: Schedule['leftOut']; busy: boolean; onRebuild: () => void }) {
+function LeftOut({ out, busy, onRebuild }: { out: Schedule['leftOut']; busy: boolean; onRebuild?: () => void }) {
   const chip = 'rounded-xl bg-amber-50 px-3 py-1.5 text-[13px] text-amber-800 ring-1 ring-amber-200';
   const names = (list: { name: string }[]) => list.map((p) => shortName(p.name)).join(', ');
   return (
@@ -161,9 +138,11 @@ function LeftOut({ out, busy, onRebuild }: { out: Schedule['leftOut']; busy: boo
           <span className={chip} title={names(out.missing)} data-testid="schedule-missing">
             Не в расписании: {out.missing.length}
           </span>
-          <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} onPress={onRebuild} data-testid="schedule-missing-rebuild">
-            Сформировать заново
-          </Button>
+          {onRebuild && (
+            <Button variant="primary" size="sm" className="rounded-xl" isDisabled={busy} onPress={onRebuild} data-testid="schedule-missing-rebuild">
+              Сформировать заново
+            </Button>
+          )}
         </>
       )}
       {out.waiting.length > 0 && (
@@ -438,7 +417,9 @@ export function ScheduleSection({
   const [open, setOpen] = useState<number | null>(null);
   const [draft, setDraft] = useState<ScheduleSettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [step, setStep] = useState(0); // 0 — способ, 1 — система, 2 — дни, 3 — время, 4 — проверка
+  const [step, setStep] = useState(0); // 0 — способ, 1 — система, 2 — её настройки, 3 — дни и часы, 4 — проверка
+  // Жребий вытянут, а дни и столы ещё правят ✳ (30.12.2026).
+  const [retiming, setRetiming] = useState(false);
   // Выбранная система — сразу на экране, сохранение идёт следом без блокировки карточек (без мигания) ✳ (07.12.2026).
   const [picked, setPicked] = useState<BracketSettings | null>(null);
   const [busy, setBusy] = useState(false);
@@ -476,8 +457,8 @@ export function ScheduleSection({
 
   // Расписания ещё нет: главному судье — шаги ✳ (01.12.2026, решение владельца продукта; образец — «Step 1 · 2 · 3»):
   // «Способ» (две большие кнопки, ✳ 03.11.2026; без права на «Вручную» шага нет) → «Система» (три большие кнопки —
-  // олимпийская, группы и плей-офф, до двух поражений; ✳ 07.12.2026) → «Дни» (столы и минуты карточками,
-  // даты «рельсом» во всю ширину) → «Время» (день щелчком → его часы) → «Проверка» (сводка и «Сформировать»). Кнопки шагов — внизу,
+  // олимпийская, группы и плей-офф, до двух поражений; ✳ 07.12.2026) → «Настройки» системы (✳ 30.12.2026) → «Дни» (календарь, часы дня, столы и
+  // минуты) → «Проверка» (сводка и «Сформировать»). Кнопки шагов — внизу,
   // ошибки — тостом. Остальным — пустое состояние.
   if (s.status === 'none') {
     if (!s.canBuild && !s.canManual) {
@@ -489,14 +470,29 @@ export function ScheduleSection({
         </div>
       );
     }
+    if (s.draw && !retiming) {
+      return (
+        <DrawBoard
+          draw={s.draw}
+          tournamentId={tournamentId}
+          busy={busy}
+          run={run}
+          onChange={setFresh}
+          onRetime={() => { setStep(3); setRetiming(true); }}
+          onBuild={() => void run(() => buildSchedule(tournamentId, settings))}
+        />
+      );
+    }
     const first = s.canManual ? 0 : 1;
     const at = Math.max(step, first);
-    const names = ['Способ', 'Система', 'Дни', 'Время', 'Проверка'].slice(first);
+    const names = ['Способ', 'Система', 'Настройки', 'Дни', 'Проверка'].slice(first);
     const bracket = picked ?? (tournament.data ? bracketOf(tournament.data) : null);
     const format = bracket?.format;
+    // Предлагаем только возможное при этом составе ✳ (31.12.2026, просьба владельца продукта).
+    const squad = s.squad ?? undefined;
     const pickBracket = async (patch: Partial<BracketSettings>) => {
       if (!bracket) return;
-      const next = { ...bracket, ...patch };
+      const next = fitBracket({ ...bracket, ...patch }, squad);
       if (sameBracket(next, bracket)) return;
       setPicked(next);
       try {
@@ -509,19 +505,36 @@ export function ScheduleSection({
     };
     const slots = settings.days.reduce((n, d) => n + slotsIn(d, settings.matchMinutes, settings.tables), 0);
     return (
-      <div className="flex min-h-0 flex-1 flex-col" data-testid="schedule" data-status="none">
+      <div className="flex min-h-0 flex-1 flex-col" data-testid="schedule" data-status="none" data-page-top>
         {/* Шаг «Система» — во всю ширину и высоту области ✳ (07.12.2026, просьба владельца продукта). */}
         <SetupSteps
           steps={names}
           current={at - first}
-          onStep={(i) => setStep(i + first)}
+          onStep={(i) => {
+            setStep(i + first);
+            // Сохранённое раньше, при другом составе, подстраивается под нынешний.
+            if (i + first > 1) void pickBracket({});
+            // Набранное видно и в «Сведениях» ✳ (30.12.2026); отказ не мешает: «Сформировать» пошлёт всё ещё раз.
+            if (draft) void saveScheduleSettings(tournamentId, draft, s.settings).then(
+              () => setFresh((f) => ((f ?? s).status === 'none' ? { ...(f ?? s), settings: draft } : f)),
+              () => {},
+            );
+          }}
           fill={at === 1}
+          wide={at === 2}
+          page
           backTestId={at === 1 ? 'results-way-back' : undefined}
-          canNext={!busy && (at !== 0 || s.canBuild) && (at !== 1 || !!format) && (at !== 2 || settings.days.length > 0)}
+          canNext={!busy && (at !== 0 || s.canBuild) && (at !== 1 || (!!format && systemPossible(format, squad))) && (at !== 3 || settings.days.length > 0)}
           submit={
-            <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => buildSchedule(tournamentId, settings))} data-testid="schedule-build">
-              <CalendarClock size={16} /> Сформировать
-            </Button>
+            bracket && drawnPlaces(bracket).length > 0 && !s.draw ? (
+              <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => startDraw(tournamentId, settings))} data-testid="schedule-draw">
+                <Shuffle size={16} /> Начать жеребьёвку
+              </Button>
+            ) : (
+              <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => buildSchedule(tournamentId, settings)).then(() => setRetiming(false))} data-testid="schedule-build">
+                <CalendarClock size={16} /> Сформировать
+              </Button>
+            )
           }
         >
             {at === 0 && (
@@ -551,59 +564,55 @@ export function ScheduleSection({
             {/* «Система» — большими кнопками, как «Способ» ✳ (07.12.2026, просьба владельца продукта): выбор сразу
                 сохраняется в сведения турнира (тот же формат, что в «Параметрах»). */}
             {at === 1 && (
-              <div className="flex w-full flex-1 flex-col gap-4">
-              <div className="grid w-full flex-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="schedule-format" data-format={format ?? ''}>
+              <div className="grid w-full flex-1 gap-4 sm:grid-cols-2" data-testid="schedule-format" data-format={format ?? ''}>
                 {CHOOSABLE_FORMATS.map((id) => {
-                  const on = format === id;
+                  const limit = systemLimit(id, squad, s.discipline);
+                  const on = format === id && !limit;
                   return (
                     // Карточка — картинка на всю площадь, подпись в левом нижнем углу, без описания ✳ (07.12.2026,
                     // образец владельца продукта).
                     <button
                       key={id}
                       type="button"
-                      disabled={!format}
+                      disabled={!format || !!limit}
                       aria-pressed={on}
                       onClick={() => bracket && void pickBracket(withFormat(bracket, id))}
                       data-testid={'schedule-format-' + id}
                       className={
                         'relative min-h-56 overflow-hidden rounded-3xl text-left transition-colors disabled:cursor-not-allowed ' +
-                        (on ? 'bg-white ring-2 ring-qtt-teal' : 'bg-white hover:ring-2 hover:ring-qtt-teal/40 disabled:opacity-50')
+                        (on ? 'bg-white ring-2 ring-qtt-teal' : 'bg-white hover:ring-2 hover:ring-qtt-teal/40 disabled:bg-white/60 disabled:hover:ring-0 disabled:[&_svg]:opacity-40')
                       }
                     >
-                      <span className="absolute inset-0 px-8 pt-10 pb-20">
+                      <span className="absolute inset-0 px-8 pt-6 pb-14 [&>svg]:size-full">
                         <FormatArt format={id} on={on} />
                       </span>
-                      <span className="absolute bottom-5 left-6 text-[17px] font-semibold text-neutral-900">{FORMAT_LABEL[id]}</span>
+                      <span className="absolute inset-x-6 bottom-5 flex flex-wrap items-baseline justify-between gap-x-3">
+                        <span className="text-[17px] font-semibold text-neutral-900">{FORMAT_LABEL[id]}</span>
+                        {/* Почему система недоступна ✳ (31.12.2026): сколько нужно и сколько есть. */}
+                        {limit && <span className="text-[0.8125rem] font-medium text-neutral-700" data-testid="schedule-format-limit">{limit}</span>}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-              {/* Настройки выбранной системы ✳ (30.12.2026) — те же, что в «Сведениях». */}
-              {bracket && (
-                <div className="grid shrink-0 gap-x-10 rounded-3xl bg-white px-6 py-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="schedule-format-settings">
-                  {bracketRows(bracket, (p) => void pickBracket(p), { system: false }).map(([label, field]) => (
-                    <div key={label} className="flex min-h-14 items-center justify-between gap-4 text-[14px]">
-                      <span className="font-medium text-neutral-700">{label}</span>
-                      <span className="flex min-w-24 max-w-56 justify-end">{field}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              </div>
             )}
 
-            {at === 2 && <SettingsFields value={settings} onChange={setDraft} part="days" />}
-            {at === 3 && <SettingsFields value={settings} onChange={setDraft} part="hours" />}
+            {/* Настройки выбранной системы — своим шагом ✳ (30.12.2026, просьба владельца продукта); те же, что в «Сведениях». */}
+            {at === 2 && bracket && (
+              <FormatSettings value={bracket} squad={squad} onChange={(p) => void pickBracket(p)} />
+            )}
+
+            {at === 3 && <div className={CARD + ' py-6'}><SettingsFields value={settings} onChange={setDraft} /></div>}
 
             {at === 4 && (
               <SetupReview
                 testId="schedule-review"
                 facts={[
                   ['Система', format ? FORMAT_LABEL[format] ?? format : '—'],
-                  ...(bracket ? bracketFacts(bracket) : []),
+                  ...(bracket ? bracketFacts(bracket, squad) : []),
                   ['Столов', String(settings.tables)],
                   ['Матч', settings.matchMinutes + ' мин'],
-                  ['Судьи стола', settings.noTableReferees ? 'Нет' : String(s.referees.length)],
+                  ['Судьи стола', s.noTableReferees ? 'Нет' : String(s.referees.length)],
                   ['Игровых дней', String(settings.days.length)],
                   ['Слотов на матчи', String(slots)],
                 ]}
@@ -617,6 +626,11 @@ export function ScheduleSection({
     );
   }
 
+  // Подгруппы сыграны, финал тянут ✳ (30.12.2026) — тот же экран поверх расписания.
+  if (s.status === 'final' && s.draw) {
+    return <DrawBoard draw={s.draw} tournamentId={tournamentId} busy={busy} run={run} onChange={setFresh} onBuild={() => void run(() => seatFinal(tournamentId))} />;
+  }
+
   const toolbar = (
     <>
       {/* Замечание ГСК к возвращённому — тому, кто собирает ✳ (01.12.2026). */}
@@ -625,14 +639,25 @@ export function ScheduleSection({
           ГСК вернул: {s.returnNote}
         </span>
       )}
-      {s.canEdit && <LeftOut out={s.leftOut} busy={busy} onRebuild={() => void run(() => buildSchedule(tournamentId, s.settings))} />}
+      {s.canEdit && (
+        <LeftOut out={s.leftOut} busy={busy} onRebuild={s.drawn ? undefined : () => void run(() => buildSchedule(tournamentId, s.settings))} />
+      )}
+      {/* Группы вытянуты жребием ✳ (30.12.2026): новый состав — новая жеребьёвка, молча её не заменить «змейкой». */}
+      {/* Систему и её настройки у сформированного не сменить ✳ (30.12.2026) — только начать заново. */}
+      {s.canEdit && (
+        <Confirm title={s.drawn ? 'Провести жеребьёвку заново?' : 'Начать расписание заново?'} text={s.drawn ? 'Жребий и черновик расписания удалятся.' : 'Черновик расписания удалится.'} action="Начать заново" testId="schedule-redraw" onConfirm={() => { setStep(s.drawn ? 4 : 1); void run(() => resetSchedule(tournamentId)); }}>
+          <Button variant="outline" size="sm" className="rounded-xl" isDisabled={busy} aria-label={s.drawn ? 'Жеребьёвка заново' : 'Начать заново'} data-testid="schedule-redraw">
+            {s.drawn ? <Shuffle size={16} /> : <RotateCcw size={16} />} <span className="max-md:hidden">{s.drawn ? 'Жеребьёвка заново' : 'Начать заново'}</span>
+          </Button>
+        </Confirm>
+      )}
       {s.canEdit && (
         <>
           <Modal isOpen={settingsOpen} onOpenChange={setSettingsOpen}>
-            <Button variant="outline" size="sm" className="rounded-xl" data-testid="schedule-params">
-              <SlidersHorizontal size={16} /> Параметры
+            <Button variant="outline" size="sm" className="rounded-xl" aria-label="Параметры" data-testid="schedule-params">
+              <SlidersHorizontal size={16} /> <span className="max-md:hidden">Параметры</span>
             </Button>
-            <ModalSheet size="lg" testId="schedule-params-drawer">
+            <ModalSheet size="lg" className="rounded-xl sm:max-w-[min(52rem,calc(100vw-2rem))]" testId="schedule-params-drawer">
                       <Modal.Header>
                         <Modal.Heading className="text-lg font-semibold">Параметры</Modal.Heading>
                       </Modal.Header>
@@ -666,7 +691,7 @@ export function ScheduleSection({
   );
   // Черновик без права правки — кнопок нет, пустой полосы тоже.
   const toolbarStrip = s.canEdit && (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-b border-neutral-200 px-6 py-3">{toolbar}</div>
+    <div data-float className={'flex shrink-0 flex-wrap items-center justify-end gap-3 px-6 py-3 ' + FLOAT_BAR}>{toolbar}</div>
   );
 
   return (
@@ -675,7 +700,14 @@ export function ScheduleSection({
           «На согласование», председателю ГСК — «Вернуть» и «Утвердить». Значка «На согласовании» нет: кому нужно
           действовать, тому жёлтая точка на вкладке «Расписание». */}
       {/* «Закрыть протокол» — в нижней полосе, только когда закрыть можно ✳ (01.12.2026: значков и «Протокола» нет). */}
-      {s.status === 'final' && (
+      {s.finalDue && (
+        <PageFooter>
+          <Button variant="primary" className="rounded-xl" isDisabled={busy} onPress={() => void run(() => startFinalDraw(tournamentId))} data-testid="schedule-draw-final">
+            <Shuffle size={16} /> Жеребьёвка финала
+          </Button>
+        </PageFooter>
+      )}
+      {s.status === 'final' && !s.finalDue && (
         <PageFooter>
           <ProtocolClose tournamentId={tournamentId} rev={rev} onChanged={refresh} />
         </PageFooter>

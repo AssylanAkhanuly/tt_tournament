@@ -22,9 +22,13 @@ export const GROUP_SIZES = [4, 6, 8] as const;
 /** Настройки «Подгрупп и финала» ✳ (30.12.2026): сколько подгрупп, сколько выходит, чем играется финал. */
 export const POOL_COUNTS = Array.from({ length: 15 }, (_, i) => i + 2);
 export const POOL_ADVANCE = [4, 8] as const;
+/** По сколько человек тянут карты ✳ (30.12.2026); 0 — все этого места. */
+export const DRAW_POTS = [4, 8, 16, 0] as const;
 export const FINAL_FORMATS = ['single_elimination', 'double_elimination'] as const;
 
 /** Система и её настройки — то, от чего зависит сетка. */
+/** Состав, который войдёт в расписание: сколько всего, сколько из них без рейтинга и сколько заявлено (`entered` больше `total` — ждут врача). */
+export type Squad = { total: number; unrated: number; entered: number };
 export type BracketSettings = {
   format: TournamentFormat;
   groupSize: number;
@@ -36,6 +40,9 @@ export type BracketSettings = {
   /** Играются ли места ниже 4-го и матч за 3-е. */
   playPlaces: boolean;
   thirdPlace: boolean;
+  /** Жеребьёвка групп ✳ (30.12.2026): какие места тянут картой (2 … размер группы, 0 — без рейтинга) и по сколько человек (0 — весь ряд). */
+  drawPlaces: number[];
+  drawPot: number;
 };
 
 /** Разряд турнира: id его страницы, вид, пол и состояние. */
@@ -189,6 +196,8 @@ export type TournamentParticipant = {
   name: string;
   /** Фото; нет — на экране заглушка-силуэт. */
   avatar: string | null;
+  /** Снимок по пояс без фона — для карточки. */
+  figure: string | null;
   absent: boolean;
   /** Рейтинг до турнира и изменение за него; у неучтённого турнира — null. */
   ratingBefore: number | null;
@@ -279,6 +288,8 @@ type Raw = {
   is_rating: boolean;
   group_size: number;
   pool_count?: number;
+  draw_places?: number[];
+  draw_pot?: number;
   pool_advance?: number;
   final_format?: BracketSettings['finalFormat'];
   lower_final?: boolean;
@@ -315,6 +326,7 @@ type RawParticipant = {
   rating_before: string | null;
   rating_change: string | null;
   profile?: { region: string; sex: string; birth_year: number | null } | null;
+  figure?: string | null;
 };
 
 const toSummary = (t: Raw): TournamentSummary => ({
@@ -356,6 +368,8 @@ const toSummary = (t: Raw): TournamentSummary => ({
   isRating: t.is_rating,
   groupSize: t.group_size,
   poolCount: t.pool_count ?? 4,
+  drawPlaces: t.draw_places ?? [],
+  drawPot: t.draw_pot ?? 4,
   poolAdvance: t.pool_advance ?? 4,
   finalFormat: t.final_format ?? 'double_elimination',
   lowerFinal: t.lower_final ?? false,
@@ -413,6 +427,8 @@ const bracketBody = (b: BracketSettings) => ({
   lower_final: b.lowerFinal,
   play_places: b.playPlaces,
   no_third_place_match: !b.thirdPlace,
+  draw_places: b.drawPlaces,
+  draw_pot: b.drawPot,
 });
 
 const noon = (day: string) => {
@@ -477,6 +493,7 @@ export async function fetchParticipants(id: string): Promise<TournamentParticipa
     userId: p.user.id,
     name: p.user.name,
     avatar: p.user.avatar,
+    figure: p.figure ?? null,
     absent: p.is_absent,
     ratingBefore: num(p.rating_before),
     ratingChange: num(p.rating_change),
@@ -879,7 +896,7 @@ export function useRefereePage(id: string, page: RefereePageData | null) {
 export type SchedulePerson = { id: string; name: string; avatar?: string | null; members?: { id: string; name: string; avatar: string | null }[] };
 /** Игровой день ✳ (30.10.2026): дата `ГГГГ-ММ-ДД` и часы `ЧЧ:ММ` — у каждого свои. */
 export type PlayDay = { date: string; start: string; end: string };
-export type ScheduleSettings = { tables: number; matchMinutes: number; days: PlayDay[]; noTableReferees: boolean };
+export type ScheduleSettings = { tables: number; matchMinutes: number; days: PlayDay[] };
 export type ScheduledMatch = {
   /** Матч плей-офф — с отрицательным номером ✳ (30.11.2026): у матчей групп и сетки свои счётчики. */
   id: number;
@@ -964,6 +981,14 @@ export type Schedule = {
   matches: ScheduledMatch[];
   /** Судьи стола — кого можно поставить на матч. */
   referees: SchedulePerson[];
+  /** Идёт жеребьёвка групп ✳ (30.12.2026) — у того, кто собирает расписание; иначе null. */
+  draw: GroupDraw | null;
+  /** Группы черновика собраны жребием. */
+  drawn: boolean;
+  /** Подгруппы сыграны — пора тянуть финал. */
+  finalDue: boolean;
+  /** Состав для сборки расписания ✳ (31.12.2026) — у того, кто его собирает, пока расписания нет. */
+  squad: Squad | null;
   /** Участники, которых нет в черновике ✳ 27.12.2026: добавлены после сборки и не допущены врачом. */
   leftOut: { missing: SchedulePerson[]; waiting: SchedulePerson[] };
   /** Способ ✳ (03.11.2026): «» — не выбран, «manual» — результаты вручную, без расписания. */
@@ -987,6 +1012,26 @@ export type Schedule = {
   ratingChanges: RatingChange[];
 };
 
+/** Экран жеребьёвки: кто тянет, сколько карт перед каждым, группы или сетка — как стоят. */
+export type GroupDraw = {
+  /** Состав турнира поменялся после начала — продолжить нельзя. */
+  stale: boolean;
+  done: boolean;
+  /** Группы, подгруппы, места сетки или финала после подгрупп. */
+  kind: 'groups' | 'pools' | 'bracket' | 'final';
+  /** Что тянут: «2-е место в группе», «Посев 5–8». */
+  heading: string | null;
+  /** Подпись на карте: «Группа», «Подгруппа», «Позиция». */
+  card: string;
+  /** Сколько ещё не на местах. */
+  left: number;
+  queue: (SchedulePerson & { region: string; rating: number | null; cards: number })[];
+  last: string | null;
+  groups: { name: string; players: (SchedulePerson & { region: string })[] }[];
+  /** Сетка частями: позиция листа и кто на ней; `bye` — соперника не будет. */
+  bracket: { title: string; slots: { position: number; player: (SchedulePerson & { region: string }) | null; bye: boolean }[] }[];
+};
+
 /** Изменение рейтинга участника по турниру: было, изменение, стало. */
 export type RatingChange = { player: SchedulePerson; before: number; delta: number; after: number };
 
@@ -1007,7 +1052,7 @@ export type ManualMatch = {
 type RawSchedule = Omit<
   Schedule,
   | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'canEnter' | 'canCall' | 'noTableReferees' | 'settings' | 'matches' | 'canManual' | 'canBuild'
-  | 'leftOut' | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
+  | 'leftOut' | 'squad' | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
   discipline?: Discipline;
   can_approve?: boolean;
@@ -1019,7 +1064,11 @@ type RawSchedule = Omit<
   can_enter?: boolean;
   can_call?: boolean;
   no_table_referees?: boolean;
+  draw?: GroupDraw | null;
+  drawn?: boolean;
+  final_due?: boolean;
   left_out?: Schedule['leftOut'];
+  squad?: Squad | null;
   games_to_win: number;
   can_finish: boolean;
   can_unfinish?: boolean;
@@ -1058,7 +1107,6 @@ const toSchedule = (r: RawSchedule): Schedule => ({
     tables: r.settings.tables,
     matchMinutes: r.settings.match_minutes,
     days: r.settings.days,
-    noTableReferees: r.no_table_referees ?? false,
   },
   groups: r.groups,
   matches: r.matches.map((m) => ({
@@ -1082,7 +1130,11 @@ const toSchedule = (r: RawSchedule): Schedule => ({
     noReferee: m.no_referee ?? false,
   })),
   referees: r.referees,
+  draw: r.draw ?? null,
+  drawn: r.drawn ?? false,
+  finalDue: r.final_due ?? false,
   leftOut: r.left_out ?? { missing: [], waiting: [] },
+  squad: r.squad ?? null,
   mode: r.mode ?? '',
   canManual: r.can_manual,
   canBuild: r.can_build,
@@ -1109,16 +1161,23 @@ export async function fetchSchedule(id: string): Promise<Schedule> {
 /** Сформировать черновик заново по параметрам. */
 export async function buildSchedule(id: string, s: ScheduleSettings): Promise<Schedule> {
   return toSchedule(
-    await send<RawSchedule>(scheduleUrl(id, 'build/'), 'POST', {
-      tables: s.tables,
-      match_minutes: s.matchMinutes,
-      days: s.days,
-      no_table_referees: s.noTableReferees,
-    }),
+    await send<RawSchedule>(scheduleUrl(id, 'build/'), 'POST', settingsBody(s)),
   );
 }
 
 /** Перенести игрока в другую группу — пары и время пересчитываются. */
+const settingsBody = (s: ScheduleSettings) => ({ tables: s.tables, match_minutes: s.matchMinutes, days: s.days });
+const drawAct = async (id: string, body: Record<string, unknown>) => toSchedule(await send<RawSchedule>(scheduleUrl(id, 'draw/'), 'POST', body));
+/** Жеребьёвка групп ✳ (30.12.2026): начать с параметрами расписания, открыть карту, дотянуть за оставшихся, отменить. */
+export const startDraw = (id: string, s: ScheduleSettings) => drawAct(id, { act: 'start', ...settingsBody(s) });
+export const pickCard = (id: string, userId: string, card: number) => drawAct(id, { act: 'pick', user_id: userId, card });
+export const drawRest = (id: string) => drawAct(id, { act: 'rest' });
+export const startFinalDraw = (id: string) => drawAct(id, { act: 'start' });
+export const seatFinal = (id: string) => drawAct(id, { act: 'seat' });
+export const dropDraw = (id: string) => drawAct(id, { act: 'drop' });
+/** Черновик — прочь: снова на выборе системы, жребий тоже. */
+export const resetSchedule = async (id: string) => toSchedule(await send<RawSchedule>(scheduleUrl(id, 'reset/'), 'POST'));
+
 export async function moveScheduledPlayer(id: string, userId: string, groupId: number): Promise<Schedule> {
   return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'move/'), 'POST', { user_id: userId, group_id: groupId }));
 }
@@ -1374,6 +1433,22 @@ export async function setTournamentBracket(id: string, bracket: BracketSettings)
   return toSummary(body as Raw);
 }
 
+/** Параметры расписания до сборки ✳ (30.12.2026): «Сведения» и шаги мастера; уходит только изменённое — дни без правки идут за датами турнира. */
+export async function saveScheduleSettings(id: string, next: ScheduleSettings, was: ScheduleSettings): Promise<void> {
+  const body = {
+    ...(next.tables !== was.tables ? { schedule_tables: next.tables } : {}),
+    ...(next.matchMinutes !== was.matchMinutes ? { schedule_match_minutes: next.matchMinutes } : {}),
+    ...(JSON.stringify(next.days) !== JSON.stringify(was.days) ? { schedule_days: next.days } : {}),
+  };
+  if (!Object.keys(body).length) return;
+  const res = await fetch(`/api/tournaments/${id}/update/`, {
+    method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (res.ok) return;
+  const first = Object.values(((await res.json().catch(() => ({}))) ?? {}) as Record<string, unknown>).flat()[0];
+  throw new Error(typeof first === 'string' ? first : 'Не сохранено (' + res.status + ')');
+}
+
 /** Спортсмен на экране заявки: кандидат или уже заявленный. */
 export type ApplicationAthlete = {
   id: string;
@@ -1391,7 +1466,7 @@ export type ApplicationAthlete = {
   medical?: { required: boolean; status: string; note: string };
   /** Годовой взнос ✳ (09.12.2026, TZ §9.2) — только в кандидатах турнира с флагом «годовой взнос» и заданным взносом
    *  года: `paid` · `review` (квитанция на проверке) · `unpaid`. Нет — взнос не требуется. */
-  fee?: 'paid' | 'review' | 'unpaid';
+  fee?: 'paid' | 'review' | 'unpaid' | 'free';
   feeYear?: number;
 };
 
@@ -1405,7 +1480,7 @@ type RawAthlete = {
   avatar?: string | null;
   members?: ApplicationAthlete['members'];
   medical?: { required: boolean; status: string; note: string };
-  fee?: 'paid' | 'review' | 'unpaid';
+  fee?: 'paid' | 'review' | 'unpaid' | 'free';
   fee_year?: number;
 };
 

@@ -12,9 +12,12 @@
 import {
   cutPlan, doubleEliminationPlan, doubleEliminationSize, olympicPlan, placesOf, slotsOf, type PlanMatch, type SheetOptions, type Source,
 } from './doubleElimPlan';
+import { openBracket, seatedAt } from './bracketDraw';
 import { playoffDraw, seedOrder } from './playoffDraw';
 
-export type PoolsOptions = SheetOptions & { pools: number; advance: number; finalFormat: string; lowerFinal: boolean };
+export type PoolsOptions = SheetOptions & { pools: number; advance: number; finalFormat: string; lowerFinal: boolean;
+  /** Подгруппы по жребию — номерами по силе; нет — змейкой. */ split?: number[][];
+  /** Финал тянут жребием: до него места — по силе, как их ставит жеребьёвка (`bracketDraw.ts`). */ finalDraw?: boolean };
 
 /** Сколько выходит из подгруппы: на двоих второй шанс листа ничего не решал бы (первые два места — финалисты верхней). */
 export const POOL_ADVANCE = [4, 8] as const;
@@ -75,29 +78,42 @@ export const poolSplit = <T,>(list: T[], pools: number): T[][] => {
   return out;
 };
 
-/** План целиком и кто на какой позиции: `seat(k)` — номер участника по силе (с нуля), `null` — позиция пуста. */
-export function poolsPlan(entries: number, o: PoolsOptions): { plan: PlanMatch[]; seat: (position: number) => number | null } {
-  const wrong = poolsError(entries, o);
-  if (wrong) throw new Error(wrong);
-  const split = poolSplit(Array.from({ length: entries }, (_, i) => i), o.pools);
-  const size = doubleEliminationSize(Math.max(...split.map((g) => g.length)));
-  const seeds = seedOfPosition(size);
+/** Лист финала за первые места: план и позиции сверху вниз. */
+export function finalSheet(o: Pick<PoolsOptions, 'pools' | 'advance' | 'finalFormat' | 'third' | 'places'>): { plan: PlanMatch[]; slots: (number | null)[] } {
+  const q = o.pools * o.advance;
+  if (o.finalFormat === 'double_elimination') return { plan: doubleEliminationPlan(doubleEliminationSize(q), o), slots: slotsOf(doubleEliminationSize(q)) };
+  const n = 2 ** Math.ceil(Math.log2(q));
+  return { plan: olympicPlan(n, o), slots: Array.from({ length: n }, (_, i) => i + 1) };
+}
+
+/** Лист подгруппы: что играется и кто выходит — место и встреча, победитель или проигравший которой его занимает. */
+export type PoolExit = { place: number; n: number; how: 'winner' | 'loser' };
+function poolSheet(size: number, o: Pick<PoolsOptions, 'advance' | 'lowerFinal'>) {
   const a = o.advance;
   const deep = o.lowerFinal ? 2 * a : a;
   const band = (place: number) => (place <= a ? 0 : place <= deep ? 1 : 2);
-
   const sheet = doubleEliminationPlan(size);
   // Встреча, которая решает только порядок среди вышедших (или среди выбывших), не играется.
   const spans = placesOf(sheet);
   const kept = cutPlan(sheet, (n) => band(spans.get(n)![0]) === band(spans.get(n)![1]));
-  // Кто выходит: место в подгруппе и встреча, победитель или проигравший которой его занимает.
-  const exits: { place: number; n: number; how: 'winner' | 'loser' }[] = kept.flatMap((m) => [
+  const exits: PoolExit[] = kept.flatMap((m) => [
     ...(m.winnerPlace !== null ? [{ place: m.winnerPlace, n: m.n, how: 'winner' as const }] : []),
     ...(m.loserPlace !== null ? [{ place: m.loserPlace, n: m.n, how: 'loser' as const }] : []),
   ]).sort((x, y) => x.place - y.place || x.n - y.n);
-  const through = (b: number) => exits.filter((e) => band(e.place) === b);
+  return { deep, band, kept, through: (b: number) => exits.filter((e) => band(e.place) === b) };
+}
+/** План целиком и кто на какой позиции: `seat(k)` — номер участника по силе (с нуля), `null` — позиция пуста. */
+export function poolsPlan(entries: number, o: PoolsOptions): { plan: PlanMatch[]; seat: (position: number) => number | null } {
+  const wrong = poolsError(entries, o);
+  if (wrong) throw new Error(wrong);
+  const split = o.split ?? poolSplit(Array.from({ length: entries }, (_, i) => i), o.pools);
+  const size = doubleEliminationSize(Math.max(...split.map((g) => g.length)));
+  const seeds = seedOfPosition(size);
+  const a = o.advance;
+  const { deep, band, kept, through } = poolSheet(size, o);
   const source = (g: number, e: { n: number; how: 'winner' | 'loser' }): Source => (e.how === 'winner' ? { winner: (g + 1) * STEP + e.n } : { loser: (g + 1) * STEP + e.n });
 
+  const q = o.pools * a;
   const out: PlanMatch[] = [];
   const addPools = (base: number) => {
     for (let g = 0; g < o.pools; g++) {
@@ -108,9 +124,13 @@ export function poolsPlan(entries: number, o: PoolsOptions): { plan: PlanMatch[]
     }
   };
 
-  const join = (plan: PlanMatch[], slots: (number | null)[], b: number, shift: number) => {
-    const draw = alignDraw(playoffDraw(Array(o.pools).fill(a), a), slots);
-    const at = new Map(slots.flatMap((p, i) => (p === null ? [] : [[p, draw[i]] as const])));
+  const join = (plan: PlanMatch[], slots: (number | null)[], b: number, shift: number, each = a) => {
+    const drawn = b === 0 && o.finalDraw;
+    const draw = drawn ? [] : alignDraw(playoffDraw(Array(o.pools).fill(each), each), slots);
+    const at = drawn
+      ? new Map([...seatedAt(openBracket(Array.from({ length: q }, (_, i) => ({ id: String(i), region: '', power: i })), { slots, places: [] }))]
+        .map(([p, i]) => [p, [i % o.pools, Math.floor(i / o.pools) + 1] as const]))
+      : new Map(slots.flatMap((p, i) => (p === null ? [] : [[p, draw[i]] as const])));
     const list = through(b);
     const move = (s: Source): Source => {
       if ('winner' in s) return { winner: s.winner + shift };
@@ -120,18 +140,17 @@ export function poolsPlan(entries: number, o: PoolsOptions): { plan: PlanMatch[]
     };
     out.push(...plan.map((m) => ({ ...m, n: m.n + shift, a: move(m.a), b: move(m.b) })));
   };
-  const q = o.pools * a;
-  const olympic = (from: number, opts: SheetOptions) => {
-    const n = 2 ** Math.ceil(Math.log2(q));
+  const olympic = (from: number, count: number, opts: SheetOptions) => {
+    const n = 2 ** Math.ceil(Math.log2(count));
     return { plan: olympicPlan(n, opts, from), slots: Array.from({ length: n }, (_, i) => i + 1) };
   };
-  const final = o.finalFormat === 'double_elimination'
-    ? { plan: doubleEliminationPlan(doubleEliminationSize(q), o), slots: slotsOf(doubleEliminationSize(q)) }
-    : olympic(1, o);
+  const final = finalSheet(o);
   join(final.plan, final.slots, 0, 0);
   if (o.lowerFinal) {
-    const low = olympic(q + 1, { third: true, places: true });
-    join(low.plan, low.slots, 1, Math.max(...final.plan.map((m) => m.n)));
+    // Лист подгруппы может быть короче двух выходов (выходят 8, лист на 12) ✳ (31.12.2026): в нижний финал идут те, кто есть.
+    const each = through(1).length;
+    const low = olympic(q + 1, o.pools * each, { third: true, places: true });
+    join(low.plan, low.slots, 1, Math.max(...final.plan.map((m) => m.n)), each);
   }
   addPools(Math.max(...[...placesOf(final.plan).values()].map(([, hi]) => hi), o.lowerFinal ? 2 * q : q));
   return {

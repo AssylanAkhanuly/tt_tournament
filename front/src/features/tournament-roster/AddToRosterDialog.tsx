@@ -7,18 +7,19 @@
    в подвале окна, а не у каждой строки.
    - Спортсмены — один шаг: отмечаем в выдаче одного или нескольких и
      «Добавить (N)».
-   - Судья — два шага: «Выбор» (один человек) → «Далее» → «Должность»: главный
-     судья, заместитель, главный секретарь — по одному на турнир (занятые
-     недоступны и подписаны, кем заняты), судей стола — сколько угодно.
+   - Судьи — два шага: «Выбор» (сколько нужно сразу ✳ 31.12.2026, просьба владельца
+     продукта) → «Далее» → «Должность»: у каждого своя, сначала — судья стола; главный
+     судья, заместитель, главный секретарь, врач — по одному на турнир (занятые и уже
+     отданные соседу недоступны и подписаны, кем заняты).
    Править состав может председатель ГСК и администратор федерации — остальным
    сервер ответит 403. */
 
 import { Avatar, Button, Description, Label, ListBox, Modal, SearchField, Spinner, useOverlayState } from '@heroui/react';
-import { Check, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import {
-  PositionPicker,
+  REFEREE_POSITIONS,
   addToRoster,
   fetchCandidates,
   type RefereePosition,
@@ -26,9 +27,12 @@ import {
   type RosterRole,
 } from '@/entities/tournament';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
+import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { Picker } from '@/shared/ui/Picker';
+import { Stepper } from '@/shared/ui/Stepper';
 
 
-const TITLE: Record<RosterRole, string> = { player: 'Добавить спортсменов', referee: 'Добавить судью' };
+const TITLE: Record<RosterRole, string> = { player: 'Добавить спортсменов', referee: 'Добавить судей' };
 
 /** Выдача поиска с задержкой: запрос — когда ввод замер, а не на каждую букву. */
 function useCandidates(tournamentId: string, role: RosterRole, q: string, open: boolean, tick: number) {
@@ -50,36 +54,6 @@ function useCandidates(tournamentId: string, role: RosterRole, q: string, open: 
   }, [tournamentId, role, q, open, key]);
 
   return { list: state?.list ?? null, error: state?.error ?? null };
-}
-
-/** Трекер шагов: номер в кружке, подпись, линия между шагами. Пройденный — с
- *  галочкой, текущий — залит. Свой на Tailwind: готового степпера в HeroUI v3
- *  нет (проверено по списку компонентов, 28.10.2026). */
-function Steps({ steps, current }: { steps: string[]; current: number }) {
-  return (
-    <ol className="m-0 flex list-none items-center gap-2 p-0" data-testid="roster-steps">
-      {steps.map((s, i) => (
-        <li key={s} className="flex items-center gap-2" aria-current={i === current ? 'step' : undefined}>
-          {i > 0 && <span className={'h-px w-8 ' + (i <= current ? 'bg-brand-600' : 'bg-neutral-200')} />}
-          <span
-            className={
-              'flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold ' +
-              (i < current
-                ? 'bg-brand-600 text-white'
-                : i === current
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-neutral-100 text-neutral-500')
-            }
-          >
-            {i < current ? <Check size={13} /> : i + 1}
-          </span>
-          <span className={'text-[13px] ' + (i === current ? 'font-semibold text-neutral-900' : 'text-neutral-500')}>
-            {s}
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
 }
 
 export function AddToRosterDialog({
@@ -105,7 +79,7 @@ export function AddToRosterDialog({
       setStep(0);
       setQ('');
       setSelected(new Set());
-      setPosition(null);
+      setPositions({});
       setError(null);
     },
   });
@@ -113,7 +87,7 @@ export function AddToRosterDialog({
   const [q, setQ] = useState('');
   const [tick, setTick] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [position, setPosition] = useState<RefereePosition | null>(null);
+  const [positions, setPositions] = useState<Record<string, RefereePosition>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const found = useCandidates(tournamentId, role, q, state.isOpen, tick);
@@ -121,11 +95,24 @@ export function AddToRosterDialog({
   const [picked, setPicked] = useState<Map<string, RosterCandidate>>(new Map());
 
 
+  const positionOf = (id: string): RefereePosition => positions[id] ?? 'referee';
+  /** Должности для человека: единственные, занятые в турнире или отданные соседу по списку, — недоступны. */
+  const positionsFor = (id: string) =>
+    REFEREE_POSITIONS.map((p) => {
+      const other = [...selected].find((o) => o !== id && positionOf(o) === p.id);
+      const by = p.single ? (taken.find((t) => t.position === p.id)?.name ?? (other && picked.get(other)?.name)) : undefined;
+      return { id: p.id, label: by ? `${p.label} — занято: ${by}` : p.label, isDisabled: !!by };
+    });
+
   async function submit() {
     setBusy(true);
     setError(null);
     try {
-      for (const id of selected) await addToRoster(tournamentId, role, id, position ?? undefined);
+      // Добавленные уходят из окна сразу: отказ на третьем не заставит добавлять первых двух заново.
+      for (const id of selected) {
+        await addToRoster(tournamentId, role, id, referee ? positionOf(id) : undefined);
+        setSelected((now) => new Set([...now].filter((o) => o !== id)));
+      }
       onAdded();
       setTick((t) => t + 1);
       state.close();
@@ -137,8 +124,6 @@ export function AddToRosterDialog({
     }
   }
 
-  const person = [...selected].map((id) => picked.get(id)).find(Boolean);
-
   return (
     // Кнопка — внутри `Modal`: это его триггер.
     <Modal state={state}>
@@ -146,12 +131,16 @@ export function AddToRosterDialog({
         <UserPlus size={16} /> Добавить
       </Button>
       <ModalSheet size="md" className="rounded-xl" testId="roster-dialog" tall>
-            <Modal.Header className="flex flex-col items-start gap-3">
+            <Modal.Header>
               <Modal.Heading className="text-lg font-semibold">{TITLE[role]}</Modal.Heading>
-              {steps.length > 1 && <Steps steps={steps} current={step} />}
             </Modal.Header>
 
-            <Modal.Body className="flex flex-col gap-3">
+            <Modal.Body className="flex flex-col gap-3 pt-3">
+              {steps.length > 1 && (
+                <div className="mx-auto mb-2 w-full max-w-56 shrink-0">
+                  <Stepper steps={steps} current={step} onPick={setStep} testId="roster-steps" />
+                </div>
+              )}
               {step === 0 ? (
                 <>
                   <SearchField aria-label="Поиск учёток" value={q} onChange={setQ} autoFocus>
@@ -171,7 +160,7 @@ export function AddToRosterDialog({
                     ) : (
                       <ListBox
                         aria-label="Учётки"
-                        selectionMode={referee ? 'single' : 'multiple'}
+                        selectionMode="multiple"
                         selectedKeys={selected}
                         onSelectionChange={(keys) => {
                           const next = new Set([...(keys as Set<string | number>)].map(String));
@@ -213,14 +202,26 @@ export function AddToRosterDialog({
                   </div>
                 </>
               ) : (
-                <>
-                  {person && (
-                    <p className="text-[13px] text-neutral-600">
-                      <span className="font-medium text-neutral-900">{person.name}</span>
-                    </p>
-                  )}
-                  <PositionPicker value={position} onChange={setPosition} taken={taken} />
-                </>
+                <ul className="m-0 flex list-none flex-col p-0" data-testid="roster-positions">
+                  {[...selected].map((id) => {
+                    const c = picked.get(id)!;
+                    return (
+                      <li key={id} className="flex items-center gap-3 border-b border-sky-950/10 py-2.5 last:border-0 max-md:flex-wrap" data-testid="roster-position-row" data-name={c.name}>
+                        <PersonAvatar name={c.name} src={c.avatar} id={c.id} />
+                        <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium">{c.name}</span>
+                        <Picker
+                          label={'Должность: ' + c.name}
+                          value={positionOf(id)}
+                          options={positionsFor(id)}
+                          onChange={(v) => setPositions((m) => ({ ...m, [id]: v as RefereePosition }))}
+                          isDisabled={busy}
+                          className="w-64 min-w-0 shrink-0 max-md:w-full"
+                          testId="roster-position"
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
 
               {error && (
@@ -244,17 +245,17 @@ export function AddToRosterDialog({
                   onPress={() => setStep(1)}
                   data-testid="roster-next"
                 >
-                  Далее
+                  {selected.size <= 1 ? 'Далее' : `Далее (${selected.size})`}
                 </Button>
               ) : (
                 <Button
                   variant="primary"
                   className="rounded-xl"
-                  isDisabled={selected.size === 0 || (referee && !position) || busy}
+                  isDisabled={selected.size === 0 || busy}
                   onPress={() => void submit()}
                   data-testid="roster-submit"
                 >
-                  {referee || selected.size <= 1 ? 'Добавить' : `Добавить (${selected.size})`}
+                  {selected.size <= 1 ? 'Добавить' : `Добавить (${selected.size})`}
                 </Button>
               )}
             </Modal.Footer>

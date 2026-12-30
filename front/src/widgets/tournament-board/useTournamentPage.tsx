@@ -9,7 +9,7 @@
    сюда она не попадает, и ветвлений по ролям здесь нет. */
 
 import { useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useSession } from '@/entities/session';
 import {
@@ -68,6 +68,9 @@ export function useTournamentPage({
   observe?: boolean;
 }) {
   const tournament = useTournament(id);
+  // Разряды правят администратор и председатель ГСК, пока турнир идёт; после правки раздел перечитывается.
+  const [edited, setEdited] = useState(0);
+  const editsEvents = (cabinet === 'gsk' || cabinet === 'dashboard') && !readOnly && !observe && !['finished', 'cancelled'].includes(tournament.data?.status ?? 'finished');
   // Подпункты разделов — из адреса; число ждущих заявок — значок у «Заявок»
   // (только где «Судьи» есть: главному судье сервер заявки не отдаёт).
   const params = useSearchParams();
@@ -114,8 +117,8 @@ export function useTournamentPage({
         {tournament.error}
       </p>
     ) : (
-      <WithEvents t={tournament.data} shared={section === 'referees' || section === 'my-table'}>
-        <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} playersReadOnly={playersReadOnly} observe={observe} paramsExtra={paramsExtra} />
+      <WithEvents t={tournament.data} shared={section === 'referees' || section === 'my-table'} onEdited={editsEvents ? () => { tournament.reload(); setEdited((n) => n + 1); } : undefined}>
+        <TournamentSection key={edited} id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} playersReadOnly={playersReadOnly} observe={observe} paramsExtra={paramsExtra} />
       </WithEvents>
     ),
   };

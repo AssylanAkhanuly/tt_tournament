@@ -13,7 +13,7 @@
 
 import { Button, Chip, Dropdown, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField, Tooltip } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
-import { ChevronDown, ChevronRight, Lock, MapPin, Trophy, Users } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronRight, Lock, MapPin, Trophy, Users } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pagination } from 'swiper/modules';
@@ -23,9 +23,11 @@ import 'swiper/css/pagination';
 
 import {
   bracketFacts,
+  bracketOf,
   bracketRows,
+  fitBracket,
+  CHOOSABLE_FORMATS,
   FORMAT_LABEL,
-  sameBracket,
   LEVEL_LABEL,
   SEX_LABEL,
   DISCIPLINE_LABEL,
@@ -33,8 +35,10 @@ import {
   maxWins,
   sexesOf,
   winsLabel,
+  withFormat,
   STATUS_LABEL,
   placeLabel,
+  saveScheduleSettings,
   updateAdmission,
   updateTournament,
   useApplicantKinds,
@@ -51,7 +55,6 @@ import {
 } from '@/entities/tournament';
 import { PlaceSelect, infoOf } from '@/features/tournament-info';
 import { CancelledNote, CancelPostpone } from '@/features/tournament-cancel';
-import { EventsDialog } from '@/features/tournament-create';
 import { PublicationBar } from '@/features/tournament-publication';
 import { eventLabel } from '@/shared/lib/events';
 import { SideCard } from '@/shared/ui/SideCard';
@@ -65,6 +68,7 @@ import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
 import { RatingPlayerCard, type RatingCardData } from '@/widgets/rating';
 
 import { KzMap } from './KzMap';
+import { ScheduleParams } from './ScheduleParams';
 
 const CARD = 'rounded-[24px] bg-white';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -232,16 +236,17 @@ function Dates({ t, onPick, error, readOnly = false }: { t: TournamentSummary; o
 const NO_KIND = 'none';
 const LEVELS = Object.keys(LEVEL_LABEL) as TournamentLevel[];
 /** Число с «−» / «+» по краям — один вид на все числовые параметры. */
-function Stepper({ label, value, onChange, min, max, testId }: {
+function Stepper({ label, value, onChange, min, max, testId, isDisabled = false }: {
   label: string;
   value: number | null;
   onChange: (v: number | null) => void;
   min: number;
   max: number;
   testId: string;
+  isDisabled?: boolean;
 }) {
   return (
-    <NumberField aria-label={label} value={value ?? Number.NaN} onChange={(v) => onChange(Number.isNaN(v) ? null : v)} minValue={min} maxValue={max} className="w-32">
+    <NumberField aria-label={label} value={value ?? Number.NaN} onChange={(v) => onChange(Number.isNaN(v) ? null : v)} minValue={min} maxValue={max} isDisabled={isDisabled} className="w-32">
       <NumberField.Group className="h-8 rounded-xl">
         <NumberField.DecrementButton aria-label={'Уменьшить: ' + label} />
         <NumberField.Input className="text-center text-[13px]" placeholder="—" data-testid={testId} />
@@ -337,11 +342,12 @@ function RatingInput({ label, value, onChange, isDisabled, testId }: {
 /** Разделы параметров ✳ 17.12.2026 (просьба владельца продукта: «показать лучше»; образец — «Event settings — Untitled
     UI», Jordan Hughes, dribbble.com/shots/26468149): слева списком — значок, название и коротко выбранное (данные, не
     пояснения), справа — поля раздела строками «подпись слева, поле справа». Прежде — две страницы точками в углу. */
-type ParamsPage = 'general' | 'players' | 'place';
+type ParamsPage = 'general' | 'players' | 'place' | 'schedule';
 const PARAM_PAGES: { id: ParamsPage; label: string; icon: ReactNode }[] = [
   { id: 'general', label: 'Турнир', icon: <Trophy size={18} /> },
   { id: 'players', label: 'Участники', icon: <Users size={18} /> },
   { id: 'place', label: 'Место и даты', icon: <MapPin size={18} /> },
+  { id: 'schedule', label: 'Расписание', icon: <CalendarClock size={18} /> },
 ];
 
 /** Параметры — правка только на месте ✳ (23.11.2026; с 24.11.2026 без
@@ -355,10 +361,7 @@ const PARAM_PAGES: { id: ParamsPage; label: string; icon: ReactNode }[] = [
     только видны, допуск — в «Настройках» «Спортсменов», даты — календарём);
     допуск после первой заявки неактивен. Город — и щелчком по карте. Карточка тянется на высоту
     левой колонки. */
-/** Все разряды турнира строкой ✳ 30.12.2026. */
-const labelsOf = (t: TournamentSummary) => t.events.map(eventLabel).join(' · ') || DISCIPLINE_LABEL[t.discipline];
-
-function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSummary; onSaved: () => void; readOnly?: boolean; extra?: ParamRow[] }) {
+function Params({ t, s, onSaved, readOnly = false, extra = [] }: { t: TournamentSummary; s: Schedule | null; onSaved: () => void; readOnly?: boolean; extra?: ParamRow[] }) {
   const templates = useTemplates();
   const kinds = useApplicantKinds();
   const saved = useMemo(() => infoOf(t), [t]);
@@ -381,23 +384,30 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     setBaseAdm(savedAdm);
     setAdm(savedAdm);
   }
+  // Параметры расписания ✳ (30.12.2026, просьба владельца продукта): те же, что в шагах «Расписания»; сформировано — только видны.
+  const plan = s && s.mode !== 'manual' && t.format !== 'manual' ? s.settings : null;
+  const [timing, setTiming] = useState(plan);
+  const [baseTiming, setBaseTiming] = useState(plan);
+  if (baseTiming !== plan) {
+    setBaseTiming(plan);
+    setTiming(plan);
+  }
+  const formed = t.scheduleDraft || (!!s && s.status !== 'none');
+  const timingDirty = JSON.stringify(timing) !== JSON.stringify(plan);
   const infoDirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const admDirty = JSON.stringify(adm) !== JSON.stringify(savedAdm);
-  const dirty = infoDirty || admDirty;
+  const dirty = infoDirty || admDirty || timingDirty;
   const locked = t.admissionLocked;
   const setA = <K extends keyof Admission>(k: K, v: Admission[K]) => setAdm((a) => ({ ...a, [k]: v }));
   const set = <K extends keyof TournamentInfo>(k: K, v: TournamentInfo[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const manual = t.format === 'manual';
-  // Черновик расписания собран по прежней системе — сохранение его снимет: сначала спросить ✳ (30.12.2026).
-  const [asking, setAsking] = useState(false);
-  const dropsDraft = t.scheduleDraft && !sameBracket(draft, saved);
   const save = async () => {
-    setAsking(false);
     setBusy(true);
     setError(null);
     try {
       if (infoDirty) await updateTournament(t.id, { ...draft, name: draft.name.trim(), venue: draft.venue.trim() });
       if (admDirty) await updateAdmission(t.id, adm);
+      if (timing && plan) await saveScheduleSettings(t.id, timing, plan);
       onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -412,7 +422,12 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   );
   const limit = (n: number | null) => (n === null ? 'Без ограничения' : String(n));
   const applicants = t.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—';
-  const editRows: Record<ParamsPage, [string, ReactNode][]> = {
+  // Состав ещё набирается — настройки им не ограничиваем ✳ (31.12.2026).
+  const squad = t.playerRecruitment.active ? undefined : s?.squad ?? undefined;
+  const fixed = manual || t.status !== 'open' || formed || !!s?.draw;
+  // Прежние системы карточки не имеют — они строкой.
+  const cards = !readOnly && (CHOOSABLE_FORMATS as readonly string[]).includes(draft.format);
+  const editRows: Record<ParamsPage | 'timing', [string, ReactNode, string?][]> = {
     general: [
       ['Название', (
         <TextField key="name" aria-label="Название" value={draft.name} onChange={(v) => set('name', v)} className="w-full">
@@ -424,14 +439,6 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           <TextArea className="w-full rounded-xl text-[13px]" rows={3} placeholder="—" data-testid="params-description" />
         </TextField>
       )],
-      ['Разряд', (
-        <span key="events" className="flex min-w-0 items-center gap-1">
-          <span className="leading-snug" data-testid="params-discipline">{labelsOf(t)}</span>
-          <EventsDialog t={t} onSaved={onSaved} />
-        </span>
-      )],
-      // Система и её настройки — здесь же ✳ (30.12.2026, просьба владельца продукта); раздел «Формат» снят.
-      ...bracketRows(draft, (p) => setDraft((d) => ({ ...d, ...p })), { isDisabled: manual || t.status !== 'open' }),
       [winsLabel(t.discipline), <Stepper key="games" label={winsLabel(t.discipline)} value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={maxWins(t.discipline)} testId="params-games" />],
       ['Вид', (
         <Picker key="kind"
@@ -537,6 +544,16 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       ['Начало', <DateInput key="starts" label="Начало" hideLabel value={draft.startsOn} onChange={(v) => set('startsOn', v)} testId="params-starts" />],
       ['Окончание', <DateInput key="ends" label="Окончание" hideLabel value={draft.endsAt ?? draft.startsOn} onChange={(v) => set('endsAt', v)} testId="params-ends" />],
     ],
+    // Система, её настройки и параметры расписания — одним разделом ✳ (30.12.2026, просьба владельца продукта).
+    schedule: [
+      ...bracketRows(draft, (p) => setDraft((d) => ({ ...d, ...p })), { isDisabled: fixed, system: !cards, squad }),
+    ],
+    timing: timing
+      ? [
+          ['Столов', <Stepper key="tables" label="Столов" value={timing.tables} onChange={(v) => v !== null && setTiming({ ...timing, tables: v })} min={1} max={999} isDisabled={formed} testId="params-tables" />],
+          ['Матч, минут', <Stepper key="minutes" label="Матч, минут" value={timing.matchMinutes} onChange={(v) => v !== null && setTiming({ ...timing, matchMinutes: v })} min={5} max={999} isDisabled={formed} testId="params-minutes" />],
+        ]
+      : [],
   };
   // Только видно (бригада турнира) ✳ (24.11.2026, решение владельца продукта:
   // «только просмотр — никаких полей»): значения текстом, без полей и кнопок.
@@ -545,9 +562,6 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     general: [
       ['Название', text(t.name, 'params-name')],
       ['Описание', text(t.description || '—')],
-      ['Разряд', text(labelsOf(t), 'params-discipline')],
-      ['Система', text(FORMAT_LABEL[t.format] ?? t.format)],
-      ...bracketFacts(t).map(([k, v]) => [k, text(v)] as [string, ReactNode]),
       [winsLabel(t.discipline), text(t.gamesToWin, 'params-games')],
       ['Вид', text(kindName)],
       editRows.general.find(([k]) => k === 'Статус')!,
@@ -571,11 +585,19 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       ['Начало', text(ruDate(draft.startsOn))],
       ['Окончание', text(ruDate(draft.endsAt ?? draft.startsOn))],
     ],
+    schedule: [
+      ['Система', text(FORMAT_LABEL[t.format] ?? t.format)],
+      ...bracketFacts(t).map(([k, v]) => [k, text(v)] as [string, ReactNode]),
+    ],
+    timing: plan
+      ? [['Столов', text(plan.tables)], ['Матч, минут', text(plan.matchMinutes)]]
+      : [],
   };
   const rows = readOnly ? viewRows : editRows;
   const shown = page === 'players' ? [...rows.players, ...extra] : rows[page];
   return (
-    <section className="flex min-h-0 flex-col gap-3" data-testid="overview-params">
+    // Пока внизу висят «Отменить» и «Сохранить», под карточкой есть куда прокрутить — последнюю строку они не закрывают ✳ (30.12.2026).
+    <section className={'flex min-h-0 flex-col gap-3' + (dirty && !readOnly ? ' md:pb-20' : '')} data-testid="overview-params">
       <div className="grid min-h-0 gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
         <nav className="flex flex-col gap-1.5 self-start rounded-3xl glass p-3" role="tablist" aria-label="Разделы параметров">
           {PARAM_PAGES.map((pg) => (
@@ -602,6 +624,14 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
             <span className="flex items-center gap-2">
               <h2 data-plain="" className="m-0 text-[18px] font-semibold text-sky-950">{PARAM_PAGES.find((x) => x.id === page)?.label}</h2>
               {/* Условия участия после первой заявки не меняются (ADMISSION.md) — замок с подсказкой, как у прежнего «Допуска». */}
+              {page === 'schedule' && formed && !readOnly && (
+                <Tooltip>
+                  <Tooltip.Trigger aria-label="Расписание сформировано" className="grid size-7 place-items-center rounded-full text-qtt-teal" data-testid="params-schedule-locked">
+                    <Lock size={16} />
+                  </Tooltip.Trigger>
+                  <Tooltip.Content>Расписание сформировано</Tooltip.Content>
+                </Tooltip>
+              )}
               {page === 'players' && locked && !readOnly && (
                 <Tooltip>
                   <Tooltip.Trigger aria-label="Условия участия закрыты" className="grid size-7 place-items-center rounded-full text-qtt-teal" data-testid="params-locked">
@@ -615,7 +645,16 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
               {STATUS_LABEL[t.status]}
             </Chip>
           </div>
-          {shown
+          {page === 'schedule' && (
+            <ScheduleParams
+              format={cards ? { value: draft.format, isDisabled: fixed, squad, onPick: (f) => setDraft((d) => ({ ...d, ...fitBracket(bracketOf({ ...d, ...withFormat(d, f) }), squad) })) } : undefined}
+              system={rows.schedule}
+              timing={rows.timing}
+              days={(readOnly ? plan : timing)?.days ?? null}
+              onDays={readOnly || formed || !timing ? undefined : (days) => setTiming({ ...timing, days })}
+            />
+          )}
+          {page !== 'schedule' && shown
             .filter(([k]) => k !== 'Статус')
             .map(([k, v]) => (
               <div key={k} className="grid min-h-14 grid-cols-[minmax(140px,1fr)_minmax(0,2fr)] items-center gap-6 border-b border-neutral-200 py-2.5 text-[14px] last:border-b-0">
@@ -638,28 +677,18 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
             onPress={() => {
               setDraft(saved);
               setAdm(savedAdm);
+              setTiming(plan);
             }}
             isDisabled={busy}
             data-testid="params-cancel"
           >
             Отменить
           </Button>
-          <Button variant="primary" onPress={() => (dropsDraft ? setAsking(true) : void save())} isPending={busy} data-testid="params-save">
+          <Button variant="primary" onPress={() => void save()} isPending={busy} data-testid="params-save">
             Сохранить
           </Button>
         </div>
       )}
-      <Modal isOpen={asking} onOpenChange={setAsking}>
-        <ModalSheet size="sm" testId="params-draft-dialog">
-          <Modal.Header>
-            <Modal.Heading className="text-lg font-semibold">Черновик расписания будет удалён</Modal.Heading>
-          </Modal.Header>
-          <Modal.Footer className="flex justify-end gap-2 pt-5">
-            <Button variant="secondary" onPress={() => setAsking(false)}>Отменить</Button>
-            <Button variant="primary" onPress={() => void save()} data-testid="params-draft-confirm">Сохранить</Button>
-          </Modal.Footer>
-        </ModalSheet>
-      </Modal>
     </section>
   );
 }
@@ -901,7 +930,7 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
   const top = useMemo<RatingCardData[]>(
     () =>
       (participants.data ?? [])
-        .map((p) => ({ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex, photo: p.avatar }))
+        .map((p) => ({ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex, photo: p.avatar, figure: p.figure }))
         .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name, 'ru'))
         .slice(0, 5),
     [participants.data],
@@ -948,7 +977,7 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
     </div>
   );
   const dates = <Dates t={t} onPick={(a, b) => void pickDates(a, b)} error={datesError} readOnly={readOnly} />;
-  const params = <Params t={t} onSaved={() => tournament.reload()} readOnly={readOnly} extra={paramsExtra} />;
+  const params = <Params t={t} s={s ?? null} onSaved={() => { tournament.reload(); schedule.reload(); }} readOnly={readOnly} extra={paramsExtra} />;
   // Пары и команды ✳ (30.12.2026) — своими карточками.
   const sides = t.discipline !== 'singles' && (participants.data ?? []).length > 0 && (
     <section className="flex flex-col gap-3" data-testid="overview-sides">

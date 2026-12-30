@@ -2,7 +2,7 @@
 
 /* «Расписание» тура Лиги ✳ (19.11.2026, решение владельца продукта: «как у
    обычного турнира»; LEAGUE.md «Расписание тура»). Пока расписания нет —
-   те же шаги, что у турнира ✳ (30.12.2026): «Дни» (столы, минуты, даты) → «Время» →
+   те же шаги, что у турнира ✳ (30.12.2026): «Дни» (календарь, часы, столы, минуты) →
    «Проверка» и «Сформировать» (`SetupSteps`). Черновик и отправленное — два вида (подпункты в сайдбаре,
    `?view=day`): «Список» — встречи по времени (время, стол, круг, встреча,
    счёт) и «День» — по образцу владельца продукта: полоса дней сверху, столы
@@ -24,7 +24,7 @@ import {
   type TourDetail,
   type TourPlayDay,
 } from '@/entities/league';
-import { CARD, Clock, Count, PlayDates, PlayHours, ROWS, Row, SetupReview, SetupSteps, slotsIn, toneAt } from '@/features/tournament-schedule';
+import { CARD, Clock, Count, PlayPlan, SetupReview, SetupSteps, slotsIn, toneAt } from '@/features/tournament-schedule';
 import { useNarrow } from '@/shared/lib/useNarrow';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { DateInput } from '@/shared/ui/DateInput';
@@ -61,36 +61,38 @@ function useParams(tour: TourDetail, onBuilt: () => void) {
       setBusy(false);
     }
   }
-  const counts = (
-    <>
-      <Row label="Столов">
-        <Count label="Столов" value={tables} min={1} onChange={setTables} testId="tour-schedule-tables" />
-      </Row>
-      <Row label="Встреча, минут">
-        <Count label="Встреча, минут" value={minutes} min={5} step={5} onChange={setMinutes} testId="tour-schedule-minutes" />
-      </Row>
-      <Row label="Без судей стола">
-        <Switch aria-label="Без судей стола" isSelected={alone} onChange={setAlone} data-testid="tour-schedule-no-referees">
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Content>
-        </Switch>
-      </Row>
-    </>
+  const plan = (
+    <div className="text-[14px]">
+      <PlayPlan
+        days={days}
+        onDays={setDays}
+        rows={[
+          ['Столов', <Count key="tables" label="Столов" value={tables} min={1} onChange={setTables} testId="tour-schedule-tables" />],
+          ['Встреча, минут', <Count key="minutes" label="Встреча, минут" value={minutes} min={5} step={5} onChange={setMinutes} testId="tour-schedule-minutes" />],
+          ['Без судей стола', (
+            <Switch key="alone" aria-label="Без судей стола" isSelected={alone} onChange={setAlone} data-testid="tour-schedule-no-referees">
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
+            </Switch>
+          )],
+        ]}
+      />
+    </div>
   );
-  return { tables, minutes, alone, days, setDays, busy, build, counts };
+  return { tables, minutes, alone, days, busy, build, plan };
 }
 
-/** Расписания ещё нет — те же шаги, что у турнира ✳ (30.12.2026, просьба владельца продукта): «Дни» → «Время» → «Проверка». */
+/** Расписания ещё нет — те же шаги, что у турнира ✳ (30.12.2026, просьба владельца продукта): «Дни» → «Проверка». */
 function TourSetup({ tour, onBuilt }: { tour: TourDetail; onBuilt: () => void }) {
   const p = useParams(tour, onBuilt);
   const [step, setStep] = useState(0);
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col" data-testid="tour-schedule-params">
       <SetupSteps
-        steps={['Дни', 'Время', 'Проверка']}
+        steps={['Дни', 'Проверка']}
         current={step}
         onStep={setStep}
         canNext={p.days.length > 0}
@@ -100,20 +102,8 @@ function TourSetup({ tour, onBuilt }: { tour: TourDetail; onBuilt: () => void })
           </Button>
         }
       >
-        {step === 0 && (
-          <div className="flex flex-col gap-3">
-            <div className={CARD + ' ' + ROWS}>{p.counts}</div>
-            <div className={CARD}>
-              <PlayDates value={p.days} onChange={p.setDays} />
-            </div>
-          </div>
-        )}
+        {step === 0 && <div className={CARD + ' py-6'}>{p.plan}</div>}
         {step === 1 && (
-          <div className={CARD}>
-            <PlayHours value={p.days} onChange={p.setDays} />
-          </div>
-        )}
-        {step === 2 && (
           <SetupReview
             testId="tour-schedule-review"
             facts={[
@@ -139,9 +129,7 @@ function ParamsForm({ tour, onBuilt }: { tour: TourDetail; onBuilt: () => void }
   return (
     <>
       <Modal.Body className="flex flex-col gap-6 pt-5" data-testid="tour-schedule-params">
-        <div className={ROWS}>{p.counts}</div>
-        <PlayDates value={p.days} onChange={p.setDays} />
-        <PlayHours value={p.days} onChange={p.setDays} />
+        {p.plan}
       </Modal.Body>
       <Modal.Footer className="flex justify-end">
         <Button variant="primary" className="rounded-xl" isDisabled={p.busy || !p.days.length} onPress={() => void p.build()} data-testid="tour-schedule-build">
@@ -567,7 +555,7 @@ export function TourSchedule({ tour, view, onChanged }: { tour: TourDetail; view
         />
       )}
       <MatchEdit tour={tour} match={editing} onClose={() => setEditing(null)} onSaved={onChanged} />
-      <ModalSheet isOpen={params.isOpen} onOpenChange={params.setOpen} size="lg" testId="tour-schedule-params-drawer">
+      <ModalSheet isOpen={params.isOpen} onOpenChange={params.setOpen} size="lg" className="rounded-xl sm:max-w-[min(52rem,calc(100vw-2rem))]" testId="tour-schedule-params-drawer">
             <Modal.Header>
               <Modal.Heading className="text-lg font-semibold">Параметры расписания</Modal.Heading>
             </Modal.Header>

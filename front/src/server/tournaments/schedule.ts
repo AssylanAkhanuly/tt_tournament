@@ -24,6 +24,8 @@ import { isChief, referees } from './roles';
 import { applyAbsence } from './standings';
 import { tournamentPlan } from './doubleElim';
 import { isSheetFormat } from './doubleElimPlan';
+import { drawnGroupsOf, drawnSheet, drawView, finalDue, squadOf } from './draw';
+import { snakeSeat } from './snake';
 import { GROUP_SHEET_SIZES, groupSheetRounds } from './groupSheet';
 
 /* Расписание турнира «группы + плей-офф» ✳ (перенос back/tournaments/schedule.py и playoff.py —
@@ -46,11 +48,7 @@ type GroupMatch = typeof groupMatches.$inferSelect;
 /** Змейка: 16 по 4 → A:[1,8,9,16] B:[2,7,10,15] … */
 export function snakeSplit<T>(items: T[], numGroups: number): T[][] {
   const out: T[][] = Array.from({ length: numGroups }, () => []);
-  items.forEach((item, seed) => {
-    const row = Math.floor(seed / numGroups);
-    const pos = seed % numGroups;
-    out[row % 2 === 0 ? pos : numGroups - 1 - pos].push(item);
-  });
+  items.forEach((item, seed) => out[snakeSeat(seed, numGroups)].push(item));
   return out;
 }
 
@@ -140,6 +138,9 @@ export function assignSlots<K, P, R extends P>(matchList: [K, P, P][], tables: n
   }
   return out;
 }
+
+/** Сколько групп выйдет из `n` участников. */
+export const groupCount = (t: Tournament, n: number) => Math.ceil(n / Math.max(2, t.groupSize));
 
 export interface PlayDay { date: string; start: string; end: string }
 
@@ -335,9 +336,11 @@ export function cleanDays(days: unknown): PlayDay[] {
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
-/** Черновик заново: группы, пары, время, столы, судьи. Прежний черновик — прочь. */
-export async function build(x: Exec, tIn: Tournament, o: { tables: unknown; matchMinutes: unknown; days?: unknown; noTableReferees?: unknown }) {
-  // «Без судей стола» ✳ 27.12.2026 — выбирается и в самом расписании: без судей в коллегии его иначе не собрать.
+export type BuildSettings = { tables: unknown; matchMinutes: unknown; days?: unknown; noTableReferees?: unknown };
+
+/** Проверить и запомнить параметры расписания; вернуть участников по силе. Общее у «Сформировать» и начала жеребьёвки. */
+export async function prepare(x: Exec, tIn: Tournament, o: BuildSettings) {
+  // «Без судей стола» — настройка «Судей» ✳ (30.12.2026: на экране расписания её больше нет); ручка по-прежнему принимает и его.
   const t = typeof o.noTableReferees === 'boolean' ? { ...tIn, noTableReferees: o.noTableReferees } : tIn;
   if (t.resultsMode === 'manual') throw new ScheduleError('Результаты этого турнира вносятся вручную — расписание не формируется.');
   if (t.scheduleStatus === FINAL) throw new ScheduleError('Расписание отправлено — его уже не изменить.');
@@ -358,16 +361,23 @@ export async function build(x: Exec, tIn: Tournament, o: { tables: unknown; matc
   if (seeded.length < 2) throw new ScheduleError(t.discipline === 'doubles' ? 'Нужно минимум 2 пары.' : t.discipline === 'team' ? 'Нужно минимум 2 команды.' : 'Нужно минимум 2 игрока.');
 
   await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days, noTableReferees: t.noTableReferees });
+  return { t, tables, minutes, days, seeded };
+}
+
+/** Черновик заново: группы, пары, время, столы, судьи. Прежний черновик — прочь. */
+export async function build(x: Exec, tIn: Tournament, o: BuildSettings) {
+  const { t, tables, minutes, days, seeded } = await prepare(x, tIn, o);
   if (isSheetFormat(t.format)) {
     const { buildDoubleSchedule } = await import('./doubleElimSchedule');
     try { tournamentPlan(t, seeded.length); } catch (e) { throw new ScheduleError((e as Error).message); }
-    await buildDoubleSchedule(x, t, seeded.map((p) => p.userId), { tables, minutes, days });
+    await buildDoubleSchedule(x, t, seeded.map((p) => p.userId), { tables, minutes, days, drawn: await drawnSheet(x, t, seeded) });
     await setTournament(x, t, { scheduleStatus: DRAFT, scheduleSubmittedAt: null });
     return;
   }
+  // Группы — по жеребьёвке ✳ (30.12.2026), если она проведена; иначе «змейкой».
+  const split = (await drawnGroupsOf(x, t, seeded)) ?? snakeSplit(seeded, groupCount(t, seeded.length));
   await x.delete(groups).where(eq(groups.tournamentId, t.id));
-  const size = Math.max(2, t.groupSize);
-  for (const [idx, members] of snakeSplit(seeded, Math.ceil(seeded.length / size)).entries()) {
+  for (const [idx, members] of split.entries()) {
     const [g] = await x.insert(groups).values({ tournamentId: t.id, name: groupName(idx), order: idx }).returning();
     if (members.length) await x.insert(groupParts).values(members.map((p, seed) => ({ groupId: g.id, userId: p.userId, seed, points: 0, wins: 0, losses: 0, diff: 0 })));
     await rebuildMatches(x, g.id, t);
@@ -382,7 +392,7 @@ export async function reset(x: Exec, t: Tournament) {
   draftOnly(t);
   await x.delete(groups).where(eq(groups.tournamentId, t.id));
   await x.delete(bracketMatches).where(eq(bracketMatches.tournamentId, t.id));
-  await setTournament(x, t, { scheduleStatus: 'none', scheduleSubmittedAt: null, scheduleReturnNote: '' });
+  await setTournament(x, t, { scheduleStatus: 'none', scheduleSubmittedAt: null, scheduleReturnNote: '', groupDraw: null });
 }
 
 /** Кого нет в черновике ✳ 27.12.2026 (замечание федерации: «добавил всех — новое не формируется»): `missing` — добавлены
@@ -628,6 +638,12 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
       winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
     })), ...(po?.list ?? [])],
     referees: (await tableReferees(x, t)).map(person),
+    // Жеребьёвка идёт ✳ (30.12.2026) — её видит тот, кто собирает расписание.
+    draw: work ? await drawView(x, t) : null,
+    // Подгруппы сыграны — финал ждёт жеребьёвки ✳ (30.12.2026).
+    final_due: work && (await finalDue(x, t)),
+    drawn: draft && t.groupDraw !== null,
+    squad: work && t.scheduleStatus === 'none' ? await squadOf(x, t, (await playing(x, t)).map((p) => p.userId)) : null,
     left_out: draft && work ? await leftOut(x, t) : { missing: [], waiting: [] },
   };
 }

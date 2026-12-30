@@ -47,7 +47,7 @@ test('расписание тура: судьи, сформировать, сп�
 
   // Без судей расписания нет: «Сформировать» отказывает.
   await page.goto(`/dashboard/league/tours/${tourId}/schedule`);
-  for (let i = 0; i < 2; i++) await page.getByTestId('schedule-next').click();
+  await page.getByTestId('schedule-next').click();
   await page.getByTestId('tour-schedule-build').click();
   await expect(page.getByText(/судей/).first()).toBeVisible();
 
@@ -72,9 +72,9 @@ test('расписание тура: судьи, сформировать, сп�
     await params.getByTestId(id).fill(v);
     await params.getByTestId(id).blur();
   }
-  await expect(params.getByTestId('play-days-summary')).toContainText('1 день');
+  await expect(params.getByTestId('params-day')).toHaveCount(1);
   await page.screenshot({ path: 'test-results/league-schedule/params.png' });
-  for (let i = 0; i < 2; i++) await page.getByTestId('schedule-next').click();
+  await page.getByTestId('schedule-next').click();
   await expect(page.getByTestId('tour-schedule-review')).toContainText('Слотов на встречи8');
   await params.getByTestId('tour-schedule-build').click();
 

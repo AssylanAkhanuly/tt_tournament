@@ -11,6 +11,7 @@ import type { Tournament } from './admission';
 import * as manual from './manualResults';
 import { settleIfDue } from './protocol';
 import { canSee } from './roles';
+import * as groupDraw from './draw';
 import * as schedule from './schedule';
 import { tournamentRow } from './wire';
 
@@ -76,6 +77,21 @@ export const scheduleActionRoute = (action: 'build' | 'reset' | 'move' | 'submit
     if (action === 'return') return run(pk, user, 'approve', (x, t) => schedule.sendBack(x, t, d.note));
     return run(pk, user, 'approve', (x, t) => schedule.approve(x, t));
   });
+
+/** POST /api/tournaments/<pk>/schedule/draw/ — жеребьёвка групп, сетки и финала ✳ (30.12.2026): {act: 'start', …параметры} · {act: 'pick', user_id, card} ·
+    {act: 'rest'} — дотянуть за оставшихся · {act: 'drop'} — отменить · {act: 'seat'} — расставить вытянутый финал. Кто — тот же, кто собирает расписание. */
+export const drawRoute = withLogin(async (request, ctx: PkCtx, user) => {
+  const { pk } = await ctx.params;
+  const d = await readData(request);
+  return run(pk, user, true, (x, t) => {
+    if (d.act === 'start') return groupDraw.start(x, t, user, { tables: d.tables, matchMinutes: d.match_minutes, days: d.days, noTableReferees: d.no_table_referees });
+    if (d.act === 'pick') return groupDraw.pick(x, t, user, d.user_id, d.card);
+    if (d.act === 'rest') return groupDraw.rest(x, t, user);
+    if (d.act === 'drop') return groupDraw.drop(x, t, user);
+    if (d.act === 'seat') return groupDraw.seatFinal(x, t);
+    throw new schedule.ScheduleError('Неизвестное действие.');
+  });
+});
 
 /** PATCH /api/tournaments/<pk>/schedule/matches/<id>/ {referee_id, table, scheduled_at} — правка в черновике. */
 export const scheduleMatchRoute = withLogin(async (request, ctx: MatchCtx, user) => {

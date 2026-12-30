@@ -377,9 +377,11 @@ test('«Добавить» в разделе турнира: выбор в вы�
     await о.locator(`[data-testid="roster-candidate"][data-name="${name}"]`).click();
     await о.getByTestId('roster-next').click();
     await expect(о.getByTestId('roster-steps').locator('[aria-current="step"]')).toContainText('Должность');
-    // Щёлкаем подпись, как человек: настоящий input у HeroUI спрятан под кружком.
-    await о.getByTestId('roster-positions').getByText(должность, { exact: true }).click();
-    await expect(о.getByRole('radio', { name: должность })).toBeChecked();
+    const поле = о.locator(`[data-testid="roster-position-row"][data-name="${name}"]`).getByTestId('roster-position');
+    await expect(поле).toContainText('Судья стола'); // с неё начинают все
+    await поле.click();
+    await page.getByRole('option', { name: должность, exact: true }).click();
+    await expect(поле).toContainText(должность);
     return о;
   }
 
@@ -394,8 +396,9 @@ test('«Добавить» в разделе турнира: выбор в вы�
 
   // Главный судья в турнире один: второму эта должность недоступна, подписано кем занята.
   о = await назначить(E2E_ADMIN.email, 'Администратор федерации (проверки)', 'Судья стола');
-  await expect(о.getByRole('radio', { name: /Главный судья соревнований/ })).toBeDisabled();
-  await expect(о.getByTestId('roster-positions')).toContainText('занято: Судья (проверки)');
+  await о.getByTestId('roster-position').click();
+  await expect(page.getByRole('option', { name: 'Главный судья соревнований — занято: Судья (проверки)' })).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
   await о.getByTestId('roster-submit').click();
   await expect(page.getByTestId('referee-row')).toHaveCount(2);
   await expect(page.locator('[data-testid="referee-row"][data-position="referee"]')).toContainText(

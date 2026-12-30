@@ -4,11 +4,12 @@ import { and, count, eq, inArray } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
-  clubsClub, ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants,
+  clubsClub, nationalNationalteammember as squad, ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants,
   tournamentsTournamenttemplate as templates, usersRole, usersUser,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { isoDateTime } from '../http/drf';
+import { fileUrl } from '../files/storage';
 import { serializeUsers } from '../users/service';
 import { actingKinds, brigadeOpenPositions, kindsOf, playersOpen, refereesOpen, REPRESENTATIVE_KEY, type Tournament } from './admission';
 import { familiesOf, mainId } from './events';
@@ -69,6 +70,8 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       format: t.format,
       group_size: t.groupSize,
       pool_count: t.poolCount,
+      draw_places: t.drawPlaces,
+      draw_pot: t.drawPot,
       pool_advance: t.poolAdvance,
       final_format: t.finalFormat,
       lower_final: t.lowerFinal,
@@ -141,6 +144,9 @@ export async function serializeParticipants(x: Exec, rows: ParticipantRow[], req
   const ids = [...new Set([...users.values()].flatMap((u) => [u.id, ...(u.members ?? []).map((m) => m.id)]))];
   const ser = new Map((await serializeUsers([...users.values()], request)).map((u) => [u.id, u]));
   const profs = new Map((await x.select().from(profiles).where(inArray(profiles.userId, ids))).map((p) => [p.userId, p]));
+  // Снимок по пояс без фона ✳ (30.12.2026: круглый аватар в узкой колонке карточки обрезался): члена сборной, иначе учётки.
+  const figures = new Map((await x.select({ id: usersUser.id, own: usersUser.figure, squad: squad.figure }).from(usersUser).leftJoin(squad, eq(squad.userId, usersUser.id))
+    .where(inArray(usersUser.id, ids))).map((r) => [r.id, r.squad || r.own || null]));
   const ratingOf = (list: { id: string }[], title: string) => {
     const value = sideRating(list.map((m) => (profs.has(m.id) ? Number(profs.get(m.id)!.value) : null)), (title ? 'team' : 'doubles') satisfies Discipline);
     return value === null ? null : value.toFixed(2);
@@ -159,6 +165,7 @@ export async function serializeParticipants(x: Exec, rows: ParticipantRow[], req
       rating_change: p.ratingChange,
       entered_as: p.enteredAs,
       profile: prof ? { region: prof.region, sex: prof.sex, birth_year: prof.birthYear } : null,
+      figure: team ? null : fileUrl(figures.get(p.userId) ?? null, request),
     };
   });
 }

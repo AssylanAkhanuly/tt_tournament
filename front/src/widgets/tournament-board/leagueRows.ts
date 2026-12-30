@@ -42,6 +42,8 @@ export function seasonRow(s: Season): TournamentSummary {
     isRating: false,
     groupSize: 0,
     poolCount: 0,
+    drawPlaces: [],
+    drawPot: 4,
     poolAdvance: 0,
     finalFormat: 'single_elimination',
     lowerFinal: false,

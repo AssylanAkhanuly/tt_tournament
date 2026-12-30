@@ -1,10 +1,9 @@
 'use client';
 
-/* Правка разрядов турнира ✳ (30.12.2026) — из строки «Разряд» в «Сведениях»: те же карточки, что при заведении. Разряд с
+/* Правка разрядов турнира ✳ (30.12.2026) — из списка разрядов в левом верхнем углу, пункт «Добавить разряд»: те же карточки, что при заведении. Разряд с
    заявками сервер убрать не даст — причина в окне. */
 
-import { Button, Modal, useOverlayState } from '@heroui/react';
-import { Pencil } from 'lucide-react';
+import { Button, Modal } from '@heroui/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -12,21 +11,17 @@ import { EventPicker, saveEvents, type TournamentSummary } from '@/entities/tour
 import { eventKey } from '@/shared/lib/events';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
-export function EventsDialog({ t, onSaved }: { t: TournamentSummary; onSaved: () => void }) {
-  const state = useOverlayState();
+type Props = { t: Pick<TournamentSummary, 'id' | 'events'>; onSaved: () => void };
+
+export function EventsDialog({ t, onSaved, isOpen, onOpenChange }: Props & { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Modal state={state}>
-      <Button isIconOnly size="sm" variant="ghost" aria-label="Изменить разряды" className="rounded-xl" data-testid="events-edit">
-        <Pencil size={15} />
-      </Button>
-      <ModalSheet size="lg" className="rounded-xl sm:max-w-[min(64rem,calc(100vw-2rem))]" testId="events-dialog">
-        <Body t={t} onClose={state.close} onSaved={onSaved} />
-      </ModalSheet>
-    </Modal>
+    <ModalSheet isOpen={isOpen} onOpenChange={onOpenChange} size="lg" className="rounded-xl sm:max-w-[min(64rem,calc(100vw-2rem))]" testId="events-dialog">
+      <Body t={t} onClose={() => onOpenChange(false)} onSaved={onSaved} />
+    </ModalSheet>
   );
 }
 
-function Body({ t, onClose, onSaved }: { t: TournamentSummary; onClose: () => void; onSaved: () => void }) {
+function Body({ t, onClose, onSaved }: Props & { onClose: () => void }) {
   const router = useRouter();
   const path = usePathname();
   const now = t.events.map(({ discipline, sex }) => ({ discipline, sex }));

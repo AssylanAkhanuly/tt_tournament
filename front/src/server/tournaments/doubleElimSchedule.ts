@@ -8,7 +8,8 @@ import { isoPy } from '../http/drf';
 import type { Tournament } from './admission';
 import { type MatchRow } from './bracket';
 import { sectionLabel, sectionMatches } from './bracketGraph';
-import { generateSheetBracket } from './doubleElim';
+import { FINAL_DRAW, finalOpen } from './bracketDraw';
+import { generateSheetBracket, type Drawn } from './doubleElim';
 import { hasLowerBracket } from './doubleElimPlan';
 import { placeBeside, toPlay } from './eventSchedule';
 import { assignPlayoff } from './playoffPlan';
@@ -24,8 +25,8 @@ import { sideUsers, usersOf } from './sides';
    «На согласование», утверждение ГСК, турнир идёт, счёт ведёт судья стола (`scoring.ts`, номер отрицательный). */
 
 /** Черновик: сетка федерации и время, стол, судья каждому матчу. Не влезает в игровые дни — ошибка с числами. */
-export async function buildDoubleSchedule(x: Exec, t: Tournament, players: string[], o: { tables: number; minutes: number; days: PlayDay[] }) {
-  await generateSheetBracket(x, t, players, { autoTables: false });
+export async function buildDoubleSchedule(x: Exec, t: Tournament, players: string[], o: { tables: number; minutes: number; days: PlayDay[]; drawn?: Drawn }) {
+  await generateSheetBracket(x, t, players, { autoTables: false, drawn: o.drawn });
   const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
   const jobs = toPlay(rows);
   const refs = t.noTableReferees ? [] : (await tableReferees(x, t)).map((r) => r.id);
@@ -35,6 +36,12 @@ export async function buildDoubleSchedule(x: Exec, t: Tournament, players: strin
   if (beside) {
     for (const [id, at, table, ref] of beside) await x.update(matches).set({ tableNumber: table, refereeId: ref, scheduledAt: at }).where(eq(matches.id, id));
     return;
+  }
+  // Финал тянут после подгрупп: кто где встанет, неизвестно, — судья финала не из тех, кто может в него выйти.
+  if (t.format === 'pools' && t.drawPlaces.includes(FINAL_DRAW)) {
+    const inFinal = new Set(rows.filter((m) => m.pool === null).map((m) => m.id));
+    const all = [...new Set(jobs.filter((j) => inFinal.has(j.key)).flatMap((j) => j.players))];
+    for (const j of jobs) if (inFinal.has(j.key)) j.players = all;
   }
   const placed = assignPlayoff(jobs, o.tables, refs);
   if (!placed.length) return;
@@ -59,7 +66,7 @@ export async function doubleView(x: Exec, t: Tournament) {
   const users = await sideUsers(x, t.id, rows.flatMap((m) => [m.player1Id, m.player2Id]));
   const judges = await usersOf(x, rows.map((m) => m.refereeId));
   const lower = hasLowerBracket(t);
-  const sections = sectionMatches(rows, (id) => person(users.get(id))!, { at: (m) => isoPy(m.scheduledAt), lower });
+  const sections = sectionMatches(rows, (id) => person(users.get(id))!, { at: (m) => isoPy(m.scheduledAt), lower, finalOpen: finalOpen(t) });
   const list = rows.filter((m) => m.player1Id && m.player2Id).map((m) => ({
     id: -m.id, stage: 'playoff', group: 0, group_name: sectionLabel(m, lower), round: null, number: m.matchNumber,
     player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? judges.get(m.refereeId) : null),

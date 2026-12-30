@@ -3,7 +3,7 @@
 /* «День» — расписание сеткой дня ✳ (30.10.2026, решение владельца продукта;
    образец — дневной вид Google Календаря). Слева шкала времени игрового дня,
    столбцы — столы, матч — блок на своём столе от начала до конца (высота —
-   длительность матча из параметров). Цвет блока — группа. Дни листаются
+   длительность матча из параметров). Дни листаются
    стрелками; по умолчанию — сегодняшний, если он игровой, иначе первый.
    Щелчок по матчу у главного судьи в черновике — та же карточка справа, что в
    таблице. HeroUI + Tailwind. */
@@ -14,12 +14,12 @@ import { useMemo, useState, type ReactNode } from 'react';
 
 import type { Schedule, ScheduledMatch } from '@/entities/tournament';
 import { shortName } from '@/shared/lib/name';
+import { SideAvatar } from '@/shared/ui/SideAvatar';
 
-import { groupTone } from './groupTone';
 import { MatchResult } from './MatchResult';
 
-/** Пикселей на минуту: получасовой матч — 60 px, двух строк текста хватает. */
-const PX = 2;
+/** Высота карточки: время, обе стороны с фото — каждая своей строкой ✳ (31.12.2026, просьба владельца продукта) — и, где он есть, судья. */
+const CARD_H = { withReferee: 144, plain: 124 };
 
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -42,7 +42,11 @@ export function ScheduleDay({
   /** Матч открыт для правки; нет — только смотреть. */
   onOpen?: (id: number) => void;
 }) {
-  const { matches, settings, groups } = schedule;
+  const { matches, settings } = schedule;
+  // Пикселей на минуту ✳ (31.12.2026, просьба владельца продукта): шкала растёт под короткий матч, чтобы карточка не резала текст.
+  const PX = Math.max(2, (schedule.noTableReferees ? CARD_H.plain : CARD_H.withReferee) / settings.matchMinutes);
+  // Шкала крупная — подписаны и получасы.
+  const step = PX >= 3 ? 30 : 60;
   // Игровые дни расписания — по местной дате начала матчей.
   const days = useMemo(() => {
     const keys = [...new Set(matches.filter((m) => m.scheduledAt).map((m) => m.scheduledAt!.toDateString()))];
@@ -65,13 +69,9 @@ export function ScheduleDay({
   const at = (m: ScheduledMatch) => m.scheduledAt!.getHours() * 60 + m.scheduledAt!.getMinutes();
   const start = Math.min(minutesOf(hoursOf?.start ?? '10:00'), ...ofDay.map(at));
   const last = Math.max(minutesOf(hoursOf?.end ?? '18:00'), ...ofDay.map((m) => at(m) + settings.matchMinutes));
-  const hours = Array.from({ length: Math.ceil((last - start) / 60) + 1 }, (_, i) => start + i * 60).filter((t) => t <= last);
-  // Цвет матча — полосой слева ✳ 17.12.2026: у группы — её цвет, у сетки (группы нет) — по разделу: верхняя золотом,
-  // нижняя красным, места голубым, как метки главной. Карточка — песочная на белом, текст тёмный ✳ 27.12.2026: белый остался от тёмной темы, и матчей не было видно.
-  const bar = (m: ScheduledMatch) =>
-    m.group !== 0
-      ? groupTone(groups, m.group).bar
-      : /^Верхн/.test(m.groupName) ? 'bg-yellow-400' : /^Нижн/.test(m.groupName) ? 'bg-rose-500' : /^Мест/.test(m.groupName) ? 'bg-sky-400' : 'bg-qtt-teal';
+  const hours = Array.from({ length: Math.ceil((last - start) / step) + 1 }, (_, i) => start + i * step).filter((t) => t <= last);
+  // Столбец — под имя целиком: у пары в строке двое.
+  const width = matches.some((m) => (m.player1.members?.length ?? 0) > 1) ? '20rem' : '14rem';
   const tables = Array.from({ length: settings.tables }, (_, i) => i + 1);
 
   return (
@@ -113,21 +113,22 @@ export function ScheduleDay({
         {toolbar}
       </div>
 
-      <div className="mx-3 mb-3 min-h-0 flex-1 overflow-auto rounded-3xl glass">
-        <div className="grid min-w-max" style={{ gridTemplateColumns: `4rem repeat(${tables.length}, minmax(11rem, 1fr))` }}>
+      {/* Прокручивается страница, а не карточка ✳ (31.12.2026): дата, столы сверху и время слева остаются на месте. */}
+      <div className="min-h-0 flex-1 overflow-auto px-3 pb-6" data-under-footer data-testid="schedule-day-scroll">
+        <div className="grid min-w-max overflow-clip rounded-3xl bg-(--glass-fill)" style={{ gridTemplateColumns: `4rem repeat(${tables.length}, minmax(${width}, 1fr))` }}>
           {/* Шапка: столы. Прилипает при прокрутке. */}
-          <div className="sticky top-0 z-20 border-b border-neutral-200 bg-(--surface)" />
-          {tables.map((t) => (
+          <div className="pin-corner-l sticky top-0 -left-3 z-30 border-b border-neutral-200 bg-(--surface)" />
+          {tables.map((t, i) => (
             <div
               key={t}
-              className="sticky top-0 z-20 border-b border-l border-neutral-200 bg-(--surface) px-3 py-2.5 text-[13px] font-semibold text-sky-950"
+              className={(i === tables.length - 1 ? 'pin-corner-r ' : '') + 'sticky top-0 z-20 border-b border-l border-neutral-200 bg-(--surface) px-3 py-2.5 text-[13px] font-semibold text-sky-950'}
             >
               Стол {t}
             </div>
           ))}
 
           {/* Шкала времени: подпись часа у его черты. */}
-          <div className="relative" style={{ height: (last - start) * PX }}>
+          <div className="sticky -left-3 z-10 bg-(--surface)" style={{ height: (last - start) * PX }}>
             {hours.map((t) => (
               <span
                 key={t}
@@ -150,7 +151,6 @@ export function ScheduleDay({
                   const top = (m.scheduledAt!.getHours() * 60 + m.scheduledAt!.getMinutes() - start) * PX;
                   const body = (
                     <>
-                      <span aria-hidden className={'absolute inset-y-0 left-0 w-1 ' + bar(m)} />
                       <span className="flex items-center gap-2 text-[11px] font-semibold">
                         <span className="min-w-0 flex-1 truncate opacity-80">
                           {pad(m.scheduledAt!.getHours())}:{pad(m.scheduledAt!.getMinutes())} ·{' '}
@@ -158,18 +158,22 @@ export function ScheduleDay({
                         </span>
                         <MatchResult match={m} />
                       </span>
-                      <span className="block truncate text-[12px] font-medium">
-                        {shortName(m.player1.name)} — {shortName(m.player2.name)}
-                      </span>
+                      {[m.player1, m.player2].map((p, i) => (
+                        <span key={i} className="flex min-w-0 items-center gap-2.5 text-[13px] font-medium" data-testid="schedule-day-side">
+                          <SideAvatar person={p} />
+                          <span className="min-w-0 flex-1 truncate" title={p.name}>{shortName(p.name)}</span>
+                        </span>
+                      ))}
                       {!schedule.noTableReferees && (
                         <span className="block truncate text-[11px] opacity-70">{m.referee ? shortName(m.referee.name) : 'судья не назначен'}</span>
                       )}
                     </>
                   );
                   const cls =
-                    'absolute inset-x-1.5 overflow-hidden rounded-xl border-0 bg-(--surface) py-1.5 pr-2 pl-3.5 text-left text-sky-950 ring-1 ring-inset ring-neutral-200' +
-                    (onOpen ? ' cursor-pointer hover:bg-(--elevated) hover:ring-qtt-teal' : '');
-                  const style = { top: top + 1, height: settings.matchMinutes * PX - 2 };
+                    // Матч — ровная ячейка на весь столбец ✳ (31.12.2026, просьба владельца продукта: «без цвета и скруглений»).
+                    'absolute inset-x-0 flex flex-col justify-center gap-1.5 overflow-hidden rounded-none border-0 border-y border-neutral-200 bg-(--surface) px-3 text-left leading-snug text-sky-950' +
+                    (onOpen ? ' cursor-pointer outline-none hover:ring-2 hover:ring-qtt-teal hover:ring-inset focus-visible:ring-2 focus-visible:ring-qtt-teal focus-visible:ring-inset' : '');
+                  const style = { top, height: settings.matchMinutes * PX + 1 };
                   return onOpen ? (
                     <button
                       key={m.id}
@@ -177,14 +181,13 @@ export function ScheduleDay({
                       className={cls}
                       style={style}
                       onClick={() => onOpen(m.id)}
-                      title={m.player1.name + ' — ' + m.player2.name}
                       data-testid="schedule-day-match"
                       data-id={m.id}
                     >
                       {body}
                     </button>
                   ) : (
-                    <div key={m.id} className={cls} style={style} title={m.player1.name + ' — ' + m.player2.name} data-testid="schedule-day-match" data-id={m.id}>
+                    <div key={m.id} className={cls} style={style} data-testid="schedule-day-match" data-id={m.id}>
                       {body}
                     </div>
                   );

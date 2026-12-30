@@ -948,6 +948,10 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	eventId: uuid("event_id"),
 	// «Подгруппы и финал» ✳ (30.12.2026, миграция 0043).
 	poolCount: smallint("pool_count").default(4).notNull(),
+	// Жеребьёвка групп ✳ (30.12.2026, миграция 0044; groupDraw.ts).
+	drawPlaces: jsonb("draw_places").$type<number[]>().default([]).notNull(),
+	drawPot: smallint("draw_pot").default(4).notNull(),
+	groupDraw: jsonb("group_draw"),
 	poolAdvance: smallint("pool_advance").default(4).notNull(),
 	finalFormat: varchar("final_format", { length: 30 }).default('double_elimination').notNull(),
 	lowerFinal: boolean("lower_final").default(false).notNull(),

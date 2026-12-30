@@ -271,7 +271,7 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
                   ) : (
                     <RatingPlayerCard
                       key={p.id}
-                      r={{ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex, photo: p.avatar }}
+                      r={{ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex, photo: p.avatar, figure: p.figure }}
                       place={place.get(p.id) ?? 0}
                       onOpen={() => (readOnly ? router.push('/rating/' + p.userId) : setOpen(p.id))}
                       testId="participant-card"

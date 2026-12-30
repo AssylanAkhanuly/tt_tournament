@@ -85,9 +85,8 @@ test('до двух поражений: заведение, расписание
     await page.goto(`/chief/tournaments/${id}/schedule`);
     await page.getByTestId('results-way-auto').click();
     await expect(page.getByTestId('schedule-format')).toHaveAttribute('data-format', 'double_elimination');
-    await page.getByTestId('schedule-next').click();
-    await page.getByTestId('schedule-next').click();
-    await page.getByTestId('schedule-next').click();
+    // «Система» → «Настройки» → «Дни» → «Проверка».
+    for (let i = 0; i < 3; i++) await page.getByTestId('schedule-next').click();
     await page.getByTestId('schedule-build').click();
     const rows = page.locator('[data-testid="schedule-match"][data-stage="playoff"]');
     await expect(rows).toHaveCount(4);

@@ -97,13 +97,15 @@ export function sectionLabel(m: { pool: number | null; placeLo: number | null; p
 
 /** Матчи сетки → встречи по разделам, по номеру. `side(id)` — как показать игрока; `shown` — показывать ли игроков
     несыгранной встречи (сайт до отправки расписания — нет). */
-export function sectionMatches<P>(rows: SectionRow[], side: (userId: string) => P, o: { at?: (m: SectionRow) => string | null; shown?: (m: SectionRow) => boolean; lower?: boolean } = {}): SectionMatch<P>[] {
+export function sectionMatches<P>(rows: SectionRow[], side: (userId: string) => P, o: { at?: (m: SectionRow) => string | null; shown?: (m: SectionRow) => boolean; lower?: boolean; /** Финал ещё не вытянут: откуда придёт сторона, неизвестно. */ finalOpen?: boolean } = {}): SectionMatch<P>[] {
   const from = new Map<string, SectionFrom>();
   const poolOf = new Map(rows.map((m) => [m.id, m.pool]));
+  const main = new Set(o.finalOpen ? rows.filter((m) => m.pool === null && m.placeLo === 1).map((m) => m.id) : []);
   for (const f of rows) {
     const away = (to: number) => (f.pool !== null && poolOf.get(to) !== f.pool ? { pool: f.pool } : {});
-    if (f.winnerNextId !== null) from.set(`${f.winnerNextId}:${f.winnerNextSlot}`, { winner: f.matchNumber, ...away(f.winnerNextId) });
-    if (f.loserNextId !== null) from.set(`${f.loserNextId}:${f.loserNextSlot}`, { loser: f.matchNumber, ...away(f.loserNextId) });
+    const open = (to: number) => f.pool !== null && main.has(to);
+    if (f.winnerNextId !== null && !open(f.winnerNextId)) from.set(`${f.winnerNextId}:${f.winnerNextSlot}`, { winner: f.matchNumber, ...away(f.winnerNextId) });
+    if (f.loserNextId !== null && !open(f.loserNextId)) from.set(`${f.loserNextId}:${f.loserNextSlot}`, { loser: f.matchNumber, ...away(f.loserNextId) });
   }
   // В подгруппе места ещё впереди, и по полосе мест раздел не узнать: нижняя — та, куда хоть раз пришёл проигравший.
   const at = new Map(rows.map((m) => [`${m.pool}:${m.matchNumber}`, m]));

@@ -45,6 +45,12 @@ describe('подгруппы и финал', () => {
     expect([r.holders(1), r.holders(3), r.holders(9), r.holders(16), r.holders(17)]).toEqual([1, 2, 1, 1, 3]);
   });
 
+  it('выходят 8, лист подгруппы на 12: в сетку ниже идут те, кто есть, — у каждого своё место', () => {
+    const r = play(20, { ...TEAMS, advance: 8 });
+    expect(r.place.size).toBe(20);
+    expect([r.holders(1), r.holders(16), r.holders(17), r.holders(20)]).toEqual([1, 1, 1, 1]);
+  });
+
   it('вышедшие из одной подгруппы в первом круге финала не встречаются', () => {
     const { plan } = poolsPlan(126, CHAMPIONSHIP);
     const from = (s: unknown) => poolOf(Object.values(s as Record<string, number>)[0]);

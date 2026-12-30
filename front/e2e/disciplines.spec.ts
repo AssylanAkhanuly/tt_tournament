@@ -21,7 +21,8 @@ async function create(page: Page, discipline: string, name: string) {
   await form.getByRole('textbox', { name: 'Название' }).fill(name);
   await next.click();
   await page.waitForURL(/\/dashboard\/tournaments\/[0-9a-f-]{36}\/info$/);
-  await expect(page.getByTestId('params-discipline')).toHaveText(discipline);
+  // Разряд показывает выбор в углу страницы; строки в «Сведениях» нет ✳ (31.12.2026).
+  await expect(page.getByTestId('event-switch')).toContainText(discipline.split(',')[0]);
   return new URL(page.url()).pathname.split('/')[3];
 }
 

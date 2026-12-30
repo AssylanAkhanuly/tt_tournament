@@ -97,7 +97,7 @@ test('главный судья: черновик расписания, прав
     await page.getByRole('button', { name: 'Расписание', exact: true }).click();
     await page.waitForURL((url) => url.pathname === `/chief/tournaments/${id}/schedule`);
 
-    // Шаги ✳ (01.12.2026): «Автоматически» → «Система» → «Дни» (столы, минуты, даты щелчком) → «Время» (день → его часы)
+    // Шаги ✳ (01.12.2026): «Автоматически» → «Система» → «Дни» (календарь, часы дня, столы, минуты)
     // → «Проверка» → «Сформировать». Два стола и два игровых дня: 20.11 10:00–11:00, 21.11 15:00–18:00.
     await page.getByTestId('results-way-auto').click();
     // «Система» ✳ (07.12.2026) — три большие кнопки; выбор сразу уходит в сведения турнира.
@@ -109,25 +109,27 @@ test('главный судья: черновик расписания, прав
     await page.getByTestId('schedule-format-groups').click();
     await expect(система).toHaveAttribute('data-format', 'groups');
     await page.getByTestId('schedule-next').click();
+    // «Настройки» системы — своим шагом ✳ (30.12.2026).
+    await expect(page.getByTestId('schedule-format-settings')).toContainText('В группе');
+    await page.getByTestId('schedule-next').click();
     const столов = page.getByTestId('schedule-tables');
     await столов.fill('2');
     await столов.press('Tab');
     // Дни по умолчанию — даты турнира (один день, 20.11, 10:00–18:00); 21.11 включается щелчком.
-    await expect(page.getByTestId('play-days-summary')).toContainText('1 день');
-    await page.locator('[data-testid="play-days-rail-item"][data-key$="-11-21"]').click();
-    await expect(page.getByTestId('play-days-summary')).toContainText('2 дня');
-    await page.getByTestId('schedule-next').click();
-    // Часы: у выбранного дня — отрезок 10:00–18:00 по умолчанию; ручки двигаются стрелками.
-    const ручка = async (which: 'from' | 'to', key: 'ArrowLeft' | 'ArrowRight', times: number) => {
+    const часы = page.getByTestId('params-day-hours');
+    await expect(часы).toHaveCount(1);
+    await page.getByTestId('params-calendar').getByRole('button', { name: /21 ноября/ }).click();
+    await expect(часы).toHaveCount(2);
+    // Часы: щелчок по ним открывает отрезок дня, 10:00–18:00 по умолчанию; ручки двигаются стрелками.
+    const отрезок = async (день: number, which: 'from' | 'to', key: 'ArrowLeft' | 'ArrowRight', times: number, итог: string) => {
+      await часы.nth(день).click();
       await page.getByTestId('play-hours-rail-' + which).focus();
       for (let i = 0; i < times; i++) await page.keyboard.press(key);
+      await page.keyboard.press('Escape');
+      await expect(часы.nth(день)).toHaveText(итог);
     };
-    await page.getByTestId('play-hours-days-item').nth(0).click();
-    await ручка('to', 'ArrowLeft', 7);
-    await expect(page.getByTestId('play-hours-summary')).toHaveText('10:00 – 11:00');
-    await page.getByTestId('play-hours-days-item').nth(1).click();
-    await ручка('from', 'ArrowRight', 5);
-    await expect(page.getByTestId('play-hours-summary')).toHaveText('15:00 – 18:00');
+    await отрезок(0, 'to', 'ArrowLeft', 7, '10:00 – 11:00');
+    await отрезок(1, 'from', 'ArrowRight', 5, '15:00 – 18:00');
     await page.screenshot({ path: 'test-results/schedule/play-days.png' });
     await page.getByTestId('schedule-next').click();
     await expect(page.getByTestId('schedule-review')).toBeVisible();

@@ -3,7 +3,7 @@
    к финалу и полосы мест под ним, группы — таблицы групп без плей-офф, до двух поражений —
    верхняя сетка и под ней нижняя, куда падают проигравшие (пунктир). `on` — выбранная: финал залит акцентом. */
 
-import type { TournamentFormat } from '@/entities/tournament';
+import type { TournamentFormat } from './api';
 
 const LINE = 'fill-none stroke-neutral-300';
 const BOX = 'fill-white stroke-neutral-300';

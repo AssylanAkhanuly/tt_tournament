@@ -27,6 +27,7 @@ import { FormDialog } from '@/shared/ui/FormDialog';
 import { ActionMenu } from '@/shared/ui/MenuSheet';
 import { Picker } from '@/shared/ui/Picker';
 import { TableTools } from '@/shared/ui/TableTools';
+import { FLOAT_BAR, useUnderHeader } from '@/shared/ui/useUnderHeader';
 
 import { LeagueSummary } from './LeagueSummary';
 import { NewSeasonDialog, SeasonStrip } from './office/SeasonsBoard';
@@ -160,6 +161,7 @@ export function SeasonPage({
   onOpenTour: (tourId: string) => void;
   onChanged: () => void;
 }) {
+  const scroller = useUnderHeader<HTMLDivElement>();
   const [gender, setGender] = useState<string>(ALL);
   const leagues = section === 'leagues';
   const filter = leagues && <TableTools place="filters" groups={[{ label: 'Розыгрыш', items: [ALL, GENDER_LABEL.m, GENDER_LABEL.f], active: gender, onPick: setGender }]} />;
@@ -171,12 +173,12 @@ export function SeasonPage({
   );
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-3 px-3 pb-3 max-lg:flex-col max-lg:items-stretch max-md:pt-3">
+      <div data-float className={'flex shrink-0 items-center gap-3 px-3 pb-3 max-lg:flex-col max-lg:items-stretch max-md:pt-3 ' + FLOAT_BAR}>
         <SeasonStrip id={season.id} onOpen={onOpenSeason} />
         <TabsLine left={filter} right={buttons} />
       </div>
       {leagues ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 max-md:pb-28">
+        <div ref={scroller} data-under-footer className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 max-md:pb-28">
           <LeagueSummary leagues={season.divisions.filter((d) => gender === ALL || GENDER_LABEL[d.gender] === gender)} closed={season.closed} onOpenLeague={onOpenDivision} onOpenTour={onOpenTour} />
         </div>
       ) : section === 'results' ? (

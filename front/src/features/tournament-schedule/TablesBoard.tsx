@@ -25,8 +25,7 @@ import { useEffect, useState } from 'react';
 
 import { PageFooter } from '@/shared/ui/PageFooter';
 import { useSchedule, type Schedule, type ScheduledMatch, type SchedulePerson } from '@/entities/tournament';
-import { placeholderFigure } from '@/shared/lib/figure';
-import { PeopleStack } from '@/shared/ui/PeopleStack';
+import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { shortName } from '@/shared/lib/name';
 import type { DataColumn } from '@/shared/ui/DataTable';
 
@@ -53,25 +52,26 @@ function onTable(matches: ScheduledMatch[], table: number): ScheduledMatch | nul
 
 // ── карточка стола ───────────────────────────────────────────────────────────
 
-/** Лицо игрока: снимок, иначе лицо заглушки-фигуры на персиковом — как в
-    составе сборной и на табло судьи стола. */
+/** Лицо игрока — тот же аватар, что во всех списках ✳ (31.12.2026). */
 function Face({ p }: { p: SchedulePerson }) {
-  // На столешнице — мелко: рядом счёт.
-  if (p.members) return <PeopleStack people={p.members} max={2} size="xs" />;
-  return (
-    <span className="block size-8 shrink-0 overflow-hidden rounded-full bg-qtt-peach ring-2 ring-white/80" data-photo={p.avatar ? 'yes' : 'no'}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={p.avatar ?? placeholderFigure(p.id)}
-        alt=""
-        className={'size-full object-cover ' + (p.avatar ? '' : 'origin-top scale-[1.2] object-top')}
-      />
-    </span>
-  );
+  // Пара и команда — те же лица, внахлёст ✳ (31.12.2026).
+  if (p.members)
+    return (
+      <span className="flex shrink-0 -space-x-2.5" data-testid="table-faces">
+        {p.members.slice(0, 2).map((x) => <Photo key={x.id} p={x} />)}
+      </span>
+    );
+  return <Photo p={p} />;
 }
 
+const Photo = ({ p }: { p: { id: string; name: string; avatar?: string | null; sex?: string | null } }) => (
+  <span className="shrink-0 rounded-full bg-white ring-2 ring-white" data-photo={p.avatar ? 'yes' : 'no'}>
+    <PersonAvatar name={p.name} src={p.avatar} id={p.id} sex={p.sex} />
+  </span>
+);
+
 function Side({ p, score, lead, align }: { p: SchedulePerson; score: number | null; lead: boolean; align: 'left' | 'right' }) {
-  return <TableSide face={<Face p={p} />} name={shortName(p.name)} title={p.name} score={score} lead={lead} align={align} />;
+  return <TableSide face={<Face p={p} />} name={shortName(p.name)} lines={p.members && p.name.includes(' / ') ? p.members.map((x) => x.name.split(' ')[0]) : undefined} title={p.name} score={score} lead={lead} align={align} />;
 }
 
 function TableCard({ table, m, s, onCall, onScore }: { table: number; m: ScheduledMatch | null; s: Schedule; onCall: (m: ScheduledMatch) => void; onScore: (m: ScheduledMatch) => void }) {

@@ -22,6 +22,8 @@ import { isChief } from './roles';
 import { accessOf, history, pendingFor, publish, PublicationError, visible, viewerOf } from './publication';
 import { CancelError, cancelTournament, postponeTournament } from './cancellation';
 import { refreshLanding } from '../site/landing';
+import { FINAL_DRAW, TIERS } from './bracketDraw';
+import { DRAW_POTS, UNRATED } from './groupDraw';
 import { auditTournament, tournamentChanges } from './trail';
 import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
 import { GROUP_SHEET_SIZES } from './groupSheet';
@@ -311,12 +313,21 @@ export const publicationsRoute = withUser<PkCtx>(async (_request, { params }, us
 const ADMISSION_FIELDS = ['applicant_kinds', 'participant_limit', 'region_quota', 'sex', 'rating_min', 'rating_max', 'annual_fee_required', 'documents_required'] as const;
 const CAMEL: Record<string, keyof Tournament> = {
   name: 'name', description: 'description', starts_at: 'startsAt', ends_at: 'endsAt', region: 'region', city: 'city', venue: 'venue',
-  age_min: 'ageMin', age_max: 'ageMax', format: 'format', group_size: 'groupSize', pool_count: 'poolCount', pool_advance: 'poolAdvance', final_format: 'finalFormat', lower_final: 'lowerFinal', play_places: 'playPlaces', no_third_place_match: 'noThirdPlaceMatch', games_to_win: 'gamesToWin', level: 'level', division: 'division', is_rating: 'isRating', no_table_referees: 'noTableReferees',
+  age_min: 'ageMin', age_max: 'ageMax', format: 'format', group_size: 'groupSize', draw_places: 'drawPlaces', draw_pot: 'drawPot', pool_count: 'poolCount', pool_advance: 'poolAdvance', final_format: 'finalFormat', lower_final: 'lowerFinal', play_places: 'playPlaces', no_third_place_match: 'noThirdPlaceMatch', games_to_win: 'gamesToWin', level: 'level', division: 'division', is_rating: 'isRating', no_table_referees: 'noTableReferees',
+  schedule_tables: 'scheduleTables', schedule_match_minutes: 'scheduleMatchMinutes', schedule_days: 'scheduleDays',
   applicant_kinds: 'applicantKinds', participant_limit: 'participantLimit', region_quota: 'regionQuota', sex: 'sex', rating_min: 'ratingMin', rating_max: 'ratingMax', annual_fee_required: 'annualFeeRequired', documents_required: 'documentsRequired',
 };
 
 /** От чего зависит сетка: сменили — собранное по прежним значениям не годится. */
-const BRACKET_FIELDS = ['format', 'group_size', 'pool_count', 'pool_advance', 'final_format', 'lower_final', 'play_places', 'no_third_place_match'] as const;
+const drawPlaces = (v: unknown) =>
+  Array.isArray(v) && v.every((n) => n === UNRATED || n === FINAL_DRAW || (TIERS as readonly number[]).includes(n) || (Number.isInteger(n) && n >= 2 && n <= 8))
+    ? { ok: true as const, value: [...new Set(v as number[])].sort((x, y) => x - y) }
+    : { ok: false as const, error: 'Такого жребия нет.' };
+const choiceOf = (list: readonly number[]) => (v: unknown) =>
+  list.includes(v as number) ? { ok: true as const, value: v as number } : { ok: false as const, error: 'Такого варианта нет.' };
+const BRACKET_FIELDS = ['format', 'group_size', 'pool_count', 'pool_advance', 'final_format', 'lower_final', 'play_places', 'no_third_place_match', 'draw_places', 'draw_pot'] as const;
+/** Параметры расписания в «Сведениях» ✳ (30.12.2026): сформировано — только видны. */
+const SCHEDULE_FIELDS = ['schedule_tables', 'schedule_match_minutes', 'schedule_days'] as const;
 
 const hasStarted = async (x: Exec, t: Tournament) =>
   t.status !== 'open' ||
@@ -337,8 +348,9 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   const spec = present({
     name: text(200), description: text(1_000_000), starts_at: nullable(datetime), ends_at: nullable(date), region: text(120), city: text(120),
     venue: text(200), age_min: ageCheck, age_max: ageCheck, format: choice(FORMATS), group_size: int(0, 2147483647),
-    pool_count: int(0, 32767), pool_advance: int(0, 32767), final_format: choice(['single_elimination', 'double_elimination']), lower_final: bool, play_places: bool, no_third_place_match: bool,
+    draw_places: drawPlaces, draw_pot: choiceOf(DRAW_POTS), pool_count: int(0, 32767), pool_advance: int(0, 32767), final_format: choice(['single_elimination', 'double_elimination']), lower_final: bool, play_places: bool, no_third_place_match: bool,
     games_to_win: int(0, 32767), level: choice(['top', 'republic', 'region', 'amateur']), division: choice(['main', 'para', 'deaf']), is_rating: bool, no_table_referees: bool,
+    schedule_tables: int(1, 32767), schedule_match_minutes: int(1, 32767), schedule_days: (v: unknown) => ({ ok: true as const, value: v }),
     applicant_kinds: (v: unknown) => ({ ok: true as const, value: v }), participant_limit: nullable(int(0, 2147483647)),
     region_quota: nullable(int(0, 32767)), sex: choice(t.discipline === 'doubles' ? ['', 'm', 'f', 'x'] : ['', 'm', 'f']), rating_min: nullable(decimal(6, 2)), rating_max: nullable(decimal(6, 2)), annual_fee_required: bool, documents_required: bool,
     template: (v: unknown) => (v === null ? { ok: false as const, error: 'Это поле не может быть пустым.' } : { ok: true as const, value: String(v).trim() }),
@@ -383,11 +395,27 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   }
   if ('pool_count' in a && !((a.pool_count as number) >= 2 && (a.pool_count as number) <= MAX_POOLS)) errors.pool_count = [`Подгрупп — от 2 до ${MAX_POOLS}.`];
   if ('pool_advance' in a && !(POOL_ADVANCE as readonly number[]).includes(a.pool_advance as number)) errors.pool_advance = ['Из подгруппы выходят 4 или 8.'];
-  // Система и её настройки меняются до начала игр ✳ (30.12.2026, просьба владельца продукта): черновик расписания собран по прежним —
-  // он снимается, его формируют заново.
-  const reshaped = BRACKET_FIELDS.find((f) => f in a && a[f] !== (t as unknown as Record<string, unknown>)[CAMEL[f]]);
-  const draft = t.status === 'open' && t.scheduleStatus === 'draft';
-  if (reshaped && !errors[reshaped] && !draft && (await hasStarted(x, t))) errors[reshaped] = ['Турнир уже начат — система не меняется.'];
+  if ('schedule_days' in a) {
+    const { cleanDays, ScheduleError } = await import('./schedule');
+    try {
+      a.schedule_days = cleanDays(a.schedule_days);
+      // Ключи в базе — в своём порядке: сравниваем после той же чистки.
+      if (Array.isArray(t.scheduleDays) && t.scheduleDays.length && JSON.stringify(cleanDays(t.scheduleDays)) === JSON.stringify(a.schedule_days)) delete a.schedule_days;
+    } catch (e) {
+      if (e instanceof ScheduleError) errors.schedule_days = [e.message]; else throw e;
+    }
+  }
+  // Система, её настройки и параметры расписания меняются, пока оно не сформировано ✳ (30.12.2026, просьба владельца продукта):
+  // дальше — «Начать заново» в «Расписании».
+  // Отметки жребия у каждой системы свои: сменили её — прежние не годятся.
+  if ('format' in a && a.format !== t.format && !('draw_places' in a)) a.draw_places = [];
+  const differs = (f: string) => f in a && JSON.stringify(a[f]) !== JSON.stringify((t as unknown as Record<string, unknown>)[CAMEL[f]]);
+  const reshaped = BRACKET_FIELDS.find(differs);
+  const frozen = t.scheduleStatus === 'none' ? undefined : [...BRACKET_FIELDS, ...SCHEDULE_FIELDS].find(differs);
+  if (frozen && !errors[frozen]) errors[frozen] = ['Расписание сформировано — его параметры не меняются.'];
+  if (reshaped && !errors[reshaped] && (await hasStarted(x, t))) errors[reshaped] = ['Турнир уже начат — система не меняется.'];
+  // Вытянутое не теряется от правки сведений ✳ (30.12.2026): жеребьёвку снимает только «Начать заново».
+  if (reshaped && !errors[reshaped] && t.groupDraw && t.scheduleStatus === 'none') errors[reshaped] = ['Идёт жеребьёвка — чтобы сменить систему, отмените её в расписании.'];
   if ('sex' in a && a.sex !== t.sex && (await siblingsOf(x, t)).some((r) => r.discipline === t.discipline && r.sex === a.sex)) errors.sex = ['Такой разряд в турнире уже есть.'];
   if (Object.keys(errors).length) return json(errors, { status: 400 });
 
@@ -428,9 +456,10 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
     if (isSides(t)) delete set.applicantKinds;
   }
   for (const [k, val] of Object.entries(a)) if (k !== 'template') (set as Record<string, unknown>)[CAMEL[k]] = val;
+  // Даты турнира сменились до расписания — игровые дни снова по ним.
+  if (t.scheduleStatus === 'none' && !('schedule_days' in a) && t.scheduleDays && ((starts && localDateOf(starts)) !== (t.startsAt && localDateOf(t.startsAt)) || ends !== t.endsAt)) set.scheduleDays = [];
   const saved = !Object.keys(set).length ? t : await x.transaction(async (raw) => {
     const tx = raw as unknown as Exec;
-    if (reshaped && draft) await (await import('./schedule')).reset(tx, t);
     const [row] = await tx.update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning();
     await shareWith(tx, t, set as Partial<Tournament>);
     // «Сведения» шлют и неизменённые поля — в журнал идёт только то, что поменялось.

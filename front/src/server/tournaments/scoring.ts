@@ -13,7 +13,7 @@ import { isoPy, isUuid, json, notFound, nowMicro, readData } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
 import { calledElsewhere } from './eventSchedule';
-import { advanceWinnerAndLoser, fetchMatch, FINISHED, IN_PROGRESS, lockTournament, PENDING, saveMatch, type MatchRow } from './bracket';
+import { advanceWinnerAndLoser, fetchMatch, heldForDraw, FINISHED, IN_PROGRESS, lockTournament, PENDING, saveMatch, type MatchRow } from './bracket';
 import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, seededPositions, wireId } from './playoff';
 import { canCorrect, settleIfDue } from './protocol';
 import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
@@ -256,6 +256,7 @@ async function moveWinner(x: Exec, m: MatchRow, winner: string) {
   const targets = [];
   for (const [id, slot, who] of moves) {
     const next = (await fetchMatch(x, id))!;
+    if (await heldForDraw(x, m, next)) continue;
     if (next.status === FINISHED || next.score1 !== null) throw new ScoringError('Следующий матч сетки уже начат — победителя не изменить.');
     targets.push({ next, slot, who });
   }
