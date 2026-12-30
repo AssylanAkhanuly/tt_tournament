@@ -25,16 +25,18 @@ import {
   useApplicationDocuments,
   type ApplicationDocument,
   useMyApplications,
+  useEventEntries,
   useTournament,
+  type EventEntry,
   type ApplicationAthlete,
   type TournamentSummary,
 } from '@/entities/tournament';
-import { ApplicationDialog, AthleteFiles } from '@/features/tournament-application';
+import { ApplicationDialog, AthleteFiles, EventEntryDialog } from '@/features/tournament-application';
 import type { Discipline } from '@/shared/lib/side';
 import { SideAvatar } from '@/shared/ui/SideAvatar';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import type { RoleNavItem } from '@/views/workspace';
-import { TournamentOverview } from '@/widgets/tournament-board';
+import { TournamentOverview, WithEvents } from '@/widgets/tournament-board';
 
 import { CoachShell } from './CoachShell';
 import { PersonName } from '@/shared/ui/PersonName';
@@ -143,7 +145,7 @@ function Entries({ t, rows, error }: { t: TournamentSummary; rows: ApplicationAt
 
 /** Полоса внизу страницы турнира ✳ (09.12.2026, просьба владельца продукта: «заявка — в подвале, а не в таблице»):
  *  срок приёма и «Подать заявку» — на обеих вкладках, пока заявка не подана; после подачи полосы нет. */
-function ApplyBar({ t, onSubmitted }: { t: TournamentSummary; onSubmitted: () => void }) {
+function ApplyBar({ t, events, onSubmitted }: { t: TournamentSummary; events: EventEntry[]; onSubmitted: () => void }) {
   // Приём без срока виден по самой кнопке — подписи нет; срок и «Приём закрыт» — подписью (как у полосы судьи).
   const r = t.playerRecruitment;
   const term = r.active && !r.until ? null : recruitmentLabel(r);
@@ -155,7 +157,9 @@ function ApplyBar({ t, onSubmitted }: { t: TournamentSummary; onSubmitted: () =>
         </span>
       )}
       <div className="ml-auto max-md:w-full">
-        <ApplicationDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} discipline={t.discipline} isDisabled={!t.playerRecruitment.active} onSubmitted={onSubmitted} />
+        {t.events.length > 1 ? (
+          <EventEntryDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} events={events} onSubmitted={onSubmitted} />
+        ) : <ApplicationDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} discipline={t.discipline} isDisabled={!t.playerRecruitment.active} onSubmitted={onSubmitted} />}
       </div>
     </div>
   );
@@ -166,8 +170,13 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
   const t = tournament.data;
   const mine = useMyApplications(id);
   const entered = (mine.data?.length ?? 0) > 0;
+  // Несколько разрядов ✳ (30.12.2026): полоса остаётся, пока есть разряд, куда ещё можно заявить.
+  const many = (t?.events.length ?? 0) > 1;
+  const events = useEventEntries(id, ROLE_REGIONAL_HEAD_COACH, many);
+  const canApply = many ? !!events.data?.some((e) => !e.entered && !e.closed) : !!t && applies(t) && !!mine.data && !entered;
   const changed = () => {
     mine.reload();
+    events.reload();
     tournament.reload();
   };
 
@@ -179,7 +188,7 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
       sections={sections(id, t, entered)}
       section={SECTION_LABEL[section]}
       // Заявка одна и после подачи не меняется ✳ (09.12.2026) — после подачи полосы нет совсем.
-      actions={t && applies(t) && mine.data && !entered ? <ApplyBar t={t} onSubmitted={changed} /> : undefined}
+      actions={t && canApply ? <ApplyBar t={t} events={events.data ?? []} onSubmitted={changed} /> : undefined}
     >
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
@@ -188,12 +197,14 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
       ) : !t ? (
         <Spinner className="m-auto self-center" />
       ) : section === 'entries' && applies(t) ? (
-        <Entries t={t} rows={mine.data} error={mine.error} />
+        <WithEvents t={t}><Entries t={t} rows={mine.data} error={mine.error} /></WithEvents>
       ) : (
         // С `bleed` рабочая область не прокручивается сама — прокрутка здесь.
-        <div className="h-full overflow-y-auto">
-          <TournamentOverview t={t} />
-        </div>
+        <WithEvents t={t}>
+          <div className="h-full overflow-y-auto">
+            <TournamentOverview t={t} />
+          </div>
+        </WithEvents>
       )}
     </CoachShell>
   );

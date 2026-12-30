@@ -7,8 +7,8 @@
    спрашивает «Расписание». Турнир заводится без даты, в «Месяце» такого не видно, поэтому открывший ведёт сразу на
    страницу турнира (`onCreated({tournamentId})`).
 
-   «Разряд» ✳ (30.12.2026, просьба владельца продукта) — шаг между ними: одиночный, парный, командный; потом не меняется.
-   У Лиги его нет — она командная всегда.
+   «Разряд» ✳ (30.12.2026, просьба владельца продукта) — шаг между ними: один или несколько сразу (`EventPicker`), потом
+   меняются в «Сведениях». У Лиги его нет — она командная всегда.
 
    Вид соревнования ✳ (19.11.2026, ADMISSION.md) засевает условия допуска (кто подаёт заявку, квота региона) и значок
    турнира. Список видов — с сервера (`useTemplates`); «Турнир» — без вида, спортсмен записывается сам.
@@ -23,8 +23,8 @@ import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { createSeason } from '@/entities/league';
-import { CATEGORY_LABEL, createTournament, DISCIPLINE_LABEL, useTemplates, type TournamentCategory } from '@/entities/tournament';
-import { DISCIPLINES, type Discipline } from '@/shared/lib/side';
+import { CATEGORY_LABEL, createTournament, EventPicker, useTemplates, type TournamentCategory } from '@/entities/tournament';
+import type { EventKind } from '@/shared/lib/events';
 import { ChoiceCards } from '@/shared/ui/ChoiceCards';
 import { Loading } from '@/shared/ui/Loading';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
@@ -36,19 +36,12 @@ const NO_KIND = 'none';
 const LEAGUE = 'eurasian_league';
 
 
-
 // Снимки федерации, те же, что на сайте.
 const PLAIN_PHOTO = '/landing/more/competitions.webp';
 const PHOTO: Record<TournamentCategory, string> = {
   main: '/landing/copy/medals.webp',
   open: '/landing/copy/court.webp',
   league: '/landing/more/teams.webp',
-};
-
-const DISCIPLINE_PHOTO: Record<Discipline, string> = {
-  singles: '/landing/page/rally.webp',
-  doubles: '/landing/page/competitions.webp',
-  team: '/landing/copy/arena.webp',
 };
 
 type Created = { seasonId?: string; tournamentId?: string };
@@ -99,13 +92,13 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
   const templates = useTemplates();
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<string | null>(null);
-  const [discipline, setDiscipline] = useState<Discipline | null>(null);
+  const [events, setEvents] = useState<EventKind[]>([]);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const steps = kind === LEAGUE ? ['Вид', 'Название'] : ['Вид', 'Разряд', 'Название'];
   const at = steps[step];
-  const ready = at === 'Вид' ? kind !== null : at === 'Разряд' ? discipline !== null : name.trim() !== '';
+  const ready = at === 'Вид' ? kind !== null : at === 'Разряд' ? events.length > 0 : name.trim() !== '';
 
   function go(i: number) {
     setError(null);
@@ -120,7 +113,7 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
     setError(null);
     try {
       if (kind === LEAGUE) onCreated({ seasonId: (await createSeason(name.trim())).id });
-      else onCreated({ tournamentId: (await createTournament({ name, template: kind === NO_KIND ? '' : kind!, discipline: discipline! })).id });
+      else onCreated({ tournamentId: (await createTournament({ name, template: kind === NO_KIND ? '' : kind!, events })).id });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -153,15 +146,7 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
             ) : (
               <Loading />
             ))}
-          {at === 'Разряд' && (
-            <ChoiceCards
-              label="Разряд"
-              value={discipline}
-              options={DISCIPLINES.map((d) => ({ id: d, label: DISCIPLINE_LABEL[d], photo: DISCIPLINE_PHOTO[d] }))}
-              onPick={(d) => setDiscipline(d as Discipline)}
-              testId="tournament-discipline"
-            />
-          )}
+          {at === 'Разряд' && <EventPicker value={events} onChange={setEvents} />}
           {at === 'Название' && (
             <TextField isRequired value={name} onChange={setName} autoFocus>
               <Label>Название</Label>

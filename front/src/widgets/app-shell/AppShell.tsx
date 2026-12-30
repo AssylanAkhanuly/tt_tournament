@@ -527,7 +527,7 @@ export function AppShell({
               // На серой подложке (`canvas`) и у плавающих вкладок (`floating`) шапка — прозрачный слой поверх области:
               // содержимое прокручивается под ней, черты снизу нет ✳ (06.12.2026, 07.12.2026). Кликабельны только её кнопки.
               className={
-                'shrink-0 px-6 pt-5 max-md:px-4 max-md:pt-3 ' +
+                'group/head shrink-0 px-6 pt-5 max-md:px-4 max-md:pt-3 ' +
                 (canvas || floating ? 'pointer-events-none absolute inset-x-0 top-0 z-30 pb-2 [&_button]:pointer-events-auto ' : 'relative ') +
                 (tabs.length ? (inlineTabs ? 'pb-4' : '') : canvas ? '' : 'border-b border-shell-line pb-4')
               }
@@ -568,7 +568,9 @@ export function AppShell({
                 </>
               )}
               {tabs.length > 0 && !inlineTabs && (
-              <div className={(heading !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-3'}>
+              <div className={(heading !== undefined || back ? 'mt-3 ' : '') + 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-3 ' +
+                // Выбор разряда в левом углу: вкладки по центру, пока хватает места, иначе сдвигаются от него вправо.
+                "group-has-[[data-testid=event-switch]]/head:flex-nowrap group-has-[[data-testid=event-switch]]/head:gap-x-0 group-has-[[data-testid=event-switch]]/head:before:min-w-48 group-has-[[data-testid=event-switch]]/head:before:flex-1 group-has-[[data-testid=event-switch]]/head:before:content-[''] group-has-[[data-testid=event-switch]]/head:after:min-w-12 group-has-[[data-testid=event-switch]]/head:after:flex-1 group-has-[[data-testid=event-switch]]/head:after:content-['']"}>
                 {/* Вкладки — таблетками в светлой полосе по центру, выбранная залита акцентом ✳ (06.12.2026, образец владельца продукта). */}
                 {tabsNav}
                 {narrow && tabs.find((t) => t.active)?.views && (

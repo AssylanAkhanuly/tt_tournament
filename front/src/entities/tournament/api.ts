@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Division } from '@/shared/lib/divisions';
+import type { EventKind } from '@/shared/lib/events';
 import type { Discipline } from '@/shared/lib/side';
 import { useLoad } from '@/shared/lib/useLoad';
 
@@ -18,6 +19,9 @@ export type TournamentFormat = 'single_elimination' | 'groups' | 'double_elimina
 export const CHOOSABLE_FORMATS = ['single_elimination', 'groups', 'double_elimination'] as const;
 /** Размеры групп формата «Группы» — протоколы федерации «Ш4» и «Ш6». */
 export const GROUP_SIZES = [4, 6] as const;
+
+/** Разряд турнира: id его страницы, вид, пол и состояние. */
+export type TournamentEvent = EventKind & { id: string; status: TournamentStatus };
 
 export type TournamentSummary = {
   id: string;
@@ -52,8 +56,10 @@ export type TournamentSummary = {
   level: TournamentLevel;
   /** Основная, пара или сурдо ✳ 24.12.2026. */
   division: Division;
-  /** Разряд ✳ 30.12.2026: одиночный, парный, командный; выбирают при заведении. */
+  /** Разряд ✳ 30.12.2026: одиночный, парный, командный. */
   discipline: Discipline;
+  /** Разряды турнира по порядку ✳ 30.12.2026 (ENGINE.md): у каждого своя страница; открытый — среди них. */
+  events: TournamentEvent[];
   gamesToWin: number;
   isRating: boolean;
   groupSize: number;
@@ -246,6 +252,7 @@ type Raw = {
   level: TournamentLevel;
   division?: Division;
   discipline?: Discipline;
+  events?: TournamentEvent[];
   games_to_win: number;
   is_rating: boolean;
   group_size: number;
@@ -313,6 +320,7 @@ const toSummary = (t: Raw): TournamentSummary => ({
   level: t.level,
   division: t.division ?? 'main',
   discipline: t.discipline ?? 'singles',
+  events: (t.events ?? []).map(({ id, discipline, sex, status }) => ({ id, discipline, sex, status })),
   gamesToWin: t.games_to_win,
   isRating: t.is_rating,
   groupSize: t.group_size,
@@ -437,7 +445,8 @@ export type NewTournament = {
   name: string;
   /** Код вида соревнования ✳ (19.11.2026); пусто — без вида. */
   template: string;
-  discipline: Discipline;
+  /** Разряды ✳ 30.12.2026: можно несколько сразу. */
+  events: EventKind[];
 };
 
 /** Завести турнир (`POST /api/tournaments/`, право — `is_staff` или админ клуба).
@@ -447,7 +456,7 @@ export async function createTournament(input: NewTournament): Promise<Tournament
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: input.name.trim(), template: input.template || undefined, discipline: input.discipline }),
+    body: JSON.stringify({ name: input.name.trim(), template: input.template || undefined, events: input.events }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -455,6 +464,19 @@ export async function createTournament(input: NewTournament): Promise<Tournament
     const reason = (Array.isArray(first) ? first[0] : first) as string | undefined;
     throw new Error(reason || 'Турнир не заведён (' + res.status + ')');
   }
+  return toSummary(body as Raw);
+}
+
+/** Разряды турнира списком (`PUT …/events/`): новые заводятся, лишние пустые убираются. */
+export async function saveEvents(id: string, events: EventKind[]): Promise<TournamentSummary> {
+  const res = await fetch(`/api/tournaments/${id}/events/`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ events }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body as { detail?: string }).detail || 'Не сохранено (' + res.status + ')');
   return toSummary(body as Raw);
 }
 
@@ -1372,6 +1394,8 @@ export class ApplicationRefused extends Error {
   constructor(
     message: string,
     readonly errors: { athleteId: string | null; name: string | null; detail: string }[],
+    /** Чей отказ, когда заявка на несколько разрядов: id разряда. */
+    readonly event: string | null = null,
   ) {
     super(message);
     this.name = 'ApplicationRefused';
@@ -1385,8 +1409,19 @@ export const submitApplication = (id: string, as: string, athleteIds: string[]) 
 export const submitSides = (id: string, as: string, sides: { title: string; athleteIds: string[] }[]) =>
   apply(id, { as, sides: sides.map((s) => ({ title: s.title, athlete_ids: s.athleteIds })) });
 
-async function apply(id: string, data: unknown): Promise<void> {
-  const res = await fetch(`/api/tournaments/${id}/applications/`, {
+/** Разряд в заявке: заявлен ли уже, и если заявить нельзя — почему. */
+export type EventEntry = EventKind & { id: string; entered: boolean; closed: string | null };
+
+/** Разряды турнира для заявителя `as` ✳ 30.12.2026. */
+export const useEventEntries = (id: string, as: string, enabled: boolean) =>
+  useAsync(() => (enabled ? getJson<EventEntry[]>(`/api/tournaments/${id}/entry/?as=${as}`, 'Разряды') : Promise.resolve([])), `${id}:${as}:${enabled}`);
+
+/** Одна заявка на несколько разрядов: проходит целиком или не проходит. */
+export const submitEntry = (id: string, as: string, entries: { id: string; sides: { title: string; athleteIds: string[] }[] }[]) =>
+  apply(id, { as, entries: entries.map((e) => ({ id: e.id, sides: e.sides.map((s) => ({ title: s.title, athlete_ids: s.athleteIds })) })) }, 'entry');
+
+async function apply(id: string, data: unknown, to: 'applications' | 'entry' = 'applications'): Promise<void> {
+  const res = await fetch(`/api/tournaments/${id}/${to}/`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -1395,11 +1430,13 @@ async function apply(id: string, data: unknown): Promise<void> {
   if (res.ok) return;
   const body = (await res.json().catch(() => ({}))) as {
     detail?: string;
+    event?: string | null;
     errors?: { athlete_id: string | null; name: string | null; detail: string }[];
   };
   throw new ApplicationRefused(
     body.detail || 'Заявка не подана (' + res.status + ')',
     (body.errors ?? []).map((e) => ({ athleteId: e.athlete_id, name: e.name, detail: e.detail })),
+    body.event ?? null,
   );
 }
 

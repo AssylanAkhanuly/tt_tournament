@@ -1564,7 +1564,11 @@ pinterest.com/pin/35254809579435495 и …/281263939223866267). `widgets/player-
 (`server/site/competition.ts`, у матча — `player1Id`/`player2Id`). В меню спортсмена «Мой матч» и «Аналитика» больше
 нет (решение владельца продукта), страницы — по адресу.
 
-**Разряд турнира** ✳ (30.12.2026, [ENGINE.md](../ENGINE.md) «Сделано: разряд…»): шаг «Разряд» (`tournament-discipline` с `data-name`).
+**Разряд турнира** ✳ (30.12.2026, [ENGINE.md](../ENGINE.md) «Сделано: разряд…»): шаг «Разряд» — `EventPicker` (`tournament-events-card` с `data-name`, «Мужчины/Женщины» — `tournament-events-sex`), отмечаются несколько.
+Разряды одного турнира — отдельные строки со своими страницами: переход — `EventSwitch`, обёртка экрана кабинета — `WithEvents` из `widgets/tournament-board` (`event-switch`,
+`event-switch-item`). Вид — кнопка со снимком и списком в левом верхнем углу страницы, а не вторая полоса вкладок (решение владельца продукта); в «Судьях» и «Моём столе» его нет: они общие. На
+сайте — тот же `EventSwitch` (`competition-events`), правка — `EventsDialog` (`events-edit`), одна заявка — `EventEntryDialog` (`event-entry-open|events|next`). Новый список
+турниров берёт только главные строки (`event_id is null`).
 Пара и команда — человек с `members`: рисовать через `SideAvatar` (стопка) и `SideCard`, имя собирает сервер. Сбор пар и команд —
 `SidesBuilder` (`side-title`, `side-search`, `side-more`, `side-done`), им пользуются `AddSidesDialog` (`roster-add-side`), заявка тренера и
 `SelfSideDialog` (`self-side-submit`). Вкладка состава — «Спортсмены · Пары · Команды» (`DISCIPLINE_SIDES`), карточка — `participant-side`.

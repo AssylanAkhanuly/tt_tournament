@@ -50,7 +50,9 @@ import {
 } from '@/entities/tournament';
 import { PlaceSelect, infoOf } from '@/features/tournament-info';
 import { CancelledNote, CancelPostpone } from '@/features/tournament-cancel';
+import { EventsDialog } from '@/features/tournament-create';
 import { PublicationBar } from '@/features/tournament-publication';
+import { eventLabel } from '@/shared/lib/events';
 import { SideCard } from '@/shared/ui/SideCard';
 import { useNarrow } from '@/shared/kit/app';
 import { DateInput } from '@/shared/ui/DateInput';
@@ -356,6 +358,9 @@ const PARAM_PAGES: { id: ParamsPage; label: string; icon: ReactNode }[] = [
     только видны, допуск — в «Настройках» «Спортсменов», даты — календарём);
     допуск после первой заявки неактивен. Город — и щелчком по карте. Карточка тянется на высоту
     левой колонки. */
+/** Все разряды турнира строкой ✳ 30.12.2026. */
+const labelsOf = (t: TournamentSummary) => t.events.map(eventLabel).join(' · ') || DISCIPLINE_LABEL[t.discipline];
+
 function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSummary; onSaved: () => void; readOnly?: boolean; extra?: ParamRow[] }) {
   const templates = useTemplates();
   const kinds = useApplicantKinds();
@@ -447,7 +452,12 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           testId="params-division"
         />
       )],
-      ['Разряд', text(DISCIPLINE_LABEL[t.discipline], 'params-discipline')],
+      ['Разряд', (
+        <span key="events" className="flex min-w-0 items-center gap-1">
+          <span className="leading-snug" data-testid="params-discipline">{labelsOf(t)}</span>
+          <EventsDialog t={t} onSaved={onSaved} />
+        </span>
+      )],
       // В рейтинг идут только одиночные (Положение п. 14).
       ...(t.discipline !== 'singles' ? [] : [['Рейтинговый', (
         <Switch key="rating" isSelected={draft.isRating} onChange={(v) => set('isRating', v)} aria-label="Рейтинговый">
@@ -565,7 +575,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       editRows.general.find(([k]) => k === 'Статус')!,
       ['Уровень', text(LEVEL_LABEL[t.level] ?? t.level)],
       ['Команда', text(DIVISION_LABEL[t.division])],
-      ['Разряд', text(DISCIPLINE_LABEL[t.discipline], 'params-discipline')],
+      ['Разряд', text(labelsOf(t), 'params-discipline')],
       ['Рейтинговый', text(t.isRating ? 'Да' : 'Нет')],
     ],
     format: [

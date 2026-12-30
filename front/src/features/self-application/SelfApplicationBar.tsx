@@ -15,7 +15,7 @@
 
 import { AlertDialog, Button, Chip, toast } from '@heroui/react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   ApplicationRefused,
@@ -59,7 +59,8 @@ function EntryState({ entry }: { entry: NonNullable<MyEntry['entry']> }) {
   );
 }
 
-export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tournamentId: string; userId: string; onChanged?: () => void }) {
+/** `apply` ✳ (30.12.2026) — у турнира с несколькими разрядами: одна заявка на все вместо кнопки этого разряда. */
+export function SelfApplicationBar({ tournamentId, userId, onChanged, apply }: { tournamentId: string; userId: string; onChanged?: () => void; apply?: ReactNode }) {
   const mine = useMyEntry(tournamentId);
   const [busy, setBusy] = useState(false);
   // Отказ «не оплачен регистрационный взнос» ✳ (08.12.2026, решение совещания 04.11.2026; FEES.md) — рядом «Оплатить».
@@ -118,7 +119,7 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
             Оплатить
           </Link>
         )}
-        {m.canApply && m.discipline !== 'singles' && (
+        {m.canApply && !apply && m.discipline !== 'singles' && (
           <SelfSideDialog
             tournamentId={tournamentId}
             userId={userId}
@@ -129,7 +130,7 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
             }}
           />
         )}
-        {m.canApply && m.discipline === 'singles' && (
+        {m.canApply && !apply && m.discipline === 'singles' && (
           <Button
             variant="primary"
             className="rounded-xl max-md:h-12 max-md:w-full max-md:rounded-2xl max-md:text-[15px]"
@@ -140,6 +141,7 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
             Подать заявку
           </Button>
         )}
+        {apply}
         {m.entry?.canWithdraw && (
           <AlertDialog>
             <Button variant="tertiary" className="rounded-xl max-md:w-full" isDisabled={busy} data-testid="self-withdraw">

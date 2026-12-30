@@ -16,7 +16,7 @@ async function create(page: Page, discipline: string, name: string) {
   const next = form.getByTestId('tournament-create-next');
   await form.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
   await next.click();
-  await form.locator(`[data-testid="tournament-discipline"][data-name="${discipline}"]`).click();
+  await form.locator(`[data-testid="tournament-events-card"][data-name="${discipline}"]`).click();
   await next.click();
   await form.getByRole('textbox', { name: 'Название' }).fill(name);
   await next.click();

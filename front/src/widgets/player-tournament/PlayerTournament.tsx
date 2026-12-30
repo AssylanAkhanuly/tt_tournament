@@ -25,7 +25,7 @@ import { SideCard } from '@/shared/ui/SideCard';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { MatchCallBanner } from '@/features/match-call';
-import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
+import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, EventSwitch, tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
 const CARD = 'rounded-[18px] glass';
 
@@ -328,6 +328,8 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
       <div className="relative z-10 -mt-8 bg-shell-page shadow-[0_-10px_30px_-20px_rgb(16_24_40_/_.35)]" style={{ borderRadius: 'calc((1 - var(--open, 0)) * 28px) calc((1 - var(--open, 0)) * 28px) 0 0' }} data-testid="player-sheet">
         <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-6 pt-5 pb-8 max-md:px-4">
           {c.error && <p className="text-[13px] text-red-600">{c.error}</p>}
+          {/* В «О турнире» разряд — под названием турнира. */}
+          {tab !== 'overview' && <EventSwitch t={t} />}
 
           {tab === 'overview' && (
             // Общие сведения ✳ (30.11.2026, user: «общие сведения — место, время и т. д.» вместо показателей).
@@ -346,6 +348,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
                 </span>
               </div>
             </header>
+            <EventSwitch t={t} />
 
             <div className="grid grid-cols-4 gap-2 max-sm:gap-1.5">
               <Fact icon={<Users size={18} />} value={t.discipline === 'singles' ? players(count) : `${DISCIPLINE_SIDES[t.discipline]}: ${count}`} label="Участники" />

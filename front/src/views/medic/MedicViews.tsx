@@ -19,7 +19,7 @@ import { AthleteFiles, DocumentsReview } from '@/features/tournament-application
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
-import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
+import { boardViews, TournamentBoard, useBoardView, WithEvents } from '@/widgets/tournament-board';
 import { PersonName } from '@/shared/ui/PersonName';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 
@@ -188,7 +188,7 @@ export function MedicTournamentView({ id }: { id: string }) {
   const tournament = useTournament(id);
   return (
     <MedicShell active="Турниры">
-      {tournament.error ? <p className="p-6 text-[13px] text-red-600">{tournament.error}</p> : !tournament.data ? <Spinner className="m-auto self-center" /> : <Admission tournamentId={id} />}
+      {tournament.error ? <p className="p-6 text-[13px] text-red-600">{tournament.error}</p> : !tournament.data ? <Spinner className="m-auto self-center" /> : <WithEvents t={tournament.data} inline><Admission key={id} tournamentId={id} /></WithEvents>}
     </MedicShell>
   );
 }

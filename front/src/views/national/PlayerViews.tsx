@@ -22,12 +22,12 @@
 import { Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { fetchNationalMe, useLoad } from '@/entities/national';
 import { useMyProfile, useSession } from '@/entities/session';
 import { useRatingCard } from '@/entities/rating';
-import { useTournament } from '@/entities/tournament';
+import { useEventEntries, useTournament, type TournamentSummary } from '@/entities/tournament';
 import { RoleShell } from '@/views/workspace';
 import { AnalyticsBoard, MyMatchBoard, PlayedTournaments } from '@/widgets/athlete';
 import { MyDataBoard } from '@/widgets/my-data';
@@ -35,6 +35,7 @@ import { NewsFeed } from '@/widgets/news-feed';
 import { PlayerProfile, type ProfilePart } from '@/widgets/national';
 import { MENU_PATH } from '@/views/workspace';
 import { SelfApplicationBar } from '@/features/self-application';
+import { EventEntryDialog } from '@/features/tournament-application';
 import { PlayerHome } from '@/widgets/player-home';
 import { PlayerTournament } from '@/widgets/player-tournament';
 import { boardViews, TournamentBoard, useBoardView } from '@/widgets/tournament-board';
@@ -135,6 +136,22 @@ export function PlayerCalendarView() {
   );
 }
 
+/** Полоса заявки ✳ (30.12.2026): у турнира с несколькими разрядами — одна заявка на все открытые. */
+function ApplyBar({ t, userId, onChanged }: { t: TournamentSummary; userId: string; onChanged: () => void }) {
+  const events = useEventEntries(t.id, 'self', t.events.length > 1);
+  const [round, setRound] = useState(0);
+  const open = !!events.data?.some((e) => !e.entered && !e.closed);
+  return (
+    <SelfApplicationBar
+      key={round}
+      tournamentId={t.id}
+      userId={userId}
+      onChanged={() => { events.reload(); onChanged(); }}
+      apply={open ? <EventEntryDialog tournamentId={t.id} as="self" me={userId} events={events.data!} onSubmitted={() => { events.reload(); setRound((n) => n + 1); onChanged(); }} /> : undefined}
+    />
+  );
+}
+
 export function PlayerTournamentView({ id }: { id: string }) {
   const router = useRouter();
   const tournament = useTournament(id);
@@ -143,7 +160,7 @@ export function PlayerTournamentView({ id }: { id: string }) {
   return (
     // Страница по образцу Deuce ✳ (30.11.2026, `widgets/player-tournament`); заявка — полосой внизу, у завершённого и
     // отменённого полосы нет (user: «убрать „Турнир завершён — нельзя зарегистрироваться“»).
-    <PlayerShell active="Главная" phoneBare floatActions actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <SelfApplicationBar tournamentId={t.id} userId={user.id} onChanged={tournament.reload} />}>
+    <PlayerShell active="Главная" phoneBare floatActions actions={t && user && t.status !== 'finished' && t.status !== 'cancelled' && <ApplyBar t={t} userId={user.id} onChanged={tournament.reload} />}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
           {tournament.error}

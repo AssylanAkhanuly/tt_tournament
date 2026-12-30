@@ -34,12 +34,15 @@ export function MenuSheet({
   title,
   sections,
   testId,
+  fill = false,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   sections: MenuSection[];
   testId?: string;
+  /** Выбранный — заливкой строки, без галочки. */
+  fill?: boolean;
 }) {
   return (
     <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange} title={title} testId={testId} bodyClassName="flex flex-col gap-3 px-0 pb-4">
@@ -60,12 +63,12 @@ export function MenuSheet({
               }}
               className={
                 'flex w-full items-center gap-3 border-b border-neutral-100 px-6 py-3.5 text-left text-[0.9375rem] last:border-b-0 ' +
-                (it.danger ? 'text-red-600' : it.selected ? 'font-medium text-brand-700' : 'text-neutral-800')
+                (it.danger ? 'text-red-600' : it.selected ? (fill ? 'bg-shell-active font-medium text-neutral-900' : 'font-medium text-brand-700') : 'text-neutral-800')
               }
             >
               {it.icon}
               <span className="min-w-0 flex-1">{it.label}</span>
-              {it.selected && <Check size="1.125rem" className="shrink-0 text-brand-600" />}
+              {it.selected && !fill && <Check size="1.125rem" className="shrink-0 text-brand-600" />}
             </button>
           ))}
         </section>

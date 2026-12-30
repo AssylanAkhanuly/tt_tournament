@@ -15,7 +15,7 @@ import { Spinner } from '@heroui/react';
 import { useRefereePage, type RefereePageData } from '@/entities/tournament';
 import { ApplicationPanel, refereeIntake } from '@/features/referee-application';
 import { MyTable } from '@/widgets/referee-home';
-import { sectionLabel, TournamentOverview } from '@/widgets/tournament-board';
+import { sectionLabel, TournamentOverview, WithEvents } from '@/widgets/tournament-board';
 
 import { RefereeShell } from './RefereeShell';
 import { useTournamentTabs } from './useTournamentTabs';
@@ -33,9 +33,11 @@ export function RefereeTournamentView({ id, page }: { id: string; page: RefereeP
         </p>
       ) : t ? (
         // С `bleed` рабочая область не прокручивается сама — прокрутка здесь.
-        <div className="h-full overflow-y-auto">
-          <TournamentOverview t={t} action={<ApplicationPanel tournament={t} initial={application} />} extra={[['Приём судей', refereeIntake(t)]]} />
-        </div>
+        <WithEvents t={t}>
+          <div className="h-full overflow-y-auto">
+            <TournamentOverview t={t} action={<ApplicationPanel tournament={t} initial={application} />} extra={[['Приём судей', refereeIntake(t)]]} />
+          </div>
+        </WithEvents>
       ) : (
         <Spinner className="m-auto self-center" />
       )}

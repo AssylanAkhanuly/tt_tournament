@@ -17,7 +17,7 @@ import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import type { Discipline } from '@/shared/lib/side';
-import { FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
+import { EventSwitch, FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
 import { num2 } from '@/entities/rating/lib/format';
 import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
 import { hallPhoto } from '@/shared/lib/hallPhoto';
@@ -258,6 +258,12 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
       </PageHero>
       <div className={INNER}>
         {c.cancelReason !== null && <p className="m-0 mt-4 rounded-[1.25rem] bg-qtt-coral px-6 py-4 text-[1.0625rem] font-medium" data-testid="competition-cancelled">Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}</p>}
+        {/* Разряды турнира ✳ (30.12.2026): у каждого своя страница. */}
+        {c.events.length > 1 && (
+          <div className="mt-6 md:mt-8" data-testid="competition-events">
+            <EventSwitch t={c} size="lg" />
+          </div>
+        )}
         {/* Одна вкладка («Инфо») — без полосы: одна таблетка выглядит поломкой. */}
         {tabs.length > 1 && (
           <div className="sticky top-14 z-20 -mx-3 bg-(--pv-page)/92 px-3 py-3 backdrop-blur-md xl:top-18 md:-mx-8 md:px-8 md:py-4">

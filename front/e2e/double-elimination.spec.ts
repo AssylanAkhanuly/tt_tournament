@@ -52,7 +52,7 @@ test('до двух поражений: заведение, расписание
   const form = page.getByTestId('tournament-create');
   await form.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
   await form.getByTestId('tournament-create-next').click();
-  await form.locator('[data-testid="tournament-discipline"][data-name="Одиночный"]').click();
+  await form.locator('[data-testid="tournament-events-card"][data-name="Одиночный"]').click();
   await form.getByTestId('tournament-create-next').click();
   await form.getByRole('textbox', { name: 'Название' }).fill(name);
   await page.screenshot({ path: `${SHOTS}/create.png` });

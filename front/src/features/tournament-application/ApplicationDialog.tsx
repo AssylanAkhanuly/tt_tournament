@@ -16,16 +16,12 @@
 
 import {
   Button,
-  Chip,
   Modal,
-  SearchField,
-  Spinner,
   useOverlayState,
 } from "@heroui/react";
 import { FilePlus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { num2 } from "@/entities/rating/lib/format";
 import {
   ApplicationRefused,
   fetchApplicationCandidates,
@@ -36,68 +32,13 @@ import {
   submitSides,
   DISCIPLINE_SIDES,
   useApplicationDocuments,
-  type ApplicationAthlete,
 } from "@/entities/tournament";
 import type { Discipline } from "@/shared/lib/side";
 import { ModalSheet } from "@/shared/ui/ModalSheet";
 
 import { ApplicationDocuments } from "./ApplicationDocuments";
-import { PeopleList } from "@/shared/ui/PeopleList";
+import { AthletePicker, athleteDetails, FeeChip } from "./AthletePicker";
 import { Stepper } from "@/shared/ui/Stepper";
-
-/** Выдача с задержкой: запрос — когда ввод замер, а не на каждую букву. */
-function useCandidates(
-  tournamentId: string,
-  as: string,
-  q: string,
-  open: boolean,
-  tick: number,
-) {
-  const [state, setState] = useState<{
-    key: string;
-    list: ApplicationAthlete[];
-    error: string | null;
-  } | null>(null);
-  const key = JSON.stringify([q, tick]);
-
-  useEffect(() => {
-    if (!open) return;
-    let live = true;
-    const timer = setTimeout(() => {
-      fetchApplicationCandidates(tournamentId, as, q)
-        .then((list) => live && setState({ key, list, error: null }))
-        .catch(
-          (e: Error) => live && setState({ key, list: [], error: e.message }),
-        );
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [tournamentId, as, q, open, key]);
-
-  return { list: state?.list ?? null, error: state?.error ?? null };
-}
-
-/** «2010 · Алматы · 12,40» — по чему тренер узнаёт своего. */
-const details = (a: ApplicationAthlete) =>
-  [a.birthYear, a.region, a.rating === null ? null : num2(a.rating)]
-    .filter((x) => x !== null && x !== "")
-    .join(" · ");
-
-/** Взнос года у кандидата ✳ (09.12.2026, TZ §9.2): тренер видит, кого заявка не пропустит, до подачи. */
-const FEE: Record<'paid' | 'review' | 'unpaid', { label: string; color: 'success' | 'warning' | 'danger' }> = {
-  paid: { label: 'Взнос оплачен', color: 'success' },
-  review: { label: 'Взнос на проверке', color: 'warning' },
-  unpaid: { label: 'Взнос не оплачен', color: 'danger' },
-};
-function FeeChip({ fee, year }: { fee: 'paid' | 'review' | 'unpaid'; year?: number }) {
-  return (
-    <Chip size="sm" variant="soft" color={FEE[fee].color} className="mt-0.5 w-fit" data-testid="application-fee" data-fee={fee}>
-      {FEE[fee].label}{year ? ' · ' + year : ''}
-    </Chip>
-  );
-}
 
 export function ApplicationDialog({
   tournamentId,
@@ -117,34 +58,30 @@ export function ApplicationDialog({
   const state = useOverlayState({
     onOpenChange: (open) => {
       if (open) return;
-      setQ("");
-      setSelected(new Set());
+      setSelected(new Map());
       setSides(NO_SIDES);
       setStep(0);
       setRefusal(null);
     },
   });
-  const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Map<string, string>>(new Map());
   const inSides = discipline !== "singles";
   const [sides, setSides] = useState(NO_SIDES);
   const ready = inSides ? sidesOf(discipline, sides) : null;
   const count = inSides ? (ready?.length ?? 0) : selected.size;
-  const [names, setNames] = useState<Map<string, string>>(new Map());
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<ApplicationRefused | Error | null>(
     null,
   );
-  const found = useCandidates(tournamentId, as, q, state.isOpen && !inSides, tick);
   // Документы к заявке ✳ (09.12.2026): блок — если турнир их требует или они уже приложены.
   // Документ — у каждого спортсмена ✳ (09.12.2026): строка на выбранного; имя запоминается при выборе — выбранный
   // может уйти из списка после нового поиска.
   const docs = useApplicationDocuments(tournamentId, state.isOpen);
   const picked = inSides
     ? (ready ?? []).flatMap((s) => s.athletes.map((a) => ({ id: a.id, name: a.name })))
-    : [...selected].map((id) => ({ id, name: names.get(id) ?? "" }));
+    : [...selected].map(([id, name]) => ({ id, name }));
   const showDocs =
     !!docs.data && (docs.data.required || docs.data.documents.length > 0);
   const onDocs = showDocs && step === 1;
@@ -177,7 +114,7 @@ export function ApplicationDialog({
     setRefusal(null);
     try {
       if (inSides) await submitSides(tournamentId, as, ready!.map((s) => ({ title: s.title, athleteIds: s.athletes.map((a) => a.id) })));
-      else await submitApplication(tournamentId, as, [...selected]);
+      else await submitApplication(tournamentId, as, [...selected.keys()]);
       onSubmitted();
       setTick((t) => t + 1);
       state.close();
@@ -243,61 +180,21 @@ export function ApplicationDialog({
               }}
               find={(text) => fetchApplicationCandidates(tournamentId, as, text)}
               reloadKey={String(tick)}
-              details={details}
+              details={athleteDetails}
               extra={(a) => a.fee && <FeeChip fee={a.fee} year={a.feeYear} />}
               reasons={reasons}
             />
           ) : (
-            <>
-              <SearchField
-                aria-label="Поиск спортсменов"
-                value={q}
-                onChange={setQ}
-                autoFocus
-              >
-                <SearchField.Group className="rounded-xl">
-                  <SearchField.SearchIcon />
-                  <SearchField.Input
-                    placeholder="Фамилия или имя"
-                    data-testid="application-search"
-                  />
-                  <SearchField.ClearButton />
-                </SearchField.Group>
-              </SearchField>
-              <div className="h-72 overflow-y-auto max-md:h-auto max-md:min-h-0 max-md:flex-1">
-                {found.error ? (
-                  <p className="py-6 text-center text-[13px] text-red-600">
-                    {found.error}
-                  </p>
-                ) : !found.list ? (
-                  <Spinner className="mx-auto my-6 block" />
-                ) : (
-                  <PeopleList
-                    label="Спортсмены"
-                    people={found.list}
-                    selected={selected}
-                    onChange={(ids) => {
-                      setSelected(ids);
-                      setNames((m) => new Map([...m, ...(found.list ?? []).map((a) => [a.id, a.name] as [string, string])]));
-                      setRefusal(null);
-                    }}
-                    details={details}
-                    refused={(a) => reasons.has(a.id)}
-                    extra={(a) => (
-                      <>
-                        {a.fee && <FeeChip fee={a.fee} year={a.feeYear} />}
-                        {reasons.has(a.id) && (
-                          <span className="text-[12px] text-red-600" data-testid="application-reason">
-                            {reasons.get(a.id)}
-                          </span>
-                        )}
-                      </>
-                    )}
-                    testId="application"
-                  />
-                )}
-              </div>
-            </>
+            <AthletePicker
+              tournamentId={tournamentId}
+              as={as}
+              value={selected}
+              onChange={(v) => {
+                setSelected(v);
+                setRefusal(null);
+              }}
+              reasons={reasons}
+            />
           )}
           {common.map((text) => (
             <p

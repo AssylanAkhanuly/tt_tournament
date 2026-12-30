@@ -31,6 +31,7 @@ import {
   type SectionView,
   type TournamentSectionId,
 } from './TournamentPage';
+import { WithEvents } from './WithEvents';
 import type { ParamRow } from './TournamentDashboard';
 
 export function useTournamentPage({
@@ -113,7 +114,9 @@ export function useTournamentPage({
         {tournament.error}
       </p>
     ) : (
-      <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} playersReadOnly={playersReadOnly} observe={observe} paramsExtra={paramsExtra} />
+      <WithEvents t={tournament.data} shared={section === 'referees' || section === 'my-table'}>
+        <TournamentSection id={id} section={section} recruitment={recruitment} readOnly={readOnly} refereesReadOnly={refereesReadOnly} playersReadOnly={playersReadOnly} observe={observe} paramsExtra={paramsExtra} />
+      </WithEvents>
     ),
   };
 }

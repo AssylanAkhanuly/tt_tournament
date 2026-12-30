@@ -6,23 +6,34 @@
 
 import { Check } from 'lucide-react';
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 
-export type Choice = { id: string; label: string; note?: string; photo?: string };
+export type Choice = { id: string; label: string; note?: string; photo?: string; disabled?: boolean };
 
-export function ChoiceCards({ label, options, value, onPick, testId }: { label: string; options: Choice[]; value: string | null; onPick: (id: string) => void; testId: string }) {
+/** `value` списком ✳ (30.12.2026) — отмечаются несколько; `foot` — кнопки внизу выбранной карточки. */
+export function ChoiceCards({ label, options, value, onPick, foot, testId }: {
+  label: string;
+  options: Choice[];
+  value: string | string[] | null;
+  onPick: (id: string) => void;
+  foot?: (id: string) => ReactNode;
+  testId: string;
+}) {
   const text = options.every((o) => !o.photo);
   const height = text ? 'h-20' : options.length > 4 ? 'h-44 sm:h-52' : options.length === 4 ? 'h-44 sm:h-[22.5rem]' : 'h-52 sm:h-[22.5rem]';
   return (
     <div role="group" aria-label={label} className={'grid grid-cols-2 gap-3 sm:gap-4 ' + (!text && options.length === 4 ? 'sm:grid-cols-4' : options.length > 2 ? 'sm:grid-cols-3' : '')} data-testid={testId}>
       {options.map((o) => {
-        const on = o.id === value;
+        const on = Array.isArray(value) ? value.includes(o.id) : o.id === value;
+        const under = on && foot?.(o.id);
         return (
+          <div key={o.id} className="relative min-w-0">
           <button
-            key={o.id}
+            disabled={o.disabled}
             type="button"
             aria-pressed={on}
             onClick={() => onPick(o.id)}
-            className={'group relative min-w-0 cursor-pointer overflow-hidden rounded-3xl bg-white text-left -outline-offset-6 outline-qtt-teal focus-visible:outline-2 ' + height}
+            className={'group relative w-full min-w-0 cursor-pointer overflow-hidden rounded-3xl bg-white text-left -outline-offset-6 outline-qtt-teal focus-visible:outline-2 disabled:cursor-default disabled:opacity-60 ' + height}
             data-testid={testId + '-card'}
             data-name={o.label}
           >
@@ -39,11 +50,13 @@ export function ChoiceCards({ label, options, value, onPick, testId }: { label: 
                 <Check size={15} />
               </span>
             )}
-            <span className={'absolute left-4 sm:left-6 ' + (text ? 'top-1/2 right-14 -translate-y-1/2' : 'right-4 bottom-4 sm:right-6 sm:bottom-5')}>
+            <span className={'absolute left-4 sm:left-6 ' + (text ? 'top-1/2 right-14 -translate-y-1/2' : 'right-4 sm:right-6 ' + (under ? 'bottom-16' : 'bottom-4 sm:bottom-5'))}>
               <span className={'line-clamp-3 text-[15px] leading-tight font-semibold sm:text-[17px] ' + (text ? 'text-neutral-900' : 'text-white')}>{o.label}</span>
               {o.note && <span className={'mt-1 block truncate text-[13px] leading-tight ' + (text ? 'text-neutral-600' : 'text-white/85')}>{o.note}</span>}
             </span>
           </button>
+          {under && <div className="absolute inset-x-2 bottom-4 flex gap-1 sm:inset-x-5 sm:gap-1.5">{under}</div>}
+          </div>
         );
       })}
     </div>
