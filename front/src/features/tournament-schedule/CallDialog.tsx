@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { callPair, type ScheduledMatch } from '@/entities/tournament';
 import { shortName } from '@/shared/lib/name';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
-import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { SideAvatar } from '@/shared/ui/SideAvatar';
 
 export function CallDialog({ tournamentId, match, noTableReferees, onClose, onCalled }: {
   tournamentId: string;
@@ -49,7 +49,7 @@ export function CallDialog({ tournamentId, match, noTableReferees, onClose, onCa
           <div className="flex items-center justify-between gap-3" data-testid="call-pair">
             {[match.player1, match.player2].map((p, i) => (
               <span key={p.id} className={'flex min-w-0 items-center gap-2 ' + (i ? 'flex-row-reverse text-right' : '')}>
-                <PersonAvatar name={p.name} src={p.avatar} id={p.id} size="md" />
+                <SideAvatar person={p} size="md" />
                 <span className="truncate text-[14px] font-medium">{shortName(p.name)}</span>
               </span>
             ))}

@@ -21,6 +21,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
+import { PeopleStack } from '@/shared/ui/PeopleStack';
 import type { ScoringPlayer } from '@/entities/tournament';
 import { useNarrow } from '@/shared/kit/app';
 import { shortName } from '@/shared/lib/name';
@@ -232,7 +233,12 @@ function Figure({ src, side, photo, dim }: { src: string; side: Side; photo: boo
 
 // ── карточка ─────────────────────────────────────────────────────────────────
 
+/** Имя на табло: у пары — каждый на своей строке, иначе второй обрезался. */
+const lines = (p: ScoringPlayer) => shortName(p.name).split(' / ').map((n) => <span key={n} className="block truncate">{n}</span>);
+
 function Avatar({ p, src, small }: { p: ScoringPlayer; src: string; small?: boolean }) {
+  // Пара ✳ (30.12.2026) — стопкой: на столе двое.
+  if (p.members?.length) return <PeopleStack people={p.members} max={3} size="lg" />;
   return (
     <span className={'block shrink-0 overflow-hidden rounded-full bg-qtt-peach ring-2 ring-white/80 ' + (small ? 'size-10' : 'size-12 md:size-14')}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -413,7 +419,7 @@ function PlayerTag({ n, p, src, side, serving, onServe, marks, onMark }: { n: 1 
       <div className={'flex min-w-0 items-center gap-3 ' + (side === 'right' ? 'flex-row-reverse ' : '') + dimmed(serving === false)}>
         <Avatar p={p} src={src} />
         <div className="min-w-0" data-testid={'board-name-' + side}>
-          <div className="truncate text-[18px] leading-tight font-bold" title={p.name}>{shortName(p.name)}</div>
+          <div className="truncate text-[18px] leading-tight font-bold" title={p.name}>{lines(p)}</div>
           {p.region && <div className="truncate text-[12px] text-current/60">{p.region}</div>}
         </div>
       </div>
@@ -484,10 +490,10 @@ function GamesTable({ games, rows, live, draft, selected, onSelect, avatars, pla
         <div className="flex min-w-0 flex-1 flex-col justify-end pb-1">
           {players.map((p, k) => (
             <div key={p.id} className="flex h-11 min-w-0 items-center gap-3 border-t border-current/10">
-              <span className="block size-9 shrink-0 overflow-hidden rounded-full bg-qtt-peach ring-1 ring-white/60">
+              {p.members?.length ? <PeopleStack people={p.members} max={3} size="xs" /> : <span className="block size-9 shrink-0 overflow-hidden rounded-full bg-qtt-peach ring-1 ring-white/60">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.avatar ?? avatars[k]} alt="" className={'size-full object-cover ' + (p.avatar ? '' : 'origin-top scale-[1.2] object-top')} />
-              </span>
+              </span>}
               <span className="truncate text-[16px] font-semibold" title={p.name}>{shortName(p.name)}</span>
             </div>
           ))}
@@ -566,10 +572,10 @@ function GamesList({ games, rows, live, draft, selected, onSelect, avatars, play
               const win = played && (k === 0 ? a > b : b > a);
               return (
                 <div key={p.id} className="flex items-center gap-2.5 py-1">
-                  <span className="block size-7 shrink-0 overflow-hidden rounded-full bg-qtt-peach">
+                  {p.members?.length ? <PeopleStack people={p.members} max={3} size="xs" /> : <span className="block size-7 shrink-0 overflow-hidden rounded-full bg-qtt-peach">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.avatar ?? avatars[k]} alt="" className={'size-full object-cover ' + (p.avatar ? '' : 'origin-top scale-[1.2] object-top')} />
-                  </span>
+                  </span>}
                   <span className={'min-w-0 flex-1 truncate text-[14px] ' + (win ? 'font-semibold text-current' : 'text-current/70')}>{shortName(p.name)}</span>
                   <span className={NUM + ' w-8 text-right text-[22px] ' + (i === live ? 'text-[var(--acc)]' : win ? 'text-current' : 'text-current/45')}>{v}</span>
                 </div>
@@ -630,7 +636,7 @@ function Half({ n, p, value, lead, onStep, src, photo, side, narrow, serving, on
           <div className={'flex max-w-full min-w-0 items-center gap-2.5 ' + dimmed(dim)}>
             <Avatar p={p} src={src} small={narrow} />
             <div className="min-w-0" data-testid={'board-name-' + side}>
-              <div className={'truncate leading-tight font-bold ' + (narrow ? 'text-[15px]' : 'text-[18px]')} title={p.name}>{shortName(p.name)}</div>
+              <div className={'truncate leading-tight font-bold ' + (narrow ? 'text-[15px]' : 'text-[18px]')} title={p.name}>{lines(p)}</div>
               {p.region && <div className="truncate text-[12px] text-current/60">{p.region}</div>}
             </div>
           </div>

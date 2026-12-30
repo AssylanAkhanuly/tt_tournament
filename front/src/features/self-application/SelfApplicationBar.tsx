@@ -25,12 +25,20 @@ import {
   withdrawApplication,
   type MyEntry,
 } from '@/entities/tournament';
+import { SideAvatar } from '@/shared/ui/SideAvatar';
 import { AlertSheet } from '@/shared/ui/ModalSheet';
+
+import { SelfSideDialog } from './SelfSideDialog';
 
 function EntryState({ entry }: { entry: NonNullable<MyEntry['entry']> }) {
   const medical = entry.medical;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-[14px]" data-testid="self-entry">
+      {entry.side && (
+        <span className="flex min-w-0 items-center gap-2.5 font-medium" data-testid="self-entry-side">
+          <SideAvatar person={{ id: '', ...entry.side }} max={5} /> <span className="truncate">{entry.side.name}</span>
+        </span>
+      )}
       {medical.required && medical.status === 'admitted' ? (
         <Chip size="sm" variant="soft" color="success" data-testid="self-entry-state" data-state="admitted">
           Допущен
@@ -110,7 +118,18 @@ export function SelfApplicationBar({ tournamentId, userId, onChanged }: { tourna
             Оплатить
           </Link>
         )}
-        {m.canApply && (
+        {m.canApply && m.discipline !== 'singles' && (
+          <SelfSideDialog
+            tournamentId={tournamentId}
+            userId={userId}
+            discipline={m.discipline}
+            onDone={() => {
+              mine.reload();
+              onChanged?.();
+            }}
+          />
+        )}
+        {m.canApply && m.discipline === 'singles' && (
           <Button
             variant="primary"
             className="rounded-xl max-md:h-12 max-md:w-full max-md:rounded-2xl max-md:text-[15px]"

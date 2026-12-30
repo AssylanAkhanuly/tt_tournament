@@ -26,6 +26,11 @@ import {
   GROUP_SIZES,
   LEVEL_LABEL,
   SEX_LABEL,
+  DISCIPLINE_LABEL,
+  DISCIPLINE_SIDES,
+  maxWins,
+  sexesOf,
+  winsLabel,
   STATUS_LABEL,
   placeLabel,
   updateAdmission,
@@ -46,6 +51,7 @@ import {
 import { PlaceSelect, infoOf } from '@/features/tournament-info';
 import { CancelledNote, CancelPostpone } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
+import { SideCard } from '@/shared/ui/SideCard';
 import { useNarrow } from '@/shared/kit/app';
 import { DateInput } from '@/shared/ui/DateInput';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
@@ -269,11 +275,6 @@ function FlagSwitch({ label, value, onChange, isDisabled, testId }: { label: str
   );
 }
 /** Пол «Все» в выборе — ключ `all`: пустой ключ выпадающему списку не годится. */
-const SEX_KEYS: { id: string; sex: TournamentSex }[] = [
-  { id: 'all', sex: '' },
-  { id: 'm', sex: 'm' },
-  { id: 'f', sex: 'f' },
-];
 
 /** Предел и квота: целое больше нуля, пусто — без ограничения. */
 function LimitInput({ label, value, onChange, isDisabled, testId }: {
@@ -446,7 +447,9 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           testId="params-division"
         />
       )],
-      ['Рейтинговый', (
+      ['Разряд', text(DISCIPLINE_LABEL[t.discipline], 'params-discipline')],
+      // В рейтинг идут только одиночные (Положение п. 14).
+      ...(t.discipline !== 'singles' ? [] : [['Рейтинговый', (
         <Switch key="rating" isSelected={draft.isRating} onChange={(v) => set('isRating', v)} aria-label="Рейтинговый">
           <Switch.Content>
             <Switch.Control>
@@ -454,7 +457,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
             </Switch.Control>
           </Switch.Content>
         </Switch>
-      )],
+      )] as [string, ReactNode]]),
     ],
     format: [
       ['Система', (
@@ -472,9 +475,9 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       )],
       // «Группы» — по 4 или по 6 (протоколы «Ш4», «Ш6»); у прежних «Группы и плей-офф» размер только виден.
       ...(draft.format === 'groups'
-        ? ([['Игроков в группе', (
+        ? ([['В группе', (
             <Picker key="group"
-              label="Игроков в группе"
+              label="В группе"
               value={String(draft.groupSize)}
               options={GROUP_SIZES.map((n) => ({ id: String(n), label: String(n) }))}
               onChange={(k) => set('groupSize', Number(k))}
@@ -482,9 +485,9 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
             />
           )]] as [string, ReactNode][])
         : draft.format === 'group_playoff'
-          ? ([['Игроков в группе', text(draft.groupSize)]] as [string, ReactNode][])
+          ? ([['В группе', text(draft.groupSize)]] as [string, ReactNode][])
           : []),
-      ['Матч до побед', <Stepper key="games" label="Матч до побед" value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={7} testId="params-games" />],
+      [winsLabel(t.discipline), <Stepper key="games" label={winsLabel(t.discipline)} value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={maxWins(t.discipline)} testId="params-games" />],
       ['Участников', text(t.participants + (t.participantLimit ? ' из ' + t.participantLimit : ''), 'params-participants')],
     ],
     players: [
@@ -493,9 +496,9 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       ['Пол', (
         <Picker key="sex"
           label="Пол"
-          value={SEX_KEYS.find((k) => k.sex === adm.sex)!.id}
-          options={SEX_KEYS.map((k) => ({ id: k.id, label: SEX_LABEL[k.sex] }))}
-          onChange={(k) => setA('sex', SEX_KEYS.find((x) => x.id === k)!.sex)}
+          value={adm.sex || 'all'}
+          options={sexesOf(t.discipline).map((x) => ({ id: x || 'all', label: SEX_LABEL[x] }))}
+          onChange={(k) => setA('sex', (k === 'all' ? '' : k) as TournamentSex)}
           isDisabled={locked}
           testId="params-sex"
         />
@@ -562,12 +565,13 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
       editRows.general.find(([k]) => k === 'Статус')!,
       ['Уровень', text(LEVEL_LABEL[t.level] ?? t.level)],
       ['Команда', text(DIVISION_LABEL[t.division])],
+      ['Разряд', text(DISCIPLINE_LABEL[t.discipline], 'params-discipline')],
       ['Рейтинговый', text(t.isRating ? 'Да' : 'Нет')],
     ],
     format: [
       ['Система', text(FORMAT_LABEL[t.format] ?? t.format)],
-      ...(t.format === 'groups' || t.format === 'group_playoff' ? ([['Игроков в группе', text(t.groupSize)]] as [string, ReactNode][]) : []),
-      ['Матч до побед', text(t.gamesToWin, 'params-games')],
+      ...(t.format === 'groups' || t.format === 'group_playoff' ? ([['В группе', text(t.groupSize)]] as [string, ReactNode][]) : []),
+      [winsLabel(t.discipline), text(t.gamesToWin, 'params-games')],
       ...editRows.format.filter(([k]) => k === 'Участников'),
     ],
     players: [
@@ -952,7 +956,18 @@ export function TournamentDashboard({ id, readOnly: viewOnly = false, paramsExtr
   );
   const dates = <Dates t={t} onPick={(a, b) => void pickDates(a, b)} error={datesError} readOnly={readOnly} />;
   const params = <Params t={t} onSaved={() => tournament.reload()} readOnly={readOnly} extra={paramsExtra} />;
-  const players = top.length > 0 && <TopPlayers players={top} allHref={base + '/players'} swipe={narrow} />;
+  // Пары и команды ✳ (30.12.2026) — своими карточками.
+  const sides = t.discipline !== 'singles' && (participants.data ?? []).length > 0 && (
+    <section className="flex flex-col gap-3" data-testid="overview-sides">
+      <h2 className="m-0 text-[17px] font-semibold">{DISCIPLINE_SIDES[t.discipline]}</h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {[...participants.data!].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1)).slice(0, 6).map((p) => (
+          <SideCard key={p.id} title={p.title} members={p.members} rating={p.rating} testId="overview-side" />
+        ))}
+      </div>
+    </section>
+  );
+  const players = t.discipline !== 'singles' ? sides : top.length > 0 && <TopPlayers players={top} allHref={base + '/players'} swipe={narrow} />;
   // Над обзором — отметка «Отменён» (публикуют из календаря ✳ 30.11.2026). Отмена и перенос ✳ (30.11.2026,
   // TZ.md §4.3) — «⋯» в правом верхнем углу страницы, у заголовка (решение владельца продукта).
   const publication = (

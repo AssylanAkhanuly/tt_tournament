@@ -4,7 +4,7 @@
 import { AlignLeft, Building2, CalendarDays, Cake, Flag, MapPin, Network, Trophy, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { FORMAT_LABEL, LEVEL_LABEL, placeLabel, STATUS_LABEL, type LeagueFacts, type TournamentSummary } from './api';
+import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, FORMAT_LABEL, LEVEL_LABEL, placeLabel, STATUS_LABEL, type LeagueFacts, type TournamentSummary } from './api';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -56,8 +56,8 @@ function tournamentRows(rows: [ReactNode, string][], t: TournamentSummary) {
   if (ages) rows.push([<Cake key="a" size={18} />, 'Возраст: ' + ages]);
   rows.push(
     [<Flag key="s" size={18} />, STATUS_LABEL[t.status]],
-    [<Network key="f" size={18} />, (FORMAT_LABEL[t.format] ?? t.format) + ', матч до ' + t.gamesToWin + ' побед'],
-    [<Users key="p" size={18} />, 'Участников: ' + t.participants],
+    [<Network key="f" size={18} />, (t.discipline === 'singles' ? '' : DISCIPLINE_LABEL[t.discipline] + ', ') + (FORMAT_LABEL[t.format] ?? t.format) + (t.discipline === 'team' ? ', встреча до ' : ', матч до ') + t.gamesToWin + ' побед'],
+    [<Users key="p" size={18} />, (t.discipline === 'singles' ? 'Участников' : DISCIPLINE_SIDES[t.discipline]) + ': ' + t.participants],
     [<Trophy key="l" size={18} />, LEVEL_LABEL[t.level] + (t.isRating ? '' : ', без рейтинга')],
   );
   if (t.clubName) rows.push([<Building2 key="c" size={18} />, t.clubName]);

@@ -88,6 +88,7 @@ export function useTournamentPage({
   const myTable = !!sections?.includes('my-table') && isTableReferee(user?.roles ?? [], id);
   const table = useLoad(() => (myTable ? fetchMyTable() : Promise.resolve([])), `my-table-dot:${id}:${myTable}`);
   const at: SectionView = {
+    discipline: tournament.data?.discipline,
     myTable,
     myTableDot: !!table.data?.some((m) => m.tournament.id === id && (m.status === 'in_progress' || (m.status === 'pending' && !!m.calledAt))),
     tab: params.get('tab') === 'applications' ? 'applications' : 'roster',
@@ -104,7 +105,7 @@ export function useTournamentPage({
   return {
     /** Название турнира — для хлебных крошек кабинета; до ответа — пусто. */
     name: tournament.data?.name ?? '',
-    active: sectionLabel(section),
+    active: sectionLabel(section, tournament.data?.discipline),
     nav: tournamentNav(tournamentHref(cabinet, id), sections, at, readOnly || refereesReadOnly, observe),
     home: back,
     body: tournament.error ? (

@@ -7,6 +7,9 @@
    спрашивает «Расписание». Турнир заводится без даты, в «Месяце» такого не видно, поэтому открывший ведёт сразу на
    страницу турнира (`onCreated({tournamentId})`).
 
+   «Разряд» ✳ (30.12.2026, просьба владельца продукта) — шаг между ними: одиночный, парный, командный; потом не меняется.
+   У Лиги его нет — она командная всегда.
+
    Вид соревнования ✳ (19.11.2026, ADMISSION.md) засевает условия допуска (кто подаёт заявку, квота региона) и значок
    турнира. Список видов — с сервера (`useTemplates`); «Турнир» — без вида, спортсмен записывается сам.
 
@@ -20,7 +23,8 @@ import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { createSeason } from '@/entities/league';
-import { CATEGORY_LABEL, createTournament, useTemplates, type TournamentCategory } from '@/entities/tournament';
+import { CATEGORY_LABEL, createTournament, DISCIPLINE_LABEL, useTemplates, type TournamentCategory } from '@/entities/tournament';
+import { DISCIPLINES, type Discipline } from '@/shared/lib/side';
 import { ChoiceCards } from '@/shared/ui/ChoiceCards';
 import { Loading } from '@/shared/ui/Loading';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
@@ -31,7 +35,7 @@ const NO_KIND = 'none';
 // Вид «Евразийская лига» — код шаблона сервера.
 const LEAGUE = 'eurasian_league';
 
-const STEPS = ['Вид', 'Название'];
+
 
 // Снимки федерации, те же, что на сайте.
 const PLAIN_PHOTO = '/landing/more/competitions.webp';
@@ -39,6 +43,12 @@ const PHOTO: Record<TournamentCategory, string> = {
   main: '/landing/copy/medals.webp',
   open: '/landing/copy/court.webp',
   league: '/landing/more/teams.webp',
+};
+
+const DISCIPLINE_PHOTO: Record<Discipline, string> = {
+  singles: '/landing/page/rally.webp',
+  doubles: '/landing/page/competitions.webp',
+  team: '/landing/copy/arena.webp',
 };
 
 type Created = { seasonId?: string; tournamentId?: string };
@@ -89,10 +99,13 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
   const templates = useTemplates();
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<string | null>(null);
+  const [discipline, setDiscipline] = useState<Discipline | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const ready = step === 0 ? kind !== null : name.trim() !== '';
+  const steps = kind === LEAGUE ? ['Вид', 'Название'] : ['Вид', 'Разряд', 'Название'];
+  const at = steps[step];
+  const ready = at === 'Вид' ? kind !== null : at === 'Разряд' ? discipline !== null : name.trim() !== '';
 
   function go(i: number) {
     setError(null);
@@ -102,12 +115,12 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!ready || busy) return;
-    if (step === 0) return go(1);
+    if (step < steps.length - 1) return go(step + 1);
     setBusy(true);
     setError(null);
     try {
       if (kind === LEAGUE) onCreated({ seasonId: (await createSeason(name.trim())).id });
-      else onCreated({ tournamentId: (await createTournament({ name, template: kind === NO_KIND ? '' : kind! })).id });
+      else onCreated({ tournamentId: (await createTournament({ name, template: kind === NO_KIND ? '' : kind!, discipline: discipline! })).id });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -121,10 +134,10 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
       </Modal.Header>
       <form onSubmit={submit}>
         <Modal.Body className="flex flex-col gap-6 pt-3 sm:flex-[1_1_29rem]">
-          <div className="mx-auto w-full max-w-60 shrink-0">
-            <Stepper steps={STEPS} current={step} onPick={go} testId="tournament-create-steps" />
+          <div className="mx-auto w-full max-w-80 shrink-0">
+            <Stepper steps={steps} current={step} onPick={go} testId="tournament-create-steps" />
           </div>
-          {step === 0 &&
+          {at === 'Вид' &&
             (templates.data || templates.error ? (
               <ChoiceCards
                 label="Вид соревнования"
@@ -140,7 +153,16 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
             ) : (
               <Loading />
             ))}
-          {step === 1 && (
+          {at === 'Разряд' && (
+            <ChoiceCards
+              label="Разряд"
+              value={discipline}
+              options={DISCIPLINES.map((d) => ({ id: d, label: DISCIPLINE_LABEL[d], photo: DISCIPLINE_PHOTO[d] }))}
+              onPick={(d) => setDiscipline(d as Discipline)}
+              testId="tournament-discipline"
+            />
+          )}
+          {at === 'Название' && (
             <TextField isRequired value={name} onChange={setName} autoFocus>
               <Label>Название</Label>
               <Input className="rounded-xl" />
@@ -153,11 +175,11 @@ function CreateSteps({ withLeague, onClose, onCreated }: { withLeague: boolean; 
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="tertiary" className="rounded-xl" onPress={step ? () => go(0) : onClose} data-testid="tournament-create-back">
+          <Button variant="tertiary" className="rounded-xl" onPress={step ? () => go(step - 1) : onClose} data-testid="tournament-create-back">
             {step ? 'Назад' : 'Отмена'}
           </Button>
           <Button type="submit" variant="primary" className="rounded-xl" isDisabled={!ready || busy} data-testid="tournament-create-next">
-            {step ? 'Завести' : 'Далее'}
+            {at === 'Название' ? 'Завести' : 'Далее'}
           </Button>
         </Modal.Footer>
       </form>

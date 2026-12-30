@@ -16,6 +16,7 @@
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import type { Discipline } from '@/shared/lib/side';
 import { FORMAT_LABEL, LEVEL_LABEL, SEX_LABEL, type TournamentFormat, type TournamentLevel, type TournamentSex } from '@/entities/tournament';
 import { num2 } from '@/entities/rating/lib/format';
 import { SITE_CATEGORY_LABEL } from '@/server/site/calendarModel';
@@ -31,6 +32,7 @@ import { BackLink, PageHero } from './PageHero';
 import { GLASS, GLASS_OFF, HEADING, PILL, PILL_OFF, PILL_ON, SiteFrame } from './SiteFrame';
 
 /** Состояние — меткой у даты. */
+const DISCIPLINE: Record<Discipline, string> = { singles: 'Одиночный', doubles: 'Парный', team: 'Командный' };
 const STATE: Record<string, { label: string; tone: string }> = {
   open: { label: 'Предстоит', tone: 'bg-white text-sky-950' },
   in_progress: { label: 'Идёт', tone: 'bg-(--pv-second) text-(--pv-on-second)' },
@@ -46,8 +48,9 @@ function conditions(c: Competition, where: string): [string, string][] {
     ['Место', where || null],
     ['Вид соревнования', c.kind],
     ['Система', FORMAT_LABEL[c.format as TournamentFormat] ?? c.format],
-    ['Игроков в группе', c.format === 'groups' || c.format === 'group_playoff' ? String(c.groupSize) : null],
-    ['Матч', `до ${c.gamesToWin} побед`],
+    ['В группе', c.format === 'groups' || c.format === 'group_playoff' ? String(c.groupSize) : null],
+    ['Разряд', DISCIPLINE[c.discipline]],
+    [c.discipline === 'team' ? 'Встреча' : 'Матч', `до ${c.gamesToWin} побед`],
     ['Уровень', LEVEL_LABEL[c.level as TournamentLevel] ?? null],
     ['Рейтинговый', c.isRating ? 'да' : 'нет'],
     ['Пол', c.sex ? SEX_LABEL[c.sex as TournamentSex] : null],
@@ -195,7 +198,19 @@ function Groups({ c }: { c: Competition }) {
 function Participants({ c }: { c: Competition }) {
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3" data-testid="competition-participants">
-      {c.participants.map((p) => (
+      {c.participants.map((p) => p.members.length ? (
+        <li key={p.id} className="flex" data-testid="competition-participant">
+          <div className={`${CARD} flex w-full items-center gap-4 px-5 py-4`}>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              {p.name.startsWith('«') && <span className="text-[1.0625rem] leading-[1.25] font-medium tracking-[-0.02em]">{p.name}</span>}
+              {p.members.map((m) => (
+                <a key={m.id} href={`/rating/${m.id}`} className={`${FOCUS} w-fit hover:underline ${p.name.startsWith('«') ? 'text-[0.875rem] text-neutral-700' : 'text-[1.0625rem] leading-[1.25] font-medium tracking-[-0.02em]'}`}>{m.name}</a>
+              ))}
+            </span>
+            {p.rating !== null && <span className="shrink-0 text-[1.25rem] font-medium tracking-[-0.04em] tabular-nums" title="Рейтинг">{num2(p.rating)}</span>}
+          </div>
+        </li>
+      ) : (
         <li key={p.id} className="flex" data-testid="competition-participant">
           <a href={`/rating/${p.id}`} className={`${CARD} ${FOCUS} flex w-full items-center gap-4 px-5 py-4`}>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -278,6 +293,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
             <section data-testid="competition-matches">
               <CompetitionSchedule
                 matches={c.matches}
+                sides={new Map(c.participants.map((p) => [p.id, p.members]))}
                 from={c.startsOn}
                 to={c.endsOn}
                 onWatch={liveVideo ? () => open('videos') : undefined}

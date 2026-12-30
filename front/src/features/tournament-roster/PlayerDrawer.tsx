@@ -14,6 +14,7 @@ import { useState, type ReactNode } from 'react';
 
 import { removeParticipant, type TournamentParticipant } from '@/entities/tournament';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { PersonName } from '@/shared/ui/PersonName';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 
 const num = (v: number | null, signed = false) =>
@@ -60,6 +61,7 @@ export function PlayerDrawer({
   }
 
   const p = player;
+  const inSide = !!p?.members.length;
   return (
     // Без обёртки-триггера: карточку открывает строка таблицы, а не кнопка.
     <ModalSheet isOpen={p !== null}
@@ -70,15 +72,15 @@ export function PlayerDrawer({
         }
       }} testId="player-drawer">
           <Modal.Header>
-            <Modal.Heading className="text-lg font-semibold">Спортсмен</Modal.Heading>
+            <Modal.Heading className="text-lg font-semibold">{!inSide ? 'Спортсмен' : p?.title ? 'Команда' : 'Пара'}</Modal.Heading>
           </Modal.Header>
           {p && (
             <>
               <Modal.Body className="flex flex-col gap-6">
                 <div className="flex items-center gap-3" data-testid="player-profile">
-                  <PersonAvatar name={p.name} src={p.avatar} size="lg" id={p.userId} sex={p.sex} />
+                  {!inSide && <PersonAvatar name={p.name} src={p.avatar} size="lg" id={p.userId} sex={p.sex} />}
                   <div className="min-w-0 leading-tight">
-                    <p className="text-[16px] font-semibold">{p.name}</p>
+                    <p className="text-[16px] font-semibold">{p.title || p.name}</p>
                     {p.absent && (
                       <Chip size="sm" variant="soft" color="warning" className="mt-1">
                         неявка
@@ -86,10 +88,19 @@ export function PlayerDrawer({
                     )}
                   </div>
                 </div>
-                <div className="divide-y divide-neutral-100 border-y border-neutral-100" data-testid="player-facts">
-                  <Fact label="Рейтинг до">{num(p.ratingBefore)}</Fact>
-                  <Fact label="Изменение">{num(p.ratingChange, true)}</Fact>
-                </div>
+                {inSide ? (
+                  <div className="flex flex-col gap-3" data-testid="side-members">
+                    {p.members.map((m) => (
+                      <PersonName key={m.id} name={m.name} src={m.avatar} id={m.id} sex={m.sex} />
+                    ))}
+                    <Fact label="Рейтинг">{num(p.rating)}</Fact>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-neutral-100 border-y border-neutral-100" data-testid="player-facts">
+                    <Fact label="Рейтинг до">{num(p.ratingBefore)}</Fact>
+                    <Fact label="Изменение">{num(p.ratingChange, true)}</Fact>
+                  </div>
+                )}
                 {error && (
                   <p className="text-[13px] text-red-600" data-testid="player-error">
                     {error}
@@ -98,7 +109,7 @@ export function PlayerDrawer({
               </Modal.Body>
 
               <Modal.Footer className="flex items-center gap-2">
-                <Tooltip>
+                {!inSide && <Tooltip>
                   <Button
                     isIconOnly
                     variant="tertiary"
@@ -110,7 +121,7 @@ export function PlayerDrawer({
                     <UserRound size={18} />
                   </Button>
                   <Tooltip.Content>Профиль</Tooltip.Content>
-                </Tooltip>
+                </Tooltip>}
 
                 {/* Убрать — с подтверждением: это действие не отменяется кнопкой «Назад». */}
                 <AlertDialog>

@@ -37,7 +37,7 @@ export function PeopleStack({ people, sex, max = 10, size = 'sm', testId }: { pe
           {size === 'sm' ? <PersonAvatar name={p.name} src={p.avatar} id={p.id} sex={p.sex ?? sex} /> : <Letters person={p} size={size} />}
         </span>
       ))}
-      {shown.length < people.length && <span className={ring}><span className={CIRCLE + SIZE[size === 'lg' ? 'lg' : 'xs']}>+{people.length - shown.length}</span></span>}
+      {shown.length < people.length && <span className={ring + ' relative z-10 self-center'}><span className={CIRCLE + SIZE[size === 'lg' ? 'lg' : 'xs']}>+{people.length - shown.length}</span></span>}
     </span>
   );
 }

@@ -27,7 +27,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { SideAvatar } from '@/shared/ui/SideAvatar';
 import { GripVertical } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -103,7 +103,7 @@ function PlayerRow({
               <GripVertical size={14} aria-hidden />
             </button>
           )}
-          <PersonAvatar name={player.name} src={player.avatar} id={player.id} />
+          <SideAvatar person={player} />
           <span className="truncate">{player.name}</span>
         </span>
       </td>
@@ -134,11 +134,14 @@ function GroupTable({
   matches,
   draggable,
   tone,
+  side,
 }: {
   group: Group;
   matches: ScheduledMatch[];
   draggable: boolean;
   tone: GroupTone;
+  /** Кто в строке: игрок, пара, команда. */
+  side: string;
 }) {
   const { setNodeRef, isOver, active } = useDroppable({ id: group.id });
   // Подсветка — только «чужой» группе: на свою бросать нечего.
@@ -167,7 +170,7 @@ function GroupTable({
         <thead>
           <tr>
             <th className={th + ' pl-6 text-left'}>№</th>
-            <th className={th + ' text-left'}>Игрок</th>
+            <th className={th + ' text-left'}>{side}</th>
             {group.players.map((p, i) => (
               <th key={p.id} className={th + ' text-center'} title={p.name}>
                 {i + 1}
@@ -242,6 +245,7 @@ export function ScheduleGroups({
             matches={schedule.matches}
             draggable={draggable}
             tone={groupTone(schedule.groups, g.id)}
+            side={{ singles: 'Игрок', doubles: 'Пара', team: 'Команда' }[schedule.discipline]}
           />
         ))}
         {/* Под курсором — карточка игрока, а строка в таблице бледнеет. */}

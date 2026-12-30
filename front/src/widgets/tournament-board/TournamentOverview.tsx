@@ -14,7 +14,7 @@
 import type { ReactNode } from 'react';
 
 import { num2 } from '@/entities/rating/lib/format';
-import { ageRange, FORMAT_LABEL, KindBadge, LEVEL_LABEL, placeLabel, SEX_LABEL, STATUS_LABEL, type TournamentSummary } from '@/entities/tournament';
+import { ageRange, DISCIPLINE_LABEL, DISCIPLINE_SIDES, FORMAT_LABEL, KindBadge, LEVEL_LABEL, placeLabel, SEX_LABEL, STATUS_LABEL, type TournamentSummary } from '@/entities/tournament';
 import { CancelledNote } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
 import { DIVISION_LABEL } from '@/shared/lib/divisions';
@@ -46,12 +46,13 @@ export function TournamentOverview({ t, action, extra = [] }: { t: TournamentSum
       ['Даты', dates(t)],
       ['Место', place],
       ['Система проведения', (FORMAT_LABEL[t.format] ?? t.format) + (groups ? ', по ' + t.groupSize + ' в группе' : '')],
-      ['Матч', 'до ' + t.gamesToWin + ' побед'],
+      ['Разряд', DISCIPLINE_LABEL[t.discipline]],
+      [t.discipline === 'team' ? 'Встреча' : 'Матч', 'до ' + t.gamesToWin + ' побед'],
       ['Уровень', LEVEL_LABEL[t.level]],
       ['Вид соревнования', t.kind?.name],
       ['Команда', DIVISION_LABEL[t.division]],
       ['Рейтинговый', t.isRating ? 'Да' : 'Нет'],
-      ['Участников', t.participantLimit !== null ? `${t.participants} из ${t.participantLimit}` : String(t.participants)],
+      [DISCIPLINE_SIDES[t.discipline] === 'Спортсмены' ? 'Участников' : DISCIPLINE_SIDES[t.discipline], t.participantLimit !== null ? `${t.participants} из ${t.participantLimit}` : String(t.participants)],
       ['Пол', t.sex ? SEX_LABEL[t.sex] : null],
       ['Возраст', ages],
       ['Рейтинг', rating],

@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Division } from '@/shared/lib/divisions';
+import type { Discipline } from '@/shared/lib/side';
 import { useLoad } from '@/shared/lib/useLoad';
 
 import type { SectionMatch } from '@/server/tournaments/bracketGraph';
@@ -51,6 +52,8 @@ export type TournamentSummary = {
   level: TournamentLevel;
   /** Основная, пара или сурдо ✳ 24.12.2026. */
   division: Division;
+  /** Разряд ✳ 30.12.2026: одиночный, парный, командный; выбирают при заведении. */
+  discipline: Discipline;
   gamesToWin: number;
   isRating: boolean;
   groupSize: number;
@@ -105,8 +108,17 @@ export type LeagueFacts = {
   finished: number;
 };
 
-export type TournamentSex = '' | 'm' | 'f';
-export const SEX_LABEL: Record<TournamentSex, string> = { '': 'Все', m: 'Мужчины', f: 'Женщины' };
+/** `x` — смешанный: только у парного (мужчина и женщина). */
+export type TournamentSex = '' | 'm' | 'f' | 'x';
+export const SEX_LABEL: Record<TournamentSex, string> = { '': 'Все', m: 'Мужчины', f: 'Женщины', x: 'Смешанный' };
+export const sexesOf = (d: Discipline): TournamentSex[] => (d === 'doubles' ? ['', 'm', 'f', 'x'] : ['', 'm', 'f']);
+
+export const DISCIPLINE_LABEL: Record<Discipline, string> = { singles: 'Одиночный', doubles: 'Парный', team: 'Командный' };
+/** Кто в составе турнира — подпись вкладки и окон. */
+export const DISCIPLINE_SIDES: Record<Discipline, string> = { singles: 'Спортсмены', doubles: 'Пары', team: 'Команды' };
+/** До скольких побед доигрывают: у командной встречи пять личных — больше трёх не набрать. */
+export const maxWins = (d: Discipline) => (d === 'team' ? 3 : 7);
+export const winsLabel = (d: Discipline) => (d === 'team' ? 'Встреча до побед' : 'Матч до побед');
 
 /** Категория календаря ФНТ РК (ТЗ §4.1) — значок вида соревнования. */
 export type TournamentCategory = 'main' | 'league' | 'open';
@@ -159,6 +171,9 @@ export type TournamentParticipant = {
   region: string;
   sex: string;
   birthYear: number | null;
+  /** Название команды и игроки стороны ✳ 30.12.2026; у одиночки — пусто. */
+  title: string;
+  members: { id: string; name: string; avatar: string | null; sex: string }[];
 };
 
 /** Судейские должности турнира ✳ (28.10.2026, ТЗ §2, роли 6–9): главный судья,
@@ -230,6 +245,7 @@ type Raw = {
   age_max: number | null;
   level: TournamentLevel;
   division?: Division;
+  discipline?: Discipline;
   games_to_win: number;
   is_rating: boolean;
   group_size: number;
@@ -255,6 +271,8 @@ type Raw = {
 type RawParticipant = {
   id: number;
   user: { id: string; name: string; avatar: string | null; rating?: string | null };
+  title?: string;
+  members?: TournamentParticipant['members'];
   is_absent: boolean;
   rating_before: string | null;
   rating_change: string | null;
@@ -294,6 +312,7 @@ const toSummary = (t: Raw): TournamentSummary => ({
   ageMax: t.age_max,
   level: t.level,
   division: t.division ?? 'main',
+  discipline: t.discipline ?? 'singles',
   gamesToWin: t.games_to_win,
   isRating: t.is_rating,
   groupSize: t.group_size,
@@ -409,6 +428,8 @@ export async function fetchParticipants(id: string): Promise<TournamentParticipa
     region: p.profile?.region ?? '',
     sex: p.profile?.sex ?? '',
     birthYear: p.profile?.birth_year ?? null,
+    title: p.title ?? '',
+    members: p.members ?? [],
   }));
 }
 
@@ -416,6 +437,7 @@ export type NewTournament = {
   name: string;
   /** Код вида соревнования ✳ (19.11.2026); пусто — без вида. */
   template: string;
+  discipline: Discipline;
 };
 
 /** Завести турнир (`POST /api/tournaments/`, право — `is_staff` или админ клуба).
@@ -425,7 +447,7 @@ export async function createTournament(input: NewTournament): Promise<Tournament
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: input.name.trim(), template: input.template || undefined }),
+    body: JSON.stringify({ name: input.name.trim(), template: input.template || undefined, discipline: input.discipline }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -445,7 +467,7 @@ export async function fetchReferees(id: string): Promise<TournamentReferee[]> {
 export type RosterRole = 'player' | 'referee';
 
 /** Учётка, которую можно добавить в турнир. */
-export type RosterCandidate = { id: string; name: string; email: string | null };
+export type RosterCandidate = { id: string; name: string; email: string | null; avatar?: string | null };
 
 /** Кого можно добавить: учётки, которых в этом списке турнира ещё нет. */
 export async function fetchCandidates(id: string, role: RosterRole, q: string): Promise<RosterCandidate[]> {
@@ -470,6 +492,11 @@ export async function addToRoster(
     const body = (await res.json().catch(() => ({}))) as { detail?: string };
     throw new Error(body.detail || 'Не добавлено (' + res.status + ')');
   }
+}
+
+/** Добавить пару или команду ✳ 30.12.2026: игроки по порядку, у команды — название. */
+export async function addSide(id: string, title: string, userIds: string[]): Promise<void> {
+  await send(`/api/tournaments/${id}/participants/`, 'POST', { title, user_ids: userIds });
 }
 
 /** Запрос с состоянием «грузится / данные / ошибка». Ответ на устаревший
@@ -779,7 +806,7 @@ export function useRefereePage(id: string, page: RefereePageData | null) {
 // Строит и правит главный судья турнира (черновик → отправка), остальные видят.
 
 /** Человек расписания; фото — у игроков матча рядом с фамилией. */
-export type SchedulePerson = { id: string; name: string; avatar?: string | null };
+export type SchedulePerson = { id: string; name: string; avatar?: string | null; members?: { id: string; name: string; avatar: string | null }[] };
 /** Игровой день ✳ (30.10.2026): дата `ГГГГ-ММ-ДД` и часы `ЧЧ:ММ` — у каждого свои. */
 export type PlayDay = { date: string; start: string; end: string };
 export type ScheduleSettings = { tables: number; matchMinutes: number; days: PlayDay[]; noTableReferees: boolean };
@@ -837,6 +864,7 @@ export type PlayoffMap = {
   sections?: SectionMatch<SchedulePerson>[];
 };
 export type Schedule = {
+  discipline: Discipline;
   status: 'none' | 'draft' | 'final';
   playoff: PlayoffMap;
   /** Править черновик — главный судья и главный секретарь ✳ (24.11.2026), пока не отправлено. */
@@ -911,6 +939,7 @@ type RawSchedule = Omit<
   | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'canEnter' | 'canCall' | 'noTableReferees' | 'settings' | 'matches' | 'canManual' | 'canBuild'
   | 'leftOut' | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
+  discipline?: Discipline;
   can_approve?: boolean;
   submitted_at?: string | null;
   can_submit?: boolean;
@@ -942,6 +971,7 @@ type RawSchedule = Omit<
 };
 
 const toSchedule = (r: RawSchedule): Schedule => ({
+  discipline: r.discipline ?? 'singles',
   status: r.status,
   playoff: r.playoff,
   canEdit: r.can_edit,
@@ -1284,6 +1314,8 @@ export type ApplicationAthlete = {
   /** Пол по рейтинговой карточке и фото — для аватара (заглушка своего пола без фото) ✳ 09.12.2026. */
   sex: string;
   avatar: string | null;
+  /** Игроки пары или команды — у «кого я заявил» ✳ 30.12.2026. */
+  members?: { id: string; name: string; avatar: string | null }[];
   /** Допуск врача — только у «кого я заявил» ✳ 09.12.2026: `required` — у турнира есть врач; `status` — '' (ждёт),
    *  `admitted`, `denied`; `note` — причина недопуска. */
   medical?: { required: boolean; status: string; note: string };
@@ -1301,6 +1333,7 @@ type RawAthlete = {
   rating: string | null;
   sex?: string;
   avatar?: string | null;
+  members?: ApplicationAthlete['members'];
   medical?: { required: boolean; status: string; note: string };
   fee?: 'paid' | 'review' | 'unpaid';
   fee_year?: number;
@@ -1314,6 +1347,7 @@ const toAthlete = (a: RawAthlete): ApplicationAthlete => ({
   rating: num(a.rating),
   sex: a.sex ?? '',
   avatar: a.avatar ?? null,
+  members: a.members,
   medical: a.medical,
   fee: a.fee,
   feeYear: a.fee_year,
@@ -1345,12 +1379,18 @@ export class ApplicationRefused extends Error {
 }
 
 /** Подать заявку списком: все встают в состав или никто. */
-export async function submitApplication(id: string, as: string, athleteIds: string[]): Promise<void> {
+export const submitApplication = (id: string, as: string, athleteIds: string[]) => apply(id, { as, athlete_ids: athleteIds });
+
+/** Парам и командам — сторонами ✳ 30.12.2026. */
+export const submitSides = (id: string, as: string, sides: { title: string; athleteIds: string[] }[]) =>
+  apply(id, { as, sides: sides.map((s) => ({ title: s.title, athlete_ids: s.athleteIds })) });
+
+async function apply(id: string, data: unknown): Promise<void> {
   const res = await fetch(`/api/tournaments/${id}/applications/`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ as, athlete_ids: athleteIds }),
+    body: JSON.stringify(data),
   });
   if (res.ok) return;
   const body = (await res.json().catch(() => ({}))) as {
@@ -1423,6 +1463,8 @@ export type ScoringPlayer = {
   sex: '' | 'm' | 'f';
   /** Фигура по пояс из профиля сборной; нет — заглушка своего пола. */
   figure: string | null;
+  /** Игроки пары или команды ✳ 30.12.2026. */
+  members?: { id: string; name: string; avatar: string | null }[];
 };
 
 export type ScoringMatch = {
@@ -1434,6 +1476,7 @@ export type ScoringMatch = {
   scheduledAt: string | null;
   status: MatchStatus;
   gamesToWin: number;
+  discipline: Discipline;
   player1: ScoringPlayer;
   player2: ScoringPlayer;
   /** Партии со стороны игрока 1; пусто у матча, записанного итогом. */
@@ -1460,6 +1503,7 @@ type RawScoring = {
   scheduled_at: string | null;
   status: MatchStatus;
   games_to_win: number;
+  discipline?: Discipline;
   player1: ScoringPlayer;
   player2: ScoringPlayer;
   games: [number, number][];
@@ -1484,6 +1528,7 @@ const toScoring = (r: RawScoring): ScoringMatch => ({
   scheduledAt: r.scheduled_at,
   status: r.status,
   gamesToWin: r.games_to_win,
+  discipline: r.discipline ?? 'singles',
   player1: r.player1,
   player2: r.player2,
   games: r.games ?? [],
@@ -1520,6 +1565,42 @@ export async function fetchMyTable(): Promise<ScoringMatch[]> {
 export async function fetchScoring(tournamentId: string, matchId: string | number): Promise<ScoringMatch> {
   return toScoring(await getJson<RawScoring>(`/api/tournaments/${tournamentId}/group-matches/${matchId}/scoring/`, 'Матч'));
 }
+
+/** Командная встреча турнира ✳ 30.12.2026 (`…/team/`): составы, расстановки, личные встречи с партиями. */
+export type TeamScoring = {
+  id: number;
+  group: string;
+  round: number | null;
+  table: number | null;
+  started: boolean;
+  finished: boolean;
+  canLive: boolean;
+  teamA: { name: string };
+  teamB: { name: string };
+  squadA: { id: string; name: string; avatar: string | null; sex: string; region: string }[];
+  squadB: TeamScoring['squadA'];
+  lineupA: string[];
+  lineupB: string[];
+  order: [number, number][];
+  rules: { players: number; winsNeeded: number; gamesToWin: number };
+  points: [number, number][][];
+  rubbers: [number, number][];
+  rubbersA: number;
+  rubbersB: number;
+};
+type RawTeam = RawScoring & {
+  started: boolean; can_live: boolean; squad_a: TeamScoring['squadA']; squad_b: TeamScoring['squadA']; lineup_a: string[]; lineup_b: string[];
+  order: [number, number][]; rules: { players: number; wins_needed: number; games_to_win: number }; points: [number, number][][]; rubbers: [number, number][];
+};
+const toTeam = (r: RawTeam): TeamScoring => ({
+  id: r.id, group: r.group, round: r.round, table: r.table, started: r.started, finished: r.status === 'finished', canLive: r.can_live,
+  teamA: r.player1, teamB: r.player2, squadA: r.squad_a, squadB: r.squad_b, lineupA: r.lineup_a, lineupB: r.lineup_b, order: r.order,
+  rules: { players: r.rules.players, winsNeeded: r.rules.wins_needed, gamesToWin: r.rules.games_to_win }, points: r.points, rubbers: r.rubbers,
+  rubbersA: r.score1 ?? 0, rubbersB: r.score2 ?? 0,
+});
+const teamUrl = (tournamentId: string, matchId: string | number) => `/api/tournaments/${tournamentId}/group-matches/${matchId}/team/`;
+export const fetchTeamScoring = async (tournamentId: string, matchId: string | number) => toTeam(await getJson<RawTeam>(teamUrl(tournamentId, matchId), 'Встреча'));
+export const scoreTeam = async (tournamentId: string, matchId: string | number, body: object) => toTeam(await send<RawTeam>(teamUrl(tournamentId, matchId), 'POST', body));
 
 export type ScoringAction =
   | { action: 'start' }
@@ -1595,7 +1676,10 @@ export type MyEntry = {
     joinedAt: string | null;
     medical: { required: boolean; status: MedicalStatus; note: string };
     canWithdraw: boolean;
+    /** Моя пара или команда ✳ 30.12.2026. */
+    side: { name: string; members: { id: string; name: string; avatar: string | null }[] } | null;
   } | null;
+  discipline: Discipline;
   selfAllowed: boolean;
   /** Кто подаёт заявку, строчными: «старший тренер региона». */
   applicantsLabel: string;
@@ -1613,7 +1697,9 @@ type RawMyEntry = {
     joined_at: string | null;
     medical: { required: boolean; status: MedicalStatus; note: string };
     can_withdraw: boolean;
+    side: NonNullable<MyEntry['entry']>['side'];
   } | null;
+  discipline: Discipline;
   self_allowed: boolean;
   applicants_label: string;
   can_apply: boolean;
@@ -1631,7 +1717,9 @@ export async function fetchMyEntry(id: string): Promise<MyEntry> {
       joinedAt: r.entry.joined_at,
       medical: r.entry.medical,
       canWithdraw: r.entry.can_withdraw,
+      side: r.entry.side,
     },
+    discipline: r.discipline,
     selfAllowed: r.self_allowed,
     applicantsLabel: r.applicants_label,
     canApply: r.can_apply,

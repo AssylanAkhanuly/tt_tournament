@@ -45,6 +45,8 @@ import {
   type TournamentSummary,
 } from '@/entities/tournament';
 
+import type { Discipline } from '@/shared/lib/side';
+
 import { AdmissionFields } from './AdmissionFields';
 import { ModalSheet } from '@/shared/ui/ModalSheet';
 
@@ -134,6 +136,7 @@ const sameAdmission = (a: Admission | null, b: Admission | null) => JSON.stringi
 export function RecruitmentSettings({
   tournamentId,
   of,
+  discipline = 'singles',
   recruitment,
   admission = null,
   admissionLocked = false,
@@ -144,6 +147,8 @@ export function RecruitmentSettings({
   tournamentId: string;
   /** Чей приём заявок правится. */
   of: RecruitmentOf;
+  /** Разряд — от него «Смешанный» в поле «Пол» ✳ 30.12.2026. */
+  discipline?: Discipline;
   recruitment: Recruitment;
   /** Условия допуска турнира — только у игроков; нет — раздела нет. */
   admission?: Admission | null;
@@ -261,6 +266,7 @@ export function RecruitmentSettings({
                 )}
                 {draft.admission && (
                   <AdmissionFields
+                    discipline={discipline}
                     value={draft.admission}
                     locked={admissionLocked}
                     onChange={(a) => setDraft((d) => ({ ...d, admission: a }))}

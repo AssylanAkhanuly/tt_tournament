@@ -5,12 +5,12 @@
 
 import type { SchedulePerson } from '@/entities/tournament';
 import { shortName } from '@/shared/lib/name';
-import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { SideAvatar } from '@/shared/ui/SideAvatar';
 
 export function MatchPlayer({ person }: { person: SchedulePerson }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-2" title={person.name} data-testid="match-player">
-      <PersonAvatar name={person.name} src={person.avatar} id={person.id} />
+      <SideAvatar person={person} />
       <span className="truncate">{shortName(person.name)}</span>
     </span>
   );

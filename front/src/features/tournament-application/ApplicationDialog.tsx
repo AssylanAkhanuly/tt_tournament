@@ -29,10 +29,16 @@ import { num2 } from "@/entities/rating/lib/format";
 import {
   ApplicationRefused,
   fetchApplicationCandidates,
+  NO_SIDES,
+  SidesBuilder,
+  sidesOf,
   submitApplication,
+  submitSides,
+  DISCIPLINE_SIDES,
   useApplicationDocuments,
   type ApplicationAthlete,
 } from "@/entities/tournament";
+import type { Discipline } from "@/shared/lib/side";
 import { ModalSheet } from "@/shared/ui/ModalSheet";
 
 import { ApplicationDocuments } from "./ApplicationDocuments";
@@ -96,12 +102,15 @@ function FeeChip({ fee, year }: { fee: 'paid' | 'review' | 'unpaid'; year?: numb
 export function ApplicationDialog({
   tournamentId,
   as,
+  discipline = "singles",
   isDisabled,
   onSubmitted,
 }: {
   tournamentId: string;
   /** Заявитель, от имени которого подаётся (`canApplyAs` турнира). */
   as: string;
+  /** Разряд турнира ✳ 30.12.2026: у парного и командного заявляют пары и команды. */
+  discipline?: Discipline;
   isDisabled?: boolean;
   onSubmitted: () => void;
 }) {
@@ -110,6 +119,7 @@ export function ApplicationDialog({
       if (open) return;
       setQ("");
       setSelected(new Set());
+      setSides(NO_SIDES);
       setStep(0);
       setRefusal(null);
     },
@@ -117,18 +127,24 @@ export function ApplicationDialog({
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const inSides = discipline !== "singles";
+  const [sides, setSides] = useState(NO_SIDES);
+  const ready = inSides ? sidesOf(discipline, sides) : null;
+  const count = inSides ? (ready?.length ?? 0) : selected.size;
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<ApplicationRefused | Error | null>(
     null,
   );
-  const found = useCandidates(tournamentId, as, q, state.isOpen, tick);
+  const found = useCandidates(tournamentId, as, q, state.isOpen && !inSides, tick);
   // Документы к заявке ✳ (09.12.2026): блок — если турнир их требует или они уже приложены.
   // Документ — у каждого спортсмена ✳ (09.12.2026): строка на выбранного; имя запоминается при выборе — выбранный
   // может уйти из списка после нового поиска.
   const docs = useApplicationDocuments(tournamentId, state.isOpen);
-  const picked = [...selected].map((id) => ({ id, name: names.get(id) ?? "" }));
+  const picked = inSides
+    ? (ready ?? []).flatMap((s) => s.athletes.map((a) => ({ id: a.id, name: a.name })))
+    : [...selected].map((id) => ({ id, name: names.get(id) ?? "" }));
   const showDocs =
     !!docs.data && (docs.data.required || docs.data.documents.length > 0);
   const onDocs = showDocs && step === 1;
@@ -160,7 +176,8 @@ export function ApplicationDialog({
     setBusy(true);
     setRefusal(null);
     try {
-      await submitApplication(tournamentId, as, [...selected]);
+      if (inSides) await submitSides(tournamentId, as, ready!.map((s) => ({ title: s.title, athleteIds: s.athletes.map((a) => a.id) })));
+      else await submitApplication(tournamentId, as, [...selected]);
       onSubmitted();
       setTick((t) => t + 1);
       state.close();
@@ -200,7 +217,7 @@ export function ApplicationDialog({
           {showDocs && (
             <div className="mx-auto w-full max-w-xs pb-1">
               <Stepper
-                steps={["Спортсмены", "Документы"]}
+                steps={[DISCIPLINE_SIDES[discipline], "Документы"]}
                 current={step}
                 onPick={setStep}
                 testId="application-steps"
@@ -216,6 +233,20 @@ export function ApplicationDialog({
                 onChanged={docs.reload}
               />
             )
+          ) : inSides ? (
+            <SidesBuilder
+              discipline={discipline}
+              value={sides}
+              onChange={(v) => {
+                setSides(v);
+                setRefusal(null);
+              }}
+              find={(text) => fetchApplicationCandidates(tournamentId, as, text)}
+              reloadKey={String(tick)}
+              details={details}
+              extra={(a) => a.fee && <FeeChip fee={a.fee} year={a.feeYear} />}
+              reasons={reasons}
+            />
           ) : (
             <>
               <SearchField
@@ -302,7 +333,7 @@ export function ApplicationDialog({
             <Button
               variant="primary"
               className="rounded-xl"
-              isDisabled={selected.size === 0}
+              isDisabled={count === 0}
               onPress={() => setStep(1)}
               data-testid="application-next"
             >
@@ -312,11 +343,11 @@ export function ApplicationDialog({
             <Button
               variant="primary"
               className="rounded-xl"
-              isDisabled={selected.size === 0 || busy || docsMissing}
+              isDisabled={count === 0 || busy || docsMissing}
               onPress={() => void submit()}
               data-testid="application-submit"
             >
-              Подать заявку{selected.size ? " (" + selected.size + ")" : ""}
+              Подать заявку{count ? " (" + count + ")" : ""}
             </Button>
           )}
         </Modal.Footer>

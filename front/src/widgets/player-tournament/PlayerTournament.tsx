@@ -21,10 +21,11 @@ import { Chip, Spinner } from '@heroui/react';
 import { CalendarDays, ChevronLeft, Layers, MapPin, Medal, Moon, Sun, Sunrise, Swords, Trophy, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { SideCard } from '@/shared/ui/SideCard';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { MatchCallBanner } from '@/features/match-call';
-import { tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
+import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
 const CARD = 'rounded-[18px] glass';
 
@@ -259,6 +260,8 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
   const next = matches.find((m) => !m.finished && (m.player1Id === me || m.player2Id === me));
   const place = [data?.city || t.city, data?.venue || t.venue].filter(Boolean).join(', ');
   const people = data?.participants ?? [];
+  // В паре и команде матчи идут на первого игрока ✳ (30.12.2026).
+  const lead = people.find((p) => p.members.some((m) => m.id === me))?.id ?? me;
   const count = data?.participants.length ?? t.participants;
   const ages = data && (data.ageMin || data.ageMax) ? [data.ageMin && 'от ' + data.ageMin, data.ageMax && 'до ' + data.ageMax].filter(Boolean).join(' ') + ' лет' : null;
   const info: [string, string][] = (
@@ -267,13 +270,14 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
       ['Регион', data?.region || null],
       ['Даты', range(data?.startsOn ?? null, data?.endsOn ?? null)],
       ['Начало', t.startsAt ? t.startsAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : null],
-      ['Пол', data?.sex === 'm' ? 'Мужчины' : data?.sex === 'f' ? 'Женщины' : null],
+      ['Разряд', DISCIPLINE_LABEL[t.discipline]],
+      ['Пол', data?.sex === 'm' ? 'Мужчины' : data?.sex === 'f' ? 'Женщины' : data?.sex === 'x' ? 'Смешанный' : null],
       ['Возраст', ages],
       ['Участников', t.participantLimit ? 'до ' + t.participantLimit : null],
       ['Рейтинговый', data ? (data.isRating ? 'Да' : 'Нет') : null],
     ] as [string, string | null][]
   ).filter((row): row is [string, string] => !!row[1]);
-  const tabs: [Tab, string, number | null][] = [['overview', 'О турнире', null], ['schedule', 'Расписание', matches.length], ['players', 'Участники', people.length]];
+  const tabs: [Tab, string, number | null][] = [['overview', 'О турнире', null], ['schedule', 'Расписание', matches.length], ['players', t.discipline === 'singles' ? 'Участники' : DISCIPLINE_SIDES[t.discipline], people.length]];
 
   return (
     <div ref={root} className="min-h-full " data-testid="player-tournament">
@@ -309,12 +313,12 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
                 aria-current={tab === id || undefined}
                 className={
                   'flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium whitespace-nowrap transition-colors max-sm:px-2 max-sm:text-[13px] ' +
-                  (tab === id ? 'bg-yellow-400 text-sky-950 shadow-sm' : 'text-white/85 hover:text-yellow-300')
+                  (tab === id ? 'bg-yellow-400 text-sky-950 shadow-sm' : 'text-neutral-600 hover:text-neutral-900')
                 }
                 data-testid={'player-tab-' + id}
               >
                 {label}
-                {n !== null && n > 0 && <span className={'text-[11px] max-sm:hidden ' + (tab === id ? 'text-sky-950/70' : 'text-white/60')}>{n}</span>}
+                {n !== null && n > 0 && <span className={'text-[11px] max-sm:hidden ' + (tab === id ? 'text-sky-950/70' : 'text-neutral-400')}>{n}</span>}
               </button>
             ))}
           </nav>
@@ -344,7 +348,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
             </header>
 
             <div className="grid grid-cols-4 gap-2 max-sm:gap-1.5">
-              <Fact icon={<Users size={18} />} value={players(count)} label="Участники" />
+              <Fact icon={<Users size={18} />} value={t.discipline === 'singles' ? players(count) : `${DISCIPLINE_SIDES[t.discipline]}: ${count}`} label="Участники" />
               <Fact icon={<Swords size={18} />} value={`до ${data?.gamesToWin ?? t.gamesToWin} побед`} label="Матч" />
               <Fact icon={<Layers size={18} />} value={FORMAT_SHORT[t.format] ?? '—'} label={FORMAT_LABEL[t.format] ?? 'Система'} />
               <Fact icon={<Medal size={18} />} value={LEVEL_SHORT[t.level] ?? '—'} label={LEVEL_LABEL[t.level] ?? 'Уровень'} />
@@ -372,7 +376,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
             </div>
           )}
 
-          {tab === 'schedule' && (!data ? <Spinner className="m-auto self-center" /> : <Schedule matches={matches} me={me} />)}
+          {tab === 'schedule' && (!data ? <Spinner className="m-auto self-center" /> : <Schedule matches={matches} me={lead} />)}
 
           {tab === 'players' &&
             (!data ? (
@@ -384,6 +388,7 @@ export function PlayerTournament({ t, me, onBack }: { t: TournamentSummary; me: 
           // `RosterBoard`): фигура, место контурной цифрой, фамилия и имя, регион, сведения.
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="player-participants">
             {people.map((p) => {
+              if (p.members.length) return <SideCard key={p.id} title={p.name.startsWith('«') ? p.name : ''} members={p.members} rating={p.rating} on={p.id === lead} testId="player-participant" />;
               const [surname, ...rest] = p.name.split(/\s+/);
               return (
                 <PlayerCard

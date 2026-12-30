@@ -10,6 +10,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { shortName } from '@/shared/lib/name';
+import { PeopleStack } from '@/shared/ui/PeopleStack';
 import { fetchMyTable, scoreMatch, tournamentPhoto, type ScoringMatch } from '@/entities/tournament';
 import { useLoad } from '@/shared/lib/useLoad';
 import { Person, SectionHead } from '@/shared/ui/HomeKit';
@@ -24,7 +26,8 @@ export function TableMatch({ m, inside = false }: { m: ScoringMatch; inside?: bo
   const href = `/referee/table/${m.tournament.id}/${m.id}`;
   // Несыгранный — «Старт матча» сразу начинает его и открывает табло; идущий — просто табло.
   const go = () => {
-    if (m.status !== 'pending') return router.push(href);
+    // Командную встречу начинают расстановки — на самом табло ✳ 30.12.2026.
+    if (m.status !== 'pending' || m.discipline === 'team') return router.push(href);
     setBusy(true);
     scoreMatch(m.tournament.id, m.id, { action: 'start' }).then(
       () => router.push(href),
@@ -56,7 +59,7 @@ export function TableMatch({ m, inside = false }: { m: ScoringMatch; inside?: bo
           </span>
         )}
         <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-3.5">
-          <Person name={m.player1.name} avatar={m.player1.avatar} sub={m.player1.region} />
+          <Side p={m.player1} />
           <span className="flex flex-col items-center">
             <span className="text-[15px] font-bold text-neutral-400 tabular-nums">{live ? `${m.score1 ?? 0} : ${m.score2 ?? 0}` : 'VS'}</span>
             <span className="text-[11px] text-neutral-500">
@@ -64,7 +67,7 @@ export function TableMatch({ m, inside = false }: { m: ScoringMatch; inside?: bo
               {m.round ? ` · круг ${m.round}` : ''}
             </span>
           </span>
-          <Person name={m.player2.name} avatar={m.player2.avatar} sub={m.player2.region} />
+          <Side p={m.player2} />
         </span>
         <span className="block p-4">
           <button
@@ -79,6 +82,17 @@ export function TableMatch({ m, inside = false }: { m: ScoringMatch; inside?: bo
         </span>
       </div>
     </section>
+  );
+}
+
+/** Пара и команда ✳ (30.12.2026) — стопкой игроков и именем стороны. */
+function Side({ p }: { p: ScoringMatch['player1'] }) {
+  if (!p.members?.length) return <Person name={p.name} avatar={p.avatar} sub={p.region} />;
+  return (
+    <span className="flex min-w-0 flex-col items-center gap-2 text-center">
+      <PeopleStack people={p.members} max={3} size="lg" />
+      <span className="text-[13px] leading-tight font-semibold text-neutral-900">{shortName(p.name)}</span>
+    </span>
   );
 }
 

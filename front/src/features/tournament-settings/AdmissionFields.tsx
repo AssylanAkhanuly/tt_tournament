@@ -14,7 +14,8 @@ import { Button, Checkbox, CheckboxGroup, Input, Label, TextField, Tooltip } fro
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 
-import { SEX_LABEL, useApplicantKinds, type Admission, type TournamentSex } from '@/entities/tournament';
+import type { Discipline } from '@/shared/lib/side';
+import { SEX_LABEL, sexesOf, useApplicantKinds, type Admission, type TournamentSex } from '@/entities/tournament';
 import { Picker } from '@/shared/ui/Picker';
 
 /** «12» → 12, пусто → null (без ограничения), не число — как было. */
@@ -95,9 +96,11 @@ function RatingField({
 export function AdmissionFields({
   value,
   locked,
+  discipline,
   onChange,
 }: {
   value: Admission;
+  discipline: Discipline;
   locked: boolean;
   onChange: (a: Admission) => void;
 }) {
@@ -166,7 +169,7 @@ export function AdmissionFields({
           label="Пол"
           className="w-36 min-w-0"
           value={value.sex || 'all'}
-          options={(Object.keys(SEX_LABEL) as TournamentSex[]).map((s) => ({ id: s || 'all', label: SEX_LABEL[s] }))}
+          options={sexesOf(discipline).map((s) => ({ id: s || 'all', label: SEX_LABEL[s] }))}
           onChange={(k) => onChange({ ...value, sex: (k === 'all' ? '' : k) as TournamentSex })}
           isDisabled={locked}
           testId="admission-sex"

@@ -20,10 +20,13 @@ import { ChevronRight, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import type { CompetitionMatch } from '@/server/site/competition';
-import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { SideAvatar } from '@/shared/ui/SideAvatar';
 
 import { clock, dayOf, dayTab } from './format';
 import { SUBHEADING } from './SiteFrame';
+
+/** Игроки пар и команд по id первого ✳ 30.12.2026. */
+export type Sides = Map<string, { id: string; name: string; avatar: string | null }[]>;
 
 const NO_TIME = 'none';
 
@@ -50,10 +53,10 @@ function rangeDays(from: string | null, to: string | null): string[] {
   return out;
 }
 
-function Player({ name, id, won }: { name: string | null; id: string | null; won: boolean }) {
+function Player({ name, id, won, sides }: { name: string | null; id: string | null; won: boolean; sides: Sides }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <PersonAvatar name={name ?? '—'} id={id ?? undefined} />
+      <SideAvatar person={{ id: id ?? '', name: name ?? '—', members: sides.get(id ?? '') }} />
       <span className={'min-w-0 truncate text-[0.9375rem] ' + (won ? 'font-semibold' : '')}>{name ?? '—'}</span>
     </span>
   );
@@ -78,7 +81,7 @@ function Scores({ m }: { m: CompetitionMatch }) {
   );
 }
 
-function MatchItem({ m, onWatch }: { m: CompetitionMatch; onWatch?: () => void }) {
+function MatchItem({ m, sides, onWatch }: { m: CompetitionMatch; sides: Sides; onWatch?: () => void }) {
   const table = m.table ? `стол ${m.table}` : null;
   const meta = [m.label, table].filter(Boolean).join(' · ');
   return (
@@ -91,8 +94,8 @@ function MatchItem({ m, onWatch }: { m: CompetitionMatch; onWatch?: () => void }
       {meta && <span className="truncate text-[0.8125rem] text-neutral-700 md:hidden">{meta}</span>}
       <span className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-3">
-          <Player name={m.player1} id={m.player1Id} won={m.winner === 1} />
-          <Player name={m.player2} id={m.player2Id} won={m.winner === 2} />
+          <Player name={m.player1} id={m.player1Id} won={m.winner === 1} sides={sides} />
+          <Player name={m.player2} id={m.player2Id} won={m.winner === 2} sides={sides} />
         </span>
         {/* Десктоп: подпись слева от черты. */}
         <span className="hidden min-w-0 shrink-0 flex-col items-end gap-1 text-right text-sm md:flex">
@@ -142,7 +145,7 @@ function MatchItem({ m, onWatch }: { m: CompetitionMatch; onWatch?: () => void }
   );
 }
 
-function Block({ title, testId, matches, onWatch, onTable }: { title: string; testId: string; matches: CompetitionMatch[]; onWatch?: () => void; onTable?: () => void }) {
+function Block({ title, testId, matches, sides, onWatch, onTable }: { title: string; testId: string; matches: CompetitionMatch[]; sides: Sides; onWatch?: () => void; onTable?: () => void }) {
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
       <div className="flex items-center justify-between gap-3 px-1">
@@ -156,7 +159,7 @@ function Block({ title, testId, matches, onWatch, onTable }: { title: string; te
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 md:block md:overflow-hidden md:rounded-[1.5rem] md:bg-white md:[&>li+li]:relative md:[&>li+li]:before:absolute md:[&>li+li]:before:inset-x-6 md:[&>li+li]:before:top-0 md:[&>li+li]:before:h-px md:[&>li+li]:before:bg-sky-950/12">
         {matches.map((m) => (
-          <MatchItem key={m.key} m={m} onWatch={onWatch} />
+          <MatchItem key={m.key} m={m} sides={sides} onWatch={onWatch} />
         ))}
       </ul>
     </div>
@@ -168,12 +171,14 @@ function Block({ title, testId, matches, onWatch, onTable }: { title: string; te
  *  блока «Таблица ›» открывает их. */
 export function CompetitionSchedule({
   matches,
+  sides,
   from,
   to,
   onWatch,
   onTable,
 }: {
   matches: CompetitionMatch[];
+  sides: Sides;
   from: string | null;
   to: string | null;
   onWatch?: () => void;
@@ -235,7 +240,7 @@ export function CompetitionSchedule({
         </p>
       )}
       {blocks.map((b, i) => (
-        <Block key={b.testId} {...b} onWatch={b.testId === 'competition-matches-live' ? onWatch : undefined} onTable={i === 0 ? onTable : undefined} />
+        <Block sides={sides} key={b.testId} {...b} onWatch={b.testId === 'competition-matches-live' ? onWatch : undefined} onTable={i === 0 ? onTable : undefined} />
       ))}
     </div>
   );

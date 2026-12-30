@@ -26,6 +26,7 @@ import { useEffect, useState } from 'react';
 import { PageFooter } from '@/shared/ui/PageFooter';
 import { useSchedule, type Schedule, type ScheduledMatch, type SchedulePerson } from '@/entities/tournament';
 import { placeholderFigure } from '@/shared/lib/figure';
+import { PeopleStack } from '@/shared/ui/PeopleStack';
 import { shortName } from '@/shared/lib/name';
 import type { DataColumn } from '@/shared/ui/DataTable';
 
@@ -55,6 +56,8 @@ function onTable(matches: ScheduledMatch[], table: number): ScheduledMatch | nul
 /** Лицо игрока: снимок, иначе лицо заглушки-фигуры на персиковом — как в
     составе сборной и на табло судьи стола. */
 function Face({ p }: { p: SchedulePerson }) {
+  // На столешнице — мелко: рядом счёт.
+  if (p.members) return <PeopleStack people={p.members} max={2} size="xs" />;
   return (
     <span className="block size-8 shrink-0 overflow-hidden rounded-full bg-qtt-peach ring-2 ring-white/80" data-photo={p.avatar ? 'yes' : 'no'}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -123,10 +126,7 @@ const stateOf = (m: ScheduledMatch | null) => (!m ? 'свободен' : live(m)
 function Person({ p }: { p: SchedulePerson }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="block size-8 shrink-0 overflow-hidden rounded-full bg-qtt-peach">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.avatar ?? placeholderFigure(p.id)} alt="" className={'size-full object-cover ' + (p.avatar ? '' : 'origin-top scale-[1.2] object-top')} />
-      </span>
+      <Face p={p} />
       <span className="truncate" title={p.name}>
         {shortName(p.name)}
       </span>

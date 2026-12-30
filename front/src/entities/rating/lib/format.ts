@@ -1,3 +1,5 @@
+import { eachName } from '@/shared/lib/side';
+
 /* Показ рейтинговых чисел. Формат задан п. 6.4 Положения: два знака после
    запятой, разделитель — запятая. Одно место на весь фронт, иначе в одном
    экране окажется «20.4», а в соседнем «20,40». */
@@ -20,7 +22,9 @@ export const plainLabel = (label: string): string => label.replace(/\s*\(п\.[^)
 /** «Ахметов Ерлан Серикович» → «АХМЕТОВ Ерлан Серикович» ✳ (15.09.2026,
     замечания федерации): фамилия прописными. Фамилия — первое слово, так имя и
     хранится. Строка не с буквы (служебная метка) остаётся как есть. */
-export const fio = (name: string): string => {
+export const fio = (name: string): string => eachName(name, fioOne);
+
+const fioOne = (name: string): string => {
   const s = name.trim();
   const gap = s.search(/\s/);
   const surname = gap < 0 ? s : s.slice(0, gap);

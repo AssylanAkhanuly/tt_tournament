@@ -19,6 +19,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import {
+  DISCIPLINE_SIDES,
   REFEREE_POSITIONS,
   useParticipants,
   useReferees,
@@ -36,8 +37,10 @@ import { ApplicationDrawer } from '@/features/referee-recruitment';
 import { AccessCell } from '@/features/tournament-authority';
 import { ProtocolView, ScheduleSection, TablesBoard } from '@/features/tournament-schedule';
 import { PlayoffMap } from '@/widgets/bracket/PlayoffMap';
-import { AddToRosterDialog, PlayerDrawer, RefereeDrawer } from '@/features/tournament-roster';
+import { AddSidesDialog, AddToRosterDialog, PlayerDrawer, RefereeDrawer } from '@/features/tournament-roster';
 import { RecruitmentSettings, SettingsButton } from '@/features/tournament-settings';
+import type { Discipline } from '@/shared/lib/side';
+import { SideCard } from '@/shared/ui/SideCard';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
 import { ViewToggle } from '@/shared/ui/ViewToggle';
@@ -89,6 +92,8 @@ export type SectionView = {
   myTable?: boolean;
   myTableDot?: boolean;
   protocolDot?: boolean;
+  /** Разряд ✳ 30.12.2026: вкладка состава — «Спортсмены», «Пары» или «Команды». */
+  discipline?: Discipline;
 };
 
 /** Разделы турнира для сайдбара: подпись, адрес, значок и подпункты. Каждый
@@ -117,7 +122,7 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
     return undefined;
   };
   return SECTIONS.filter((s) => (!only || only.includes(s.id)) && (s.id !== 'protocol' || !!at?.protocol) && (s.id !== 'my-table' || !!at?.myTable)).map((s) => ({
-    label: s.label,
+    label: s.id === 'players' ? DISCIPLINE_SIDES[at?.discipline ?? 'singles'] : s.label,
     href: pageHref + '/' + s.id,
     icon: s.icon,
     children: sub(s.id),
@@ -128,7 +133,7 @@ export function tournamentNav(pageHref: string, only?: TournamentSectionId[], at
   }));
 }
 
-export const sectionLabel = (id: TournamentSectionId) => SECTIONS.find((s) => s.id === id)!.label;
+export const sectionLabel = (id: TournamentSectionId, discipline: Discipline = 'singles') => (id === 'players' ? DISCIPLINE_SIDES[discipline] : SECTIONS.find((s) => s.id === id)!.label);
 
 const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
 const plain = (v: number) => v.toFixed(2).replace('.', ',');
@@ -225,7 +230,10 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
   const tournament = useTournament(id);
   const params = useSearchParams();
   const router = useRouter();
-  const asTable = params.get('view') === 'table';
+  // Пары и команды ✳ (30.12.2026) — только карточками.
+  const discipline = tournament.data?.discipline ?? 'singles';
+  const inSides = discipline !== 'singles';
+  const asTable = !inSides && params.get('view') === 'table';
   const setView = (v: string) => {
     const next = new URLSearchParams(params.toString());
     if (v === 'table') next.set('view', 'table');
@@ -247,18 +255,20 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
         ariaLabel="Спортсмены"
         testId="participants"
         rows={rows}
-        loading={!participants.data && !participants.error}
+        loading={(!participants.data || !tournament.data) && !participants.error}
         error={participants.error}
         columns={PLAYER_COLUMNS}
         getId={(p) => String(p.id)}
-        search={{ placeholder: 'Фамилия или имя', text: (p) => p.name, testId: 'participants-search' }}
+        search={{ placeholder: 'Фамилия или имя', text: (p) => [p.name, ...p.members.map((m) => m.name)].join(' '), testId: 'participants-search' }}
         pageSize={asTable ? undefined : 24}
         cards={
           asTable
             ? undefined
             : (shown) => (
                 <div className="grid grid-cols-1 gap-4 p-5 max-md:p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-testid="participant-cards">
-                  {shown.map((p) => (
+                  {shown.map((p) => inSides ? (
+                    <SideCard key={p.id} title={p.title} members={p.members} rating={p.rating} onPress={readOnly ? undefined : () => setOpen(p.id)} testId="participant-side" />
+                  ) : (
                     <RatingPlayerCard
                       key={p.id}
                       r={{ userId: p.userId, name: p.name, value: p.rating, region: p.region, birthYear: p.birthYear, sex: p.sex, photo: p.avatar }}
@@ -272,13 +282,14 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
         }
         actions={
           <>
-            <ViewToggle cards={!asTable} onChange={(c) => setView(c ? 'cards' : 'table')} testIds={{ cards: 'participants-view-cards', table: 'participants-view-table' }} />
+            {!inSides && <ViewToggle cards={!asTable} onChange={(c) => setView(c ? 'cards' : 'table')} testIds={{ cards: 'participants-view-cards', table: 'participants-view-table' }} />}
             {/* «Настройки» приёма — в правом верхнем углу страницы ✳ (07.12.2026, просьба владельца продукта; до того —
                 в полосе над списком). Правит их федерация (администратор, председатель ГСК) — сервер. */}
             {readOnly || !recruitment ? null : <PageCorner>{tournament.data ? (
               <RecruitmentSettings
                 tournamentId={id}
                 of="players"
+                discipline={discipline}
                 recruitment={tournament.data.playerRecruitment}
                 admission={{
                   applicantKinds: tournament.data.applicantKinds,
@@ -296,10 +307,10 @@ function Players({ id, recruitment, readOnly = false }: { id: string; recruitmen
             )}</PageCorner>}
             {/* Документы к заявкам ✳ (09.12.2026): смотреть — и тем, у кого состав только на чтение (главный судья). */}
             <DocumentsReview tournamentId={id} />
-            {!readOnly && <AddToRosterDialog tournamentId={id} role="player" onAdded={participants.reload} />}
+            {!readOnly && (inSides ? <AddSidesDialog tournamentId={id} discipline={discipline} onAdded={participants.reload} /> : <AddToRosterDialog tournamentId={id} role="player" onAdded={participants.reload} />)}
           </>
         }
-        empty="Участников нет"
+        empty={discipline === 'doubles' ? 'Пар нет' : discipline === 'team' ? 'Команд нет' : 'Участников нет'}
         // Только смотреть — строка ведёт в рейтинговую карточку, а не в правку.
         onRowAction={(p) => (readOnly ? router.push('/rating/' + p.userId) : setOpen(p.id))}
         rowProps={() => ({ 'data-testid': 'participant-row' })}

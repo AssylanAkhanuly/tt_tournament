@@ -181,6 +181,11 @@ test('«Новый турнир» — по шагам: вид карточкой
   await expect(дальше).toBeDisabled(); // без вида не дальше
   await форма.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
   await дальше.click();
+  // «Разряд» ✳ (30.12.2026): три карточки, без выбора не дальше.
+  await expect(форма.getByTestId('tournament-discipline')).toHaveCount(3);
+  await expect(дальше).toBeDisabled();
+  await форма.locator('[data-testid="tournament-discipline"][data-name="Одиночный"]').click();
+  await дальше.click();
 
   await expect(дальше).toHaveText('Завести');
   await expect(дальше).toBeDisabled(); // без названия не заводится
@@ -211,6 +216,8 @@ test('вид соревнования: «Главный старт» засев�
   // Командный вид у администратора есть, но заводит сезон Лиги, а не турнир (e2e/league.spec.ts).
   await expect(form.locator('[data-testid="tournament-kind-card"][data-name="Евразийская лига"]')).toHaveCount(1);
   await form.locator('[data-testid="tournament-kind-card"][data-name="Главный республиканский старт"]').click();
+  await form.getByTestId('tournament-create-next').click();
+  await form.locator('[data-testid="tournament-discipline"][data-name="Одиночный"]').click();
   await form.getByTestId('tournament-create-next').click();
   await form.getByRole('textbox', { name: 'Название' }).fill(mainName);
   await page.screenshot({ path: 'test-results/dashboard/create-kind.png' });
@@ -592,6 +599,8 @@ test('у председателя ГСК тот же «Календарь»: с�
   await page.getByRole('button', { name: 'Новый турнир' }).click();
   const форма = page.getByTestId('tournament-create');
   await форма.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
+  await форма.getByTestId('tournament-create-next').click();
+  await форма.locator('[data-testid="tournament-discipline"][data-name="Одиночный"]').click();
   await форма.getByTestId('tournament-create-next').click();
   await форма.getByRole('textbox', { name: 'Название' }).fill(name);
   await форма.getByTestId('tournament-create-next').click();

@@ -12,9 +12,11 @@
 
 import type { Section, SectionFrom, SectionMatch } from '@/server/tournaments/bracketGraph';
 import { layoutSections, type SectionTree } from '@/entities/bracket/sections';
+import { shortName } from '@/shared/lib/name';
+import { PeopleStack } from '@/shared/ui/PeopleStack';
 import { placeholderFigure } from '@/shared/lib/figure';
 
-export type BracketPerson = { id: string; name: string; avatar?: string | null };
+export type BracketPerson = { id: string; name: string; avatar?: string | null; members?: { id: string; name: string; avatar: string | null }[] };
 type Tone = 'light' | 'dark';
 
 export const SECTION_TITLE: Record<Section, string> = { upper: 'Верхняя сетка', lower: 'Нижняя сетка', places: 'Места' };
@@ -153,7 +155,8 @@ function Card({ m, dark, band }: { m: SectionMatch<BracketPerson>; dark: boolean
 
 function Row({ side, score, won, lost, dark }: { side: SectionMatch<BracketPerson>['a']; score: number | null; won: boolean; lost: boolean; dark: boolean }) {
   const p = side.player;
-  const name = p ? p.name : fromText(side.from);
+  // Пара — фамилиями с инициалами: два полных имени в клетку не входят.
+  const name = p ? (p.members ? shortName(p.name) : p.name) : fromText(side.from);
   const tone = dark
     ? !p ? 'text-white/35' : won ? 'font-semibold text-white' : lost ? 'text-white/45' : 'text-white/85'
     : !p ? 'font-semibold text-neutral-400' : lost ? 'text-neutral-500' : 'text-neutral-900';
@@ -164,7 +167,9 @@ function Row({ side, score, won, lost, dark }: { side: SectionMatch<BracketPerso
       data-won={won ? 'true' : 'false'}
     >
       {/* Без снимка — лицо фигуры-заглушки на белом градиенте, как `PersonAvatar` в таблицах ✳ (07.12.2026). */}
-      {!dark && p && (p.avatar ? (
+      {!dark && p && (p.members ? (
+        <PeopleStack people={p.members} max={3} size="xs" />
+      ) : p.avatar ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={p.avatar} alt="" className="size-6 shrink-0 rounded-full object-cover" />
       ) : (

@@ -19,6 +19,7 @@ import { FileText, Info } from 'lucide-react';
 import { num2 } from '@/entities/rating/lib/format';
 import { ROLE_REGIONAL_HEAD_COACH } from '@/entities/session';
 import {
+  DISCIPLINE_SIDES,
   recruitmentLabel,
   tournamentHref,
   useApplicationDocuments,
@@ -29,6 +30,8 @@ import {
   type TournamentSummary,
 } from '@/entities/tournament';
 import { ApplicationDialog, AthleteFiles } from '@/features/tournament-application';
+import type { Discipline } from '@/shared/lib/side';
+import { SideAvatar } from '@/shared/ui/SideAvatar';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import type { RoleNavItem } from '@/views/workspace';
 import { TournamentOverview } from '@/widgets/tournament-board';
@@ -41,8 +44,19 @@ export type CoachSection = 'info' | 'entries';
 // «Заявка» ✳ (09.12.2026, просьба владельца продукта; до того — «Заявлены»).
 const SECTION_LABEL: Record<CoachSection, string> = { info: 'Сведения', entries: 'Заявка' };
 
+/** Пара или команда ✳ 30.12.2026: игроки стопкой, у команды под названием — имена. */
+const SideName = ({ side: a }: { side: ApplicationAthlete }) => (
+  <span className="flex min-w-0 items-center gap-3">
+    <SideAvatar person={a} max={5} />
+    <span className="min-w-0 leading-tight">
+      <span className="block truncate font-medium">{a.name}</span>
+      {a.name.startsWith('«') && <span className="block truncate text-[0.75rem] text-neutral-500">{a.members!.map((m) => m.name).join(', ')}</span>}
+    </span>
+  </span>
+);
+
 const COLUMNS: DataColumn<ApplicationAthlete>[] = [
-  { id: 'name', label: 'Спортсмен', rowHeader: true, sortValue: (a) => a.name, render: (a) => <PersonName name={a.name} src={a.avatar} id={a.id} sex={a.sex} /> },
+  { id: 'name', label: 'Спортсмен', rowHeader: true, sortValue: (a) => a.name, render: (a) => (a.members?.length ? <SideName side={a} /> : <PersonName name={a.name} src={a.avatar} id={a.id} sex={a.sex} />) },
   { id: 'year', label: 'Год рождения', sortValue: (a) => a.birthYear, render: (a) => a.birthYear ?? '—' },
   { id: 'region', label: 'Регион', sortValue: (a) => a.region, render: (a) => a.region || '—' },
   {
@@ -76,8 +90,9 @@ const MEDICAL: DataColumn<ApplicationAthlete> = {
 
 /** Колонки «Заявки» — с «Допуском врача», если у турнира есть врач. «Отозвать» нет ✳ (09.12.2026, решение владельца
  *  продукта: «тренер после заявки не правит, включая отзыв»; сервер тоже не даёт). */
-const entryColumns = (medical: boolean, docs: ApplicationDocument[] | null): DataColumn<ApplicationAthlete>[] => [
-  ...COLUMNS,
+const entryColumns = (discipline: Discipline, medical: boolean, docs: ApplicationDocument[] | null): DataColumn<ApplicationAthlete>[] => [
+  // Год, регион и рейтинг — у человека; у пары и команды их нет.
+  ...(discipline === 'singles' ? COLUMNS : [{ ...COLUMNS[0], label: DISCIPLINE_SIDES[discipline] }]),
   ...(docs ? [documentsColumn(docs)] : []),
   ...(medical ? [MEDICAL] : []),
 ];
@@ -88,7 +103,7 @@ const documentsColumn = (docs: ApplicationDocument[]): DataColumn<ApplicationAth
   id: 'documents',
   label: 'Документы',
   sortable: false,
-  render: (a) => <AthleteFiles files={docs.filter((d) => d.athlete.id === a.id)} testId="coach-entry-documents" />,
+  render: (a) => <AthleteFiles files={docs.filter((d) => d.athlete.id === a.id || a.members?.some((m) => m.id === d.athlete.id))} testId="coach-entry-documents" />,
 });
 
 const applies = (t: TournamentSummary | null) => !!t?.canApplyAs.includes(ROLE_REGIONAL_HEAD_COACH);
@@ -115,7 +130,7 @@ function Entries({ t, rows, error }: { t: TournamentSummary; rows: ApplicationAt
         ariaLabel="Заявленные спортсмены"
         testId="coach-entries-table"
         rows={rows ?? []}
-        columns={entryColumns(!!rows?.some((a) => a.medical?.required), showDocs ? docs.data!.documents : null)}
+        columns={entryColumns(t.discipline, !!rows?.some((a) => a.medical?.required), showDocs ? docs.data!.documents : null)}
         getId={(a) => a.id}
         loading={!rows && !error}
         error={error}
@@ -140,7 +155,7 @@ function ApplyBar({ t, onSubmitted }: { t: TournamentSummary; onSubmitted: () =>
         </span>
       )}
       <div className="ml-auto max-md:w-full">
-        <ApplicationDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} isDisabled={!t.playerRecruitment.active} onSubmitted={onSubmitted} />
+        <ApplicationDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} discipline={t.discipline} isDisabled={!t.playerRecruitment.active} onSubmitted={onSubmitted} />
       </div>
     </div>
   );

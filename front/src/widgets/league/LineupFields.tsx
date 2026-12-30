@@ -3,13 +3,16 @@
 /* Расстановка сторон командной встречи: A, B, C против X, Y, Z ✳ (30.12.2026 — отдельно от окна счёта: её же судья стола вносит
    перед началом встречи). Состав — отмеченные на тур игроки, приходит с сервера. */
 
-import type { TeamMatchDetail } from '@/entities/league';
 import { Picker } from '@/shared/ui/Picker';
 
 export const SIDE_A = ['A', 'B', 'C', 'D', 'E'];
 export const SIDE_B = ['X', 'Y', 'Z', 'U', 'V'];
 
-export function LineupFields({ match, lineupA, lineupB, onA, onB, canEdit }: { match: TeamMatchDetail; lineupA: string[]; lineupB: string[]; onA: (v: string[]) => void; onB: (v: string[]) => void; canEdit: boolean }) {
+type Named = { id: string; name: string };
+/** Встреча Лиги или командного турнира ✳ 30.12.2026. */
+export type LineupMatch = { teamA: { name: string }; teamB: { name: string }; squadA: Named[]; squadB: Named[] };
+
+export function LineupFields({ match, lineupA, lineupB, onA, onB, canEdit }: { match: LineupMatch; lineupA: string[]; lineupB: string[]; onA: (v: string[]) => void; onB: (v: string[]) => void; canEdit: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-4">
       {[
