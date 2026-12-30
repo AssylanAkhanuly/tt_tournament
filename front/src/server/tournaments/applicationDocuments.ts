@@ -40,7 +40,7 @@ async function readsAll(x: Exec, t: Tournament, user: User) {
 
 /** Прикладывает тот, кто подаёт заявку за других: заявитель турнира, кроме «спортсмен сам», и роль у него есть. */
 async function applies(x: Exec, t: Tournament, user: User) {
-  const mine = await actingKinds(x, user);
+  const mine = await actingKinds(x, user, t);
   return kindsOf(t).some((k) => k !== 'self' && mine.includes(k));
 }
 

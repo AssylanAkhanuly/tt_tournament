@@ -103,7 +103,7 @@ export const playoffStatus = (m: MatchRow) => (m.status === IN_PROGRESS && m.sco
 
 /** Название круга матча сетки; у сетки «до двух поражений» — раздел («Верхняя сетка», «Места 5–6»). */
 export async function labelOf(x: Exec, m: MatchRow, t?: Tournament) {
-  if (t && isSheetFormat(t.format)) return sectionLabel(m, hasLowerBracket(t.format));
+  if (t && isSheetFormat(t.format)) return sectionLabel(m, hasLowerBracket(t));
   const [{ rounds }] = await x.select({ rounds: sql<number>`max(${matches.roundNumber})` }).from(matches).where(eq(matches.tournamentId, m.tournamentId));
   return roundLabel(m.roundNumber - 1, Number(rounds));
 }

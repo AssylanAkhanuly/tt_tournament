@@ -16,6 +16,7 @@ import { anyCategory } from '../rating/ages';
 import { ageCategoriesOf } from '../rating/services';
 import { categoryLabel } from '../rating/ages';
 import { entriesOf, insertSide, isSides, peopleOf, sideRefusal, type Side } from './sides';
+import { mainId } from './events';
 import { latestOf, publishedRow } from './publication';
 
 /* Допуск заявки на турнир ✳ (19.11.2026, ТЗ §4.1, §8.2; перенос back/tournaments/admission — ADMISSION.md).
@@ -61,12 +62,13 @@ interface Applicant {
   key: string;
   label: string;
   notOwned: string;
-  acts(x: Exec, user: User | null): Promise<boolean>;
-  owns(x: Exec, user: User, athlete: User): Promise<boolean>;
+  /** `t` — в этом турнире; без него — хоть в каком-нибудь. */
+  acts(x: Exec, user: User | null, t?: Tournament): Promise<boolean>;
+  owns(x: Exec, user: User, athlete: User, t: Tournament): Promise<boolean>;
   /** Кого можно добавить в свою пару или команду, если не тех же, что в `candidates` ✳ (30.12.2026). */
-  partners?: (user: User) => SQL;
+  partners: (user: User) => SQL;
   /** Условие на `users_user` (с присоединённой карточкой) — кого он может заявить. */
-  candidates(x: Exec, user: User): Promise<SQL | null>;
+  candidates(x: Exec, user: User, t: Tournament): Promise<SQL>;
 }
 
 async function coachRegions(x: Exec, user: User | null): Promise<string[]> {
@@ -86,23 +88,38 @@ const SELF: Applicant = {
   partners: (user) => and(eq(usersUser.isActive, true), ne(usersUser.id, user.id), isNotNull(profiles.userId))!,
 };
 
-/** Старший тренер региона — главные старты, одна заявка списком за свой регион (регион — из карточки). */
-const REGIONAL: Applicant = {
-  key: 'regional_head_coach', label: 'Старший тренер региона', notOwned: 'Спортсмен не из вашего региона.',
-  acts: async (x, user) => (await coachRegions(x, user)).length > 0,
-  owns: async (x, user, athlete) => {
-    const regions = await coachRegions(x, user);
+/** Заявитель за регион: заявляет спортсменов своих регионов (регион — из карточки), напарника — и из чужого: пара и команда бывают
+    сборными ✳ (30.12.2026, просьба федерации). */
+const forRegion = (key: string, label: string, regionsOf: (x: Exec, user: User | null, t?: Tournament) => Promise<string[]>): Applicant => ({
+  key, label, notOwned: 'Спортсмен не из вашего региона.',
+  acts: async (x, user, t) => (await regionsOf(x, user, t)).length > 0,
+  owns: async (x, user, athlete, t) => {
+    const regions = await regionsOf(x, user, t);
     if (!regions.length) return false;
     return (await x.select({ id: profiles.id }).from(profiles).where(and(eq(profiles.userId, athlete.id), inArray(profiles.region, regions))).limit(1)).length > 0;
   },
-  candidates: async (x, user) => {
-    const regions = await coachRegions(x, user);
+  candidates: async (x, user, t) => {
+    const regions = await regionsOf(x, user, t);
     return regions.length ? and(eq(usersUser.isActive, true), inArray(profiles.region, regions))! : eq(usersUser.id, '00000000-0000-0000-0000-000000000000');
   },
-};
+  partners: () => and(eq(usersUser.isActive, true), isNotNull(profiles.userId))!,
+});
+
+/** Старший тренер региона — главные старты, одна заявка списком за свой регион. */
+export const REGIONAL_KEY = 'regional_head_coach';
+const REGIONAL = forRegion(REGIONAL_KEY, 'Старший тренер региона', coachRegions);
+
+/** Тренер, который едет с командой региона ✳ (30.12.2026, просьба федерации): назначает старший тренер, на один турнир
+    (`representative.ts`); на месте собирает пары и команды. */
+export const REPRESENTATIVE_KEY = 'region_representative';
+const REPRESENTATIVE = forRegion(REPRESENTATIVE_KEY, 'Тренер-представитель', async (x, user, t) => (!user ? [] : (await x.select({ region: usersRole.region }).from(usersRole)
+  .where(and(eq(usersRole.userId, user.id), eq(usersRole.kind, REPRESENTATIVE_KEY), ne(usersRole.region, ''), t ? eq(usersRole.scopeId, mainId(t)) : undefined))).map((r) => r.region)));
+
+/** Кто заявляет, если не выбрано другое: пары и команды — тренер ✳ (30.12.2026, просьба федерации), одиночный — спортсмен сам. */
+export const defaultKinds = (discipline: string) => (discipline === 'singles' ? ['self'] : [REGIONAL_KEY, REPRESENTATIVE_KEY]);
 
 /** Порядок — порядок показа в настройках турнира. */
-export const REGISTRY: Applicant[] = [SELF, REGIONAL];
+export const REGISTRY: Applicant[] = [SELF, REGIONAL, REPRESENTATIVE];
 export const applicant = (key: string) => {
   const a = REGISTRY.find((r) => r.key === key);
   if (!a) throw new AdmissionError('Неизвестный заявитель.');
@@ -119,10 +136,10 @@ export function cleanKinds(value: unknown, allowEmpty = false): string[] {
   return REGISTRY.filter((a) => value.includes(a.key)).map((a) => a.key);
 }
 
-export async function actingKinds(x: Exec, user: User | null): Promise<string[]> {
+export async function actingKinds(x: Exec, user: User | null, t?: Tournament): Promise<string[]> {
   if (!user) return [];
   const out: string[] = [];
-  for (const a of REGISTRY) if (await a.acts(x, user)) out.push(a.key);
+  for (const a of REGISTRY) if (await a.acts(x, user, t)) out.push(a.key);
   return out;
 }
 
@@ -162,7 +179,7 @@ export async function gate(x: Exec, t: Tournament) {
 export async function permit(x: Exec, t: Tournament, by: User | null, key: string) {
   const a = applicant(key);
   if (!kindsOf(t).includes(a.key)) throw new AdmissionError(`Заявку на этот турнир подаёт: ${labels(kindsOf(t)) || 'никто — приём не настроен'}.`);
-  if (!(await a.acts(x, by))) throw new AdmissionError(`У вас нет роли «${a.label}».`, [], 403);
+  if (!(await a.acts(x, by, t))) throw new AdmissionError(`У вас нет роли «${a.label}».`, [], 403);
   return a;
 }
 
@@ -297,10 +314,16 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
     // Условия допуска — опубликованные, а не черновик правки (publication.ts).
     const locked = await publishedRow(tx, row);
     const errors: AthleteError[] = [];
-    if (isSides(row) && a.partners) {
+    if (isSides(row) && a.key === 'self') {
       // Сам себя заявляет игрок пары: он в ней есть, напарник — не «чужой».
       if (sides.length !== 1 || !athletes.some((u) => u.id === by!.id)) throw new AdmissionError(a.notOwned);
-    } else for (const u of athletes) if (!(await a.owns(tx, by!, u))) errors.push(athleteError(u, a.notOwned));
+    } else if (isSides(row)) {
+      // Сборная пара или команда ✳ (30.12.2026): хоть один — свой, остальные — из любого региона.
+      for (const s of sides) {
+        const own = await Promise.all(s.athletes.map((u) => a.owns(tx, by!, u, row)));
+        if (!own.some(Boolean)) errors.push(...s.athletes.map((u) => athleteError(u, a.notOwned)));
+      }
+    } else for (const u of athletes) if (!(await a.owns(tx, by!, u, row))) errors.push(athleteError(u, a.notOwned));
     if (isSides(row)) {
       if (new Set(athletes.map((u) => u.id)).size !== athletes.length) throw new AdmissionError('Один спортсмен указан дважды.');
       const titles = sides.map((s) => s.title.trim().toLocaleLowerCase('ru'));

@@ -43,14 +43,17 @@ export function finalPlaces(rows: PlayedMatch[]): Map<string, number> {
 /** Раздел сетки «до двух поражений»: верхняя (за 1–2), нижняя (за 3-е), встречи за места ниже. */
 export type Section = 'upper' | 'lower' | 'places';
 
-/** Откуда приходит сторона встречи: победитель или проигравший встречи с этим номером; `null` — позиция листа. */
-export type SectionFrom = { winner: number } | { loser: number } | null;
+/** Откуда приходит сторона встречи: победитель или проигравший встречи с этим номером (`pool` — встреча подгруппы,
+    а не этого листа ✳ 30.12.2026); `null` — позиция листа. */
+export type SectionFrom = { winner: number; pool?: number } | { loser: number; pool?: number } | null;
 
 /** Встреча для экрана: номер федерации, раздел, обе стороны (откуда и кто), счёт, исход, состояние, время,
     полоса мест и места, которые даёт сама встреча. Кого показывать игроком (`P`) — решает вызывающий: кабинету —
     с фото, сайту — ФИО. */
 export type SectionMatch<P> = {
   number: number;
+  /** Подгруппа ✳ (30.12.2026); `null` — финал или обычная сетка. */
+  pool: number | null;
   section: Section;
   a: { from: SectionFrom; player: P | null };
   b: { from: SectionFrom; player: P | null };
@@ -69,6 +72,7 @@ export type SectionMatch<P> = {
 /** Строка матча сетки — то, что нужно для вида по разделам. */
 export type SectionRow = PlayedMatch & {
   id: number;
+  pool: number | null;
   matchNumber: number;
   winnerNextSlot: number | null;
   loserNextSlot: number | null;
@@ -85,7 +89,8 @@ export const sectionOf = (placeLo: number | null, lower = true): Section => (pla
 
 /** Подпись встречи в строках расписания и журнале: раздел, у встреч за места — их полоса. Без нижней сетки
     основная — «Основная сетка». */
-export function sectionLabel(m: { placeLo: number | null; placeHi: number | null }, lower = true): string {
+export function sectionLabel(m: { pool: number | null; placeLo: number | null; placeHi: number | null }, lower = true): string {
+  if (m.pool !== null) return `Подгруппа ${m.pool}`;
   const s = sectionOf(m.placeLo, lower);
   return s === 'upper' ? (lower ? 'Верхняя сетка' : 'Основная сетка') : s === 'lower' ? 'Нижняя сетка' : `Места ${m.placeLo}–${m.placeHi}`;
 }
@@ -94,17 +99,26 @@ export function sectionLabel(m: { placeLo: number | null; placeHi: number | null
     несыгранной встречи (сайт до отправки расписания — нет). */
 export function sectionMatches<P>(rows: SectionRow[], side: (userId: string) => P, o: { at?: (m: SectionRow) => string | null; shown?: (m: SectionRow) => boolean; lower?: boolean } = {}): SectionMatch<P>[] {
   const from = new Map<string, SectionFrom>();
+  const poolOf = new Map(rows.map((m) => [m.id, m.pool]));
   for (const f of rows) {
-    if (f.winnerNextId !== null) from.set(`${f.winnerNextId}:${f.winnerNextSlot}`, { winner: f.matchNumber });
-    if (f.loserNextId !== null) from.set(`${f.loserNextId}:${f.loserNextSlot}`, { loser: f.matchNumber });
+    const away = (to: number) => (f.pool !== null && poolOf.get(to) !== f.pool ? { pool: f.pool } : {});
+    if (f.winnerNextId !== null) from.set(`${f.winnerNextId}:${f.winnerNextSlot}`, { winner: f.matchNumber, ...away(f.winnerNextId) });
+    if (f.loserNextId !== null) from.set(`${f.loserNextId}:${f.loserNextSlot}`, { loser: f.matchNumber, ...away(f.loserNextId) });
   }
-  return [...rows].sort((p, q) => p.matchNumber - q.matchNumber).map((m) => {
+  // В подгруппе места ещё впереди, и по полосе мест раздел не узнать: нижняя — та, куда хоть раз пришёл проигравший.
+  const at = new Map(rows.map((m) => [`${m.pool}:${m.matchNumber}`, m]));
+  const fell = (m: SectionRow): boolean => [1, 2].some((slot) => {
+    const f = from.get(`${m.id}:${slot}`);
+    return !!f && ('loser' in f || fell(at.get(`${m.pool}:${f.winner}`)!));
+  });
+  return [...rows].sort((p, q) => (p.pool ?? 0) - (q.pool ?? 0) || p.matchNumber - q.matchNumber).map((m) => {
     const done = m.status === 'finished';
     const show = o.shown ? o.shown(m) : true;
     const who = (id: string | null) => (id && show ? side(id) : null);
     return {
       number: m.matchNumber,
-      section: sectionOf(m.placeLo, o.lower ?? true),
+      pool: m.pool,
+      section: m.pool !== null ? (fell(m) ? 'lower' : 'upper') : sectionOf(m.placeLo, o.lower ?? true),
       a: { from: from.get(`${m.id}:1`) ?? null, player: who(m.player1Id) },
       b: { from: from.get(`${m.id}:2`) ?? null, player: who(m.player2Id) },
       score1: done || m.score1 !== null ? m.score1 : null,

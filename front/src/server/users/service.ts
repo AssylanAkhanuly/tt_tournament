@@ -19,6 +19,7 @@ export const ROLE_LABELS: Record<string, string> = {
   chief_secretary: 'Главный секретарь соревнований',
   competition_doctor: 'Врач соревнований',
   regional_head_coach: 'Старший тренер региона',
+  region_representative: 'Тренер-представитель',
   national_head_coach: 'Главный тренер национальной команды',
   national_doctor: 'Врач сборной',
   national_consultant: 'Тренер-консультант',

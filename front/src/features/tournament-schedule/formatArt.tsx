@@ -91,8 +91,31 @@ function DoubleElimination({ on }: { on: boolean }) {
   );
 }
 
+function Pools({ on }: { on: boolean }) {
+  // «Подгруппы и финал»: четыре подгруппы своими сетками, вышедшие — в одну финальную.
+  return (
+    <svg viewBox="0 0 160 96" className="h-full w-full" aria-hidden>
+      {[4, 28, 52, 76].map((y) => (
+        <g key={y}>
+          <rect x={6} y={y - 2} width={62} height={20} rx={4} className="fill-none stroke-neutral-200" strokeWidth={1} strokeDasharray="2 3" />
+          <Slot x={10} y={y + 2} w={22} />
+          <path d={`M32 ${y + 8} H42`} className={LINE} strokeWidth={1.2} />
+          <Slot x={42} y={y + 2} w={22} />
+        </g>
+      ))}
+      <Join x={68} y1={12} y2={36} to={84} />
+      <Join x={68} y1={60} y2={84} to={84} />
+      <Slot x={84} y={18} w={24} />
+      <Slot x={84} y={66} w={24} />
+      <Join x={108} y1={24} y2={72} to={124} />
+      <Slot x={124} y={42} w={30} hot={on} />
+    </svg>
+  );
+}
+
 export function FormatArt({ format, on }: { format: Exclude<TournamentFormat, 'manual' | 'group_playoff'>; on: boolean }) {
   if (format === 'single_elimination') return <Olympic on={on} />;
   if (format === 'groups') return <Groups on={on} />;
+  if (format === 'pools') return <Pools on={on} />;
   return <DoubleElimination on={on} />;
 }

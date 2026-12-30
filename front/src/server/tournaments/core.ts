@@ -11,8 +11,8 @@ import {
 import { hasRole, notAuthenticated, withLogin, withUser, type User } from '../auth/session';
 import { bool, choice, date, datetime, fields, int, nullable, present, text, uuid, decimal } from '../http/fields';
 import { isoDateTime, isUuid, json, localDateOf, noContent, notFound, readData, type FieldErrors } from '../http/drf';
-import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, seeded, type Tournament } from './admission';
-import { familyOf, isMain, kindOf, mainId, peopleCount, SHARED, shareWith, siblingsOf, wholeStatus } from './events';
+import { AdmissionError, cleanKinds, defaultKinds, findTemplate, LOCKED, locked, REGISTRY, seeded, type Tournament } from './admission';
+import { familyOf, isMain, kindOf, mainId, peopleCount, SHARED, SHARED_BY_DISCIPLINE, shareWith, siblingsOf, wholeStatus } from './events';
 import { eventKey, eventLabel, eventOrder, eventsError, type EventKind } from '@/shared/lib/events';
 import { freshTournament } from './model';
 import { entriesOf, isSides } from './sides';
@@ -25,6 +25,7 @@ import { refreshLanding } from '../site/landing';
 import { auditTournament, tournamentChanges } from './trail';
 import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
 import { GROUP_SHEET_SIZES } from './groupSheet';
+import { MAX_POOLS, POOL_ADVANCE } from './poolsPlan';
 
 /* Турнир: список, заведение, сведения, удаление; справочники ✳ (перенос back/tournaments/views.py и
    serializers.py — 29.11.2026). Права — как у Django: заводят staff, администратор клуба своего клуба,
@@ -61,23 +62,34 @@ const asWhole = (x: Exec, list: Wire[]) => Promise.all(list.map(async (t) => (t.
 })));
 
 /** Форматы турнира; «до двух поражений» ✳ (04.12.2026) — сетки книги федерации (ENGINE.md «Двойное выбывание»). */
-const FORMATS = ['single_elimination', 'groups', 'double_elimination', 'group_playoff', 'manual'];
+const FORMATS = ['single_elimination', 'groups', 'double_elimination', 'pools', 'group_playoff', 'manual'];
 /** «Группы и плей-офф» — свой прежний формат, с 07.12.2026 только в архиве (решение владельца продукта): старые
     турниры с ним видны как были, новый так не завести и в него не перевести. */
 const ARCHIVED_FORMAT = 'group_playoff';
-const ARCHIVED_DETAIL = '«Группы и плей-офф» — только у прежних турниров; новые — «Группы», «До одного поражения» или «До двух поражений».';
-/** Формат «Группы» — по протоколам федерации «Ш4» и «Ш6» (`groupSheet.ts`): группы по 4 или по 6. */
+const ARCHIVED_DETAIL = '«Группы и плей-офф» — только у прежних турниров; новые заводятся с другой системой.';
+/** Формат «Группы» — по протоколам федерации «Ш4» и «Ш6» и по 8 ✳ (30.12.2026), `groupSheet.ts`. */
 const groupSizeError = (format: string, size: number) =>
-  format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(size) ? 'Группы — по 4 или по 6 участников (протоколы федерации).' : null;
+  format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(size) ? 'Группы — по 4, 6 или 8 участников.' : null;
 
 const eventsFrom = (raw: unknown): EventKind[] =>
   (Array.isArray(raw) ? raw : []).map((e) => ({ discipline: String(e?.discipline ?? ''), sex: String(e?.sex ?? '') }) as EventKind);
 /** Вид и пол разряда — в строку; в рейтинг идут только одиночные (Положение п. 14). */
 const kindFields = (e: EventKind) => ({ discipline: e.discipline, sex: e.sex, ...(e.discipline === 'singles' ? {} : { isRating: false }) });
 
+/** Кто подаёт заявку в новый разряд: одиночный — как у вида соревнования, пары и команды — тренер ✳ (30.12.2026). */
+async function kindsFor(x: Exec, templateId: number | null, discipline: string) {
+  const [tpl] = templateId === null || discipline !== 'singles' ? [] : await x.select().from(templates).where(eq(templates.id, templateId));
+  return tpl ? (tpl.applicantKinds as string[]) : defaultKinds(discipline);
+}
+
 /** Ещё один разряд: общие сведения — с главной строки. */
 async function addEvent(tx: Exec, user: User, main: Tournament, e: EventKind) {
-  const common = Object.fromEntries(SHARED.map((k) => [k, main[k]])) as Partial<Tournament>;
+  const like = (await familyOf(tx, main)).find((f) => f.discipline === e.discipline);
+  const common = {
+    ...Object.fromEntries(SHARED.map((k) => [k, main[k]])),
+    // Кто и до какого дня подаёт — как у разрядов того же вида, у первого — по умолчанию.
+    ...(like ? Object.fromEntries(SHARED_BY_DISCIPLINE.map((k) => [k, like[k]])) : { applicantKinds: await kindsFor(tx, main.templateId, e.discipline) }),
+  } as Partial<Tournament>;
   const [row] = await tx.insert(tournaments).values(freshTournament({
     ...common, name: main.name, clubId: main.clubId, createdById: user.id, eventId: main.id, ...kindFields(e),
   })).returning();
@@ -118,7 +130,7 @@ export const eventsRoute = withLogin<PkCtx>(async (request, { params }, user) =>
         take = kindOf(heirs[0]);
         gone.push(heirs[0]);
       }
-      await tx.update(tournaments).set({ ...kindFields(take), gamesToWin: 3, ...(take.discipline === 'singles' && main.discipline !== 'singles' ? { isRating: true } : {}) }).where(eq(tournaments.id, main.id));
+      await tx.update(tournaments).set({ ...kindFields(take), gamesToWin: 3, ...(take.discipline === 'singles' && main.discipline !== 'singles' ? { isRating: true } : {}), ...(take.discipline === main.discipline ? {} : { applicantKinds: await kindsFor(tx, main.templateId, take.discipline) }) }).where(eq(tournaments.id, main.id));
     }
     for (const f of gone) {
       if (isMain(f)) continue;
@@ -183,6 +195,7 @@ export const createRoute = withUser(async (request, _ctx, user) => {
       ...seed,
       // Разряд ✳ (30.12.2026) выбирают при заведении, дальше он не меняется. В рейтинг идут только одиночные (Положение п. 14).
       ...kindFields(events[0]),
+      ...(events[0].discipline === 'singles' ? {} : { applicantKinds: defaultKinds(events[0].discipline) }),
     })).returning();
     for (const e of events.slice(1)) await addEvent(tx, user, created, e);
     // Столы турнира — из столов клуба.
@@ -298,9 +311,12 @@ export const publicationsRoute = withUser<PkCtx>(async (_request, { params }, us
 const ADMISSION_FIELDS = ['applicant_kinds', 'participant_limit', 'region_quota', 'sex', 'rating_min', 'rating_max', 'annual_fee_required', 'documents_required'] as const;
 const CAMEL: Record<string, keyof Tournament> = {
   name: 'name', description: 'description', starts_at: 'startsAt', ends_at: 'endsAt', region: 'region', city: 'city', venue: 'venue',
-  age_min: 'ageMin', age_max: 'ageMax', format: 'format', group_size: 'groupSize', games_to_win: 'gamesToWin', level: 'level', division: 'division', is_rating: 'isRating', no_table_referees: 'noTableReferees',
+  age_min: 'ageMin', age_max: 'ageMax', format: 'format', group_size: 'groupSize', pool_count: 'poolCount', pool_advance: 'poolAdvance', final_format: 'finalFormat', lower_final: 'lowerFinal', play_places: 'playPlaces', no_third_place_match: 'noThirdPlaceMatch', games_to_win: 'gamesToWin', level: 'level', division: 'division', is_rating: 'isRating', no_table_referees: 'noTableReferees',
   applicant_kinds: 'applicantKinds', participant_limit: 'participantLimit', region_quota: 'regionQuota', sex: 'sex', rating_min: 'ratingMin', rating_max: 'ratingMax', annual_fee_required: 'annualFeeRequired', documents_required: 'documentsRequired',
 };
+
+/** От чего зависит сетка: сменили — собранное по прежним значениям не годится. */
+const BRACKET_FIELDS = ['format', 'group_size', 'pool_count', 'pool_advance', 'final_format', 'lower_final', 'play_places', 'no_third_place_match'] as const;
 
 const hasStarted = async (x: Exec, t: Tournament) =>
   t.status !== 'open' ||
@@ -321,6 +337,7 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   const spec = present({
     name: text(200), description: text(1_000_000), starts_at: nullable(datetime), ends_at: nullable(date), region: text(120), city: text(120),
     venue: text(200), age_min: ageCheck, age_max: ageCheck, format: choice(FORMATS), group_size: int(0, 2147483647),
+    pool_count: int(0, 32767), pool_advance: int(0, 32767), final_format: choice(['single_elimination', 'double_elimination']), lower_final: bool, play_places: bool, no_third_place_match: bool,
     games_to_win: int(0, 32767), level: choice(['top', 'republic', 'region', 'amateur']), division: choice(['main', 'para', 'deaf']), is_rating: bool, no_table_referees: bool,
     applicant_kinds: (v: unknown) => ({ ok: true as const, value: v }), participant_limit: nullable(int(0, 2147483647)),
     region_quota: nullable(int(0, 32767)), sex: choice(t.discipline === 'doubles' ? ['', 'm', 'f', 'x'] : ['', 'm', 'f']), rating_min: nullable(decimal(6, 2)), rating_max: nullable(decimal(6, 2)), annual_fee_required: bool, documents_required: bool,
@@ -363,8 +380,14 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   if ('format' in a && a.format !== t.format) {
     if (a.format === ARCHIVED_FORMAT) errors.format = [ARCHIVED_DETAIL];
     else if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];
-    else if (await hasStarted(x, t)) errors.format = ['Турнир уже начат — формат не меняется.'];
   }
+  if ('pool_count' in a && !((a.pool_count as number) >= 2 && (a.pool_count as number) <= MAX_POOLS)) errors.pool_count = [`Подгрупп — от 2 до ${MAX_POOLS}.`];
+  if ('pool_advance' in a && !(POOL_ADVANCE as readonly number[]).includes(a.pool_advance as number)) errors.pool_advance = ['Из подгруппы выходят 4 или 8.'];
+  // Система и её настройки меняются до начала игр ✳ (30.12.2026, просьба владельца продукта): черновик расписания собран по прежним —
+  // он снимается, его формируют заново.
+  const reshaped = BRACKET_FIELDS.find((f) => f in a && a[f] !== (t as unknown as Record<string, unknown>)[CAMEL[f]]);
+  const draft = t.status === 'open' && t.scheduleStatus === 'draft';
+  if (reshaped && !errors[reshaped] && !draft && (await hasStarted(x, t))) errors[reshaped] = ['Турнир уже начат — система не меняется.'];
   if ('sex' in a && a.sex !== t.sex && (await siblingsOf(x, t)).some((r) => r.discipline === t.discipline && r.sex === a.sex)) errors.sex = ['Такой разряд в турнире уже есть.'];
   if (Object.keys(errors).length) return json(errors, { status: 400 });
 
@@ -393,14 +416,21 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   const changed: string[] = ADMISSION_FIELDS.filter((f) => f in a && JSON.stringify(a[f]) !== JSON.stringify((t as unknown as Record<string, unknown>)[CAMEL[f]]));
   if ('template' in a && (template?.id ?? null) !== t.templateId) changed.push('template');
   const sharedChange = changed.some((f) => f === 'template' || (SHARED as readonly string[]).includes(CAMEL[f] as string));
-  if (changed.length && ((await locked(x, t)) || (sharedChange && (await Promise.all((await siblingsOf(x, t)).map((s) => locked(x, s)))).some(Boolean)))) return json({ [changed[0]]: [LOCKED] }, { status: 400 });
+  const kindChange = changed.some((f) => (SHARED_BY_DISCIPLINE as readonly string[]).includes(CAMEL[f] as string));
+  const touched = !changed.length ? [] : (await siblingsOf(x, t)).filter((s) => sharedChange || (kindChange && s.discipline === t.discipline));
+  if (changed.length && (await Promise.all([t, ...touched].map((s) => locked(x, s)))).some(Boolean)) return json({ [changed[0]]: [LOCKED] }, { status: 400 });
 
   const set: Partial<typeof tournaments.$inferInsert> = {};
   // Вид — засев только при смене: «Сведения» шлют его и без правки.
-  if ('template' in a && (template?.id ?? null) !== t.templateId) Object.assign(set, template ? seeded(template) : { templateId: null, category: '' });
+  if ('template' in a && (template?.id ?? null) !== t.templateId) {
+    Object.assign(set, template ? seeded(template) : { templateId: null, category: '' });
+    // Вид соревнования говорит, кто заявляется в одиночный ✳ (30.12.2026).
+    if (isSides(t)) delete set.applicantKinds;
+  }
   for (const [k, val] of Object.entries(a)) if (k !== 'template') (set as Record<string, unknown>)[CAMEL[k]] = val;
   const saved = !Object.keys(set).length ? t : await x.transaction(async (raw) => {
     const tx = raw as unknown as Exec;
+    if (reshaped && draft) await (await import('./schedule')).reset(tx, t);
     const [row] = await tx.update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning();
     await shareWith(tx, t, set as Partial<Tournament>);
     // «Сведения» шлют и неизменённые поля — в журнал идёт только то, что поменялось.

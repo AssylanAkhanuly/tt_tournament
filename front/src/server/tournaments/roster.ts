@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomInt, randomUUID } from 'node:crypto';
 
-import { and, asc, count, desc, eq, ilike, inArray, max, ne, notExists, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, max, ne, notExists, notInArray, or, sql, type SQL } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
@@ -566,9 +566,9 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
     throw e;
   }
   const where: SQL[] = [];
-  const partners = isSides(t) && a.partners ? a.partners(user) : null;
-  const base = partners ?? (await a.candidates(x, user));
-  if (base) where.push(base);
+  // Свои — первыми; в пару и команду можно взять и чужого ✳ (30.12.2026).
+  const own = await a.candidates(x, user, t);
+  where.push(isSides(t) ? a.partners(user) : own);
   const taken = await peopleOf(x, t.id);
   if (taken.length) where.push(notInArray(usersUser.id, taken));
   if (await hasConditions(x, t)) {
@@ -579,12 +579,12 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
   if (text) where.push(ilike(usersUser.name, `%${text.replace(/[\\%_]/g, (c) => '\\' + c)}%`));
   // Неподтверждённых тренеру не предлагаем ✳ (20.12.2026): заявка с ними не пройдёт.
   where.push(notExists(x.select({ id: playerRegistration.userId }).from(playerRegistration).where(and(eq(playerRegistration.userId, usersUser.id), ne(playerRegistration.status, 'confirmed')))));
-  const rows = await x.select({ u: usersUser, card: profiles }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id))
-    .where(and(...where)).orderBy(asc(usersUser.name), asc(usersUser.id)).limit(50);
+  const rows = await x.select({ u: usersUser, card: profiles, own: sql<boolean>`(${own})` }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id))
+    .where(and(...where)).orderBy(desc(sql`(${own})`), asc(usersUser.name), asc(usersUser.id)).limit(50);
   // Взнос года у каждого ✳ (09.12.2026, TZ §9.2) — только у турнира с флагом «годовой взнос» и заданным взносом года.
-  // Чужой взнос напарнику не показываем — его назовёт отказ.
-  const fees = t.annualFeeRequired && !partners ? await feeStatuses(x, feeYearOf(t), rows.map((r) => r.u.id)) : null;
-  return json(rows.map(({ u, card }) => athleteRow(u, card ?? undefined, fees ? { fee: fees.get(u.id) ?? 'unpaid', fee_year: feeYearOf(t) } : {})));
+  // Чужой взнос не показываем — его назовёт отказ.
+  const fees = t.annualFeeRequired ? await feeStatuses(x, feeYearOf(t), rows.filter((r) => r.own).map((r) => r.u.id)) : null;
+  return json(rows.map(({ u, card, own: mine }) => athleteRow(u, card ?? undefined, fees && mine ? { fee: fees.get(u.id) ?? 'unpaid', fee_year: feeYearOf(t) } : {})));
 });
 
 // ── Самозапись и запись по ссылке ───────────────────────────────────

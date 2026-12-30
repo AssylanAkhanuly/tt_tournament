@@ -28,6 +28,8 @@ export const ROLE_COMPETITION_DOCTOR = 'competition_doctor';
 /** Старший тренер региона ✳ (19.11.2026, роль 12) — роль с областью «регион»:
  *  кабинет `/coach`, заявка на главные старты за спортсменов своего региона. */
 export const ROLE_REGIONAL_HEAD_COACH = 'regional_head_coach';
+/** Тренер-представитель региона ✳ (30.12.2026) — роль одного турнира, назначает старший тренер: тот же кабинет `/coach`. */
+export const ROLE_REGION_REPRESENTATIVE = 'region_representative';
 /** Национальная команда ✳ (19.11.2026, NATIONAL.md): главный тренер (роль 11) —
  *  кабинет `/national`, состав и планы подготовки; врач сборной (роль 21) —
  *  кабинет `/doctor`, медицинская карта. */
@@ -108,6 +110,7 @@ const WORKSPACES: { kind: string; title: string; to: string; pages?: string[] }[
   { kind: ROLE_DEPUTY_CHIEF_REFEREE, title: 'Заместитель главного судьи', to: '/deputy' },
   { kind: ROLE_COMPETITION_DOCTOR, title: 'Врач соревнований', to: '/medic' },
   { kind: ROLE_REGIONAL_HEAD_COACH, title: 'Старший тренер региона', to: '/coach' },
+  { kind: ROLE_REGION_REPRESENTATIVE, title: 'Тренер-представитель', to: '/coach' },
   // Руководитель клуба — выше администратора: в маленьком клубе это один человек с двумя ролями (flows/23).
   { kind: ROLE_CLUB_HEAD, title: 'Руководитель клуба', to: '/club-head' },
   { kind: ROLE_CLUB_ADMIN, title: 'Администратор клуба', to: '/club' },
@@ -134,8 +137,8 @@ const REFEREE_POSITIONS = new Set([ROLE_CHIEF_REFEREE, ROLE_CHIEF_SECRETARY, ROL
 export function workspacesOf(user: SessionUser | null): { kind: string; title: string; to: string }[] {
   const referee = !!user?.roles.some((r) => r.kind === ROLE_REFEREE);
   const own = WORKSPACES.filter((w) => cabinetShown(w.kind) && user?.roles.some((r) => r.kind === w.kind) && !(referee && REFEREE_POSITIONS.has(w.kind)));
-  // Кабинет Лиги и кабинет команды — по одному на все роли человека ✳ 29.12.2026: разделы в них складываются.
-  const once = (w: (typeof own)[number], i: number) => !['/league', '/team'].includes(w.to) || own.findIndex((v) => v.to === w.to) === i;
+  // Кабинет Лиги, команды и тренера региона — по одному на все роли человека ✳ 29.12.2026: разделы в них складываются.
+  const once = (w: (typeof own)[number], i: number) => !['/league', '/team', '/coach'].includes(w.to) || own.findIndex((v) => v.to === w.to) === i;
   return own.filter(once).map(({ kind, title, to }) => ({
     kind,
     title,

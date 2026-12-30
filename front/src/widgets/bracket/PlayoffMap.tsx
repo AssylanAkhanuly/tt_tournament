@@ -7,10 +7,13 @@
    Рисует плакат `BracketPoster` ✳ (23.11.2026; до того — `BracketFlow`, он
    остался у демо-сетки `/bracket`). */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { Bracket, Side } from '@/entities/bracket/model';
 import type { PlayoffMap as PlayoffData, PlayoffSide } from '@/entities/tournament';
+
+import { firstPool, ofPool, poolChoices, poolsOf, POOL_FINAL } from '@/entities/bracket/sections';
+import { Picker } from '@/shared/ui/Picker';
 
 import { BracketPoster } from './BracketPoster';
 import { SectionBracket } from './SectionBracket';
@@ -46,6 +49,7 @@ export function PlayoffMap({ playoff, still = false }: { playoff: PlayoffData; s
     [playoff],
   );
   // Сетка «до двух поражений» ✳ (04.12.2026) — по разделам с номерами федерации; на обзоре — только верхняя.
+  if (playoff.kind === 'double' && playoff.sections?.length && poolsOf(playoff.sections).length) return <PoolsMap matches={playoff.sections} still={still} />;
   if (playoff.kind === 'double' && playoff.sections?.length)
     return (
       <div className="min-h-0 flex-1 overflow-auto p-6" data-testid="playoff-map" data-kind="double">
@@ -62,6 +66,18 @@ export function PlayoffMap({ playoff, still = false }: { playoff: PlayoffData; s
     <div className="flex min-h-0 flex-1 flex-col" data-testid="playoff-map">
       {/* На обзоре — восьмёрка целиком (как плакат лендинга), в «Сетке» — вся сетка по ширине. */}
       <BracketPoster bracket={bracket} lastRounds={still ? 3 : undefined} fit={still ? 'contain' : 'width'} />
+    </div>
+  );
+}
+
+/** «Подгруппы и финал» ✳ (30.12.2026): одна подгруппа или финал — выбором; на обзоре — верхняя сетка финала. */
+function PoolsMap({ matches, still }: { matches: NonNullable<PlayoffData['sections']>; still: boolean }) {
+  const [asked, setAsked] = useState<string | null>(null);
+  const at = still ? POOL_FINAL : (asked ?? firstPool(matches));
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-6" data-testid="playoff-map" data-kind="double" data-pool={at}>
+      {!still && <Picker label="Подгруппа" className="sticky left-0 z-10 w-52 shrink-0" value={at} options={poolChoices(matches)} onChange={setAsked} testId="playoff-pool" />}
+      <SectionBracket key={at} matches={ofPool(matches, at)} tone="light" only={still ? ['upper'] : undefined} />
     </div>
   );
 }

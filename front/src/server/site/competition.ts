@@ -202,7 +202,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
   const rounds = Math.max(0, ...bMatches.filter((m) => !m.isConsolation).map((m) => m.roundNumber));
   // Сетка «до двух поражений» ✳ (04.12.2026) — не плакат олимпийской: разделы с номерами федерации (`sections`).
   const double = isSheetBracket(t.format, bMatches);
-  const lower = hasLowerBracket(t.format);
+  const lower = hasLowerBracket(t);
   // Сетка — только у турнира на выбывание: матчи протокола, внесённые вручную (`manual`), — список, а не сетка ✳
   // (11.12.2026: один такой матч без игроков рисовался «Финалом» с двумя «—»). И хоть у одного матча есть игрок.
   const bracket = t.format !== 'manual' && !double && bMatches.some((m) => m.player1Id || m.player2Id)
@@ -222,7 +222,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
     })),
   ];
   // Группы раньше плей-офф; внутри — по времени (без времени — в конце), плей-офф — по кругам.
-  const roundOf = new Map(bMatches.map((m) => ['b' + m.id, double ? m.matchNumber : m.roundNumber * 1000 + m.matchNumber]));
+  const roundOf = new Map(bMatches.map((m) => ['b' + m.id, double ? (m.pool ?? 99) * 1000 + m.matchNumber : m.roundNumber * 1000 + m.matchNumber]));
   list.sort((a, b) => (a.stage === b.stage ? 0 : a.stage === 'group' ? -1 : 1)
     || (a.at ?? '9').localeCompare(b.at ?? '9') || (roundOf.get(a.key) ?? 0) - (roundOf.get(b.key) ?? 0) || a.key.localeCompare(b.key));
 

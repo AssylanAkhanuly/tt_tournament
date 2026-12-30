@@ -9,6 +9,7 @@ import { clubsClubadmin, tournamentsPublication as publications, tournamentsTour
 import type { User } from '../auth/session';
 import { isoDateTime, nowMicro } from '../http/drf';
 import type { Tournament } from './admission';
+import { isSheetFormat } from './doubleElimPlan';
 
 /* Публикация турнира ✳ (30.11.2026, решение владельца продукта: «турнир после заведения публикуется, у
    каждой публикации видны изменения»; выбраны «зрители видят последнюю опубликованную версию» и «в версии —
@@ -28,7 +29,8 @@ import type { Tournament } from './admission';
  *  снимок миграции `0003_tournament_publication.sql` (версии, снятые раньше, читаются как есть). */
 export const FIELDS = [
   ['name', 'name'], ['description', 'description'], ['starts_at', 'startsAt'], ['ends_at', 'endsAt'], ['region', 'region'], ['city', 'city'],
-  ['venue', 'venue'], ['format', 'format'], ['group_size', 'groupSize'], ['games_to_win', 'gamesToWin'], ['level', 'level'], ['division', 'division'],
+  ['venue', 'venue'], ['format', 'format'], ['group_size', 'groupSize'], ['pool_count', 'poolCount'], ['pool_advance', 'poolAdvance'],
+  ['final_format', 'finalFormat'], ['lower_final', 'lowerFinal'], ['play_places', 'playPlaces'], ['no_third_place_match', 'noThirdPlaceMatch'], ['games_to_win', 'gamesToWin'], ['level', 'level'], ['division', 'division'],
   ['discipline', 'discipline'], ['is_rating', 'isRating'], ['template_id', 'templateId'], ['category', 'category'], ['sex', 'sex'], ['age_min', 'ageMin'],
   ['age_max', 'ageMax'], ['rating_min', 'ratingMin'], ['rating_max', 'ratingMax'], ['applicant_kinds', 'applicantKinds'],
   ['participant_limit', 'participantLimit'], ['region_quota', 'regionQuota'], ['annual_fee_required', 'annualFeeRequired'], ['documents_required', 'documentsRequired'],
@@ -42,7 +44,12 @@ export class PublicationError extends Error {}
 const startIso = (v: string | null) => (v === null ? null : new Date(isoDateTime(v)!).toISOString());
 
 /** Что значило отсутствие поля в снимке: до ✳ 30.12.2026 все турниры были одиночными. */
-const DEFAULTS: Snapshot = { discipline: 'singles' };
+const DEFAULTS: Snapshot = { discipline: 'singles', pool_count: 4, pool_advance: 4, final_format: 'double_elimination', play_places: true };
+
+/** Настройки, которых у этой системы нет ✳ (30.12.2026), в «Изменениях» не показываются. */
+const idle = (key: string, format: unknown) =>
+  (['pool_count', 'pool_advance', 'final_format', 'lower_final'].includes(key) && format !== 'pools')
+  || (['play_places', 'no_third_place_match'].includes(key) && !isSheetFormat(format as string));
 
 export function snapshotOf(t: Tournament): Snapshot {
   const out: Snapshot = {};
@@ -55,7 +62,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 /** Что поменялось от `before` к `after`; у первой публикации `before` нет — в списке всё непустое. */
 export function changesBetween(before: Snapshot | null, after: Snapshot): Change[] {
   const empty = (v: unknown) => v === null || v === '' || (Array.isArray(v) && !v.length);
-  return FIELDS.map(([key]) => key)
+  return FIELDS.map(([key]) => key).filter((k) => !idle(k, after.format))
     // Поля, которых в старом снимке нет (`annual_fee_required` ✳ 08.12.2026, `documents_required` ✳ 09.12.2026), не меняются, пока пусты: иначе каждый
     // опубликованный турнир разом стал бы «изменённым».
     .filter((k) => (before ? (k in before ? !same(before[k], after[k]) : !empty(after[k] ?? null) && after[k] !== false && after[k] !== DEFAULTS[k]) : !empty(after[k])))

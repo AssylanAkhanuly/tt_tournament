@@ -19,19 +19,24 @@
    «Закрыть протокол» (`ProtocolClose`) — в нижней полосе. */
 
 import { AlertDialog, Button, Label, Modal, Switch, TextArea, TextField, toast } from '@heroui/react';
-import { CalendarClock, Check, CheckCircle2, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Undo2, PenLine, Send, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import {
+  bracketFacts,
+  bracketOf,
+  bracketRows,
   CHOOSABLE_FORMATS,
+  sameBracket,
+  withFormat,
+  type BracketSettings,
   FORMAT_LABEL,
-  GROUP_SIZES,
   buildSchedule,
   editScheduledMatch,
   finalizeSchedule,
   setManualResults,
-  setTournamentFormat,
+  setTournamentBracket,
   returnSchedule,
   submitSchedule,
   useSchedule,
@@ -39,7 +44,6 @@ import {
   type Schedule,
   type ScheduledMatch,
   type ScheduleSettings,
-  type TournamentFormat,
 } from '@/entities/tournament';
 import { shortName } from '@/shared/lib/name';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
@@ -436,7 +440,7 @@ export function ScheduleSection({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [step, setStep] = useState(0); // 0 — способ, 1 — система, 2 — дни, 3 — время, 4 — проверка
   // Выбранная система — сразу на экране, сохранение идёт следом без блокировки карточек (без мигания) ✳ (07.12.2026).
-  const [picked, setPicked] = useState<TournamentFormat | null>(null);
+  const [picked, setPicked] = useState<BracketSettings | null>(null);
   const [busy, setBusy] = useState(false);
   // Правка сыгранного матча ✳ (30.11.2026) и счётчик перечитываний — протокол перечитывается вместе с расписанием.
   const [fixing, setFixing] = useState<ScheduledMatch | null>(null);
@@ -488,18 +492,18 @@ export function ScheduleSection({
     const first = s.canManual ? 0 : 1;
     const at = Math.max(step, first);
     const names = ['Способ', 'Система', 'Дни', 'Время', 'Проверка'].slice(first);
-    const format = picked ?? tournament.data?.format;
-    const pickFormat = async (f: TournamentFormat) => {
-      if (f === format) return;
-      const before = format ?? null;
-      setPicked(f);
+    const bracket = picked ?? (tournament.data ? bracketOf(tournament.data) : null);
+    const format = bracket?.format;
+    const pickBracket = async (patch: Partial<BracketSettings>) => {
+      if (!bracket) return;
+      const next = { ...bracket, ...patch };
+      if (sameBracket(next, bracket)) return;
+      setPicked(next);
       try {
-        // «Группы» — по 4 или по 6 (протоколы «Ш4», «Ш6»): иной размер — сразу 4.
-        const size = tournament.data?.groupSize;
-        await setTournamentFormat(tournamentId, f, f === 'groups' && !(GROUP_SIZES as readonly number[]).includes(size ?? 0) ? 4 : undefined);
+        await setTournamentBracket(tournamentId, next);
         tournament.reload();
       } catch (e) {
-        setPicked(before);
+        setPicked(bracket);
         toast.danger((e as Error).message);
       }
     };
@@ -547,7 +551,8 @@ export function ScheduleSection({
             {/* «Система» — большими кнопками, как «Способ» ✳ (07.12.2026, просьба владельца продукта): выбор сразу
                 сохраняется в сведения турнира (тот же формат, что в «Параметрах»). */}
             {at === 1 && (
-              <div className="grid w-full flex-1 gap-4 md:grid-cols-3" data-testid="schedule-format" data-format={format ?? ''}>
+              <div className="flex w-full flex-1 flex-col gap-4">
+              <div className="grid w-full flex-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="schedule-format" data-format={format ?? ''}>
                 {CHOOSABLE_FORMATS.map((id) => {
                   const on = format === id;
                   return (
@@ -558,7 +563,7 @@ export function ScheduleSection({
                       type="button"
                       disabled={!format}
                       aria-pressed={on}
-                      onClick={() => void pickFormat(id)}
+                      onClick={() => bracket && void pickBracket(withFormat(bracket, id))}
                       data-testid={'schedule-format-' + id}
                       className={
                         'relative min-h-56 overflow-hidden rounded-3xl text-left transition-colors disabled:cursor-not-allowed ' +
@@ -568,15 +573,22 @@ export function ScheduleSection({
                       <span className="absolute inset-0 px-8 pt-10 pb-20">
                         <FormatArt format={id} on={on} />
                       </span>
-                      {on && (
-                        <span className="absolute top-4 right-4 grid size-7 place-items-center rounded-full bg-qtt-teal text-white">
-                          <Check size={15} />
-                        </span>
-                      )}
                       <span className="absolute bottom-5 left-6 text-[17px] font-semibold text-neutral-900">{FORMAT_LABEL[id]}</span>
                     </button>
                   );
                 })}
+              </div>
+              {/* Настройки выбранной системы ✳ (30.12.2026) — те же, что в «Сведениях». */}
+              {bracket && (
+                <div className="grid shrink-0 gap-x-10 rounded-3xl bg-white px-6 py-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="schedule-format-settings">
+                  {bracketRows(bracket, (p) => void pickBracket(p), { system: false }).map(([label, field]) => (
+                    <div key={label} className="flex min-h-14 items-center justify-between gap-4 text-[14px]">
+                      <span className="font-medium text-neutral-700">{label}</span>
+                      <span className="flex min-w-24 max-w-56 justify-end">{field}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               </div>
             )}
 
@@ -588,6 +600,7 @@ export function ScheduleSection({
                 testId="schedule-review"
                 facts={[
                   ['Система', format ? FORMAT_LABEL[format] ?? format : '—'],
+                  ...(bracket ? bracketFacts(bracket) : []),
                   ['Столов', String(settings.tables)],
                   ['Матч', settings.matchMinutes + ' мин'],
                   ['Судьи стола', settings.noTableReferees ? 'Нет' : String(s.referees.length)],

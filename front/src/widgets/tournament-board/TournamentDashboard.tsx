@@ -13,7 +13,7 @@
 
 import { Button, Chip, Dropdown, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField, Tooltip } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
-import { ChevronDown, ChevronRight, Lock, MapPin, Network, Trophy, Users } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, MapPin, Trophy, Users } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pagination } from 'swiper/modules';
@@ -22,8 +22,10 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 
 import {
+  bracketFacts,
+  bracketRows,
   FORMAT_LABEL,
-  GROUP_SIZES,
+  sameBracket,
   LEVEL_LABEL,
   SEX_LABEL,
   DISCIPLINE_LABEL,
@@ -42,7 +44,6 @@ import {
   useTournament,
   type Admission,
   type Schedule,
-  type TournamentFormat,
   type TournamentInfo,
   type TournamentLevel,
   type TournamentSex,
@@ -230,9 +231,6 @@ function Dates({ t, onPick, error, readOnly = false }: { t: TournamentSummary; o
 
 const NO_KIND = 'none';
 const LEVELS = Object.keys(LEVEL_LABEL) as TournamentLevel[];
-// Выбрать можно только форматы книги; прежний «Группы и плей-офф» виден у своих турниров, но не выбирается ✳ (07.12.2026).
-const FORMATS: TournamentFormat[] = ['single_elimination', 'groups', 'double_elimination'];
-
 /** Число с «−» / «+» по краям — один вид на все числовые параметры. */
 function Stepper({ label, value, onChange, min, max, testId }: {
   label: string;
@@ -339,10 +337,9 @@ function RatingInput({ label, value, onChange, isDisabled, testId }: {
 /** Разделы параметров ✳ 17.12.2026 (просьба владельца продукта: «показать лучше»; образец — «Event settings — Untitled
     UI», Jordan Hughes, dribbble.com/shots/26468149): слева списком — значок, название и коротко выбранное (данные, не
     пояснения), справа — поля раздела строками «подпись слева, поле справа». Прежде — две страницы точками в углу. */
-type ParamsPage = 'general' | 'format' | 'players' | 'place';
+type ParamsPage = 'general' | 'players' | 'place';
 const PARAM_PAGES: { id: ParamsPage; label: string; icon: ReactNode }[] = [
   { id: 'general', label: 'Турнир', icon: <Trophy size={18} /> },
-  { id: 'format', label: 'Формат', icon: <Network size={18} /> },
   { id: 'players', label: 'Участники', icon: <Users size={18} /> },
   { id: 'place', label: 'Место и даты', icon: <MapPin size={18} /> },
 ];
@@ -391,7 +388,11 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   const setA = <K extends keyof Admission>(k: K, v: Admission[K]) => setAdm((a) => ({ ...a, [k]: v }));
   const set = <K extends keyof TournamentInfo>(k: K, v: TournamentInfo[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const manual = t.format === 'manual';
+  // Черновик расписания собран по прежней системе — сохранение его снимет: сначала спросить ✳ (30.12.2026).
+  const [asking, setAsking] = useState(false);
+  const dropsDraft = t.scheduleDraft && !sameBracket(draft, saved);
   const save = async () => {
+    setAsking(false);
     setBusy(true);
     setError(null);
     try {
@@ -411,7 +412,7 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
   );
   const limit = (n: number | null) => (n === null ? 'Без ограничения' : String(n));
   const applicants = t.applicantKinds.map((k) => kinds.data?.find((x) => x.key === k)?.label ?? k).join(', ') || '—';
-  const editRows: Record<'general' | 'format' | 'players' | 'place', [string, ReactNode][]> = {
+  const editRows: Record<ParamsPage, [string, ReactNode][]> = {
     general: [
       ['Название', (
         <TextField key="name" aria-label="Название" value={draft.name} onChange={(v) => set('name', v)} className="w-full">
@@ -423,6 +424,15 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           <TextArea className="w-full rounded-xl text-[13px]" rows={3} placeholder="—" data-testid="params-description" />
         </TextField>
       )],
+      ['Разряд', (
+        <span key="events" className="flex min-w-0 items-center gap-1">
+          <span className="leading-snug" data-testid="params-discipline">{labelsOf(t)}</span>
+          <EventsDialog t={t} onSaved={onSaved} />
+        </span>
+      )],
+      // Система и её настройки — здесь же ✳ (30.12.2026, просьба владельца продукта); раздел «Формат» снят.
+      ...bracketRows(draft, (p) => setDraft((d) => ({ ...d, ...p })), { isDisabled: manual || t.status !== 'open' }),
+      [winsLabel(t.discipline), <Stepper key="games" label={winsLabel(t.discipline)} value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={maxWins(t.discipline)} testId="params-games" />],
       ['Вид', (
         <Picker key="kind"
           label="Вид соревнования"
@@ -452,12 +462,6 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           testId="params-division"
         />
       )],
-      ['Разряд', (
-        <span key="events" className="flex min-w-0 items-center gap-1">
-          <span className="leading-snug" data-testid="params-discipline">{labelsOf(t)}</span>
-          <EventsDialog t={t} onSaved={onSaved} />
-        </span>
-      )],
       // В рейтинг идут только одиночные (Положение п. 14).
       ...(t.discipline !== 'singles' ? [] : [['Рейтинговый', (
         <Switch key="rating" isSelected={draft.isRating} onChange={(v) => set('isRating', v)} aria-label="Рейтинговый">
@@ -469,38 +473,8 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
         </Switch>
       )] as [string, ReactNode]]),
     ],
-    format: [
-      ['Система', (
-        <Picker key="format"
-          label="Система"
-          value={draft.format}
-          options={(manual ? (['manual'] as TournamentFormat[]) : draft.format === 'group_playoff' ? (['group_playoff', ...FORMATS] as TournamentFormat[]) : FORMATS).map((f) => ({ id: f, label: FORMAT_LABEL[f] }))}
-          onChange={(k) => {
-            set('format', k as TournamentFormat);
-            if (k === 'groups' && !(GROUP_SIZES as readonly number[]).includes(draft.groupSize)) set('groupSize', 4);
-          }}
-          isDisabled={manual}
-          testId="params-format"
-        />
-      )],
-      // «Группы» — по 4 или по 6 (протоколы «Ш4», «Ш6»); у прежних «Группы и плей-офф» размер только виден.
-      ...(draft.format === 'groups'
-        ? ([['В группе', (
-            <Picker key="group"
-              label="В группе"
-              value={String(draft.groupSize)}
-              options={GROUP_SIZES.map((n) => ({ id: String(n), label: String(n) }))}
-              onChange={(k) => set('groupSize', Number(k))}
-              testId="params-group-size"
-            />
-          )]] as [string, ReactNode][])
-        : draft.format === 'group_playoff'
-          ? ([['В группе', text(draft.groupSize)]] as [string, ReactNode][])
-          : []),
-      [winsLabel(t.discipline), <Stepper key="games" label={winsLabel(t.discipline)} value={draft.gamesToWin} onChange={(v) => v !== null && set('gamesToWin', v)} min={2} max={maxWins(t.discipline)} testId="params-games" />],
-      ['Участников', text(t.participants + (t.participantLimit ? ' из ' + t.participantLimit : ''), 'params-participants')],
-    ],
     players: [
+      ['Участников', text(t.participants + (t.participantLimit ? ' из ' + t.participantLimit : ''), 'params-participants')],
       ['Возраст от', <Stepper key="age-min" label="Возраст от" value={draft.ageMin} onChange={(v) => set('ageMin', v)} min={5} max={90} testId="params-age-min" />],
       ['Возраст до', <Stepper key="age-max" label="Возраст до" value={draft.ageMax} onChange={(v) => set('ageMax', v)} min={5} max={90} testId="params-age-max" />],
       ['Пол', (
@@ -571,20 +545,18 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
     general: [
       ['Название', text(t.name, 'params-name')],
       ['Описание', text(t.description || '—')],
+      ['Разряд', text(labelsOf(t), 'params-discipline')],
+      ['Система', text(FORMAT_LABEL[t.format] ?? t.format)],
+      ...bracketFacts(t).map(([k, v]) => [k, text(v)] as [string, ReactNode]),
+      [winsLabel(t.discipline), text(t.gamesToWin, 'params-games')],
       ['Вид', text(kindName)],
       editRows.general.find(([k]) => k === 'Статус')!,
       ['Уровень', text(LEVEL_LABEL[t.level] ?? t.level)],
       ['Команда', text(DIVISION_LABEL[t.division])],
-      ['Разряд', text(labelsOf(t), 'params-discipline')],
       ['Рейтинговый', text(t.isRating ? 'Да' : 'Нет')],
     ],
-    format: [
-      ['Система', text(FORMAT_LABEL[t.format] ?? t.format)],
-      ...(t.format === 'groups' || t.format === 'group_playoff' ? ([['В группе', text(t.groupSize)]] as [string, ReactNode][]) : []),
-      [winsLabel(t.discipline), text(t.gamesToWin, 'params-games')],
-      ...editRows.format.filter(([k]) => k === 'Участников'),
-    ],
     players: [
+      editRows.players.find(([k]) => k === 'Участников')!,
       ['Возраст от', text(t.ageMin ?? '—')],
       ['Возраст до', text(t.ageMax ?? '—')],
       ['Пол', text(SEX_LABEL[t.sex])],
@@ -672,11 +644,22 @@ function Params({ t, onSaved, readOnly = false, extra = [] }: { t: TournamentSum
           >
             Отменить
           </Button>
-          <Button variant="primary" onPress={() => void save()} isPending={busy} data-testid="params-save">
+          <Button variant="primary" onPress={() => (dropsDraft ? setAsking(true) : void save())} isPending={busy} data-testid="params-save">
             Сохранить
           </Button>
         </div>
       )}
+      <Modal isOpen={asking} onOpenChange={setAsking}>
+        <ModalSheet size="sm" testId="params-draft-dialog">
+          <Modal.Header>
+            <Modal.Heading className="text-lg font-semibold">Черновик расписания будет удалён</Modal.Heading>
+          </Modal.Header>
+          <Modal.Footer className="flex justify-end gap-2 pt-5">
+            <Button variant="secondary" onPress={() => setAsking(false)}>Отменить</Button>
+            <Button variant="primary" onPress={() => void save()} data-testid="params-draft-confirm">Сохранить</Button>
+          </Modal.Footer>
+        </ModalSheet>
+      </Modal>
     </section>
   );
 }

@@ -22,7 +22,7 @@ const SHEET_6 = [
 
 describe('group order follows the federation protocols Ш4 and Ш6', () => {
   it('the workbook has groups of exactly 4 and 6', () => {
-    expect([...GROUP_SHEET_SIZES]).toEqual([4, 6]);
+    expect([...GROUP_SHEET_SIZES]).toEqual([4, 6, 8]);
     expect(() => groupSheetRounds([1, 2, 3, 4, 5], 5)).toThrow(/4 или 6/);
   });
 

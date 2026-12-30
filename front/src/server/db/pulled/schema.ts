@@ -554,6 +554,8 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 	noReferee: boolean("no_referee").default(false).notNull(),
 	// Ход командной встречи ✳ (30.12.2026, миграция 0041).
 	team: jsonb(),
+	// Подгруппа ✳ (30.12.2026, миграция 0043); пусто — финал или обычная сетка.
+	pool: smallint(),
 }, (table) => [
 	index("tournaments_match_loser_next_id_87cb4a48").using("btree", table.loserNextId.asc().nullsLast().op("int8_ops")),
 	index("tournaments_match_player1_id_03c37d4d").using("btree", table.player1Id.asc().nullsLast().op("uuid_ops")),
@@ -614,7 +616,7 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 			foreignColumns: [usersUser.id],
 			name: "tournaments_match_proposed_by_id_35e63e38_fk_users_user_id"
 		}).onDelete("set null"),
-	unique("tournaments_match_tournament_id_round_numb_ba673967_uniq").on(table.matchNumber, table.roundNumber, table.tournamentId),
+	uniqueIndex("tournaments_match_place_uniq").on(table.tournamentId, sql`coalesce(${table.pool}, 0)`, table.roundNumber, table.matchNumber),
 	check("tournaments_match_round_number_check", sql`round_number >= 0`),
 	check("tournaments_match_match_number_check", sql`match_number >= 0`),
 	check("tournaments_match_score1_check", sql`score1 >= 0`),
@@ -944,6 +946,12 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	// Разряд ✳ (30.12.2026, миграция 0041): singles | doubles | team.
 	discipline: varchar({ length: 8 }).default('singles').notNull(),
 	eventId: uuid("event_id"),
+	// «Подгруппы и финал» ✳ (30.12.2026, миграция 0043).
+	poolCount: smallint("pool_count").default(4).notNull(),
+	poolAdvance: smallint("pool_advance").default(4).notNull(),
+	finalFormat: varchar("final_format", { length: 30 }).default('double_elimination').notNull(),
+	lowerFinal: boolean("lower_final").default(false).notNull(),
+	playPlaces: boolean("play_places").default(true).notNull(),
 }, (table) => [
 	index("tournaments_tournament_authority_holder_id_a54c85ba").using("btree", table.authorityHolderId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournament_club_id_de87b47a").using("btree", table.clubId.asc().nullsLast().op("uuid_ops")),

@@ -68,7 +68,7 @@ export async function myMatches(x: Exec, user: User): Promise<MyMatches> {
     .innerJoin(groups, eq(groups.id, groupMatches.groupId)).innerJoin(tournaments, eq(tournaments.id, groups.tournamentId))
     .where(and(plays(groupMatches), live));
   const playoff = await x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))
-    .where(and(plays(matches), inArray(tournaments.format, ['groups', 'group_playoff', 'double_elimination', 'single_elimination']), live));
+    .where(and(plays(matches), inArray(tournaments.format, ['groups', 'group_playoff', 'double_elimination', 'single_elimination', 'pools']), live));
   const loaded: Loaded[] = [...group.map((r) => ({ kind: 'group' as const, ...r })), ...playoff.map((r) => ({ kind: 'playoff' as const, ...r }))];
   const extras = await peopleExtras(x, [...new Set(loaded.flatMap((r) => [r.m.player1Id, r.m.player2Id]).filter((v): v is string => !!v))]);
   const seen: Match[] = [];

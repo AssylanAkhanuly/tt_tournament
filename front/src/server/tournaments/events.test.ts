@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { eq, inArray } from 'drizzle-orm';
 import { expect, it } from 'vitest';
 
@@ -12,6 +14,7 @@ import * as core from './core';
 import { entryPostRoute } from './eventEntry';
 import { sidePlayers } from './sides';
 import { refereeAddRoute, refereesRoute } from './roster';
+import { representativePutRoute } from './representative';
 import { build } from './schedule';
 import { tournamentRow } from './wire';
 
@@ -30,6 +33,8 @@ async function championship() {
   });
   expect(created.status).toBe(201);
   const [singles, doubles] = created.data.events as { id: string }[];
+  // Пары по умолчанию заявляет тренер ✳ (30.12.2026); здесь — и сам спортсмен.
+  expect((await callJson(core.updateRoute, { user: admin.id, method: 'PATCH', params: { pk: doubles.id }, body: { applicant_kinds: ['self', 'regional_head_coach', 'region_representative'] } })).status).toBe(200);
   return { admin, singles: singles.id, doubles: doubles.id };
 }
 
@@ -112,4 +117,26 @@ it('список разрядов правится: пустой убирает�
   expect((await callJson(entryPostRoute, { user: me.id, method: 'POST', params: { pk: singles }, body: { as: 'self', entries: [{ id: singles, sides: [{ athlete_ids: [me.id] }] }] } })).status).toBe(201);
   expect((await put([pairs])).status).toBe(400);
   expect(await kinds()).toEqual(['singlesm', 'doubles']);
+});
+
+it('тренер-представитель: назначает старший тренер, пара — свой с чужим; оба чужие и чужой назначающий — отказ', async () => {
+  const { admin, singles, doubles } = await championship();
+  await callJson(core.calendarPublishRoute, { user: admin.id, method: 'POST', body: { ids: [singles] } });
+  const role = (userId: string, kind: string, region = '') => db().insert(usersRole).values({
+    id: randomUUID(), userId, kind, scope: region ? 'region' : 'system', scopeId: null, region, ageGroup: '', grantedById: null, createdAt: new Date().toISOString(),
+  });
+  const [head, coach] = [await makeUser(), await makeUser()];
+  await role(head.id, 'regional_head_coach', 'Астана');
+  await role(coach.id, 'personal_coach');
+  const appoint = (by: string, id: string | null) => callJson(representativePutRoute, { user: by, method: 'PUT', params: { pk: doubles }, body: { user_id: id } });
+  expect((await appoint(coach.id, coach.id)).status).toBe(403);
+  const list = await people(3);
+  await db().update(profiles).set({ region: 'Алматы' }).where(inArray(profiles.userId, [list[1].id, list[2].id]));
+  const enter = (ids: string[]) => callJson(entryPostRoute, {
+    user: coach.id, method: 'POST', params: { pk: singles }, body: { as: 'region_representative', entries: [{ id: doubles, sides: [{ athlete_ids: ids }] }] },
+  });
+  expect((await enter([list[0].id, list[1].id])).status).toBe(403);
+  expect((await appoint(head.id, coach.id)).data.representative.id).toBe(coach.id);
+  expect((await enter([list[1].id, list[2].id])).status).toBe(400);
+  expect((await enter([list[0].id, list[1].id])).status).toBe(201);
 });

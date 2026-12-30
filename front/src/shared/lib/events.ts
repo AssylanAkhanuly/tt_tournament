@@ -7,16 +7,16 @@ export type EventSex = '' | 'm' | 'f' | 'x';
 export type EventKind = { discipline: Discipline; sex: EventSex };
 
 const NAME: Record<Discipline, string> = { singles: 'Одиночный', doubles: 'Парный', team: 'Командный' };
-const SEX: Record<EventSex, string> = { '': '', m: 'мужчины', f: 'женщины', x: '' };
+const SEX: Record<EventSex, string> = { '': '', m: 'мужчины', f: 'женщины', x: 'смешанный' };
 const SEXES: EventSex[] = ['m', 'f', '', 'x'];
 
-/** Вид и пол порознь: «Одиночный» и «мужчины»; у смешанного и общего пола нет. */
-export const eventParts = (e: EventKind): [string, string] => (e.sex === 'x' ? ['Смешанный', ''] : [NAME[e.discipline], SEX[e.sex]]);
+/** Вид и пол порознь: «Одиночный» и «мужчины», «Парный» и «смешанный»; у общего пола нет. */
+export const eventParts = (e: EventKind): [string, string] => [NAME[e.discipline], SEX[e.sex]];
 
-/** «Одиночный, мужчины», «Смешанный», «Командный». */
+/** «Одиночный, мужчины», «Парный, смешанный», «Командный». */
 export const eventLabel = (e: EventKind) => eventParts(e).filter(Boolean).join(', ');
 
-/** Порядок разрядов: одиночный, парный, смешанный, командный; внутри — мужчины, женщины. */
+/** Порядок разрядов: одиночный, парный, командный; внутри — мужчины, женщины, смешанный. */
 export const eventOrder = (a: EventKind, b: EventKind) =>
   DISCIPLINES.indexOf(a.discipline) - DISCIPLINES.indexOf(b.discipline) || SEXES.indexOf(a.sex) - SEXES.indexOf(b.sex);
 

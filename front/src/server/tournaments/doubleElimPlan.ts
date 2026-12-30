@@ -71,7 +71,7 @@ const W = (n: number): Source => ({ winner: n });
 const L = (n: number): Source => ({ loser: n });
 
 /** План сетки «до двух поражений» на `size` позиций — по листам федерации. */
-export function doubleEliminationPlan(size: number): PlanMatch[] {
+export function doubleEliminationPlan(size: number, o: SheetOptions = FULL): PlanMatch[] {
   const tpl = TEMPLATES[size as DoubleEliminationSize];
   if (!tpl) throw new Error(`Сетки «до двух поражений» на ${size} у федерации нет: есть ${DOUBLE_ELIMINATION_SIZES.join(', ')}.`);
   const out: PlanMatch[] = [];
@@ -164,7 +164,7 @@ export function doubleEliminationPlan(size: number): PlanMatch[] {
     const deep = (b: { losers: Source[]; from: number }) => { for (const sub of playBand(b.losers, b.from, add)) deep(sub); };
     bands.forEach(deep);
   }
-  return out;
+  return trim(out, o);
 }
 
 /** Олимпийская внутри полосы мест: финал даёт `from` и `from + 1`; возвращает полосы проигравших её кругов (от
@@ -199,23 +199,24 @@ function playBand(losers: Source[], from: number, add: (a: Source, b: Source, br
    мест сеток «до двух поражений» (`playBand`), поставленная на всю сетку. Других размеров в книге нет. */
 export const SINGLE_ELIMINATION_SIZE = 32;
 
-/** Форматы, сетка которых — лист книги федерации: «до одного поражения» (32-1) и «до двух поражений» (8…48-2).
+/** Форматы, сетка которых — лист книги федерации: «до одного поражения» (32-1) и «до двух поражений» (8…48-2) и ✳ (30.12.2026) «Подгруппы и финал» из тех же листов (`poolsPlan.ts`).
     У них общий путь: план по листу → граф → расписание, номера встреч — номера листа. */
-export const SHEET_FORMATS = ['single_elimination', 'double_elimination'] as const;
+export const SHEET_FORMATS = ['single_elimination', 'double_elimination', 'pools'] as const;
 export const isSheetFormat = (format: string | null | undefined) => (SHEET_FORMATS as readonly string[]).includes(format ?? '');
 /** Встречи — с листа: у них записаны места (`placeLo`). У «олимпийской» сетки, заведённой до 07.12.2026, формат тот же,
     а мест во встречах нет — её места считаются по кругу вылета ✳ (12.12.2026: у таких турниров пропали «Результаты»). */
 export const isSheetBracket = (format: string | null | undefined, rows: { placeLo: number | null }[]) => isSheetFormat(format) && rows.some((m) => m.placeLo !== null);
 /** В сетке есть нижняя (проигравшие верхней играют дальше за 3-е место) — только у «до двух поражений». */
-export const hasLowerBracket = (format: string | null | undefined) => format === 'double_elimination';
+export const hasLowerBracket = (t: { format: string; finalFormat: string }) => (t.format === 'pools' ? t.finalFormat : t.format) === 'double_elimination';
+
+/** Настройки листа ✳ (30.12.2026, протокол чемпионата РК): играть ли матч за 3-е место и места ниже. По умолчанию — всё, как в
+    книге; без матча третьих двое, без мест выбывшие в одном круге делят верхнее место своей полосы. */
+export type SheetOptions = { third: boolean; places: boolean };
+const FULL: SheetOptions = { third: true, places: true };
 
 /** План сетки формата под число участников; участников больше, чем позиций листа, — ошибка с числами. */
-export function sheetPlan(format: string, entries: number): PlanMatch[] {
-  if (format === 'single_elimination') {
-    singleEliminationSize(entries);
-    return singleEliminationPlan();
-  }
-  return doubleEliminationPlan(doubleEliminationSize(entries));
+export function sheetPlan(format: string, entries: number, o: SheetOptions = FULL): PlanMatch[] {
+  return format === 'single_elimination' ? olympicPlan(singleEliminationSize(entries), o) : doubleEliminationPlan(doubleEliminationSize(entries), o);
 }
 
 /** Участников больше, чем позиций листа, — сетки нет; меньше — позиции сверх числа участников пусты (как у сеток
@@ -227,7 +228,10 @@ export function singleEliminationSize(entries: number): number {
 }
 
 /** План сетки «32-1» по листу федерации. */
-export function singleEliminationPlan(): PlanMatch[] {
+export const singleEliminationPlan = () => olympicPlan(SINGLE_ELIMINATION_SIZE);
+
+/** Олимпийская на `size` позиций с розыгрышем мест; `from` — с какого места (сетка за 9–16 начинается с девятого). */
+export function olympicPlan(size: number, o: SheetOptions = FULL, from = 1): PlanMatch[] {
   const out: PlanMatch[] = [];
   let next = 1;
   const add = (a: Source, b: Source, branch: Branch): PlanMatch => {
@@ -236,16 +240,37 @@ export function singleEliminationPlan(): PlanMatch[] {
     return m;
   };
   const deep = (b: { losers: Source[]; from: number }) => { for (const sub of playBand(b.losers, b.from, add)) deep(sub); };
-  playBand(range(1, SINGLE_ELIMINATION_SIZE).map((seed) => ({ seed })), 1, add, 'upper').forEach(deep);
-  return out;
+  playBand(range(1, size).map((seed) => ({ seed })), from, add, 'upper').forEach(deep);
+  return trim(out, o, from);
 }
 
-// ── Граф для базы ────────────────────────────────────────────────────
+/** Позиции листа «до двух поражений» сверху вниз; `null` — пустое место напротив того, кто ждёт во втором круге. */
+export const slotsOf = (size: number) => TEMPLATES[size as DoubleEliminationSize].slots;
 
-/** План → строки сетки (круг — длина самого длинного пути до встречи). `player(k)` — кто стоит на позиции листа k (`null` — пустая позиция, проход). Победитель
-    встречи без продолжения получает `placeLo`, проигравший без продолжения — `placeHi` (проверено тестом). */
-export function planGraph(plan: PlanMatch[], player: (position: number) => string | null): GraphMatch[] {
-  const by = new Map(plan.map((m) => [m.n, m]));
+const trim = (plan: PlanMatch[], o: SheetOptions, from = 1): PlanMatch[] => {
+  if (o.third && o.places) return plan;
+  const spans = placesOf(plan);
+  return cutPlan(plan, (n) => {
+    const lo = spans.get(n)![0] - from + 1;
+    return lo >= 5 ? !o.places : lo === 3 && spans.get(n)![1] - from + 1 === 4 && !o.third;
+  });
+};
+
+/** Убрать из плана встречи, которые не играются: кто должен был в них прийти, получает верхнее место их полосы. */
+export function cutPlan(plan: PlanMatch[], gone: (n: number) => boolean): PlanMatch[] {
+  const spans = placesOf(plan);
+  const to = new Map<string, number>();
+  for (const m of plan) {
+    if (!gone(m.n)) continue;
+    for (const s of [m.a, m.b]) {
+      if ('winner' in s) to.set('W' + s.winner, spans.get(m.n)![0]);
+      if ('loser' in s) to.set('L' + s.loser, spans.get(m.n)![0]);
+    }
+  }
+  return plan.filter((m) => !gone(m.n)).map((m) => ({ ...m, winnerPlace: to.get('W' + m.n) ?? m.winnerPlace, loserPlace: to.get('L' + m.n) ?? m.loserPlace }));
+}
+
+const outputsOf = (plan: PlanMatch[]) => {
   const winnerTo = new Map<number, [number, 1 | 2]>();
   const loserTo = new Map<number, [number, 1 | 2]>();
   for (const m of plan) {
@@ -254,17 +279,36 @@ export function planGraph(plan: PlanMatch[], player: (position: number) => strin
       if ('loser' in s) loserTo.set(s.loser, [m.n, slot]);
     });
   }
+  return { winnerTo, loserTo };
+};
+
+/** Какие места ещё можно получить из встречи: лучшее и худшее. */
+export function placesOf(plan: PlanMatch[]): Map<number, [number, number]> {
+  const by = new Map(plan.map((m) => [m.n, m]));
+  const { winnerTo, loserTo } = outputsOf(plan);
   const span = new Map<number, [number, number]>();
-  const placesOf = (n: number): [number, number] => {
+  const of = (n: number): [number, number] => {
     const known = span.get(n);
     if (known) return known;
     const m = by.get(n)!;
-    const w = m.winnerPlace !== null ? [m.winnerPlace, m.winnerPlace] : placesOf(winnerTo.get(n)![0]);
-    const l = m.loserPlace !== null ? [m.loserPlace, m.loserPlace] : placesOf(loserTo.get(n)![0]);
+    const w = m.winnerPlace !== null ? [m.winnerPlace, m.winnerPlace] : of(winnerTo.get(n)![0]);
+    const l = m.loserPlace !== null ? [m.loserPlace, m.loserPlace] : of(loserTo.get(n)![0]);
     const got: [number, number] = [Math.min(w[0], l[0]), Math.max(w[1], l[1])];
     span.set(n, got);
     return got;
   };
+  for (const m of plan) of(m.n);
+  return span;
+}
+
+// ── Граф для базы ────────────────────────────────────────────────────
+
+/** План → строки сетки (круг — длина самого длинного пути до встречи). `player(k)` — кто стоит на позиции листа k (`null` — пустая позиция, проход). Победитель
+    встречи без продолжения получает `placeLo`, проигравший без продолжения — `placeHi` (проверено тестом). */
+export function planGraph(plan: PlanMatch[], player: (position: number) => string | null): GraphMatch[] {
+  const by = new Map(plan.map((m) => [m.n, m]));
+  const { winnerTo, loserTo } = outputsOf(plan);
+  const spans = placesOf(plan);
   const depth = new Map<number, number>();
   const roundOf = (n: number): number => {
     const known = depth.get(n);
@@ -277,7 +321,7 @@ export function planGraph(plan: PlanMatch[], player: (position: number) => strin
   };
   const seat = (s: Source) => ('seed' in s ? player(s.seed) : null);
   return plan.map((m) => {
-    const [placeLo, placeHi] = placesOf(m.n);
+    const [placeLo, placeHi] = spans.get(m.n)!;
     return {
       number: m.n, round: roundOf(m.n), players: [seat(m.a), seat(m.b)],
       winnerTo: winnerTo.get(m.n) ?? null, loserTo: loserTo.get(m.n) ?? null, placeLo, placeHi,

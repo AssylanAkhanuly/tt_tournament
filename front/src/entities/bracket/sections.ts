@@ -10,6 +10,17 @@ import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
    единственным). Положение `y` — в строках: центр первой встречи — 0,5. Пустые встречи (`hidden`: проход без
    соперника, места, куда никто не пришёл ✳ 07.12.2026) не рисуются, но круг считают — см. ниже. */
 
+/** Подгруппы листа «Подгруппы и финал» ✳ (30.12.2026): смотрят по одной, номера встреч у каждой свои. `null` — финал. */
+export const poolsOf = (matches: { pool: number | null }[]) => [...new Set(matches.flatMap((m) => (m.pool === null ? [] : [m.pool])))].sort((a, b) => a - b);
+export const POOL_FINAL = 'final';
+/** Что показать первым: финал, если в нём уже есть кто-то, иначе первая подгруппа. */
+export const firstPool = <P>(matches: SectionMatch<P>[]) =>
+  matches.some((m) => m.pool === null && (m.a.player || m.b.player)) ? POOL_FINAL : String(poolsOf(matches)[0]);
+export const poolChoices = (matches: { pool: number | null }[]) => [
+  { id: POOL_FINAL, label: 'Финал' }, ...poolsOf(matches).map((p) => ({ id: String(p), label: 'Подгруппа ' + p })),
+];
+export const ofPool = <M extends { pool: number | null }>(matches: M[], id: string) => matches.filter((m) => (id === POOL_FINAL ? m.pool === null : String(m.pool) === id));
+
 export type SectionCell<P> = { match: SectionMatch<P>; col: number; y: number };
 export type SectionTree<P> = { cells: SectionCell<P>[]; links: [number, number][]; rows: number; cols: number; placeLo: number; placeHi: number };
 export type SectionLayout<P> = { section: Section; trees: SectionTree<P>[] };
@@ -24,7 +35,7 @@ export function layoutSections<P>(matches: SectionMatch<P>[], hidden: (m: Sectio
     const here = new Set(list.map((m) => m.number));
     const feeders = new Map<number, number[]>(list.map((m) => [
       m.number,
-      [m.a.from, m.b.from].flatMap((f) => (f && 'winner' in f && here.has(f.winner) ? [f.winner] : [])),
+      [m.a.from, m.b.from].flatMap((f) => (f && f.pool === undefined && 'winner' in f && here.has(f.winner) ? [f.winner] : [])),
     ]));
     const shown = new Set(list.filter((m) => !hidden(m)).map((m) => m.number));
     const visibleFeeders = (n: number) => feeders.get(n)!.filter((f) => shown.has(f));

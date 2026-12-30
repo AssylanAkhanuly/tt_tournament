@@ -1573,6 +1573,11 @@ pinterest.com/pin/35254809579435495 и …/281263939223866267). `widgets/player-
 `SidesBuilder` (`side-title`, `side-search`, `side-more`, `side-done`), им пользуются `AddSidesDialog` (`roster-add-side`), заявка тренера и
 `SelfSideDialog` (`self-side-submit`). Вкладка состава — «Спортсмены · Пары · Команды» (`DISCIPLINE_SIDES`), карточка — `participant-side`.
 Командная встреча за столом — `TeamMatchScoring` на `TeamBoard`, общем с Лигой. Проверка — `e2e/disciplines.spec.ts`.
+**Система и настройки сетки** ✳ (30.12.2026) — одни строки в «Сведениях» и под карточкой системы в расписании: `bracketRows` из
+`entities/tournament/bracketRows.tsx`; новая настройка — строка там, `BracketSettings` в `api.ts` и `BRACKET_FIELDS` в `core.ts`. Подгруппы на
+экранах сетки — `pool` у встречи, выбор — `poolChoices`/`ofPool` (`entities/bracket/sections.ts`). Представитель — `RepresentativeButton`
+(`representative-open|save`), печать — `PrintLink` (`protocol-print`) и `views/print`. Кабинет `/coach` открыт двум ролям: от чьего имени заявка —
+`eventApplyAs` турнира (по всем разрядам), а не `canApplyAs` одного.
 
 **Вид соревнования — значок и выбор при заведении** ✳ (19.11.2026,
 [ADMISSION.md](../ADMISSION.md)). «Новый турнир» ✳ 30.12.2026 — три шага (`tournament-create-steps`; у Лиги «Разряда» нет):

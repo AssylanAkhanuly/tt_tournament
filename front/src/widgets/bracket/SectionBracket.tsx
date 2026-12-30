@@ -30,7 +30,11 @@ const MID = 16 + 34; // от верха карточки до черты меж�
 const when = (iso: string) =>
   new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' }).format(new Date(iso)).replace('.', '');
 
-const fromText = (f: SectionFrom) => (!f ? '—' : 'winner' in f ? `Победитель № ${f.winner}` : `Проигравший № ${f.loser}`);
+const fromText = (f: SectionFrom) => {
+  if (!f) return '—';
+  const text = 'winner' in f ? `обедитель № ${f.winner}` : `роигравший № ${f.loser}`;
+  return f.pool === undefined ? 'П' + text : `Подгр. ${f.pool}: п${text}`;
+};
 
 const placesText = (m: SectionMatch<unknown>) =>
   m.winnerPlace !== null && m.loserPlace !== null ? `Места ${m.winnerPlace}–${m.loserPlace}` : m.winnerPlace !== null ? `Место ${m.winnerPlace}` : '';

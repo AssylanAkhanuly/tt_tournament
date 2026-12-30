@@ -1,16 +1,16 @@
 import 'server-only';
 
-import { count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
   clubsClub, ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants,
-  tournamentsTournamenttemplate as templates, usersUser,
+  tournamentsTournamenttemplate as templates, usersRole, usersUser,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { isoDateTime } from '../http/drf';
 import { serializeUsers } from '../users/service';
-import { actingKinds, brigadeOpenPositions, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
+import { actingKinds, brigadeOpenPositions, kindsOf, playersOpen, refereesOpen, REPRESENTATIVE_KEY, type Tournament } from './admission';
 import { familiesOf, mainId } from './events';
 import { entriesOf, sideUsers } from './sides';
 import { sideRating, type Discipline } from '@/shared/lib/side';
@@ -33,19 +33,22 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
   const families = await familiesOf(x, live);
   const familyIds = [...new Set([...families.values()].filter((f) => f.length > 1).flat().map((f) => f.id))];
   const published = familyIds.length ? await latestOf(x, familyIds) : latest;
-  const [counts, creators, clubs, tpls, mine, acting] = await Promise.all([
+  const [counts, creators, clubs, tpls, mine, acting, represents] = await Promise.all([
     x.select({ id: participants.tournamentId, n: count() }).from(participants).where(inArray(participants.tournamentId, ids)).groupBy(participants.tournamentId),
     x.select().from(usersUser).where(inArray(usersUser.id, [...new Set(rows.map((t) => t.createdById))])),
     x.select({ id: clubsClub.id, name: clubsClub.name }).from(clubsClub).where(inArray(clubsClub.id, rows.map((t) => t.clubId).filter((c): c is string => !!c).concat(['00000000-0000-0000-0000-000000000000']))),
     x.select().from(templates).where(inArray(templates.id, rows.map((t) => t.templateId).filter((v): v is number => v !== null).concat([-1]))),
     user ? entriesOf(x, user.id) : Promise.resolve([]),
     actingKinds(x, user),
+    user ? x.select({ id: usersRole.scopeId }).from(usersRole).where(and(eq(usersRole.userId, user.id), eq(usersRole.kind, REPRESENTATIVE_KEY))) : Promise.resolve([]),
   ]);
   const n = new Map(counts.map((c) => [c.id, c.n]));
   const creator = new Map((await serializeUsers(creators, request)).map((u) => [u.id, u]));
   const club = new Map(clubs.map((c) => [c.id, c.name]));
   const tpl = new Map(tpls.map((t) => [t.id, t]));
   const joined = new Set(mine.map((m) => m.tournamentId));
+  /** От чьего имени этот человек заявит в разряд `e` турнира. */
+  const applyAs = (e: Tournament) => kindsOf(e).filter((k) => (k === REPRESENTATIVE_KEY ? represents.some((r) => r.id === mainId(e)) : acting.includes(k)));
   return rows.map((t, i) => {
     const participantCount = n.get(t.id) ?? 0;
     const template = t.templateId !== null ? tpl.get(t.templateId) : undefined;
@@ -65,6 +68,13 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       club_name: t.clubId ? club.get(t.clubId) ?? null : null,
       format: t.format,
       group_size: t.groupSize,
+      pool_count: t.poolCount,
+      pool_advance: t.poolAdvance,
+      final_format: t.finalFormat,
+      lower_final: t.lowerFinal,
+      play_places: t.playPlaces,
+      no_third_place_match: t.noThirdPlaceMatch,
+      schedule_draft: editor && t.status === 'open' && t.scheduleStatus === 'draft',
       is_registered: joined.has(t.id),
       referee_recruitment_open: t.refereeRecruitmentOpen,
       referee_recruitment_until: t.refereeRecruitmentUntil,
@@ -99,7 +109,10 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       region_quota: t.regionQuota,
       annual_fee_required: t.annualFeeRequired,
       documents_required: t.documentsRequired,
-      can_apply_as: kindsOf(t).filter((k) => acting.includes(k)),
+      can_apply_as: applyAs(t),
+      // По всем разрядам турнира ✳ (30.12.2026): одиночный заявляет спортсмен, пары и команды — тренер.
+      event_applicant_kinds: [...new Set(families.get(mainId(t))!.flatMap(kindsOf))],
+      event_apply_as: [...new Set(families.get(mainId(t))!.flatMap(applyAs))],
       admission_locked: t.status !== 'open' || participantCount > 0,
       sex: t.sex,
       rating_min: t.ratingMin,

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { tournamentsMatch as matches } from '../db/schema';
@@ -54,11 +54,11 @@ export const unscheduled = (rows: MatchRow[], noReferees = false) => {
 
 /** Сетка для экрана: встречи по разделам с номерами федерации и строки расписания — матчи с известной парой. */
 export async function doubleView(x: Exec, t: Tournament) {
-  const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id)).orderBy(asc(matches.matchNumber));
+  const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id)).orderBy(sql`${matches.pool} nulls last`, asc(matches.matchNumber));
   if (!rows.length) return null;
   const users = await sideUsers(x, t.id, rows.flatMap((m) => [m.player1Id, m.player2Id]));
   const judges = await usersOf(x, rows.map((m) => m.refereeId));
-  const lower = hasLowerBracket(t.format);
+  const lower = hasLowerBracket(t);
   const sections = sectionMatches(rows, (id) => person(users.get(id))!, { at: (m) => isoPy(m.scheduledAt), lower });
   const list = rows.filter((m) => m.player1Id && m.player2Id).map((m) => ({
     id: -m.id, stage: 'playoff', group: 0, group_name: sectionLabel(m, lower), round: null, number: m.matchNumber,

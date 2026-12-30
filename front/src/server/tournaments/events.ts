@@ -45,17 +45,23 @@ export function wholeStatus(statuses: string[]): string {
 
 /** Общее у всех разрядов. Своё у каждого — пол, формат, группы, победы, рейтинг, ценз, предел и квота. */
 export const SHARED = [
-  'name', 'description', 'startsAt', 'endsAt', 'region', 'city', 'venue', 'level', 'division', 'templateId', 'category', 'ageMin', 'ageMax', 'applicantKinds',
-  'annualFeeRequired', 'documentsRequired', 'noTableReferees', 'playerRecruitmentOpen', 'playerRecruitmentUntil', 'refereeRecruitmentOpen',
+  'name', 'description', 'startsAt', 'endsAt', 'region', 'city', 'venue', 'level', 'division', 'templateId', 'category', 'ageMin', 'ageMax',
+  'annualFeeRequired', 'documentsRequired', 'noTableReferees', 'refereeRecruitmentOpen',
   'refereeRecruitmentUntil', 'brigadeRecruitmentPositions', 'brigadeRecruitmentUntil', 'authorityHolderId', 'authoritySince',
 ] as const satisfies readonly (keyof Tournament)[];
 
+/** Общее у разрядов одного вида ✳ (30.12.2026, просьба федерации: «пары составляют уже на месте, в первые два-три дня»): кто подаёт
+    заявку и до какого дня — у одиночного, парного и командного своё, у мужчин и женщин — одно. */
+export const SHARED_BY_DISCIPLINE = ['applicantKinds', 'playerRecruitmentOpen', 'playerRecruitmentUntil'] as const satisfies readonly (keyof Tournament)[];
+
 /** Общие поля из правки одного разряда — остальным. */
-export async function shareWith(x: Exec, t: Ref, set: Partial<Tournament>) {
-  const common = Object.fromEntries(SHARED.filter((k) => k in set).map((k) => [k, set[k]]));
-  if (!Object.keys(common).length) return;
+export async function shareWith(x: Exec, t: Ref & Pick<Tournament, 'discipline'>, set: Partial<Tournament>) {
   const id = mainId(t);
-  await x.update(tournaments).set(common).where(and(or(eq(tournaments.id, id), eq(tournaments.eventId, id)), ne(tournaments.id, t.id)));
+  const rest = and(or(eq(tournaments.id, id), eq(tournaments.eventId, id)), ne(tournaments.id, t.id));
+  const pick = (keys: readonly (keyof Tournament)[]) => Object.fromEntries(keys.filter((k) => k in set).map((k) => [k, set[k]]));
+  const [common, own] = [pick(SHARED), pick(SHARED_BY_DISCIPLINE)];
+  if (Object.keys(common).length) await x.update(tournaments).set(common).where(rest);
+  if (Object.keys(own).length) await x.update(tournaments).set(own).where(and(rest, eq(tournaments.discipline, t.discipline)));
 }
 
 /** Сколько разных людей в турнире: играющий в трёх разрядах — один. */

@@ -7,7 +7,7 @@
 import { CalendarDays, UsersRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { ROLE_REGIONAL_HEAD_COACH } from '@/entities/session';
+import { ROLE_REGION_REPRESENTATIVE, ROLE_REGIONAL_HEAD_COACH, useSession } from '@/entities/session';
 import { RoleShell, type RoleNavItem } from '@/views/workspace';
 import type { ShellSubItem } from '@/widgets/app-shell';
 import { mvpOnly } from '@/shared/config/mvp';
@@ -50,11 +50,13 @@ export function CoachShell({
   section?: string;
   children: ReactNode;
 }) {
+  // Тренер-представитель ✳ (30.12.2026): тот же кабинет, но раздела «Спортсмены» — листа своего региона — у него нет.
+  const senior = useSession().hasRole(ROLE_REGIONAL_HEAD_COACH);
   return (
     <RoleShell
-      kind={ROLE_REGIONAL_HEAD_COACH}
-      title="Старший тренер региона"
-      nav={nav}
+      kind={[ROLE_REGIONAL_HEAD_COACH, ROLE_REGION_REPRESENTATIVE]}
+      title={senior ? 'Старший тренер региона' : 'Тренер-представитель'}
+      nav={senior ? nav : nav.filter((n) => n.href !== '/coach/players')}
       context={context}
       home={home}
       active={active}

@@ -182,7 +182,7 @@ test('«Новый турнир» — по шагам: вид карточкой
   await форма.locator('[data-testid="tournament-kind-card"][data-name="Турнир"]').click();
   await дальше.click();
   // «Разряд» ✳ (30.12.2026): три карточки, без выбора не дальше.
-  await expect(форма.getByTestId('tournament-events-card')).toHaveCount(4);
+  await expect(форма.getByTestId('tournament-events-card')).toHaveCount(3);
   await expect(дальше).toBeDisabled();
   await форма.locator('[data-testid="tournament-events-card"][data-name="Одиночный"]').click();
   await дальше.click();

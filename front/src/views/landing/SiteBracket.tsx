@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { CompetitionBracketMatch, CompetitionGroup, CompetitionPlacing } from '@/server/site/competition';
 import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
-import { layoutSections } from '@/entities/bracket/sections';
+import { firstPool, layoutSections, ofPool, poolChoices, poolsOf } from '@/entities/bracket/sections';
+import { Picker } from '@/shared/ui/Picker';
 import { SectionBracket } from '@/widgets/bracket/SectionBracket';
 
 import { matchTime } from './format';
@@ -52,6 +53,21 @@ export function SiteBracket({ matches, groups, sections }: {
   groups: CompetitionGroup[];
   sections?: SectionMatch<Person>[];
 }) {
+  // «Подгруппы и финал» ✳ (30.12.2026): финал или одна подгруппа — выбором.
+  const [asked, setAsked] = useState<string | null>(null);
+  if (sections && poolsOf(sections).length) {
+    const at = asked ?? firstPool(sections);
+    return (
+      <div className="flex flex-col gap-4" data-testid="competition-pools" data-pool={at}>
+        <Picker label="Подгруппа" className="w-56" value={at} options={poolChoices(sections)} onChange={setAsked} testId="competition-pool" />
+        <SiteSheet key={at} matches={[]} groups={[]} sections={ofPool(sections, at)} />
+      </div>
+    );
+  }
+  return <SiteSheet matches={matches} groups={groups} sections={sections} />;
+}
+
+function SiteSheet({ matches, groups, sections }: { matches: CompetitionBracketMatch[]; groups: CompetitionGroup[]; sections?: SectionMatch<Person>[] }) {
   // Лист без нижней сетки («до одного поражения») — обычная олимпийская сетка: круги колонками, полоса R16 · QF · SF · F.
   const sheet = !!sections?.length && !sections.some((m) => m.section === 'lower');
   return sections?.length && !sheet ? <SiteSections sections={sections} /> : <SingleBracket matches={sheet ? sheetRounds(sections!) : matches} groups={groups} />;

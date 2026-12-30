@@ -17,6 +17,8 @@ export const MVP_CABINETS = new Set([
   'chief_secretary',
   'deputy_chief_referee',
   'regional_head_coach',
+  // ✳ 30.12.2026: тренер, который едет с командой региона, — тот же кабинет.
+  'region_representative',
   'player',
   // ✳ 29.12.2026 (замечание федерации «роль экономист/бухгалтер не заведена»): вместе со «Взносами» спортсмена.
   'economist',

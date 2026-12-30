@@ -9,7 +9,7 @@ import { isUnconfirmed, UNCONFIRMED } from '../registration/service';
 import { json, notFound, readData } from '../http/drf';
 import { actingKinds, AdmissionError, apply, gate, kindsOf, singly, type Tournament } from './admission';
 import { familyOf, kindOf } from './events';
-import { visible } from './publication';
+import { latestOf, overlay, visible, type Snapshot } from './publication';
 import { requiresAdmission } from './medical';
 import { entriesOf, isSides, usersOf, type Side } from './sides';
 import { tournamentRow } from './wire';
@@ -22,7 +22,7 @@ type PkCtx = { params: Promise<{ pk: string }> };
 
 /** Почему этот заявитель в разряд не заявит; null — может. */
 async function closedFor(x: Exec, t: Tournament, user: User, as: string, sex: string): Promise<string | null> {
-  if (!kindsOf(t).includes(as) || !(as === 'self' || (await actingKinds(x, user)).includes(as))) return 'Заявку подаёт другой заявитель.';
+  if (!kindsOf(t).includes(as) || !(as === 'self' || (await actingKinds(x, user, t)).includes(as))) return 'Заявку подаёт другой заявитель.';
   if (as === 'self' && (t.sex === 'm' || t.sex === 'f') && t.sex !== sex) return t.sex === 'm' ? 'Только мужчины.' : 'Только женщины.';
   if (as === 'self' && (await isUnconfirmed(x, user.id))) return UNCONFIRMED;
   try { await gate(x, t); } catch (e) {
@@ -40,11 +40,16 @@ export const entryRoute = withLogin<PkCtx>(async (request, { params }, user) => 
   const as = new URL(request.url).searchParams.get('as') ?? 'self';
   const [card] = await x.select({ sex: profiles.sex }).from(profiles).where(eq(profiles.userId, user.id));
   const out = [];
-  for (const row of await visible(x, user, await familyOf(x, t))) {
+  const family = await visible(x, user, await familyOf(x, t));
+  const latest = await latestOf(x, family.map((f) => f.id));
+  for (const live of family) {
+    // Условия — опубликованные, как у самой заявки ✳ (30.12.2026): иначе разряд виден открытым, а сервер отказывает.
+    const p = latest.get(live.id);
+    const row = p ? overlay(live, p.data as Snapshot) : live;
     const entered = as === 'self'
       ? (await entriesOf(x, user.id, row.id)).length > 0
       : (await x.select({ id: participants.id, by: participants.enteredById }).from(participants).where(eq(participants.tournamentId, row.id))).some((p) => p.by === user.id);
-    out.push({ id: row.id, ...kindOf(row), entered, closed: entered ? null : await closedFor(x, row, user, as, card?.sex ?? ''), medical: await requiresAdmission(x, row) });
+    out.push({ id: row.id, ...kindOf(row), entered, closed: entered ? null : await closedFor(x, row, user, as, card?.sex ?? ''), until: row.playerRecruitmentUntil, medical: await requiresAdmission(x, row) });
   }
   return json(out);
 });

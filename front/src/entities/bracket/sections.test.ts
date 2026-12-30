@@ -11,7 +11,7 @@ import { layoutSections } from './sections';
 
 const side = (from: SectionFrom) => ({ from, player: null });
 const m = (number: number, section: SectionMatch<null>['section'], a: SectionFrom, b: SectionFrom, lo: number, hi: number): SectionMatch<null> => ({
-  number, section, a: side(a), b: side(b), score1: null, score2: null, winner: null, status: 'pending', at: null, table: null,
+  number, pool: null, section, a: side(a), b: side(b), score1: null, score2: null, winner: null, status: 'pending', at: null, table: null,
   placeLo: lo, placeHi: hi, winnerPlace: null, loserPlace: null,
 });
 const W = (n: number) => ({ winner: n });

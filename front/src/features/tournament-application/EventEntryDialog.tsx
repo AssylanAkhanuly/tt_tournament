@@ -121,7 +121,7 @@ function Steps({ tournamentId, as, me, events, onSubmitted, onClose }: Props & {
           <ChoiceCards
             label="Разряды"
             value={picked}
-            options={events.map((e) => ({ id: e.id, label: eventLabel(e), photo: eventPhoto(e), note: e.entered ? "Заявка подана" : e.closed ?? undefined, disabled: e.entered || !!e.closed }))}
+            options={events.map((e) => ({ id: e.id, label: eventLabel(e), photo: eventPhoto(e), note: e.entered ? "Заявка подана" : e.closed ?? (e.until ? "До " + e.until.split("-").reverse().join(".") : undefined), disabled: e.entered || !!e.closed }))}
             onPick={(id) => {
               setPicked((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
               setRefusal(null);

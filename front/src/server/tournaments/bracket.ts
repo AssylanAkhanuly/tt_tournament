@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
@@ -12,6 +12,8 @@ import { sideRating } from '@/shared/lib/side';
 import type { Tournament } from './admission';
 import type { GraphMatch } from './bracketGraph';
 import { notifyMatchReady } from './notify';
+import { planNumber, poolOf, sheetNumber } from './poolsPlan';
+import { seedOrder as standardSeedOrder } from './playoffDraw';
 
 /* Движок сеток ✳ (перенос back/tournaments/bracket.py — 29.11.2026, ENGINE.md): олимпийская система,
    сетка «за все места» (лестница RTTF), группы змейкой по рейтингу, плей-офф из групп, продвижение
@@ -26,20 +28,12 @@ export const IN_PROGRESS = 'in_progress';
 export const SCORE_PROPOSED = 'score_proposed';
 export const FINISHED = 'finished';
 
-/** Порядок посевов по позициям сетки: 8 → [1, 8, 4, 5, 2, 7, 3, 6]. */
-export function standardSeedOrder(size: number): number[] {
-  let order = [1, 2];
-  while (order.length < size) {
-    const target = order.length * 2 + 1;
-    order = order.flatMap((s) => [s, target - s]);
-  }
-  return order;
-}
+export { seedOrder as standardSeedOrder } from './playoffDraw';
 
 export const blankMatch = (fields: Partial<MatchInsert> & Pick<MatchInsert, 'tournamentId' | 'roundNumber' | 'matchNumber'>): MatchInsert => ({
   score1: null, score2: null, status: PENDING, player1Id: null, player2Id: null, winnerId: null, tableNumber: null,
   isConsolation: false, loserNextId: null, loserNextSlot: null, winnerNextId: null, winnerNextSlot: null, placeHi: null, placeLo: null,
-  isWalkover: false, proposedAt: null, proposedById: null, proposedScore1: null, proposedScore2: null, proposedWinnerId: null,
+  isWalkover: false, pool: null, proposedAt: null, proposedById: null, proposedScore1: null, proposedScore2: null, proposedWinnerId: null,
   ...fields,
 });
 
@@ -265,21 +259,16 @@ export async function generateAllPlacesBracket(x: Exec, t: Tournament, players: 
 export async function writeBracketGraph(x: Exec, t: Tournament, graph: GraphMatch[], o: { autoTables?: boolean } = {}) {
   const autoTables = o.autoTables ?? true;
   await x.delete(matches).where(eq(matches.tournamentId, t.id));
-  const byNumber = new Map<number, MatchRow>();
-  for (const g of graph) {
-    const [m] = await x.insert(matches).values(blankMatch({
-      tournamentId: t.id, roundNumber: g.round, matchNumber: g.number, isConsolation: g.placeLo > 2,
-      placeLo: g.placeLo, placeHi: g.placeHi, player1Id: g.players[0], player2Id: g.players[1],
-    })).returning();
-    byNumber.set(g.number, m);
-  }
+  // Одним запросом ✳ (30.12.2026): у «Подгрупп» встреч сотни. Номер подгруппы сидит в номере плана (`poolsPlan.ts`).
+  const placed = graph.length ? await x.insert(matches).values(graph.map((g) => blankMatch({
+    tournamentId: t.id, roundNumber: g.round, matchNumber: sheetNumber(g.number), pool: poolOf(g.number), isConsolation: g.placeLo > 2,
+    placeLo: g.placeLo, placeHi: g.placeHi, player1Id: g.players[0], player2Id: g.players[1],
+  }))).returning() : [];
+  const byNumber = new Map(placed.map((m) => [planNumber(m), m]));
   for (const g of graph) {
     const m = byNumber.get(g.number)!;
     if (g.winnerTo) { m.winnerNextId = byNumber.get(g.winnerTo[0])!.id; m.winnerNextSlot = g.winnerTo[1]; }
     if (g.loserTo) { m.loserNextId = byNumber.get(g.loserTo[0])!.id; m.loserNextSlot = g.loserTo[1]; }
-    if (g.winnerTo || g.loserTo) {
-      await x.update(matches).set({ winnerNextId: m.winnerNextId, winnerNextSlot: m.winnerNextSlot, loserNextId: m.loserNextId, loserNextSlot: m.loserNextSlot }).where(eq(matches.id, m.id));
-    }
   }
 
   const all = [...byNumber.values()];
@@ -308,9 +297,13 @@ export async function writeBracketGraph(x: Exec, t: Tournament, graph: GraphMatc
     else if (e1) { m.winnerId = m.player2Id; m.status = FINISHED; }
     else if (e2) { m.winnerId = m.player1Id; m.status = FINISHED; }
     else m.status = IN_PROGRESS;
-    Object.assign(m, await saveMatch(x, m));
-    if (m.status === IN_PROGRESS && autoTables) Object.assign(m, await autoAssignTable(x, m));
   }
+  for (let i = 0; i < all.length; i += 200) {
+    const rows = all.slice(i, i + 200).map((m) => sql`(${m.id}::bigint, ${m.winnerNextId}::bigint, ${m.winnerNextSlot}::smallint, ${m.loserNextId}::bigint, ${m.loserNextSlot}::smallint, ${m.player1Id}::uuid, ${m.player2Id}::uuid, ${m.winnerId}::uuid, ${m.status}::varchar)`);
+    await x.execute(sql`update tournaments_match m set winner_next_id = v.wn, winner_next_slot = v.ws, loser_next_id = v.ln, loser_next_slot = v.ls, player1_id = v.p1, player2_id = v.p2, winner_id = v.w, status = v.st
+      from (values ${sql.join(rows, sql`, `)}) as v(id, wn, ws, ln, ls, p1, p2, w, st) where m.id = v.id`);
+  }
+  if (autoTables) for (const m of all.sort((a, b) => a.roundNumber - b.roundNumber || a.matchNumber - b.matchNumber)) if (m.status === IN_PROGRESS) await autoAssignTable(x, m);
 }
 
 // ── Группы ───────────────────────────────────────────────────────────

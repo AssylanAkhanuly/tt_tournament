@@ -105,6 +105,7 @@ describe('competition type (template)', () => {
     expect((await callJson(core.applicantsRoute as never)).data).toEqual([
       { key: 'self', label: 'Спортсмен сам' },
       { key: COACH, label: 'Старший тренер региона' },
+      { key: 'region_representative', label: 'Тренер-представитель' },
     ]);
   });
 

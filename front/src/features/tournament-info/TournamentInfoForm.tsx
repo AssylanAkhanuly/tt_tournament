@@ -22,6 +22,7 @@ import { Check, CircleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import {
+  bracketOf,
   FORMAT_LABEL,
   LEVEL_LABEL,
   updateTournament,
@@ -54,8 +55,7 @@ export const infoOf = (t: TournamentSummary): TournamentInfo => ({
   venue: t.venue,
   ageMin: t.ageMin,
   ageMax: t.ageMax,
-  format: t.format,
-  groupSize: t.groupSize,
+  ...bracketOf(t),
   gamesToWin: t.gamesToWin,
   level: t.level,
   division: t.division,

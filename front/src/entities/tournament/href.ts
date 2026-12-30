@@ -35,7 +35,7 @@ export function cabinetFor(
   if (has('sports_manager') || has('competitions_manager')) return 'manager';
   if (has('referee')) return 'referee';
   // Старший тренер региона ✳ (19.11.2026): сведения и заявка своего региона.
-  if (has('regional_head_coach')) return 'coach';
+  if (has('regional_head_coach') || roles.some((r) => r.kind === 'region_representative' && r.scope_id === tournamentId)) return 'coach';
   return null;
 }
 

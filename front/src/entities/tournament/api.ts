@@ -14,16 +14,34 @@ import type { SectionMatch } from '@/server/tournaments/bracketGraph';
 /** ✳ 30.11.2026: `cancelled` — «Отменён» (TZ.md §4.3). */
 export type TournamentStatus = 'open' | 'in_progress' | 'finished' | 'cancelled';
 /** «Группы и плей-офф» (`group_playoff`) — только у прежних турниров ✳ (07.12.2026): выбрать его нельзя. */
-export type TournamentFormat = 'single_elimination' | 'groups' | 'double_elimination' | 'group_playoff' | 'manual';
+export type TournamentFormat = 'single_elimination' | 'groups' | 'double_elimination' | 'pools' | 'group_playoff' | 'manual';
 /** Системы, которые можно выбрать: ровно форматы книги федерации ✳ (07.12.2026). */
-export const CHOOSABLE_FORMATS = ['single_elimination', 'groups', 'double_elimination'] as const;
-/** Размеры групп формата «Группы» — протоколы федерации «Ш4» и «Ш6». */
-export const GROUP_SIZES = [4, 6] as const;
+export const CHOOSABLE_FORMATS = ['single_elimination', 'groups', 'double_elimination', 'pools'] as const;
+/** Размеры групп формата «Группы» — протоколы федерации «Ш4» и «Ш6», по 8 ✳ (30.12.2026, просьба федерации). */
+export const GROUP_SIZES = [4, 6, 8] as const;
+/** Настройки «Подгрупп и финала» ✳ (30.12.2026): сколько подгрупп, сколько выходит, чем играется финал. */
+export const POOL_COUNTS = Array.from({ length: 15 }, (_, i) => i + 2);
+export const POOL_ADVANCE = [4, 8] as const;
+export const FINAL_FORMATS = ['single_elimination', 'double_elimination'] as const;
+
+/** Система и её настройки — то, от чего зависит сетка. */
+export type BracketSettings = {
+  format: TournamentFormat;
+  groupSize: number;
+  poolCount: number;
+  poolAdvance: number;
+  finalFormat: (typeof FINAL_FORMATS)[number];
+  /** Сетка за места сразу ниже финала — для следующих из подгрупп. */
+  lowerFinal: boolean;
+  /** Играются ли места ниже 4-го и матч за 3-е. */
+  playPlaces: boolean;
+  thirdPlace: boolean;
+};
 
 /** Разряд турнира: id его страницы, вид, пол и состояние. */
 export type TournamentEvent = EventKind & { id: string; status: TournamentStatus };
 
-export type TournamentSummary = {
+export type TournamentSummary = BracketSettings & {
   id: string;
   name: string;
   /** Дата начала; у турнира без даты — null. */
@@ -31,7 +49,8 @@ export type TournamentSummary = {
   status: TournamentStatus;
   clubName: string | null;
   participants: number;
-  format: TournamentFormat;
+  /** Расписание собрано, но не отправлено: смена системы его снимет ✳ (30.12.2026). Видит правящий турнир. */
+  scheduleDraft: boolean;
   description: string;
   /** Приём заявок судей ✳ (29.10.2026): переключатель, срок «до» (день
    *  `ГГГГ-ММ-ДД` включительно, без срока — null) и идёт ли он сегодня — это
@@ -62,7 +81,6 @@ export type TournamentSummary = {
   events: TournamentEvent[];
   gamesToWin: number;
   isRating: boolean;
-  groupSize: number;
   /** Вид соревнования ✳ (19.11.2026, ADMISSION.md): из какого шаблона заведён
    *  и его категория календаря — значок на карточке; без вида — null. */
   kind: { code: string; name: string } | null;
@@ -77,6 +95,9 @@ export type TournamentSummary = {
   documentsRequired: boolean;
   /** В каком качестве текущий пользователь может подать заявку — решает сервер. */
   canApplyAs: string[];
+  /** Заявители всех разрядов турнира и от чьего имени заявит этот человек хотя бы в один ✳ (30.12.2026). */
+  eventApplicantKinds: string[];
+  eventApplyAs: string[];
   /** Условия допуска заморожены первой заявкой (или турнир начат) — правка закрыта. */
   admissionLocked: boolean;
   /** Пол участников ✳ (19.11.2026): пусто — все. */
@@ -210,6 +231,7 @@ export const FORMAT_LABEL: Record<TournamentFormat, string> = {
   groups: 'Группы',
   group_playoff: 'Группы и плей-офф',
   double_elimination: 'До двух поражений',
+  pools: 'Подгруппы и финал',
   manual: 'Протокол вручную',
 };
 
@@ -256,6 +278,13 @@ type Raw = {
   games_to_win: number;
   is_rating: boolean;
   group_size: number;
+  pool_count?: number;
+  pool_advance?: number;
+  final_format?: BracketSettings['finalFormat'];
+  lower_final?: boolean;
+  play_places?: boolean;
+  no_third_place_match?: boolean;
+  schedule_draft?: boolean;
   template: { code: string; name: string } | null;
   category: TournamentCategory | '';
   applicant_kinds: string[];
@@ -264,6 +293,8 @@ type Raw = {
   annual_fee_required?: boolean;
   documents_required?: boolean;
   can_apply_as: string[];
+  event_applicant_kinds?: string[];
+  event_apply_as?: string[];
   admission_locked: boolean;
   sex: TournamentSex;
   rating_min: string | null;
@@ -324,6 +355,13 @@ const toSummary = (t: Raw): TournamentSummary => ({
   gamesToWin: t.games_to_win,
   isRating: t.is_rating,
   groupSize: t.group_size,
+  poolCount: t.pool_count ?? 4,
+  poolAdvance: t.pool_advance ?? 4,
+  finalFormat: t.final_format ?? 'double_elimination',
+  lowerFinal: t.lower_final ?? false,
+  playPlaces: t.play_places ?? true,
+  thirdPlace: !t.no_third_place_match,
+  scheduleDraft: t.schedule_draft ?? false,
   kind: t.template ?? null,
   category: t.category || null,
   applicantKinds: t.applicant_kinds ?? [],
@@ -332,6 +370,8 @@ const toSummary = (t: Raw): TournamentSummary => ({
   annualFeeRequired: t.annual_fee_required ?? false,
   documentsRequired: t.documents_required ?? false,
   canApplyAs: t.can_apply_as ?? [],
+  eventApplicantKinds: t.event_applicant_kinds ?? t.applicant_kinds ?? [],
+  eventApplyAs: t.event_apply_as ?? t.can_apply_as ?? [],
   admissionLocked: t.admission_locked ?? false,
   sex: t.sex ?? '',
   ratingMin: t.rating_min == null ? null : Number(t.rating_min),
@@ -345,7 +385,7 @@ const toSummary = (t: Raw): TournamentSummary => ({
 
 /** Правка сведений турнира (`PATCH /api/tournaments/<id>/update/`). Дата начала —
  *  день `ГГГГ-ММ-ДД`, на сервер уходит полднем местного дня, как при заведении. */
-export type TournamentInfo = {
+export type TournamentInfo = BracketSettings & {
   name: string;
   description: string;
   startsOn: string | null;
@@ -355,8 +395,6 @@ export type TournamentInfo = {
   venue: string;
   ageMin: number | null;
   ageMax: number | null;
-  format: TournamentFormat;
-  groupSize: number;
   gamesToWin: number;
   level: TournamentLevel;
   division: Division;
@@ -365,6 +403,17 @@ export type TournamentInfo = {
    *  условия допуска заново — пока нет заявок, решает сервер. */
   template: string;
 };
+
+const bracketBody = (b: BracketSettings) => ({
+  format: b.format,
+  group_size: b.groupSize,
+  pool_count: b.poolCount,
+  pool_advance: b.poolAdvance,
+  final_format: b.finalFormat,
+  lower_final: b.lowerFinal,
+  play_places: b.playPlaces,
+  no_third_place_match: !b.thirdPlace,
+});
 
 const noon = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -386,8 +435,7 @@ export async function updateTournament(id: string, info: TournamentInfo): Promis
       venue: info.venue,
       age_min: info.ageMin,
       age_max: info.ageMax,
-      format: info.format,
-      group_size: info.groupSize,
+      ...bracketBody(info),
       games_to_win: info.gamesToWin,
       level: info.level,
       division: info.division,
@@ -1310,13 +1358,13 @@ export async function updateAdmission(id: string, a: Admission): Promise<Tournam
   return toSummary(body as Raw);
 }
 
-/** Система турнира — одна правка сведений ✳ (07.12.2026): выбор большими кнопками в шагах «Расписания». */
-export async function setTournamentFormat(id: string, format: TournamentFormat, groupSize?: number): Promise<TournamentSummary> {
+/** Система турнира с настройками — одна правка сведений ✳ (07.12.2026): выбор в шагах «Расписания». */
+export async function setTournamentBracket(id: string, bracket: BracketSettings): Promise<TournamentSummary> {
   const res = await fetch(`/api/tournaments/${id}/update/`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(groupSize === undefined ? { format } : { format, group_size: groupSize }),
+    body: JSON.stringify(bracketBody(bracket)),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -1410,7 +1458,7 @@ export const submitSides = (id: string, as: string, sides: { title: string; athl
   apply(id, { as, sides: sides.map((s) => ({ title: s.title, athlete_ids: s.athleteIds })) });
 
 /** Разряд в заявке: заявлен ли уже, и если заявить нельзя — почему. */
-export type EventEntry = EventKind & { id: string; entered: boolean; closed: string | null };
+export type EventEntry = EventKind & { id: string; entered: boolean; closed: string | null; /** Приём заявок до (включительно); null — без срока. */ until: string | null };
 
 /** Разряды турнира для заявителя `as` ✳ 30.12.2026. */
 export const useEventEntries = (id: string, as: string, enabled: boolean) =>

@@ -14,14 +14,16 @@ import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
 import { canCall, canEnterScores, canRun, holdsAuthority } from './authority';
 import { canCorrect } from './protocol';
-import { byRating, FINISHED, groupName, insertGroupMatch, PENDING, standardSeedOrder } from './bracket';
+import { byRating, FINISHED, groupName, insertGroupMatch, PENDING } from './bracket';
+import { bitLength, meetRound, playoffDraw as drawOf } from './playoffDraw';
 import * as manual from './manualResults';
 import { playing } from './medical';
 import { placeBeside, takenByOthers } from './eventSchedule';
 import { sidePlayers, sideUsers, usersOf, type SideUser } from './sides';
 import { isChief, referees } from './roles';
 import { applyAbsence } from './standings';
-import { isSheetFormat, sheetPlan } from './doubleElimPlan';
+import { tournamentPlan } from './doubleElim';
+import { isSheetFormat } from './doubleElimPlan';
 import { GROUP_SHEET_SIZES, groupSheetRounds } from './groupSheet';
 
 /* Расписание турнира «группы + плей-офф» ✳ (перенос back/tournaments/schedule.py и playoff.py —
@@ -339,8 +341,8 @@ export async function build(x: Exec, tIn: Tournament, o: { tables: unknown; matc
   const t = typeof o.noTableReferees === 'boolean' ? { ...tIn, noTableReferees: o.noTableReferees } : tIn;
   if (t.resultsMode === 'manual') throw new ScheduleError('Результаты этого турнира вносятся вручную — расписание не формируется.');
   if (t.scheduleStatus === FINAL) throw new ScheduleError('Расписание отправлено — его уже не изменить.');
-  if (t.format !== 'groups' && t.format !== 'group_playoff' && !isSheetFormat(t.format)) throw new ScheduleError('Расписание строится для форматов «Группы», «До одного поражения» и «До двух поражений».');
-  if (t.format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(t.groupSize)) throw new ScheduleError('Группы — по 4 или по 6 участников (протоколы федерации).');
+  if (t.format !== 'groups' && t.format !== 'group_playoff' && !isSheetFormat(t.format)) throw new ScheduleError('Для этой системы расписание не строится.');
+  if (t.format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(t.groupSize)) throw new ScheduleError('Группы — по 4, 6 или 8 участников.');
   if (t.status !== 'open') throw new ScheduleError('Турнир уже начат.');
   let tables: number, minutes: number;
   try {
@@ -358,7 +360,7 @@ export async function build(x: Exec, tIn: Tournament, o: { tables: unknown; matc
   await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days, noTableReferees: t.noTableReferees });
   if (isSheetFormat(t.format)) {
     const { buildDoubleSchedule } = await import('./doubleElimSchedule');
-    try { sheetPlan(t.format, seeded.length); } catch (e) { throw new ScheduleError((e as Error).message); }
+    try { tournamentPlan(t, seeded.length); } catch (e) { throw new ScheduleError((e as Error).message); }
     await buildDoubleSchedule(x, t, seeded.map((p) => p.userId), { tables, minutes, days });
     await setTournament(x, t, { scheduleStatus: DRAFT, scheduleSubmittedAt: null });
     return;
@@ -490,48 +492,12 @@ export async function finalize(x: Exec, t: Tournament) {
 /** Сколько выходит из группы — наше значение по умолчанию (QUESTIONS 10.2). */
 export const ADVANCE = 2;
 
-const bitLength = (n: number) => (n === 0 ? 0 : Math.floor(Math.log2(n)) + 1);
-
-/** В каком круге встретятся позиции `p` и `q` сетки, если оба будут выигрывать. */
-export const meetRound = (p: number, q: number) => bitLength(p ^ q);
-
-function outsideIn(n: number): number[] {
-  const out: number[] = [];
-  let lo = 0, hi = n - 1;
-  while (lo <= hi) { out.push(lo); if (lo !== hi) out.push(hi); lo += 1; hi -= 1; }
-  return out;
-}
-
-/** Позиции сетки сверху вниз: `[группа, место]` или null — пропуск круга. */
+/** Позиции сетки сверху вниз: `[группа, место]` или null — пропуск круга (`playoffDraw.ts`). */
 export function playoffDraw(groupSizes: number[], advance = ADVANCE): ([number, number] | null)[] {
-  const entrants: [number, number][] = [];
-  for (let p = 1; p <= advance; p++) groupSizes.forEach((size, g) => { if (size >= p) entrants.push([g, p]); });
-  if (entrants.length < 2) throw new ScheduleError('Для сетки нужно хотя бы два вышедших из групп.');
-  let size = 2;
-  while (size < entrants.length) size *= 2;
-  const order = standardSeedOrder(size);
-  const posOfSeed = new Map(order.map((seed, pos) => [seed, pos]));
-  const slots: ([number, number] | null)[] = Array(size).fill(null);
-  const gs = outsideIn(groupSizes.length).filter((g) => groupSizes[g] >= 1);
-  gs.forEach((g, i) => { slots[posOfSeed.get(i + 1)!] = [g, 1]; });
-  // Порядок множества позиций в Python — по возрастанию номера (маленькие целые в set).
-  const real = [...new Set(Array.from({ length: entrants.length }, (_, i) => posOfSeed.get(i + 1)!))].sort((a, b) => a - b);
-  for (let place = 2; place <= advance; place++) {
-    for (const g of gs) {
-      if (groupSizes[g] < place) continue;
-      const mates = slots.flatMap((s, pos) => (s && s[0] === g ? [pos] : []));
-      const free = real.filter((pos) => slots[pos] === null);
-      let best = free[0];
-      let bestKey = [-Infinity, -Infinity];
-      for (const pos of free) {
-        const key = [Math.min(...mates.map((m) => meetRound(pos, m))), order[pos]];
-        if (key[0] > bestKey[0] || (key[0] === bestKey[0] && key[1] > bestKey[1])) { best = pos; bestKey = key; }
-      }
-      slots[best] = [g, place];
-    }
-  }
-  return slots;
+  if (groupSizes.reduce((n, size) => n + Math.min(size, advance), 0) < 2) throw new ScheduleError('Для сетки нужно хотя бы два вышедших из групп.');
+  return drawOf(groupSizes, advance);
 }
+export { meetRound };
 
 type Member = typeof groupParts.$inferSelect & { user: SideUser };
 

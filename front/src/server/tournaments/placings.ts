@@ -56,7 +56,11 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
     // «До одного поражения» (лист 32-1 на 32 позиции): при неполной сетке места листа идут с пропусками (полоса
     // проигравших первого круга — 17…32 и при восьми участниках) — места занимаются подряд в их порядке ✳
     // (07.12.2026; правило **наше**, в книге его нет).
-    if (t.format === 'single_elimination') got.sort((a, b) => a[1] - b[1]).forEach((e, i) => (e[1] = i + 1));
+    // Делящие место ✳ (30.12.2026: два третьих, выбывшие подгрупп) остаются на одном.
+    if (t.format !== 'double_elimination') {
+      const raw = got.sort((a, b) => a[1] - b[1]).map((e) => e[1]);
+      got.forEach((e) => (e[1] = raw.indexOf(e[1]) + 1));
+    }
     for (const [id, p] of got) place.set(id, p);
   } else if (ms.length) {
     for (const m of ms) {

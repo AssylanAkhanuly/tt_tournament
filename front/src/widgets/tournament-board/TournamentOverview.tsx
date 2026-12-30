@@ -14,7 +14,7 @@
 import type { ReactNode } from 'react';
 
 import { num2 } from '@/entities/rating/lib/format';
-import { ageRange, DISCIPLINE_LABEL, DISCIPLINE_SIDES, FORMAT_LABEL, KindBadge, LEVEL_LABEL, placeLabel, SEX_LABEL, STATUS_LABEL, type TournamentSummary } from '@/entities/tournament';
+import { ageRange, bracketFacts, DISCIPLINE_LABEL, DISCIPLINE_SIDES, FORMAT_LABEL, KindBadge, LEVEL_LABEL, placeLabel, SEX_LABEL, STATUS_LABEL, type TournamentSummary } from '@/entities/tournament';
 import { CancelledNote } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
 import { DIVISION_LABEL } from '@/shared/lib/divisions';
@@ -40,12 +40,12 @@ export function TournamentOverview({ t, action, extra = [] }: { t: TournamentSum
   const place = [placeLabel(t), t.venue].filter(Boolean).join(', ');
   const ages = ageRange(t.ageMin, t.ageMax);
   const rating = [t.ratingMin !== null ? 'от ' + num2(t.ratingMin) : '', t.ratingMax !== null ? 'до ' + num2(t.ratingMax) : ''].filter(Boolean).join(' ');
-  const groups = t.format === 'groups' || t.format === 'group_playoff';
   const rows = (
     [
       ['Даты', dates(t)],
       ['Место', place],
-      ['Система проведения', (FORMAT_LABEL[t.format] ?? t.format) + (groups ? ', по ' + t.groupSize + ' в группе' : '')],
+      ['Система проведения', FORMAT_LABEL[t.format] ?? t.format],
+      ...bracketFacts(t),
       ['Разряд', DISCIPLINE_LABEL[t.discipline]],
       [t.discipline === 'team' ? 'Встреча' : 'Матч', 'до ' + t.gamesToWin + ' побед'],
       ['Уровень', LEVEL_LABEL[t.level]],

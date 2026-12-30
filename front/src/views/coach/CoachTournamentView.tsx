@@ -17,7 +17,7 @@ import { Chip, Spinner } from '@heroui/react';
 import { FileText, Info } from 'lucide-react';
 
 import { num2 } from '@/entities/rating/lib/format';
-import { ROLE_REGIONAL_HEAD_COACH } from '@/entities/session';
+import { ROLE_REGION_REPRESENTATIVE, ROLE_REGIONAL_HEAD_COACH } from '@/entities/session';
 import {
   DISCIPLINE_SIDES,
   recruitmentLabel,
@@ -31,7 +31,7 @@ import {
   type ApplicationAthlete,
   type TournamentSummary,
 } from '@/entities/tournament';
-import { ApplicationDialog, AthleteFiles, EventEntryDialog } from '@/features/tournament-application';
+import { ApplicationDialog, AthleteFiles, EventEntryDialog, RepresentativeButton } from '@/features/tournament-application';
 import type { Discipline } from '@/shared/lib/side';
 import { SideAvatar } from '@/shared/ui/SideAvatar';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
@@ -108,7 +108,10 @@ const documentsColumn = (docs: ApplicationDocument[]): DataColumn<ApplicationAth
   render: (a) => <AthleteFiles files={docs.filter((d) => d.athlete.id === a.id || a.members?.some((m) => m.id === d.athlete.id))} testId="coach-entry-documents" />,
 });
 
-const applies = (t: TournamentSummary | null) => !!t?.canApplyAs.includes(ROLE_REGIONAL_HEAD_COACH);
+/** От чьего имени заявляет: старший тренер региона, иначе — представитель; null — ни в один разряд. */
+const applyingAs = (t: TournamentSummary | null) => [ROLE_REGIONAL_HEAD_COACH, ROLE_REGION_REPRESENTATIVE].find((k) => t?.eventApplyAs.includes(k)) ?? null;
+/** Представителя назначает старший тренер — где заявку от представителя принимают и турнир ещё не начался. */
+const appoints = (t: TournamentSummary | null) => !!t && t.status === 'open' && t.eventApplicantKinds.includes(ROLE_REGION_REPRESENTATIVE) && t.eventApplyAs.includes(ROLE_REGIONAL_HEAD_COACH);
 
 /** Разделы турнира вкладками ✳ (09.12.2026; до того — в сайдбаре вместо разделов кабинета): «Заявлены» — только где
  *  тренер подаёт заявку, и неактивна, пока он никого не заявил ✳ (09.12.2026, просьба владельца продукта). Сайдбар
@@ -117,7 +120,7 @@ function sections(id: string, t: TournamentSummary | null, entered: boolean): Ro
   const nav: RoleNavItem[] = [
     { label: SECTION_LABEL.info, href: tournamentHref('coach', id, 'info'), icon: <Info size={16} /> },
   ];
-  if (applies(t))
+  if (applyingAs(t))
     nav.push({ label: SECTION_LABEL.entries, href: tournamentHref('coach', id, 'entries'), icon: <FileText size={16} />, disabled: !entered });
   return nav;
 }
@@ -145,10 +148,11 @@ function Entries({ t, rows, error }: { t: TournamentSummary; rows: ApplicationAt
 
 /** Полоса внизу страницы турнира ✳ (09.12.2026, просьба владельца продукта: «заявка — в подвале, а не в таблице»):
  *  срок приёма и «Подать заявку» — на обеих вкладках, пока заявка не подана; после подачи полосы нет. */
-function ApplyBar({ t, events, onSubmitted }: { t: TournamentSummary; events: EventEntry[]; onSubmitted: () => void }) {
+function ApplyBar({ t, as, events, canApply, onSubmitted }: { t: TournamentSummary; as: string; events: EventEntry[]; canApply: boolean; onSubmitted: () => void }) {
   // Приём без срока виден по самой кнопке — подписи нет; срок и «Приём закрыт» — подписью (как у полосы судьи).
   const r = t.playerRecruitment;
-  const term = r.active && !r.until ? null : recruitmentLabel(r);
+  // Разрядов несколько — срок у каждого свой, на его карточке в заявке.
+  const term = !canApply || t.events.length > 1 || (r.active && !r.until) ? null : recruitmentLabel(r);
   return (
     <div className="flex w-full flex-wrap items-center gap-3" data-testid="coach-apply-bar">
       {term && (
@@ -156,11 +160,12 @@ function ApplyBar({ t, events, onSubmitted }: { t: TournamentSummary; events: Ev
           {term}
         </span>
       )}
-      <div className="ml-auto max-md:w-full">
+      {appoints(t) && <RepresentativeButton tournamentId={t.id} />}
+      {canApply && <div className="ml-auto max-md:w-full">
         {t.events.length > 1 ? (
-          <EventEntryDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} events={events} onSubmitted={onSubmitted} />
-        ) : <ApplicationDialog tournamentId={t.id} as={ROLE_REGIONAL_HEAD_COACH} discipline={t.discipline} isDisabled={!t.playerRecruitment.active} onSubmitted={onSubmitted} />}
-      </div>
+          <EventEntryDialog tournamentId={t.id} as={as} events={events} onSubmitted={onSubmitted} />
+        ) : <ApplicationDialog tournamentId={t.id} as={as} discipline={t.discipline} isDisabled={!t.playerRecruitment.active} onSubmitted={onSubmitted} />}
+      </div>}
     </div>
   );
 }
@@ -172,8 +177,9 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
   const entered = (mine.data?.length ?? 0) > 0;
   // Несколько разрядов ✳ (30.12.2026): полоса остаётся, пока есть разряд, куда ещё можно заявить.
   const many = (t?.events.length ?? 0) > 1;
-  const events = useEventEntries(id, ROLE_REGIONAL_HEAD_COACH, many);
-  const canApply = many ? !!events.data?.some((e) => !e.entered && !e.closed) : !!t && applies(t) && !!mine.data && !entered;
+  const as = applyingAs(t);
+  const events = useEventEntries(id, as ?? '', many && !!as);
+  const canApply = many ? !!events.data?.some((e) => !e.entered && !e.closed) : !!t && !!as && t.canApplyAs.includes(as) && !!mine.data && !entered;
   const changed = () => {
     mine.reload();
     events.reload();
@@ -188,7 +194,7 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
       sections={sections(id, t, entered)}
       section={SECTION_LABEL[section]}
       // Заявка одна и после подачи не меняется ✳ (09.12.2026) — после подачи полосы нет совсем.
-      actions={t && canApply ? <ApplyBar t={t} events={events.data ?? []} onSubmitted={changed} /> : undefined}
+      actions={t && as && (canApply || appoints(t)) ? <ApplyBar t={t} as={as} events={events.data ?? []} canApply={canApply} onSubmitted={changed} /> : undefined}
     >
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">
@@ -196,7 +202,7 @@ export function CoachTournamentView({ id, section }: { id: string; section: Coac
         </p>
       ) : !t ? (
         <Spinner className="m-auto self-center" />
-      ) : section === 'entries' && applies(t) ? (
+      ) : section === 'entries' && as ? (
         <WithEvents t={t}><Entries t={t} rows={mine.data} error={mine.error} /></WithEvents>
       ) : (
         // С `bleed` рабочая область не прокручивается сама — прокрутка здесь.

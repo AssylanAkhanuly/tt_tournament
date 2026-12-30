@@ -96,7 +96,7 @@ export function useTournamentPage({
     view: view === 'day' || view === 'groups' || view === 'bracket' || view === 'table' ? view : 'matches',
     pending,
     scheduleEmpty: sched.data?.status === 'none',
-    noGroups: tournament.data?.format === 'single_elimination' || tournament.data?.format === 'double_elimination',
+    noGroups: !!tournament.data && ['single_elimination', 'double_elimination', 'pools'].includes(tournament.data.format),
     noBracket: tournament.data?.format === 'groups',
     scheduleDot: !!sched.data && (sched.data.canApprove || (!!sched.data.returnNote && sched.data.canSubmit)),
     // Закрытый протокол — в ГСК ✳ (01.12.2026): вкладка у председателя ГСК и администратора, точка — пока идёт правка.
