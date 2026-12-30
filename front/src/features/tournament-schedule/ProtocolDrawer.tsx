@@ -19,6 +19,8 @@ import { useEffect, useState } from 'react';
 import { approveProtocol, closeProtocol, useProtocol } from '@/entities/tournament';
 import { AlertSheet } from '@/shared/ui/ModalSheet';
 
+import { PrintLink } from './PrintLink';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 const when = (d: Date) => pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 
@@ -31,7 +33,10 @@ export function ProtocolClose({ tournamentId, rev, onChanged }: { tournamentId: 
   }, [rev, reload]);
   const [busy, setBusy] = useState(false);
   const p = loaded.data;
-  if (!p?.canClose && !p?.canApprove) return null;
+  if (!p || p.state === 'playing') return null;
+  // Сыгранный турнир печатают и до отправки ✳ (30.12.2026).
+  const print = <PrintLink tournamentId={tournamentId} />;
+  if (!p.canClose && !p.canApprove) return print;
   const approving = p.canApprove;
 
   async function submit() {
@@ -54,6 +59,8 @@ export function ProtocolClose({ tournamentId, rev, onChanged }: { tournamentId: 
   }
 
   return (
+    <>
+    {print}
     <AlertDialog>
       <Button variant="primary" className="rounded-xl" isDisabled={busy} data-testid={approving ? 'protocol-approve' : 'protocol-close'}>
         {approving ? <Check size={16} /> : <Send size={16} />} {approving ? 'Утвердить' : 'Отправить'}
@@ -76,5 +83,6 @@ export function ProtocolClose({ tournamentId, rev, onChanged }: { tournamentId: 
         </AlertDialog.Footer>
       </AlertSheet>
     </AlertDialog>
+    </>
   );
 }

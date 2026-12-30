@@ -17,6 +17,7 @@ import { placeholderFigure } from '@/shared/lib/figure';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 
 import { MatchPlayer } from './MatchPlayer';
+import { PrintLink } from './PrintLink';
 
 const FIRST = 'bg-[#efe3c4]';
 const num2 = (x: number) => x.toFixed(2).replace('.', ',');
@@ -117,6 +118,8 @@ export function ProtocolView({ tournamentId }: { tournamentId: string }) {
   return (
     // Прокручивается страница целиком, с пьедесталом ✳ (07.12.2026); дети не ужимаются (правило 7 в front/CLAUDE.md).
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [&>*]:shrink-0" data-testid="protocol-view" data-state={p.state}>
+      {/* Печатная форма ✳ (30.12.2026) — по всем разрядам турнира, в новой вкладке. */}
+      <PrintLink tournamentId={tournamentId} className="mt-4 mr-6 -mb-10 self-end max-md:mr-4 max-md:mb-0" />
       {p.placings.length > 0 ? (
         <>
           {placed && (
