@@ -21,6 +21,7 @@ import { HeroSlides, type Slide } from './HeroSlides';
 import { LiveScores } from './LiveScores';
 import { coverOf, days, IMG, type DesignProps } from './parts';
 import { PagePartners } from './PagePartners';
+import { Squad } from './Squad';
 import { THEMES, themeStyle } from './themes';
 
 /** Слайды первого экрана: федерация, затем баннеры администратора; нет их — ближайший турнир. Слайды сборной и рейтинга сняты
@@ -89,6 +90,7 @@ export function CourtHome({ today, banners, ...props }: DesignProps & { today: s
       <News news={props.data.news} />
       <Events list={open} today={today} />
       <LiveScores matches={props.data.matches} />
+      <Squad athletes={props.data.sport.teams.find((t) => t.key === 'adult')?.athletes ?? []} />
       <Videos videos={props.data.media.videos} />
       <Gallery {...props} />
     </div>
