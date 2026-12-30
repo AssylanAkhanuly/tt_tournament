@@ -11,6 +11,7 @@ import type { User } from '../auth/session';
 import { isoDateTime } from '../http/drf';
 import { serializeUsers } from '../users/service';
 import { actingKinds, brigadeOpenPositions, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
+import { familiesOf, mainId } from './events';
 import { entriesOf, sideUsers } from './sides';
 import { sideRating, type Discipline } from '@/shared/lib/side';
 import { accessOf, changesBetween, latestOf, overlay, snapshotOf, type Snapshot, viewerOf } from './publication';
@@ -29,6 +30,9 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
     return access.edits(t) || !p ? t : overlay(t, p.data as Snapshot);
   });
   const ids = rows.map((t) => t.id);
+  const families = await familiesOf(x, live);
+  const familyIds = [...new Set([...families.values()].filter((f) => f.length > 1).flat().map((f) => f.id))];
+  const published = familyIds.length ? await latestOf(x, familyIds) : latest;
   const [counts, creators, clubs, tpls, mine, acting] = await Promise.all([
     x.select({ id: participants.tournamentId, n: count() }).from(participants).where(inArray(participants.tournamentId, ids)).groupBy(participants.tournamentId),
     x.select().from(usersUser).where(inArray(usersUser.id, [...new Set(rows.map((t) => t.createdById))])),
@@ -81,6 +85,11 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       level: t.level,
       division: t.division,
       discipline: t.discipline,
+      // Разряды турнира ✳ (30.12.2026): по порядку, со своим состоянием; неопубликованный — только федерации.
+      events: families.get(mainId(t))!.filter((e) => e.id === t.id || published.has(e.id) || access.seesDrafts(e)).map((e) => ({
+        id: e.id, discipline: e.discipline, sex: e.sex, status: e.status,
+        changed: access.edits(e) && (!published.has(e.id) || changesBetween(published.get(e.id)!.data as Snapshot, snapshotOf(e)).length > 0),
+      })),
       games_to_win: t.gamesToWin,
       is_rating: t.isRating,
       template: template ? { code: template.code, name: template.name } : null,

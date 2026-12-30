@@ -7,9 +7,10 @@ import { ratingRatingprofile as profiles, tournamentsSidemember as sideMembers, 
 import { denied, hasRole, withLogin, type User } from '../auth/session';
 import { isoPy, isUuid, json, notFound, nowMicro, readData } from '../http/drf';
 import type { Tournament } from './admission';
+import { mainId, scopeOf, siblingsOf } from './events';
 import { tournamentRow } from './wire';
 import { OBSERVERS } from './roles';
-import { isSides } from './sides';
+import { entriesOf, isSides } from './sides';
 import { fileUrl } from '../files/storage';
 
 /* Допуск участников врачом соревнований ✳ (перенос back/tournaments/medical.py — 29.11.2026; ROLES.md
@@ -20,7 +21,7 @@ import { fileUrl } from '../files/storage';
 export class MedicalError extends Error {}
 
 const doctorRole = (tournamentId: string) =>
-  and(eq(usersRole.kind, 'competition_doctor'), eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, tournamentId));
+  and(eq(usersRole.kind, 'competition_doctor'), eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, scopeOf(tournamentId)));
 
 export async function doctorOf(x: Exec, t: Tournament) {
   const [row] = await x.select({ u: usersUser }).from(usersRole).innerJoin(usersUser, eq(usersUser.id, usersRole.userId)).where(doctorRole(t.id)).orderBy(asc(usersRole.id)).limit(1);
@@ -41,7 +42,15 @@ export async function playing(x: Exec, t: Tournament) {
   return (await requiresAdmission(x, t)) ? all.filter((p) => p.medicalStatus === 'admitted') : all;
 }
 
+/** Решение врача — о человеке ✳ (30.12.2026): в остальных разрядах турнира, где он заявлен, оно то же. */
 export async function decide(x: Exec, t: Tournament, userId: unknown, status: string, noteIn: string, by: User) {
+  await decideIn(x, t, userId, status, noteIn, by);
+  for (const s of await siblingsOf(x, t)) {
+    if (s.scheduleStatus !== 'final' && (await entriesOf(x, String(userId), s.id)).length) await decideIn(x, s, userId, status, noteIn, by);
+  }
+}
+
+async function decideIn(x: Exec, t: Tournament, userId: unknown, status: string, noteIn: string, by: User) {
   if (!(await isDoctor(x, t, by))) throw new MedicalError('Допускает врач соревнований этого турнира.');
   if (t.scheduleStatus === 'final') throw new MedicalError('Расписание отправлено — состав не меняется.');
   if (!['', 'admitted', 'denied'].includes(status)) throw new MedicalError('Решение — «допущен» или «не допущен».');
@@ -70,7 +79,7 @@ async function canView(x: Exec, t: Tournament, u: User) {
   // Наблюдатели (роли 3–4) — «допуск врача соревнований» на чтение (flows/03-04 Э3.2); решать может только врач.
   if ((await isDoctor(x, t, u)) || (await hasRole(u, 'gsk_chairman', 'federation_admin', ...OBSERVERS))) return true;
   return (await x.select({ id: usersRole.id }).from(usersRole).where(and(
-    inArray(usersRole.kind, ['chief_referee', 'deputy_chief_referee', 'chief_secretary']), eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, t.id), eq(usersRole.userId, u.id),
+    inArray(usersRole.kind, ['chief_referee', 'deputy_chief_referee', 'chief_secretary']), eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, mainId(t)), eq(usersRole.userId, u.id),
   )).limit(1)).length > 0;
 }
 

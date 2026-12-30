@@ -11,6 +11,7 @@ import { num } from '../rating/decimal';
 import * as engine from '../rating/engine';
 import { fio } from '../rating/routes';
 import { placings } from '../tournaments/placings';
+import { familiesOf, wholeStatus } from '../tournaments/events';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { albumsOfTournament } from './gallery';
 import { inferCategory, type SiteCategory } from './calendarModel';
@@ -105,12 +106,14 @@ async function leadersOf(sex: 'm' | 'f'): Promise<LandingLeader[]> {
 
 export async function sportBlock(today = localToday()): Promise<SportBlock> {
   const x = db();
-  const all = await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
+  const all = await x.select().from(tournaments).where(isNull(tournaments.eventId)).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
+  // Состояние — по всем разрядам турнира ✳ (30.12.2026).
+  const whole = new Map([...(await familiesOf(x, all))].map(([id, f]) => [id, wholeStatus(f.map((t) => t.status))]));
   // Гостю — только опубликованное и в опубликованном виде: черновиков нет, правка ждёт публикации ✳ 30.11.2026.
   const [published, teams] = await Promise.all([latestOf(x, all.map((t) => t.id)), nationalTeams(x, 'main', today)]);
   const wired = all.flatMap((t) => {
     const p = published.get(t.id);
-    return p ? [tournamentWire(overlay(t, p.data as Snapshot))] : [];
+    return p ? [{ ...tournamentWire(overlay(t, p.data as Snapshot)), status: whole.get(t.id)! }] : [];
   });
   const adult = teams.find((t) => t.key === 'adult')!;
   const squads = { men: squadTile(adult.men), women: squadTile(adult.women), year: Number(today.slice(0, 4)) };

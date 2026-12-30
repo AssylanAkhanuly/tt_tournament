@@ -20,6 +20,7 @@ import { db, type Exec } from '../db/client';
 import { tournamentsApplicationdocument as docs, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants, usersUser } from '../db/schema';
 import { read, save } from '../files/storage';
 import { isoPy, isUuid, json, noContent, notFound } from '../http/drf';
+import { mainId, scopeOf } from './events';
 import { actingKinds, kindsOf, playersOpen, type Tournament } from './admission';
 import { isDoctor } from './medical';
 import { isChief, isFederation, OBSERVERS } from './roles';
@@ -52,7 +53,7 @@ async function submitted(x: Exec, tournamentId: string, applicantId: string) {
 export async function missingFor(x: Exec, tournamentId: string, applicantId: string, athleteIds: string[]): Promise<Set<string>> {
   if (!athleteIds.length) return new Set();
   const have = new Set(
-    (await x.select({ a: docs.athleteId }).from(docs).where(and(eq(docs.tournamentId, tournamentId), eq(docs.applicantId, applicantId), inArray(docs.athleteId, athleteIds)))).map((r) => r.a),
+    (await x.select({ a: docs.athleteId }).from(docs).where(and(eq(docs.tournamentId, scopeOf(tournamentId)), eq(docs.applicantId, applicantId), inArray(docs.athleteId, athleteIds)))).map((r) => r.a),
   );
   return new Set(athleteIds.filter((a) => !have.has(a)));
 }
@@ -81,7 +82,7 @@ export const listRoute = withLogin<PkCtx>(async (_request, { params }, user) => 
   const rows = await x
     .select()
     .from(docs)
-    .where(all ? eq(docs.tournamentId, t.id) : and(eq(docs.tournamentId, t.id), eq(docs.applicantId, user.id)))
+    .where(all ? eq(docs.tournamentId, mainId(t)) : and(eq(docs.tournamentId, mainId(t)), eq(docs.applicantId, user.id)))
     .orderBy(asc(docs.createdAt));
   const ids = [...new Set(rows.flatMap((r) => [r.applicantId, r.athleteId]))];
   const names = new Map(ids.length ? (await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u.name]) : []);
@@ -110,7 +111,7 @@ export const uploadRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   const name = (String(form?.get('name') ?? '').trim() || file.name).slice(0, 300);
   const stored = await save('tournaments/application-documents', file.name, new Uint8Array(await file.arrayBuffer()));
   const [row] = await x.transaction(async (tx) => {
-    const created = await tx.insert(docs).values({ id: randomUUID(), tournamentId: t.id, applicantId: user.id, athleteId: athlete.id, name, file: stored }).returning();
+    const created = await tx.insert(docs).values({ id: randomUUID(), tournamentId: mainId(t), applicantId: user.id, athleteId: athlete.id, name, file: stored }).returning();
     await audit(tx, {
       actor: user,
       role: await actingRole(tx, user, kindsOf(t).filter((k) => k !== 'self')),
@@ -130,7 +131,7 @@ export const deleteRoute = withLogin<DocCtx>(async (_request, { params }, user) 
   if (!isUuid(pk) || !isUuid(docId)) return notFound();
   const x = db();
   const [t] = await x.select().from(tournaments).where(eq(tournaments.id, pk));
-  const [d] = await x.select().from(docs).where(and(eq(docs.id, docId), eq(docs.tournamentId, pk)));
+  const [d] = await x.select().from(docs).where(and(eq(docs.id, docId), eq(docs.tournamentId, scopeOf(pk))));
   if (!t || !d || d.applicantId !== user.id) return notFound();
   if (!playersOpen(t)) return bad('Приём заявок закрыт.');
   if (await submitted(x, t.id, user.id)) return bad('Заявка подана — документы не меняются.');

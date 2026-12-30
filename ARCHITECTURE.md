@@ -1318,6 +1318,7 @@ erDiagram
         string city "город этого региона из справочника"
         string format "олимпийка | круговая | швейцарка | до двух поражений | протокол вручную"
         string discipline "одиночный | парный | командный"
+        uuid eventId FK "главный разряд; у главного пусто"
         string status "состояния, см. ТЗ §4.3; отменён"
         datetime cancelledAt "когда отменён"
         string cancelReason "причина отмены"

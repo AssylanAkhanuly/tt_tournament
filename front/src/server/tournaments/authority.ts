@@ -7,6 +7,7 @@ import { tournamentsAuthoritylog as authorityLog, tournamentsTournament as tourn
 import { denied, hasRole, withLogin, type User } from '../auth/session';
 import { isoPy, json, notFound, nowMicro, readData } from '../http/drf';
 import type { Tournament } from './admission';
+import { shareWith } from './events';
 import { canSee, DELEGATES, position, referees, refereeRole } from './roles';
 import { tournamentRow as tournamentById } from './wire';
 
@@ -67,6 +68,7 @@ export async function transfer(x: Exec, t: Tournament, by: User, userId: unknown
   if (!role || !DELEGATES.includes(role.kind)) throw new AuthorityError('Полномочия передаются главному секретарю или заместителю этого турнира.');
   const at = nowMicro();
   await x.update(tournaments).set({ authorityHolderId: role.userId, authoritySince: at }).where(eq(tournaments.id, t.id));
+  await shareWith(x, t, { authorityHolderId: role.userId, authoritySince: at });
   await x.insert(authorityLog).values({ tournamentId: t.id, action: 'transfer', holderId: role.userId, byId: by.id, at });
 }
 
@@ -76,6 +78,7 @@ export async function takeBack(x: Exec, t: Tournament, by: User) {
   if (by.id !== holder && (await position(x, t.id, by)) !== 'chief_referee') throw new AuthorityDenied('Вернуть полномочия может тот, у кого они, или главный судья.');
   const at = nowMicro();
   await x.update(tournaments).set({ authorityHolderId: null, authoritySince: at }).where(eq(tournaments.id, t.id));
+  await shareWith(x, t, { authorityHolderId: null, authoritySince: at });
   await x.insert(authorityLog).values({ tournamentId: t.id, action: 'return', holderId: holder, byId: by.id, at });
 }
 

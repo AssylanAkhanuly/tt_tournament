@@ -102,7 +102,7 @@ export const regionBuilds = (t: Tournament, regions: string[]) => t.level === 'r
 export async function regionTournaments(x: Exec, region: string, today = new Date()) {
   const yearStart = `${today.getUTCFullYear()}-01-01T00:00:00Z`;
   const rows = await x.select().from(tournaments)
-    .where(and(eq(tournaments.region, region), or(isNull(tournaments.startsAt), gte(tournaments.startsAt, yearStart))))
+    .where(and(isNull(tournaments.eventId), eq(tournaments.region, region), or(isNull(tournaments.startsAt), gte(tournaments.startsAt, yearStart))))
     .orderBy(asc(tournaments.startsAt), asc(tournaments.id));
   const ours = new Set((await refereesOfRegion(x, region)).map((u) => u.id));
   const out = [];

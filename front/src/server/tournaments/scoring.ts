@@ -12,6 +12,7 @@ import { fileUrl } from '../files/storage';
 import { isoPy, isUuid, json, notFound, nowMicro, readData } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
+import { calledElsewhere } from './eventSchedule';
 import { advanceWinnerAndLoser, fetchMatch, FINISHED, IN_PROGRESS, lockTournament, PENDING, saveMatch, type MatchRow } from './bracket';
 import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, seededPositions, wireId } from './playoff';
 import { canCorrect, settleIfDue } from './protocol';
@@ -237,6 +238,7 @@ async function callPair(x: Exec, l: Loaded, user: User, noRefereeIn: unknown) {
   if (m.status === FINISHED) throw new ScoringError('Матч уже сыгран.');
   if (!m.player1Id || !m.player2Id) throw new ScoringError('Пара этого матча ещё не определена.');
   if (!m.tableNumber) throw new ScoringError('У матча нет стола.');
+  if (await calledElsewhere(x, t, [m.player1Id, m.player2Id])) throw new ScoringError('Игрок сейчас на столе в другом разряде.');
   const noReferee = noRefereeIn === true || noRefereeIn === 'true';
   if (!noReferee && !m.refereeId && !t.noTableReferees) throw new ScoringError('На столе нет судьи — вызовите пару «без судьи».');
   await save(x, l, { calledAt: nowMicro(), calledById: user.id, noReferee });

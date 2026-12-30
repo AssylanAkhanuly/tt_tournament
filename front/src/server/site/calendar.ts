@@ -1,10 +1,11 @@
 import 'server-only';
 
-import { and, asc, eq, like } from 'drizzle-orm';
+import { and, asc, eq, isNull, like } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { siteEvent, tournamentsTournament as tournaments } from '../db/schema';
 import { localDateOf, localToday } from '../http/drf';
+import { familiesOf, wholeStatus } from '../tournaments/events';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { ageBandOf, divisionOf, eventCategory, inferCategory, matches, platformStatus, sameEvent, statusByDates, type CalendarFilter, type CalendarItem } from './calendarModel';
 
@@ -27,8 +28,10 @@ const placeOf = (city: string, venue: string) => [city, venue].filter(Boolean).j
 
 /** Все строки календаря, ближайшие к началу года первыми (по дате начала, без даты — в конце). */
 export async function calendarItems(x: Exec, today = localToday()): Promise<CalendarItem[]> {
-  const all = await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
+  const all = await x.select().from(tournaments).where(isNull(tournaments.eventId)).orderBy(asc(tournaments.startsAt), asc(tournaments.name));
   const published = await latestOf(x, all.map((t) => t.id));
+  // Состояние — по всем разрядам турнира ✳ (30.12.2026).
+  const whole = new Map([...(await familiesOf(x, all))].map(([id, f]) => [id, wholeStatus(f.map((t) => t.status))]));
   const items: CalendarItem[] = all.flatMap((live) => {
     const p = published.get(live.id);
     if (!p) return [];
@@ -36,7 +39,7 @@ export async function calendarItems(x: Exec, today = localToday()): Promise<Cale
     const startsOn = localDateOf(t.startsAt);
     return [{
       key: 't-' + t.id, id: t.id, title: t.name, startsOn, endsOn: t.endsAt, place: placeOf(t.city, t.venue),
-      region: t.region, category: inferCategory(t.name, t.category), division: divisionOf(t.division), status: platformStatus(live.status, startsOn, t.endsAt, today),
+      region: t.region, category: inferCategory(t.name, t.category), division: divisionOf(t.division), status: platformStatus(whole.get(live.id)!, startsOn, t.endsAt, today),
       cancelled: live.status === 'cancelled', ageBand: ageBandOf(t.ageMax), href: `/competitions/${t.id}`, description: t.description,
     }];
   });

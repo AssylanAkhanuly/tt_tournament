@@ -51,8 +51,10 @@ function mustBeOpen(t: Tournament, what: string) {
 const day = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : null);
 
 /** Уведомление каждому участнику турнира: заявки сохраняются, о перемене им надо знать (TZ.md §10.1). */
-async function notifyParticipants(x: Exec, t: Tournament, type: string, title: string, body: string) {
-  const rows = await peopleOf(x, t.id);
+async function notifyParticipants(x: Exec, t: Tournament, type: string, title: string, body: string, told: Set<string>) {
+  // Играющему в нескольких разрядах ✳ (30.12.2026) — одно уведомление.
+  const rows = (await peopleOf(x, t.id)).filter((u) => !told.has(u));
+  for (const u of rows) told.add(u);
   if (!rows.length) return;
   await x.insert(notes).values(rows.map((userId) => ({
     userId, type, title: title.slice(0, 200), body: body.slice(0, 400), tournamentId: t.id, matchKind: '', matchId: null, tableNumber: null,
@@ -63,7 +65,7 @@ async function notifyParticipants(x: Exec, t: Tournament, type: string, title: s
 const logAs = async (x: Exec, user: User) => actingRole(x, user, ROLES);
 
 /** «Отменить соревнование». */
-export async function cancelTournament(x: Exec, user: User, t: Tournament, reasonIn: unknown): Promise<Tournament> {
+export async function cancelTournament(x: Exec, user: User, t: Tournament, reasonIn: unknown, told = new Set<string>()): Promise<Tournament> {
   mustBeOpen(t, 'отменить');
   const reason = reasonOf(reasonIn);
   const [saved] = await x.update(tournaments).set({
@@ -71,14 +73,14 @@ export async function cancelTournament(x: Exec, user: User, t: Tournament, reaso
   }).where(eq(tournaments.id, t.id)).returning();
   const details: Change[] = [{ label: 'Состояние', before: STATUS[t.status] ?? t.status, after: STATUS.cancelled }, { label: 'Причина', before: null, after: reason }];
   await audit(x, { actor: user, role: await logAs(x, user), action: 'tournament_cancelled', object: { type: 'tournament', id: t.id, label: t.name }, details });
-  await notifyParticipants(x, t, 'tournament_cancelled', 'Турнир отменён', `${t.name}: ${reason}`);
+  await notifyParticipants(x, t, 'tournament_cancelled', 'Турнир отменён', `${t.name}: ${reason}`, told);
   return saved;
 }
 
 export type PostponeInput = { startsAt: string; endsAt: string | null; reason: unknown };
 
 /** «Перенести»: новые даты, причина. `startsAt` — время начала (ISO), `endsAt` — день окончания. */
-export async function postponeTournament(x: Exec, user: User, t: Tournament, input: PostponeInput): Promise<Tournament> {
+export async function postponeTournament(x: Exec, user: User, t: Tournament, input: PostponeInput, told = new Set<string>()): Promise<Tournament> {
   mustBeOpen(t, 'перенести');
   const reason = reasonOf(input.reason);
   const startDay = localDateOf(input.startsAt)!;
@@ -95,6 +97,6 @@ export async function postponeTournament(x: Exec, user: User, t: Tournament, inp
   if (published) details.push({ label: 'Версия', before: String(published.number - 1), after: String(published.number) });
   await audit(x, { actor: user, role: await logAs(x, user), action: 'tournament_postponed', object: { type: 'tournament', id: t.id, label: t.name }, details });
   const when = [day(startDay), day(input.endsAt)].filter(Boolean).join(' – ');
-  await notifyParticipants(x, t, 'tournament_postponed', 'Турнир перенесён', `${t.name}: новые даты ${when}. ${reason}`);
+  await notifyParticipants(x, t, 'tournament_postponed', 'Турнир перенесён', `${t.name}: новые даты ${when}. ${reason}`, told);
   return saved;
 }

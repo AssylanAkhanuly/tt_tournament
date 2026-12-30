@@ -14,6 +14,7 @@ import { pyInt, truthy } from '../http/py';
 import { applyTournament, revertTournament } from '../rating/services';
 import { sideNames } from './sides';
 import type { Tournament } from './admission';
+import { familyOf } from './events';
 import {
   advanceWinnerAndLoser, byRating, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, lockTournament, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
 } from './bracket';
@@ -182,11 +183,12 @@ function tableFrom(raw: unknown): number | null | Response {
 
 async function tableBusy(x: Exec, t: Tournament, table: number, except: { bracket?: number; group?: number }) {
   const busy = [IN_PROGRESS, SCORE_PROPOSED];
+  const ids = (await familyOf(x, t)).map((r) => r.id); // столы у разрядов общие ✳ 30.12.2026
   const b = await x.select({ id: matches.id }).from(matches).where(and(
-    eq(matches.tournamentId, t.id), eq(matches.tableNumber, table), inArray(matches.status, busy), except.bracket ? ne(matches.id, except.bracket) : undefined,
+    inArray(matches.tournamentId, ids), eq(matches.tableNumber, table), inArray(matches.status, busy), except.bracket ? ne(matches.id, except.bracket) : undefined,
   )).limit(1);
   const g = await x.select({ id: groupMatches.id }).from(groupMatches).innerJoin(groups, eq(groups.id, groupMatches.groupId)).where(and(
-    eq(groups.tournamentId, t.id), eq(groupMatches.tableNumber, table), inArray(groupMatches.status, busy), except.group ? ne(groupMatches.id, except.group) : undefined,
+    inArray(groups.tournamentId, ids), eq(groupMatches.tableNumber, table), inArray(groupMatches.status, busy), except.group ? ne(groupMatches.id, except.group) : undefined,
   )).limit(1);
   return b.length > 0 || g.length > 0;
 }

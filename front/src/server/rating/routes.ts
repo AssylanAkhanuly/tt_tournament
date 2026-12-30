@@ -28,6 +28,8 @@ import { COUNTRIES, regionsOfCountry } from './countries';
 import { ATHLETE_REGIONS } from './regions';
 import * as services from './services';
 import { entryWire, KIND_LABELS, profileWire } from './wire';
+import { eventLabel } from '@/shared/lib/events';
+import { familiesOf, kindOf, mainId } from '../tournaments/events';
 
 /* Ручки `/api/rating/` ✳ (перенос back/rating/views.py, 29.11.2026). Рейтинг открыт без входа (ТЗ §3):
    лист и карточка публичны. Править — председатель ГСК (п. 8.3, 22) и администратор федерации. */
@@ -442,7 +444,12 @@ export const protocolsRoute = chairman(async () => {
     .where(and(eq(tournaments.isRating, true), or(eq(tournaments.status, 'finished'), eq(tournaments.format, 'manual'))))
     .orderBy(desc(tournaments.startsAt), desc(tournaments.createdAt), desc(tournaments.id));
   const out = [];
-  for (const t of list) out.push(await protocolRow(x, t));
+  // У турнира несколько разрядов ✳ (30.12.2026) — в строке подписано, какой это.
+  const families = await familiesOf(x, list);
+  for (const t of list) {
+    const row = await protocolRow(x, t);
+    out.push(families.get(mainId(t))!.length > 1 ? { ...row, name: `${row.name} — ${eventLabel(kindOf(t))}` } : row);
+  }
   return json(out);
 });
 

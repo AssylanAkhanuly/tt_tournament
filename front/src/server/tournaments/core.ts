@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
 import {
@@ -12,6 +12,8 @@ import { hasRole, notAuthenticated, withLogin, withUser, type User } from '../au
 import { bool, choice, date, datetime, fields, int, nullable, present, text, uuid, decimal } from '../http/fields';
 import { isoDateTime, isUuid, json, localDateOf, noContent, notFound, readData, type FieldErrors } from '../http/drf';
 import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, seeded, type Tournament } from './admission';
+import { familyOf, isMain, kindOf, mainId, peopleCount, SHARED, shareWith, siblingsOf, wholeStatus } from './events';
+import { eventKey, eventLabel, eventOrder, eventsError, type EventKind } from '@/shared/lib/events';
 import { freshTournament } from './model';
 import { entriesOf, isSides } from './sides';
 import { DISCIPLINES } from '@/shared/lib/side';
@@ -46,10 +48,17 @@ export const listRoute = withUser(async (request, _ctx, user) => {
   const clubId = new URL(request.url).searchParams.get('club_id');
   const x = db();
   const rows = await x.select().from(tournaments)
-    .where(clubId ? eq(tournaments.clubId, /^[0-9a-f-]{36}$/i.test(clubId) ? clubId : '00000000-0000-0000-0000-000000000000') : undefined)
+    .where(and(isNull(tournaments.eventId), clubId ? eq(tournaments.clubId, /^[0-9a-f-]{36}$/i.test(clubId) ? clubId : '00000000-0000-0000-0000-000000000000') : undefined))
     .orderBy(desc(tournaments.createdAt), desc(tournaments.id));
-  return json(await serializeTournaments(x, await visible(x, viewerOf(request, user), rows), request, user));
+  return json(await asWhole(x, await serializeTournaments(x, await visible(x, viewerOf(request, user), rows), request, user)));
 });
+
+type Wire = Awaited<ReturnType<typeof serializeTournaments>>[number];
+/** Строка списка — турнир целиком ✳ (30.12.2026): состояние и число людей по всем разрядам. */
+const asWhole = (x: Exec, list: Wire[]) => Promise.all(list.map(async (t) => (t.events.length < 2 ? t : {
+  ...t, status: wholeStatus(t.events.map((e) => e.status)), participant_count: await peopleCount(x, t.events.map((e) => e.id)),
+  has_unpublished_changes: t.has_unpublished_changes === null ? null : t.has_unpublished_changes || t.events.some((e) => e.changed),
+})));
 
 /** Форматы турнира; «до двух поражений» ✳ (04.12.2026) — сетки книги федерации (ENGINE.md «Двойное выбывание»). */
 const FORMATS = ['single_elimination', 'groups', 'double_elimination', 'group_playoff', 'manual'];
@@ -60,6 +69,70 @@ const ARCHIVED_DETAIL = '«Группы и плей-офф» — только у
 /** Формат «Группы» — по протоколам федерации «Ш4» и «Ш6» (`groupSheet.ts`): группы по 4 или по 6. */
 const groupSizeError = (format: string, size: number) =>
   format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(size) ? 'Группы — по 4 или по 6 участников (протоколы федерации).' : null;
+
+const eventsFrom = (raw: unknown): EventKind[] =>
+  (Array.isArray(raw) ? raw : []).map((e) => ({ discipline: String(e?.discipline ?? ''), sex: String(e?.sex ?? '') }) as EventKind);
+/** Вид и пол разряда — в строку; в рейтинг идут только одиночные (Положение п. 14). */
+const kindFields = (e: EventKind) => ({ discipline: e.discipline, sex: e.sex, ...(e.discipline === 'singles' ? {} : { isRating: false }) });
+
+/** Ещё один разряд: общие сведения — с главной строки. */
+async function addEvent(tx: Exec, user: User, main: Tournament, e: EventKind) {
+  const common = Object.fromEntries(SHARED.map((k) => [k, main[k]])) as Partial<Tournament>;
+  const [row] = await tx.insert(tournaments).values(freshTournament({
+    ...common, name: main.name, clubId: main.clubId, createdById: user.id, eventId: main.id, ...kindFields(e),
+  })).returning();
+  const tables = await tx.select().from(tournamentsTournamenttable).where(eq(tournamentsTournamenttable.tournamentId, main.id));
+  if (tables.length) await tx.insert(tournamentsTournamenttable).values(tables.map((t) => ({ tournamentId: row.id, number: t.number, name: t.name, isActive: t.isActive })));
+  await auditTournament(tx, user, 'tournament_created', row);
+}
+
+/** Разряд пуст: не начат, не в расписании и никто не заявлен — его можно убрать или заменить другим. */
+const isBlank = async (x: Exec, t: Tournament) => t.status === 'open' && !(await hasStarted(x, t)) && t.scheduleStatus !== 'draft' && !(await locked(x, t));
+
+/** PUT /api/tournaments/<pk>/events/ {events: [{discipline, sex}]} — разряды турнира списком ✳ (30.12.2026): новых заводит,
+    лишние пустые убирает; правят те же, кто сведения. Главная строка остаётся всегда: убирают её разряд — она берёт другой. */
+export const eventsRoute = withLogin<PkCtx>(async (request, { params }, user) => {
+  const x = db();
+  const t = await tournamentRow(x, (await params).pk);
+  if (!t) return notFound();
+  if (!((await canManage(x, user, t)) || (await hasRole(user, 'gsk_chairman', 'federation_admin')))) return json({ detail: 'Нет прав.' }, { status: 403 });
+  const events = eventsFrom((await readData(request)).events).sort(eventOrder);
+  const invalid = eventsError(events);
+  if (invalid) return json({ detail: invalid }, { status: 400 });
+  const refusal = await x.transaction(async (raw) => {
+    const tx = raw as unknown as Exec;
+    await tx.select({ id: tournaments.id }).from(tournaments).where(eq(tournaments.id, mainId(t))).for('update');
+    const family = await familyOf(tx, t);
+    if (['finished', 'cancelled'].includes(wholeStatus(family.map((f) => f.status)))) return 'Турнир завершён или отменён.';
+    const wanted = new Set(events.map(eventKey));
+    const gone = family.filter((f) => !wanted.has(eventKey(kindOf(f))));
+    for (const f of gone) if (!(await isBlank(tx, f))) return `«${eventLabel(kindOf(f))}» не убрать: в нём уже есть заявки или расписание.`;
+    const fresh = events.filter((e) => !family.some((f) => eventKey(kindOf(f)) === eventKey(e)));
+    const main = family.find(isMain)!;
+    if (gone.includes(main)) {
+      let take = fresh.shift();
+      if (!take) {
+        const heirs = [];
+        for (const f of family) if (!gone.includes(f) && (await isBlank(tx, f))) heirs.push(f);
+        if (!heirs.length) return `«${eventLabel(kindOf(main))}» не убрать: в остальных разрядах уже есть заявки.`;
+        take = kindOf(heirs[0]);
+        gone.push(heirs[0]);
+      }
+      await tx.update(tournaments).set({ ...kindFields(take), gamesToWin: 3, ...(take.discipline === 'singles' && main.discipline !== 'singles' ? { isRating: true } : {}) }).where(eq(tournaments.id, main.id));
+    }
+    for (const f of gone) {
+      if (isMain(f)) continue;
+      await tx.delete(tournaments).where(eq(tournaments.id, f.id));
+      await auditTournament(tx, user, 'tournament_deleted', f);
+    }
+    for (const e of fresh) await addEvent(tx, user, main, e);
+    return null;
+  });
+  if (refusal) return json({ detail: refusal }, { status: 400 });
+  refreshLanding();
+  // Открытый разряд могли убрать — отвечаем главным.
+  return json(await serializeTournament(x, (await tournamentRow(x, t.id)) ?? (await tournamentRow(x, mainId(t)))!, request, user));
+});
 
 /** POST /api/tournaments/ — новый турнир; вид соревнования засевает условия допуска. */
 export const createRoute = withUser(async (request, _ctx, user) => {
@@ -83,6 +156,11 @@ export const createRoute = withUser(async (request, _ctx, user) => {
   if (v.value.format === ARCHIVED_FORMAT) return json({ format: [ARCHIVED_DETAIL] }, { status: 400 });
   const sizeError = v.value.format ? groupSizeError(v.value.format, v.value.group_size ?? 4) : null;
   if (sizeError) return json({ group_size: [sizeError] }, { status: 400 });
+  // Несколько разрядов сразу ✳ (30.12.2026): `events: [{discipline, sex}]`; одного `discipline` хватает, как прежде.
+  const events = data.events === undefined ? [{ discipline: (v.value.discipline ?? 'singles') as EventKind['discipline'], sex: '' as const }] : eventsFrom(data.events);
+  const eventsRefusal = eventsError(events);
+  if (eventsRefusal) return json({ events: [eventsRefusal] }, { status: 400 });
+  events.sort(eventOrder);
   let seed = {};
   if (v.value.template) {
     try {
@@ -104,8 +182,9 @@ export const createRoute = withUser(async (request, _ctx, user) => {
       ...(v.value.format ? { format: v.value.format } : {}), ...(v.value.group_size !== undefined ? { groupSize: v.value.group_size } : {}),
       ...seed,
       // Разряд ✳ (30.12.2026) выбирают при заведении, дальше он не меняется. В рейтинг идут только одиночные (Положение п. 14).
-      ...(v.value.discipline && v.value.discipline !== 'singles' ? { discipline: v.value.discipline, isRating: false } : {}),
+      ...kindFields(events[0]),
     })).returning();
+    for (const e of events.slice(1)) await addEvent(tx, user, created, e);
     // Столы турнира — из столов клуба.
     if (created.clubId) {
       const tables = await tx.select().from(clubsClubtable).where(and(eq(clubsClubtable.clubId, created.clubId), eq(clubsClubtable.isActive, true))).orderBy(asc(clubsClubtable.number));
@@ -122,7 +201,9 @@ export const myRoute = withLogin(async (request, _ctx, user) => {
   const x = db();
   const ids = (await entriesOf(x, user.id)).map((p) => p.tournamentId);
   const rows = ids.length ? await x.select().from(tournaments).where(inArray(tournaments.id, ids)).orderBy(desc(tournaments.createdAt), desc(tournaments.id)) : [];
-  return json(await serializeTournaments(x, await visible(x, user, rows), request, user));
+  // Играет в нескольких разрядах ✳ (30.12.2026) — турнир в списке один: главный разряд, если он в нём, иначе первый свой.
+  const one = rows.filter((t, _i, all) => isMain(t) || all.find((r) => mainId(r) === mainId(t) && !all.some((m) => m.id === mainId(t))) === t);
+  return json(await serializeTournaments(x, await visible(x, user, one), request, user));
 });
 
 /** GET /api/tournaments/<pk>/ — открыто всем, кроме черновика (его видят правящие и судьи). Не UUID —
@@ -151,10 +232,14 @@ export const publishRoute = withLogin<PkCtx>(async (request, { params }, user) =
     const note = (await readData(request)).note;
     await x.transaction(async (raw) => {
       const tx = raw as unknown as Exec;
-      const p = await publish(tx, t, user, note);
-      await auditTournament(tx, user, 'tournament_published', t, [
-        { label: 'Версия', before: p.number > 1 ? String(p.number - 1) : null, after: String(p.number) },
-      ]);
+      // Публикуется турнир целиком ✳ (30.12.2026): каждый разряд, у которого есть правка.
+      const changed = (await pendingFor(tx, user, await familyOf(tx, t))).map((r) => r.t);
+      for (const row of changed.length ? changed : [t]) {
+        const p = await publish(tx, row, user, note);
+        await auditTournament(tx, user, 'tournament_published', row, [
+          { label: 'Версия', before: p.number > 1 ? String(p.number - 1) : null, after: String(p.number) },
+        ]);
+      }
     });
   } catch (e) {
     if (e instanceof PublicationError) return json({ detail: e.message }, { status: 400 });
@@ -168,7 +253,12 @@ export const publishRoute = withLogin<PkCtx>(async (request, { params }, user) =
    версией, изменённые — следующей; каждая версия — своя строка журнала. `ids` — только эти из списка. */
 
 const pendingRows = async (x: Exec, user: User) => pendingFor(x, user, await x.select().from(tournaments).orderBy(asc(tournaments.startsAt), asc(tournaments.name)));
-const pendingWire = (list: Awaited<ReturnType<typeof pendingFor>>) => list.map(({ t, draft, changes }) => ({
+/** Строка — турнир, а не разряд ✳ (30.12.2026): изменения всех его разрядов вместе. */
+const pendingWire = (list: Awaited<ReturnType<typeof pendingFor>>) => [...new Map(list.map((r) => [mainId(r.t), r])).keys()].map((id) => {
+  const rows = list.filter((r) => mainId(r.t) === id);
+  const first = rows.find((r) => isMain(r.t)) ?? rows[0];
+  return { t: { ...first.t, id }, draft: rows.every((r) => r.draft), changes: [...new Map(rows.flatMap((r) => r.changes).map((c) => [c.field, c])).values()] };
+}).map(({ t, draft, changes }) => ({
   id: t.id, name: t.name, starts_at: isoDateTime(t.startsAt), draft, changes,
 }));
 
@@ -181,7 +271,7 @@ export const calendarPublishRoute = withLogin(async (request, _ctx, user) => {
   const x = db();
   const data = await readData(request);
   const only = Array.isArray(data.ids) ? new Set((data.ids as unknown[]).map(String)) : null;
-  const list = (await pendingRows(x, user)).filter(({ t }) => !only || only.has(t.id));
+  const list = (await pendingRows(x, user)).filter(({ t }) => !only || only.has(t.id) || only.has(mainId(t)));
   if (!list.length) return json({ detail: 'Публиковать нечего.' }, { status: 400 });
   await x.transaction(async (raw) => {
     const tx = raw as unknown as Exec;
@@ -192,7 +282,7 @@ export const calendarPublishRoute = withLogin(async (request, _ctx, user) => {
       ]);
     }
   });
-  return json({ published: list.length, pending: pendingWire(await pendingRows(x, user)) }, { status: 201 });
+  return json({ published: new Set(list.map(({ t }) => mainId(t))).size, pending: pendingWire(await pendingRows(x, user)) }, { status: 201 });
 });
 
 /** GET /api/tournaments/<pk>/publications/ — версии с изменениями; правящему — ещё и неопубликованное. */
@@ -275,6 +365,7 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
     else if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];
     else if (await hasStarted(x, t)) errors.format = ['Турнир уже начат — формат не меняется.'];
   }
+  if ('sex' in a && a.sex !== t.sex && (await siblingsOf(x, t)).some((r) => r.discipline === t.discipline && r.sex === a.sex)) errors.sex = ['Такой разряд в турнире уже есть.'];
   if (Object.keys(errors).length) return json(errors, { status: 400 });
 
   // Общие проверки (`validate`) — по значениям после правки.
@@ -301,7 +392,8 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   // Условия допуска заморожены первой заявкой.
   const changed: string[] = ADMISSION_FIELDS.filter((f) => f in a && JSON.stringify(a[f]) !== JSON.stringify((t as unknown as Record<string, unknown>)[CAMEL[f]]));
   if ('template' in a && (template?.id ?? null) !== t.templateId) changed.push('template');
-  if (changed.length && (await locked(x, t))) return json({ [changed[0]]: [LOCKED] }, { status: 400 });
+  const sharedChange = changed.some((f) => f === 'template' || (SHARED as readonly string[]).includes(CAMEL[f] as string));
+  if (changed.length && ((await locked(x, t)) || (sharedChange && (await Promise.all((await siblingsOf(x, t)).map((s) => locked(x, s)))).some(Boolean)))) return json({ [changed[0]]: [LOCKED] }, { status: 400 });
 
   const set: Partial<typeof tournaments.$inferInsert> = {};
   // Вид — засев только при смене: «Сведения» шлют его и без правки.
@@ -310,6 +402,7 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
   const saved = !Object.keys(set).length ? t : await x.transaction(async (raw) => {
     const tx = raw as unknown as Exec;
     const [row] = await tx.update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning();
+    await shareWith(tx, t, set as Partial<Tournament>);
     // «Сведения» шлют и неизменённые поля — в журнал идёт только то, что поменялось.
     const changes = tournamentChanges(t, row);
     if (changes.length) await auditTournament(tx, user, 'tournament_updated', row, changes);
@@ -334,14 +427,21 @@ export const deleteRoute = withLogin<PkCtx>(async (_request, { params }, user) =
 });
 
 /** Отмена и перенос — председатель ГСК и администратор федерации (`cancellation.ts`). */
-async function federationAction(request: Request, params: PkCtx['params'], user: User, run: (x: Exec, t: Tournament, data: Record<string, unknown>) => Promise<Tournament>) {
+async function federationAction(request: Request, params: PkCtx['params'], user: User, run: (x: Exec, t: Tournament, data: Record<string, unknown>, told: Set<string>) => Promise<Tournament>) {
   const x = db();
   const t = await tournamentRow(x, (await params).pk);
   if (!t) return notFound();
   if (!(await accessOf(x, user)).federation) return json({ detail: 'Отменить или перенести турнир может председатель ГСК или администратор федерации.' }, { status: 403 });
   const data = await readData(request);
   try {
-    const saved = await x.transaction((raw) => run(raw as unknown as Exec, t, data));
+    const saved = await x.transaction(async (raw) => {
+      const tx = raw as unknown as Exec;
+      const told = new Set<string>();
+      const own = await run(tx, t, data, told);
+      // Отменяют и переносят турнир целиком ✳ (30.12.2026): разряд, который уже сыгран или отменён, остаётся как есть.
+      for (const s of await siblingsOf(tx, t)) if (!['finished', 'cancelled'].includes(s.status) && !s.protocolClosedAt) await run(tx, s, data, told);
+      return own;
+    });
     refreshLanding();
     return json(await serializeTournament(x, saved, request, user));
   } catch (e) {
@@ -352,14 +452,14 @@ async function federationAction(request: Request, params: PkCtx['params'], user:
 
 /** POST /api/tournaments/<pk>/cancel/ `{reason}` — отменить. */
 export const cancelRoute = withLogin<PkCtx>(async (request, { params }, user) =>
-  federationAction(request, params, user, (x, t, data) => cancelTournament(x, user, t, data.reason)));
+  federationAction(request, params, user, (x, t, data, told) => cancelTournament(x, user, t, data.reason, told)));
 
 /** POST /api/tournaments/<pk>/postpone/ `{starts_at, ends_at, reason}` — перенести. */
 export const postponeRoute = withLogin<PkCtx>(async (request, { params }, user) =>
-  federationAction(request, params, user, async (x, t, data) => {
+  federationAction(request, params, user, async (x, t, data, told) => {
     const v = fields<{ starts_at: string; ends_at: string | null }>(data, { starts_at: datetime, ends_at: nullable(date) });
     if (!v.ok) throw new CancelError('Укажите новые даты.');
-    return postponeTournament(x, user, t, { startsAt: v.value.starts_at, endsAt: v.value.ends_at ?? null, reason: data.reason });
+    return postponeTournament(x, user, t, { startsAt: v.value.starts_at, endsAt: v.value.ends_at ?? null, reason: data.reason }, told);
   }));
 
 /** GET places/ — справочник регионов и городов. */

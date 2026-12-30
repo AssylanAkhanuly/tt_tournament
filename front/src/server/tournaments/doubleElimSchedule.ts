@@ -6,12 +6,13 @@ import type { Exec } from '../db/client';
 import { tournamentsMatch as matches } from '../db/schema';
 import { isoPy } from '../http/drf';
 import type { Tournament } from './admission';
-import { FINISHED, type MatchRow } from './bracket';
+import { type MatchRow } from './bracket';
 import { sectionLabel, sectionMatches } from './bracketGraph';
 import { generateSheetBracket } from './doubleElim';
 import { hasLowerBracket } from './doubleElimPlan';
-import { assignPlayoff, graphJobs } from './playoffPlan';
-import { aware, person, playSlots, tableReferees, type PlayDay } from './schedule';
+import { placeBeside, toPlay } from './eventSchedule';
+import { assignPlayoff } from './playoffPlan';
+import { allSlots, aware, BESIDE_FULL, person, playSlots, ScheduleError, tableReferees, type PlayDay } from './schedule';
 import { sideUsers, usersOf } from './sides';
 
 /* Сетка «до двух поражений» по расписанию ✳ (04.12.2026, ENGINE.md «Двойное выбывание» → «В продукте»; тесты —
@@ -22,21 +23,19 @@ import { sideUsers, usersOf } from './sides';
    сетки: матч нижней сетки раскладывается только после всех, кто его питает. Дальше — общий путь расписания:
    «На согласование», утверждение ГСК, турнир идёт, счёт ведёт судья стола (`scoring.ts`, номер отрицательный). */
 
-/** Матчи, которые будут сыграны: без проходов при заведении и без тех, где второго игрока не будет никогда. */
-const toPlay = (rows: MatchRow[]) =>
-  graphJobs(rows.map((m) => ({
-    id: m.id, round: m.roundNumber, players: [m.player1Id, m.player2Id],
-    winnerTo: m.winnerNextId ? ([m.winnerNextId, m.winnerNextSlot as 1 | 2] as [number, 1 | 2]) : null,
-    loserTo: m.loserNextId ? ([m.loserNextId, m.loserNextSlot as 1 | 2] as [number, 1 | 2]) : null,
-    finished: m.status === FINISHED, winnerId: m.winnerId,
-  })));
-
 /** Черновик: сетка федерации и время, стол, судья каждому матчу. Не влезает в игровые дни — ошибка с числами. */
 export async function buildDoubleSchedule(x: Exec, t: Tournament, players: string[], o: { tables: number; minutes: number; days: PlayDay[] }) {
   await generateSheetBracket(x, t, players, { autoTables: false });
   const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id));
   const jobs = toPlay(rows);
   const refs = t.noTableReferees ? [] : (await tableReferees(x, t)).map((r) => r.id);
+  // Другие разряды турнира уже стоят в расписании ✳ (30.12.2026) — раскладываем вокруг них.
+  const beside = await placeBeside(x, t, jobs, { starts: allSlots(o.days, o.minutes).map(aware), minutes: o.minutes, tables: o.tables, referees: refs });
+  if (beside === 'full') throw new ScheduleError(BESIDE_FULL);
+  if (beside) {
+    for (const [id, at, table, ref] of beside) await x.update(matches).set({ tableNumber: table, refereeId: ref, scheduledAt: at }).where(eq(matches.id, id));
+    return;
+  }
   const placed = assignPlayoff(jobs, o.tables, refs);
   if (!placed.length) return;
   const starts = playSlots(o.days, o.minutes, Math.max(...placed.map((p) => p[1])) + 1);

@@ -3,7 +3,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
-import { and, asc, count, desc, eq, ilike, inArray, max, ne, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, max, ne, or } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { siteAlbum, sitePhoto, siteVideo, tournamentsTournament } from '../db/schema';
@@ -78,7 +78,7 @@ export type TournamentPick = { id: string; name: string; startsOn: string | null
 
 /** Опубликованные турниры для выбора: новые первыми, поиск по названию (в опубликованном виде). */
 export async function tournamentPicks(x: Exec, q = ''): Promise<TournamentPick[]> {
-  const all = await x.select().from(tournamentsTournament).orderBy(desc(tournamentsTournament.startsAt), asc(tournamentsTournament.name));
+  const all = await x.select().from(tournamentsTournament).where(isNull(tournamentsTournament.eventId)).orderBy(desc(tournamentsTournament.startsAt), asc(tournamentsTournament.name));
   const pubs = await latestOf(x, all.map((t) => t.id));
   const needle = q.trim().toLowerCase();
   return all.flatMap((t) => {

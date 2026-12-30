@@ -77,6 +77,13 @@ export async function serializeUsers(users: User[], request?: Request) {
     db().select({ userId: playerRegistration.userId, status: playerRegistration.status }).from(playerRegistration)
       .where(inArray(playerRegistration.userId, ids)),
   ]);
+  // Роль турнира стоит на главной строке, а страницы — у каждого разряда ✳ (30.12.2026): в ответе она есть на каждый.
+  const scopes = [...new Set([...roles.values()].flat().filter((r) => r.scope === 'tournament' && r.scopeId).map((r) => r.scopeId!))];
+  const events = new Map<string, string[]>();
+  if (scopes.length) {
+    const rows = await db().select({ id: tournamentsTournament.id, main: tournamentsTournament.eventId }).from(tournamentsTournament).where(inArray(tournamentsTournament.eventId, scopes));
+    for (const r of rows) events.set(r.main!, [...(events.get(r.main!) ?? []), r.id]);
+  }
   const rating = new Map(profiles.map((p) => [p.userId, p.value]));
   const registration = new Map(registrations.map((r) => [r.userId, r.status]));
   return users.map((u) => ({
@@ -87,7 +94,7 @@ export async function serializeUsers(users: User[], request?: Request) {
     rating: rating.get(u.id) ?? null,
     is_staff: u.isStaff,
     // `region` ✳ (09.12.2026) — у ролей с областью «регион» (старший тренер, председатель коллегии): кабинет открывает свой регион.
-    roles: (roles.get(u.id) ?? []).map((r) => ({ kind: r.kind, label: roleLabel(r.kind), scope: r.scope, scope_id: r.scopeId, region: r.region })),
+    roles: (roles.get(u.id) ?? []).flatMap((r) => [r, ...(events.get(r.scopeId ?? '') ?? []).map((scopeId) => ({ ...r, scopeId }))]).map((r) => ({ kind: r.kind, label: roleLabel(r.kind), scope: r.scope, scope_id: r.scopeId, region: r.region })),
     club_ids_admin: clubs.filter((c) => c.userId === u.id).map((c) => String(c.clubId)),
     avatar: fileUrl(u.avatar, request),
     // Состояние регистрации спортсмена ✳ (20.12.2026): `pending` | `changes` | `confirmed`; заведён иначе — `null`.

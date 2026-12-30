@@ -16,7 +16,9 @@ import { hasLowerBracket, isSheetBracket } from '../tournaments/doubleElimPlan';
 import { placings } from '../tournaments/placings';
 import { playoffStatus } from '../tournaments/playoff';
 import { disciplineOf, entriesOf, isSides, sideUsers, type SideMember } from '../tournaments/sides';
+import type { EventKind } from '@/shared/lib/events';
 import type { Discipline } from '@/shared/lib/side';
+import { familyOf, kindOf, mainId } from '../tournaments/events';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
 import { serializeParticipants, tournamentRow } from '../tournaments/wire';
 import { inferCategory, type SiteCategory } from './calendarModel';
@@ -125,6 +127,8 @@ export type Competition = {
   sections: SectionMatch<{ id: string; name: string }>[];
   albums: CompetitionAlbum[];
   videos: CompetitionVideo[];
+  /** Разряды турнира ✳ (30.12.2026); один — пусто. */
+  events: (EventKind & { id: string })[];
 };
 
 /** Подпись круга плей-офф: последний — «Финал», перед ним — «Полуфинал», «1/4 финала»… `bracket` — это
@@ -209,7 +213,8 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
       player1: who(m.player1Id), player2: who(m.player2Id), player1Id: m.player1Id, player2Id: m.player2Id, score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
       finished: m.status === 'finished', live: m.status === 'in_progress', walkover: m.isWalkover,
     })),
-    ...bMatches.filter((m) => (m.player1Id || m.player2Id) && shown(m.status === 'finished')).map((m): CompetitionMatch => ({
+    // Проход без соперника — не матч ✳ (30.12.2026): в списке его нет, в сетке он виден.
+    ...bMatches.filter((m) => (m.player1Id || m.player2Id) && !(m.status === 'finished' && !(m.player1Id && m.player2Id)) && shown(m.status === 'finished')).map((m): CompetitionMatch => ({
       key: 'b' + m.id, stage: 'playoff', label: double ? `${sectionLabel(m, lower)} · № ${m.matchNumber}` : roundLabel(m.roundNumber, rounds, m.isConsolation, bracket),
       at: isoDateTime(m.scheduledAt), table: m.tableNumber,
       player1: who(m.player1Id), player2: who(m.player2Id), player1Id: m.player1Id, player2Id: m.player2Id, score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
@@ -256,12 +261,16 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
   }
   results.sort((a, b) => a.place - b.place || a.name.localeCompare(b.name, 'ru'));
   const [albums, videos] = await Promise.all([
-    x.select().from(siteAlbum).where(and(eq(siteAlbum.tournamentId, t.id), eq(siteAlbum.isPublished, true))).orderBy(desc(siteAlbum.eventOn), asc(siteAlbum.title)),
-    x.select().from(siteVideo).where(and(eq(siteVideo.tournamentId, t.id), eq(siteVideo.isPublished, true))).orderBy(desc(siteVideo.isLive), desc(siteVideo.publishedOn), asc(siteVideo.title)),
+    x.select().from(siteAlbum).where(and(eq(siteAlbum.tournamentId, mainId(live)), eq(siteAlbum.isPublished, true))).orderBy(desc(siteAlbum.eventOn), asc(siteAlbum.title)),
+    x.select().from(siteVideo).where(and(eq(siteVideo.tournamentId, mainId(live)), eq(siteVideo.isPublished, true))).orderBy(desc(siteVideo.isLive), desc(siteVideo.publishedOn), asc(siteVideo.title)),
   ]);
 
+  // Разряды турнира ✳ (30.12.2026): у каждого своя страница, здесь — переход между ними; неопубликованных гостю нет.
+  const family = await familyOf(x, live);
+  const open = family.length > 1 ? await latestOf(x, family.map((f) => f.id)) : null;
   const kinds = kindsOf(t);
   return {
+    events: open ? family.filter((f) => f.id === t.id || open.has(f.id)).map((f) => ({ id: f.id, ...kindOf(f) })) : [],
     id: t.id, name: t.name, description: t.description, startsOn: localDateOf(t.startsAt), endsOn: t.endsAt, region: t.region, city: t.city,
     venue: t.venue, status: live.status, category: t.category || null,
     siteCategory: inferCategory(t.name, t.category), kind: kind?.name ?? null, format: t.format, groupSize: t.groupSize,

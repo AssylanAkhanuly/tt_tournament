@@ -17,7 +17,8 @@ import { canCorrect } from './protocol';
 import { byRating, FINISHED, insertGroupMatch, LETTERS, PENDING, standardSeedOrder } from './bracket';
 import * as manual from './manualResults';
 import { playing } from './medical';
-import { sideUsers, usersOf, type SideUser } from './sides';
+import { placeBeside, takenByOthers } from './eventSchedule';
+import { sidePlayers, sideUsers, usersOf, type SideUser } from './sides';
 import { isChief, referees } from './roles';
 import { applyAbsence } from './standings';
 import { isSheetFormat, sheetPlan } from './doubleElimPlan';
@@ -34,6 +35,7 @@ export const FINAL = 'final';
 /** Формат «до двух поражений» ✳ (04.12.2026): расписание — сетка федерации, а не группы (`doubleElimSchedule.ts`). */
 
 export class ScheduleError extends Error {}
+export const BESIDE_FULL = 'Матчи не помещаются рядом с другими разрядами — добавьте день, часы или столы.';
 
 type GroupMatch = typeof groupMatches.$inferSelect;
 
@@ -266,6 +268,15 @@ async function timetable(x: Exec, tIn: Tournament) {
   const rows = await tournamentMatches(x, t).orderBy(asc(groupMatches.roundNumber), asc(groups.order), asc(groupMatches.matchNumber), asc(groupMatches.id));
   const refs = await tableReferees(x, t);
   if (!rows.length) return;
+  // Другие разряды турнира уже стоят в расписании ✳ (30.12.2026) — раскладываем вокруг них.
+  const beside = await placeBeside(x, t, rows.map(({ m }) => ({ key: m.id, players: [m.player1Id, m.player2Id], round: 0 })), {
+    starts: allSlots(daysOf(t.scheduleDays), t.scheduleMatchMinutes).map(aware), minutes: t.scheduleMatchMinutes, tables: t.scheduleTables, referees: t.noTableReferees ? [] : refs.map((r) => r.id),
+  });
+  if (beside === 'full') throw new ScheduleError(BESIDE_FULL);
+  if (beside) {
+    for (const [key, at, table, ref] of beside) await x.update(groupMatches).set({ tableNumber: table, refereeId: ref, scheduledAt: at }).where(eq(groupMatches.id, key));
+    return;
+  }
   const list = rows.map(({ m }) => [m.id, m.player1Id, m.player2Id] as [number, string, string]);
   const placed: [number, number, number, string | null][] = t.noTableReferees
     ? assignSlots(list, t.scheduleTables, [] as string[], { noReferees: true })
@@ -450,6 +461,15 @@ export async function editMatch(x: Exec, t: Tournament, matchIn: GroupMatch, o: 
   if (same.some((m) => players.has(m.player1Id) || players.has(m.player2Id))) throw new ScheduleError('У игрока в это время другой матч.');
   if ((match.refereeId !== null && players.has(match.refereeId)) || same.some((m) => match.refereeId === m.player1Id || match.refereeId === m.player2Id)) {
     throw new ScheduleError('Судья в это время играет сам.');
+  }
+  // То же — с матчами других разрядов ✳ (30.12.2026): столы, судьи и игроки у них общие.
+  if (match.scheduledAt) {
+    const start = Date.parse(match.scheduledAt);
+    const now = (await takenByOthers(x, t)).filter((o) => o.start < start + t.scheduleMatchMinutes * 60_000 && start < o.end);
+    const people = [...(await sidePlayers(x, t.id, [...players])).values()].flat();
+    if (match.tableNumber !== null && now.some((o) => o.table === match.tableNumber)) throw new ScheduleError('Этот стол в это время занят другим разрядом.');
+    if (now.some((o) => o.players.some((u) => people.includes(u)))) throw new ScheduleError('Игрок в это время может играть в другом разряде.');
+    if (match.refereeId !== null && now.some((o) => o.referee === match.refereeId || o.players.includes(match.refereeId!))) throw new ScheduleError('Судья в это время занят в другом разряде.');
   }
   await x.update(groupMatches).set({ refereeId: match.refereeId, tableNumber: match.tableNumber, scheduledAt: match.scheduledAt }).where(eq(groupMatches.id, match.id));
   await recall(x, t);

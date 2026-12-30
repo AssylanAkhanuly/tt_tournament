@@ -7,10 +7,12 @@ import { usersRole, usersUser } from '../db/schema';
 import type { User } from '../auth/session';
 import { hasRole } from '../auth/session';
 import { roleLabel } from '../users/service';
+import { scopeOf } from './events';
 
 /* Судейская коллегия турнира ✳ (перенос back/tournaments/roster.py, authority.py — 29.11.2026). Судья
    турнира — роль с областью «турнир» (`scope_id` — турнир). Должности по старшинству; у человека в
-   турнире одна должность; главный судья, заместитель, секретарь и врач — по одному. */
+   турнире одна должность; главный судья, заместитель, секретарь и врач — по одному. Разряды одного турнира ✳ (30.12.2026)
+   судит одна коллегия: роль стоит на главной строке (`events.ts`), и ищут её по ней. */
 
 export const POSITIONS = ['chief_referee', 'deputy_chief_referee', 'chief_secretary', 'referee', 'competition_doctor'];
 /** Судейские — без врача: на них подают заявку судьи. */
@@ -25,7 +27,7 @@ export type Referee = RoleRow & { user: User };
 /** Судьи турнира по старшинству должности, внутри — по имени. */
 export async function referees(x: Exec, tournamentId: string): Promise<Referee[]> {
   const rows = await x.select({ r: usersRole, u: usersUser }).from(usersRole).innerJoin(usersUser, eq(usersUser.id, usersRole.userId))
-    .where(and(inArray(usersRole.kind, POSITIONS), eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, tournamentId)))
+    .where(and(inArray(usersRole.kind, POSITIONS), eq(usersRole.scope, 'tournament'), eq(usersRole.scopeId, scopeOf(tournamentId))))
     .orderBy(asc(usersUser.name), asc(usersRole.id));
   return rows.map(({ r, u }) => ({ ...r, user: u }))
     .sort((a, b) => POSITIONS.indexOf(a.kind) - POSITIONS.indexOf(b.kind));

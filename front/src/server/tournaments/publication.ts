@@ -89,7 +89,7 @@ export async function accessOf(x: Exec, user: User | null) {
   const clubs = new Set((await x.select({ c: clubsClubadmin.clubId }).from(clubsClubadmin).where(eq(clubsClubadmin.userId, user.id))).map((r) => r.c));
   const federation = user.isStaff || roles.some((r) => r.kind === 'gsk_chairman' || r.kind === 'federation_admin');
   const chiefOf = new Set(roles.filter((r) => r.kind === 'chief_referee' && r.scope === 'tournament').map((r) => r.scopeId));
-  const edits = (t: Tournament) => federation || (!!t.clubId && clubs.has(t.clubId)) || chiefOf.has(t.id);
+  const edits = (t: Tournament) => federation || (!!t.clubId && clubs.has(t.clubId)) || chiefOf.has(t.eventId ?? t.id);
   // `federation` — может отменить и перенести турнир (TZ.md §4.3, `cancellation.ts`).
   // Черновик — только федерации ✳ (09.12.2026, решение владельца продукта: «никто, кроме ГСК и администратора, не видит
   // черновиков»; до того — всем правящим, 08.12.2026): администратор клуба и главный судья видят свой турнир с первой

@@ -31,6 +31,7 @@ import { canManage } from './core';
 import { entriesOf, insertSide, isSides, peopleOf, sideRefusal, sideUsers, type Side } from './sides';
 import { canSee, isFederation, isObserver, POSITIONS, positionLabel, REFEREE_POSITIONS, refereeRole, referees, SINGLE, type Referee } from './roles';
 import { serializeParticipants, serializeTournament, tournamentRow } from './wire';
+import { mainId, scopeOf, shareWith } from './events';
 import { PublicationError, publishedRow } from './publication';
 
 /* Состав турнира, приём заявок судей, заявки на участие и запись по ссылке ✳ (перенос back/tournaments:
@@ -106,7 +107,7 @@ export async function addRefereeRule(x: Exec, t: Tournament, user: User, positio
     if (holder) throw new RosterError(`«${positionLabel(holder.kind)}» уже назначен: ${holder.user.name}.`);
   }
   const [role] = await x.insert(usersRole).values({
-    id: randomUUID(), userId: user.id, kind: position, scope: 'tournament', scopeId: t.id, region: '', ageGroup: '', grantedById: null, createdAt: nowMicro(),
+    id: randomUUID(), userId: user.id, kind: position, scope: 'tournament', scopeId: mainId(t), region: '', ageGroup: '', grantedById: null, createdAt: nowMicro(),
   }).returning();
   return role;
 }
@@ -374,6 +375,7 @@ export const recruitmentRoute = (who: 'referee' | 'brigade' | 'player') => feder
     set[who === 'brigade' ? 'brigadeRecruitmentUntil' : RECRUITMENT_FIELDS[who][1]] = (until as string) || null;
   }
   const [saved] = Object.keys(set).length ? await db().update(tournaments).set(set).where(eq(tournaments.id, t.id)).returning() : [t];
+  await shareWith(db(), t, set);
   return json(await serializeTournament(db(), saved, request, user));
 });
 
@@ -389,7 +391,7 @@ export const refereeApplicationsRoute = withUser<PkCtx>(async (_request, { param
   const t = await loadTournament(params);
   if (!t) return notFound();
   const rows = await db().select({ a: applications, u: usersUser }).from(applications).innerJoin(usersUser, eq(usersUser.id, applications.userId))
-    .where(eq(applications.tournamentId, t.id)).orderBy(asc(applications.createdAt), asc(applications.id));
+    .where(eq(applications.tournamentId, mainId(t))).orderBy(asc(applications.createdAt), asc(applications.id));
   return json(rows.map(({ a, u }) => applicationWire(a, u)));
 });
 
@@ -402,7 +404,7 @@ const refereeOnly = (handler: (request: Request, t: Tournament, user: User) => P
   });
 
 const mine = async (t: Tournament, user: User) =>
-  (await db().select().from(applications).where(and(eq(applications.tournamentId, t.id), eq(applications.userId, user.id))))[0] ?? null;
+  (await db().select().from(applications).where(and(eq(applications.tournamentId, mainId(t)), eq(applications.userId, user.id))))[0] ?? null;
 
 export const myApplicationRoute = refereeOnly(async (_request, t, user) => {
   const a = await mine(t, user);
@@ -427,7 +429,7 @@ export const myApplicationPostRoute = refereeOnly(async (request, t, user) => {
   if (current?.status === 'pending') return bad('Заявка на этот турнир уже подана.');
   const [a] = current
     ? await db().update(applications).set({ positions, status: 'pending', position: '', decidedAt: null, decidedById: null }).where(eq(applications.id, current.id)).returning()
-    : await db().insert(applications).values({ id: randomUUID(), tournamentId: t.id, userId: user.id, positions, status: 'pending', position: '', createdAt: nowMicro(), decidedAt: null, decidedById: null }).returning();
+    : await db().insert(applications).values({ id: randomUUID(), tournamentId: mainId(t), userId: user.id, positions, status: 'pending', position: '', createdAt: nowMicro(), decidedAt: null, decidedById: null }).returning();
   return json(applicationWire(a, user), { status: 201 });
 });
 
@@ -445,7 +447,7 @@ export const applicationDecisionRoute = (decision: 'accept' | 'reject') =>
     const { pk, applicationId } = await params;
     if (!isUuid(pk) || !isUuid(applicationId)) return notFound();
     const [row] = await db().select({ a: applications, u: usersUser }).from(applications).innerJoin(usersUser, eq(usersUser.id, applications.userId))
-      .where(and(eq(applications.id, applicationId), eq(applications.tournamentId, pk)));
+      .where(and(eq(applications.id, applicationId), eq(applications.tournamentId, scopeOf(pk))));
     if (!row) return notFound();
     if (row.a.status !== 'pending') return bad('По заявке уже есть решение.');
     let saved: AppRow;
