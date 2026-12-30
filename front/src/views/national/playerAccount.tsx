@@ -267,7 +267,7 @@ export function PlayerSettings() {
 }
 
 /** Подпись вкладки на выбранном языке; адрес — ключ, подпись `label` остаётся русской (по ней оболочка ищет выбранную). */
-const TAB_KEY: Record<string, string> = { '/player/home': 'tab_home', '/player/played': 'tab_tournaments', '/player/news': 'tab_news', '/player/fees': 'tab_fees' };
+const TAB_KEY: Record<string, string> = { '/player/home': 'tab_home', '/player/played': 'tab_tournaments', '/player/league': 'tab_league', '/player/news': 'tab_news', '/player/fees': 'tab_fees' };
 
 /** Оболочка кабинета спортсмена для `/menu` ✳ (13.12.2026): её же надевает `PlayerShell`, и `/menu` после перезагрузки
  *  собирает ту же голову и строки (`views/menu/shells.tsx`). */

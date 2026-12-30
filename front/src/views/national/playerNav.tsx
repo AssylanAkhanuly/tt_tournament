@@ -10,7 +10,7 @@
    матч“») — из меню убраны: свой матч теперь на странице турнира (`widgets/player-tournament`, карточка на
    фото зала); страницы `/player/match` и `/player/analytics` остались по адресу. */
 
-import { House, Newspaper, PenLine, Trophy } from 'lucide-react';
+import { House, Newspaper, PenLine, Trophy, Users } from 'lucide-react';
 
 import { HeroLink } from '@/shared/ui/HeroLink';
 import type { RoleNavItem } from '@/views/workspace';
@@ -22,13 +22,15 @@ const FULL_PLAYER_NAV: RoleNavItem[] = [
   { label: 'Главная', href: '/player/home', icon: <House size={16} /> },
   // Свои турниры ✳ (13.12.2026, просьба владельца продукта: «во вкладки», вид — образец «Matches»).
   { label: 'Турниры', href: '/player/played', icon: <Trophy size={16} /> },
+  // Свои команды Евразийской лиги ✳ (30.12.2026, просьба владельца продукта): туры и расписание встреч.
+  { label: 'Лига', href: '/player/league', icon: <Users size={16} /> },
   // Новости ✳ (13.12.2026, просьба владельца продукта; образец «Trending News»): лента сайта карточками.
   { label: 'Новости', href: '/player/news', icon: <Newspaper size={16} /> },
   // Взносы ✳ (08.12.2026, роль 2 и flows/14 Э14.7; FEES.md) — не в сайдбаре ✳ 16.12.2026 (просьба владельца продукта): строкой
   // группы «Аккаунт» меню под карточкой человека и «Меню» телефона (`useProfileGroups`).
 ];
 
-/** В MVP — «Главная» и «Турниры» ✳ 21.12.2026: новости скрыты. */
+/** В MVP — «Главная», «Турниры» и «Лига» ✳ 30.12.2026: новости скрыты. */
 export const PLAYER_NAV = mvpOnly(FULL_PLAYER_NAV, (n) => n.label !== 'Новости');
 
 /** Свой профиль — пункт «Профиль» в меню человека. */

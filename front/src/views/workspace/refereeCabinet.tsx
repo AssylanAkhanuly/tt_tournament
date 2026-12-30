@@ -4,7 +4,7 @@
    турнир открывается из календаря сразу работой своей роли (`refereeTournamentHref`), обе роли — одними вкладками.
    Врач соревнований — отдельная роль со своим кабинетом `/medic` ✳ 17.12.2026 (решение владельца продукта). */
 
-import { CalendarDays, ClipboardCheck, FileText } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, FileText, Trophy } from 'lucide-react';
 
 import type { RoleNavItem } from './RoleShell';
 import { mvpOnly } from '@/shared/config/mvp';
@@ -12,17 +12,19 @@ import { mvpOnly } from '@/shared/config/mvp';
 /** Разделы кабинета. Новый раздел — строка здесь. */
 const FULL_REFEREE_NAV: RoleNavItem[] = [
   // В меню — только календарь, аттестация и документы ✳ 17.12.2026 (просьба владельца продукта). Главная (`/referee`,
-  // матч стола и назначения), рейтинг судей, журнал начислений, история судейства и `/referee/league` остались по адресу;
+  // матч стола и назначения), рейтинг судей, журнал начислений и история судейства остались по адресу;
   // на журнал и историю ведут плитки своего профиля.
   // Календарь турниров — подать заявку на судейство ✳ (08.12.2026): «Подробнее» ведёт на страницу турнира кабинета судьи.
   { label: 'Календарь', href: '/referee/calendar', icon: <CalendarDays size={16} /> },
+  // Встречи Евразийской лиги за столом и туры, где он главный судья ✳ (30.12.2026, просьба владельца продукта).
+  { label: 'Лига', href: '/referee/league', icon: <Trophy size={16} /> },
   // Онлайн-аттестация ✳ (08.12.2026, flows/00j Э0.14; REFEREES.md «Аттестация»).
   { label: 'Аттестация', href: '/referee/attestation', icon: <ClipboardCheck size={16} /> },
   { label: 'Документы', href: '/referee/documents', icon: <FileText size={16} /> },
 ];
 
-/** В MVP — только «Календарь» ✳ 21.12.2026: аттестация и документы скрыты. */
-export const REFEREE_NAV = mvpOnly(FULL_REFEREE_NAV, (n) => n.label === 'Календарь');
+/** В MVP — «Календарь» и «Лига» ✳ 30.12.2026: аттестация и документы скрыты. */
+export const REFEREE_NAV = mvpOnly(FULL_REFEREE_NAV, (n) => n.label === 'Календарь' || n.label === 'Лига');
 
 /** Своя карточка судьи (Э0.8) — пункт «Профиль» в меню человека ✳ (30.11.2026), как у спортсмена. */
 export const REFEREE_PROFILE = '/referee/profile';
