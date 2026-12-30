@@ -8,7 +8,7 @@ import { themeStyle, THEMES } from './themes';
 export function AuthTop() {
   return (
     <div className="shrink-0" style={themeStyle(THEMES[0])}>
-      <CourtHeader />
+      <CourtHeader bare />
     </div>
   );
 }

@@ -14,8 +14,9 @@ import { useState, type Key } from 'react';
 
 import { QttLogoAnimated } from '../QttLogoAnimated';
 import { isActive, SITE_NAV } from '../siteNav';
-import { IconClose, IconMenu, IconUser } from './courtIcons';
+import { IconUser } from './courtIcons';
 import { currentLink, MARKED, MENUS, NAV, type MarkedLink } from './nav';
+import { PhoneMenu } from './PhoneMenu';
 
 /** Крупнее — там, где хватает ширины ✳ 28.12.2026 (просьба владельца продукта: «шапку больше»). */
 const BIG = 'xl:h-13 xl:px-5 xl:text-[1.0625rem]';
@@ -28,27 +29,6 @@ function here(href: string, path: string): boolean {
 
 const OFF = 'text-sky-950 hover:bg-sky-950 hover:text-white';
 const ON = 'bg-sky-950 text-white';
-
-function PhoneMenu({ path }: { path: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover isOpen={open} onOpenChange={setOpen}>
-      <Popover.Trigger aria-label="Разделы" className={`flex size-10 cursor-pointer items-center justify-center rounded-[0.75rem] p-0 transition-colors duration-300 lg:hidden ${OFF}`} data-testid="site-menu">
-        {open ? <IconClose /> : <IconMenu />}
-      </Popover.Trigger>
-      <Popover.Content placement="bottom end" offset={10} className="max-h-[80vh] min-w-72 overflow-y-auto rounded-[1.125rem] bg-white text-sky-950">
-        <Popover.Dialog className="flex flex-col p-2" aria-label="Разделы сайта">
-          {NAV.map(([href, label]) => MENUS[href] ? (
-            <div key={href} className="flex flex-col">
-              <span className="px-4 pt-3 pb-1 text-[0.8125rem] font-medium text-sky-950/55">{label}</span>
-              {MENUS[href].map(([to, name]) => <Link key={to} href={to} onClick={() => setOpen(false)} aria-current={currentLink(MENUS[href].map(([h]) => h), path) === to ? 'page' : undefined} className="rounded-[0.75rem] px-4 py-2.5 text-[1rem] font-medium transition-colors hover:bg-neutral-100 aria-[current=page]:bg-sky-950 aria-[current=page]:text-white">{name}</Link>)}
-            </div>
-          ) : <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={here(href, path) ? 'page' : undefined} className="rounded-[0.75rem] px-4 py-3 text-[1.0625rem] font-medium transition-colors hover:bg-neutral-100 aria-[current=page]:bg-sky-950 aria-[current=page]:text-white">{label}</Link>)}
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
-  );
-}
 
 const ITEM = 'rounded-[0.75rem] px-3 py-2.5 text-[0.9375rem] font-medium transition-colors hover:bg-neutral-100 aria-[current=page]:bg-sky-950 aria-[current=page]:text-white';
 
@@ -121,14 +101,15 @@ function MarkedMenu({ label, nodes, className, align = 'start', current }: { lab
   );
 }
 
-export function CourtHeader() {
+/** `bare` — вход и регистрация ✳ 31.12.2026 (просьба владельца продукта): на телефоне полосы нет, знак по центру, справа только меню. */
+export function CourtHeader({ bare = false }: { bare?: boolean }) {
   const path = usePathname() ?? '/';
   return (
     // Место под закреплённой полосой занимает сам `header`: страница начинается под ней.
-    <header data-site="" className="h-14 shrink-0 xl:h-18" data-testid="site-header">
-      <nav aria-label="Разделы сайта" className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-sky-950/10 bg-white px-2 md:px-6 xl:h-18 xl:px-8">
-        <Link href="/" aria-label="На главную" className="mr-auto shrink-0 rounded-[0.75rem] px-3 py-1 outline-offset-2 outline-sky-950 focus-visible:outline-2 lg:mr-2 xl:mr-6" data-testid="site-home">
-          <span className="block" data-logo-target><QttLogoAnimated light className="block h-8 w-auto text-sky-950 xl:h-11" /></span>
+    <header data-site="" className={'h-14 shrink-0 xl:h-18' + (bare ? ' max-md:h-20' : '')} data-testid="site-header">
+      <nav aria-label="Разделы сайта" className={'inset-x-0 top-0 z-40 flex h-14 items-center gap-1 bg-white px-2 md:px-6 xl:h-18 xl:px-8 ' + (bare ? 'max-md:relative max-md:h-20 max-md:justify-end md:fixed md:border-b md:border-sky-950/10' : 'fixed border-b border-sky-950/10')}>
+        <Link href="/" aria-label="На главную" className={'shrink-0 rounded-[0.75rem] px-3 py-1 outline-offset-2 outline-sky-950 focus-visible:outline-2 lg:mr-2 xl:mr-6 ' + (bare ? 'max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2 md:mr-auto' : 'mr-auto')} data-testid="site-home">
+          <span className="block" data-logo-target><QttLogoAnimated light className={'block w-auto text-sky-950 xl:h-11 ' + (bare ? 'h-8 max-md:h-11' : 'h-8')} /></span>
         </Link>
         <span className="hidden flex-1 items-center justify-end gap-1 lg:mr-2 lg:flex xl:mr-3 xl:gap-2">
           {NAV.map(([href, label], i) => {
@@ -141,11 +122,11 @@ export function CourtHeader() {
               : <Link key={href} href={href} aria-current={here(href, path) ? 'page' : undefined} className={cls}>{label}</Link>;
           })}
         </span>
-        <Link href="/login" data-testid="site-login" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[0.75rem] bg-sky-950 pr-5 pl-4 text-[0.875rem] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 xl:h-13 xl:pr-6 xl:text-[1.0625rem]">
+        <Link href="/login" data-testid="site-login" className={(bare ? 'max-md:hidden ' : '') + 'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[0.75rem] bg-sky-950 pr-5 pl-4 text-[0.875rem] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 xl:h-13 xl:pr-6 xl:text-[1.0625rem]'}>
           <IconUser className="size-4.5" />
           Войти
         </Link>
-        <PhoneMenu path={path} />
+        <PhoneMenu bare={bare} />
       </nav>
     </header>
   );

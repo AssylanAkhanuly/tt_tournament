@@ -81,7 +81,12 @@ test.describe('телефон', () => {
     await expect(page.getByTestId('preview-news')).toBeAttached();
     await page.getByTestId('site-menu').click();
     const menu = page.getByRole('dialog', { name: 'Разделы сайта' });
-    await expect(menu.getByRole('link')).toHaveText([
+    // Разделы — строками, подпункты — под своим разделом.
+    await expect(menu.getByTestId('site-menu-section')).toHaveText(['Федерация', 'Новости', 'Соревнования', 'Спортсмены', 'Рейтинг']);
+    await expect(menu.getByRole('link', { name: 'Документы' })).toBeHidden();
+    await menu.getByTestId('site-menu-section').first().click();
+    await expect(menu.getByRole('link', { name: 'Документы' })).toBeVisible();
+    await expect(menu.locator('nav a')).toHaveText([
       'История / О нас', 'Руководство', 'Документы', 'Контактная информация',
       'Статьи', 'Обзоры и видео', 'Фотогалерея',
       'Календарь соревнований', 'Евразийская лига настольного тенниса',

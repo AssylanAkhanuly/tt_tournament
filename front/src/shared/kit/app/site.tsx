@@ -21,7 +21,8 @@ export const AUTH_FOOT = (
 /** Титульная страница: вход, регистрация, приглашение. ✳ 21.12.2026 (просьба владельца продукта: «пополам: слева знак, как
     раньше, справа форма; одной рамкой, с прежней шапкой»): одна скруглённая рамка на песочном, левая половина тёмно-синяя со
     знаком и названием федерации, правая белая с формой; над рамкой — шапка сайта (`header`: кит сайта не знает, её
-    отдаёт экран). На телефоне с шапкой синей половины нет: знак уже в шапке. Окраски формы судьи нет ✳ 21.12.2026. */
+    отдаёт экран). На телефоне с шапкой синей половины нет: знак уже в шапке; рамки и
+    полей вокруг тоже нет ✳ 31.12.2026 (просьба владельца продукта) — форма на белой странице, она и прокручивается. Окраски формы судьи нет ✳ 21.12.2026. */
 export function AuthScreen({
   wide,
   header,
@@ -35,9 +36,9 @@ export function AuthScreen({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-(--bg,var(--color-qtt-sand)) text-sky-950">
+    <div className="flex min-h-0 flex-1 flex-col bg-(--bg,var(--color-qtt-sand)) text-sky-950 max-md:overflow-y-auto max-md:bg-white">
       {header}
-      <div className="relative m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.375rem] bg-white md:m-3 md:flex-row md:rounded-[1.75rem]">
+      <div className="relative flex flex-1 flex-col bg-white max-md:shrink-0 md:m-3 md:min-h-0 md:flex-row md:overflow-hidden md:rounded-[1.75rem]">
         <div className={'relative isolate flex shrink-0 flex-col items-center justify-center gap-8 bg-sky-950 px-10 text-white md:w-1/2 md:py-10 ' + (header ? 'max-md:hidden' : 'max-md:py-7')} data-testid="auth-brand">
           {/* Прежний узор — осколки и казахские орнаменты ✳ 21.12.2026 (просьба владельца продукта: «узор, что был»). */}
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[url('/landing/pattern.svg')] bg-[length:140%_auto] bg-center bg-repeat opacity-[0.13] max-md:bg-[length:180%_auto]" />
@@ -48,7 +49,7 @@ export function AuthScreen({
           </p>
         </div>
         <div
-          className={'flex min-h-0 flex-1 flex-col items-center overflow-auto px-5 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] max-md:justify-start md:px-10 md:py-10'}
+          className={'flex flex-1 flex-col items-center px-5 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] max-md:shrink-0 md:min-h-0 md:overflow-auto md:px-10 md:py-10'}
           data-testid="auth-form"
         >
           <div className={'my-auto w-full [&_.text-2xl]:text-center [&_.text-2xl]:text-[1.875rem] [&_.text-2xl]:leading-[1.1] [&_.text-2xl]:font-medium [&_.text-2xl]:tracking-[-0.045em] md:[&_.text-2xl]:text-[2.5rem] ' + (wide ? 'max-w-[37.5rem]' : 'max-w-[27.5rem]')}>{children}</div>
