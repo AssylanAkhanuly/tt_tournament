@@ -201,6 +201,8 @@ export function AppShell({
   // Телефон: виды текущего раздела (подпункты сайдбара) — над содержимым.
   const phoneViews = nav.find((n) => n.label === active)?.children;
   const tabBar = narrow && !phoneBare;
+  // Телефон, страница раздела («назад» и заголовок без вкладок): шапка тёмно-синяя, цвета бренда ✳ 31.12.2026 (просьба владельца продукта).
+  const brandHead = narrow && !!back && !tabs?.length && !canvas;
   // Панель вкладок — не больше четырёх ✳ (23.11.2026, решения владельца продукта):
   // главные разделы (до трёх) и «Меню»; второстепенные (`secondary`) и лишние — в «Меню».
   const tabs3 = nav.filter((n) => !n.secondary).slice(0, 3);
@@ -529,7 +531,7 @@ export function AppShell({
               className={
                 'group/head shrink-0 px-6 pt-5 max-md:px-4 max-md:pt-3 ' +
                 (canvas || floating ? 'pointer-events-none absolute inset-x-0 top-0 z-30 pb-2 [&_button]:pointer-events-auto ' : 'relative ') +
-                (tabs.length ? (inlineTabs ? 'pb-4' : '') : canvas ? '' : 'border-b border-shell-line pb-4')
+                (tabs.length ? (inlineTabs ? 'pb-4' : '') : canvas ? '' : brandHead ? 'bg-sky-950 pb-3 text-white' : 'border-b border-shell-line pb-4')
               }
               data-testid="page-header"
             >
@@ -542,7 +544,7 @@ export function AppShell({
                     size="sm"
                     variant="ghost"
                     aria-label={back.label}
-                    className="shrink-0 rounded-xl"
+                    className={'shrink-0 rounded-xl' + (brandHead ? ' text-white hover:bg-white/10' : '')}
                     onPress={back.onPress}
                     data-testid="page-back"
                   >
@@ -553,7 +555,7 @@ export function AppShell({
                 {inlineTabs ? (
                   <div className="flex min-w-0 flex-1 justify-center">{tabsNav}</div>
                 ) : (
-                  <h1 className="min-h-9 truncate text-[26px] leading-9 font-semibold tracking-tight max-md:text-[20px]" data-testid="page-title">
+                  <h1 className={'min-h-9 truncate text-[26px] leading-9 font-semibold tracking-tight max-md:text-[20px]' + (brandHead ? ' text-white' : '')} data-testid="page-title">
                     {heading}
                   </h1>
                 )}
@@ -841,18 +843,19 @@ export function AppShell({
     (`extra`, отдельным рядом: у спортсмена — рейтинг, матчи, победы); метки роли нет, обёрток-карточек нет, разделители
     строк — во всю ширину (13.12.2026). */
 const ROW = 'flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px]';
-/* Группа строк «Меню» — белой карточкой, подпись над ней серая: одинаково у всех групп ✳ 31.12.2026 (замечание владельца продукта: цвета). */
-const GROUP = 'mx-3 overflow-hidden rounded-3xl glass divide-y divide-shell-line';
+/* Группа строк «Меню» ✳ 31.12.2026 (просьба владельца продукта: «на телефоне не оборачивать, а разделять чертой»): строки от края до края,
+   черта видна и на песочном; подпись над группой серая — одинаково у всех. */
+export const GROUP = 'divide-y divide-sky-950/12 border-y border-sky-950/12';
 const GROUP_TITLE = 'px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-muted uppercase';
 
 /** Строки-ссылки на «Меню» тем же видом, что «Разделы»: значок, подпись, стрелка, разделители во всю ширину ✳ (13.12.2026). */
-export function AccountLinks({ title, items, plain }: { title?: string; /** Без карточки — строки прямо на странице ✳ 31.12.2026 (страница турнира спортсмена). */ plain?: boolean; items: { label: string; href: string; icon: ReactNode }[] }) {
+export function AccountLinks({ title, items, }: { title?: string; items: { label: string; href: string; icon: ReactNode }[] }) {
   if (!items.length) return null;
   return (
     // Каждая группа — своим контейнером над узором ✳ 16.12.2026 (просьба владельца продукта).
     <section>
       {title && <p className={GROUP_TITLE}>{title}</p>}
-      <div className={plain ? 'divide-y divide-shell-line' : GROUP}>
+      <div className={GROUP}>
         {items.map((item) => (
           <Link key={item.href} href={item.href} className={ROW} data-testid="account-link">
             <span className="text-shell-muted [&_svg]:size-[18px]">{item.icon}</span>
@@ -897,7 +900,7 @@ function AccountPage({ more, active, onNavigate, person, roles, role, onSwitchRo
   const { t } = useTranslation();
   const row = ROW;
   return (
-    // Баннер — во всю ширину; группы строк — белыми карточками (`GROUP`) ✳ 31.12.2026.
+    // Баннер — во всю ширину; группы строк — с чертой, без карточек (`GROUP`) ✳ 31.12.2026.
     // Прокручивает сама ✳ (13.12.2026): у `bleed` рамка не прокручивается, прокрутка — у первого ребёнка; запас снизу — под панель вкладок.
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-28 [&>*]:shrink-0" data-testid="account-page">
       <div data-testid="account-card">

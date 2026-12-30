@@ -3,8 +3,8 @@
 /* Турнир в кабинете спортсмена ✳ (30.11.2026, образец — Deuce; ✳ 31.12.2026, просьба владельца продукта: «вместо вкладок —
    меню, как в профиле; расписание, результаты, сетка, информация — отдельными страницами»).
 
-   - `PlayerTournament` — фото, название с датой и местом, вызов на стол и меню разделов строками, как в профиле, но
-     без карточки (`AccountLinks plain`); заявка — полосой внизу (`SelfApplicationBar` в `PlayerTournamentView`).
+   - `PlayerTournament` — фото, название с датой и местом, вызов на стол и меню разделов строками, как в профиле
+     (`AccountLinks`); заявка — полосой внизу (`SelfApplicationBar` в `PlayerTournamentView`).
    - `PlayerTournamentPart` — один раздел своей страницей: `/player/tournaments/<id>/<раздел>` (`TOURNAMENT_PARTS`).
      «Расписание» — дни капсулами, «Все · Мои», «Утро · День · Вечер», матчи на линии времени. «Результаты» — итоговые
      места, а пока их нет — сыгранные матчи.
@@ -25,7 +25,9 @@ import { AccountLinks } from '@/widgets/app-shell';
 import { SiteBracket } from '@/widgets/bracket/SiteBracket';
 import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, EventSwitch, tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type Competition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
-const CARD = 'rounded-3xl glass';
+/* На телефоне обёрток нет — строки прямо на странице, между ними черта ✳ 31.12.2026 (просьба владельца продукта). */
+const CARD = 'md:rounded-3xl md:bg-(--glass-fill) md:px-4 md:py-1 md:shadow-[var(--glass-shadow)]';
+const LINE = 'border-sky-950/12';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -46,13 +48,13 @@ function MatchRow({ m, me, last, sexOf }: { m: CompetitionMatch; me: string; las
   const mine = mine1 || mine2;
   const surname = (n: string | null) => (n ?? 'Определится').split(' ')[0];
   return (
-    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3" data-testid="player-schedule-match" data-mine={mine || undefined} data-finished={m.finished || undefined}>
+    <li className={'grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 max-md:border-b max-md:last:border-b-0 ' + LINE} data-testid="player-schedule-match" data-mine={mine || undefined} data-finished={m.finished || undefined}>
       <div className="flex flex-col items-center pt-3">
         <span className="text-[15px] leading-none font-semibold tabular-nums text-neutral-900">{m.at ? time(m.at) : '—'}</span>
         {m.table && <span className="mt-1 text-[11px] text-neutral-500">стол {m.table}</span>}
-        {!last && <span className="mt-2 w-px flex-1 bg-neutral-200" />}
+        {!last && <span className="mt-2 w-px flex-1 bg-neutral-200 max-md:hidden" />}
       </div>
-      <div className={'mb-2 flex flex-col gap-2 rounded-[20px] bg-shell-page px-4 py-3 shadow-[0_1px_2px_rgb(16_24_40_/_.06),0_6px_16px_-10px_rgb(16_24_40_/_.15)] ' + (mine ? 'ring-1 ring-brand-300' : '')}>
+      <div className={'flex flex-col gap-2 py-3 md:mb-2 md:rounded-[20px] md:bg-shell-page md:px-4 md:shadow-[0_1px_2px_rgb(16_24_40_/_.06),0_6px_16px_-10px_rgb(16_24_40_/_.15)] ' + (mine ? 'md:ring-1 md:ring-brand-300' : '')}>
         <div className="min-w-0">
           <p className={'m-0 truncate text-[15px] font-semibold ' + (mine ? 'text-brand-700' : 'text-neutral-900')}>
             {surname(m.player1)} — {surname(m.player2)}
@@ -67,7 +69,7 @@ function MatchRow({ m, me, last, sexOf }: { m: CompetitionMatch; me: string; las
             </span>
           </span>
           {m.finished ? (
-            <span className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-[12.5px] font-semibold tabular-nums text-neutral-800">
+            <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12.5px] font-semibold tabular-nums md:bg-neutral-100 text-neutral-800">
               {m.walkover ? 'Неявка' : `${m.score1 ?? '–'} : ${m.score2 ?? '–'}`}
             </span>
           ) : (
@@ -112,7 +114,7 @@ function Schedule({ matches, me, sexOf }: { matches: CompetitionMatch[]; me: str
 
   if (!matches.length) {
     return (
-      <p className={CARD + ' m-0 py-10 text-center text-[13px] text-neutral-500'} data-testid="player-schedule-empty">
+      <p className="m-0 py-10 text-center text-[14px] text-neutral-500" data-testid="player-schedule-empty">
         Расписания пока нет
       </p>
     );
@@ -162,7 +164,7 @@ function Schedule({ matches, me, sexOf }: { matches: CompetitionMatch[]; me: str
         ))}
       </div>
       {!sections.length ? (
-        <p className={CARD + ' m-0 py-10 text-center text-[13px] text-neutral-500'}>{only === 'mine' ? 'Моих матчей нет' : 'В этот день матчей нет'}</p>
+        <p className="m-0 py-10 text-center text-[14px] text-neutral-500">{only === 'mine' ? 'Моих матчей нет' : 'В этот день матчей нет'}</p>
       ) : (
         sections.map((s) => (
           <div key={s.key} className="flex flex-col gap-2" data-testid="player-schedule-group">
@@ -190,19 +192,19 @@ function Schedule({ matches, me, sexOf }: { matches: CompetitionMatch[]; me: str
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-neutral-100 py-3.5 last:border-b-0" data-testid="player-fact">
+    <div className={'flex items-baseline justify-between gap-4 border-b py-3.5 last:border-b-0 ' + LINE} data-testid="player-fact">
       <dt className="shrink-0 text-[14px] text-neutral-500">{label}</dt>
       <dd className="m-0 text-right text-[14.5px] font-medium text-neutral-900">{value}</dd>
     </div>
   );
 }
 
-/** Таблицы групп ✳ 31.12.2026: группа — карточка, своя строка выделена цветом. */
+/** Таблицы групп ✳ 31.12.2026: своя строка выделена цветом. */
 function GroupTables({ groups, me }: { groups: Competition['groups']; me: string }) {
   return (
     <div className="grid gap-3 md:grid-cols-2" data-testid="player-groups">
       {groups.map((g) => (
-        <div key={g.name} className={CARD + ' self-start px-4 py-1'} data-testid="player-group">
+        <div key={g.name} className={CARD + ' self-start'} data-testid="player-group">
           <table className="w-full table-fixed border-collapse text-[14.5px]">
             <thead>
               <tr className="text-[13px] text-neutral-500">
@@ -214,7 +216,7 @@ function GroupTables({ groups, me }: { groups: Competition['groups']; me: string
             </thead>
             <tbody>
               {g.rows.map((r, i) => (
-                <tr key={r.id} className={'border-t border-neutral-100 ' + (r.id === me ? 'font-semibold text-brand-700' : 'text-neutral-900')} data-mine={r.id === me || undefined}>
+                <tr key={r.id} className={'border-t ' + LINE + ' ' + (r.id === me ? 'font-semibold text-brand-700' : 'text-neutral-900')} data-mine={r.id === me || undefined}>
                   <td className="truncate py-3">
                     <span className="mr-2 inline-block w-5 text-neutral-500 tabular-nums">{i + 1}</span>
                     {r.name}
@@ -303,7 +305,7 @@ export function PlayerTournament({ t, href, onBack }: { t: TournamentSummary; hr
             {c.error && <p className="m-0 text-[13px] text-red-600">{c.error}</p>}
             <MatchCallBanner tournamentId={t.id} />
           </header>
-          <AccountLinks plain items={TOURNAMENT_PARTS.map((part) => ({ label: partLabel(t, part), href: `${href}/${part}`, icon: PART_ICON[part] }))} />
+          <AccountLinks items={TOURNAMENT_PARTS.map((part) => ({ label: partLabel(t, part), href: `${href}/${part}`, icon: PART_ICON[part] }))} />
         </div>
       </div>
     </div>
@@ -320,7 +322,7 @@ const Empty = ({ children }: { children: string }) => (
 export function PlayerTournamentPart({ t, me, part }: { t: TournamentSummary; me: string; part: TournamentPart }) {
   const c = useCompetition(t.id);
   return (
-    <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-3 pt-2 pb-8 md:px-6" data-testid="player-tournament-part" data-part={part}>
+    <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-4 pt-2 pb-8 md:px-6" data-testid="player-tournament-part" data-part={part}>
       <EventSwitch t={t} />
       {c.error ? <p className="m-0 text-[13px] text-red-600">{c.error}</p> : !c.data ? <Spinner className="m-auto self-center" /> : <PartBody t={t} data={c.data} me={me} part={part} />}
     </div>
@@ -407,7 +409,7 @@ function InfoList({ t, data }: { t: TournamentSummary; data: Competition }) {
   ).filter((row): row is [string, string] => !!row[1]);
   return (
     <>
-      <dl className={CARD + ' m-0 px-4 py-1'}>
+      <dl className={CARD + ' m-0'}>
         {info.map(([label, value]) => (
           <Row key={label} label={label} value={value} />
         ))}
@@ -421,9 +423,9 @@ function InfoList({ t, data }: { t: TournamentSummary; data: Competition }) {
 function Placings({ rows, me }: { rows: Competition['placings']; me: string }) {
   const wl = rows.some((r) => r.wins || r.losses);
   return (
-    <ol className={CARD + ' m-0 list-none px-4 py-1'} data-testid="player-placings">
+    <ol className={CARD + ' m-0 list-none p-0'} data-testid="player-placings">
       {rows.map((r) => (
-        <li key={r.place + r.id} className={'flex items-center gap-3 border-t border-neutral-100 py-3 first:border-t-0 ' + (r.id === me ? 'text-brand-700' : 'text-neutral-900')} data-testid="player-placing" data-place={r.place} data-mine={r.id === me || undefined}>
+        <li key={r.place + r.id} className={'flex items-center gap-3 border-t py-3 first:border-t-0 ' + LINE + ' ' + (r.id === me ? 'text-brand-700' : 'text-neutral-900')} data-testid="player-placing" data-place={r.place} data-mine={r.id === me || undefined}>
           <span className="w-7 shrink-0 text-[17px] font-semibold tabular-nums">{r.place}</span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className={'truncate text-[15px] ' + (r.id === me ? 'font-semibold' : 'font-medium')}>{r.name}</span>

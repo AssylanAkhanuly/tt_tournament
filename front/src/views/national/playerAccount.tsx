@@ -18,7 +18,7 @@ import { REGISTRATION_PATH, RegistrationNotice } from '@/features/player-registr
 import { placeholderFigure } from '@/shared/lib/figure';
 import { i18n, LANGS, setLang, type Lang } from '@/shared/i18n/config';
 import { BottomSheet } from '@/shared/ui/BottomSheet';
-import { AccountLinks } from '@/widgets/app-shell';
+import { AccountLinks, GROUP } from '@/widgets/app-shell';
 import { ImageDialog } from '@/widgets/national';
 
 import type { ShellMemory } from '@/views/workspace';
@@ -230,7 +230,7 @@ export function PlayerSettings() {
   return (
     <section data-testid="account-settings">
       <p className="px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-muted uppercase">{t('group_settings')}</p>
-      <div className="mx-3 overflow-hidden rounded-3xl glass divide-y divide-shell-line">
+      <div className={GROUP}>
         <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px]" onClick={() => setLangOpen(true)} data-testid="settings-lang">
           <span className="text-shell-muted [&_svg]:size-[18px]">
             <Languages />

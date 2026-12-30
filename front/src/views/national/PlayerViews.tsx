@@ -176,14 +176,14 @@ export function PlayerTournamentView({ id }: { id: string }) {
   );
 }
 
-/** Раздел турнира своей страницей ✳ (31.12.2026): «назад» — на страницу турнира. */
+/** Раздел турнира своей страницей ✳ (31.12.2026): «назад» — на страницу турнира, панели вкладок внизу нет. */
 export function PlayerTournamentPartView({ id, part }: { id: string; part: TournamentPart }) {
   const router = useRouter();
   const tournament = useTournament(id);
   const { user } = useSession();
   const t = tournament.data;
   return (
-    <PlayerShell active="" title={t ? partLabel(t, part) : ' '} back={{ label: 'Турнир', onPress: () => (history.length > 1 ? router.back() : router.push(tournamentPath(id))) }}>
+    <PlayerShell active="" phoneBare title={t ? partLabel(t, part) : ' '} back={{ label: 'Турнир', onPress: () => (history.length > 1 ? router.back() : router.push(tournamentPath(id))) }}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">{tournament.error}</p>
       ) : !t || !user ? (

@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CompetitionBracketMatch, CompetitionGroup, CompetitionPlacing } from '@/server/site/competition';
 import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
 import { firstPool, layoutSections, ofPool, poolChoices, poolsOf } from '@/entities/bracket/sections';
-import { Picker } from '@/shared/ui/Picker';
 import { matchTime } from '@/shared/lib/matchTime';
 
 import { SectionBracket } from './SectionBracket';
@@ -54,14 +53,31 @@ export function SiteBracket({ matches, groups, sections }: {
   groups: CompetitionGroup[];
   sections?: SectionMatch<Person>[];
 }) {
-  // «Подгруппы и финал» ✳ (30.12.2026): финал или одна подгруппа — выбором.
+  // «Подгруппы и финал» ✳ (30.12.2026): финал или одна подгруппа. ✳ 31.12.2026 (просьба владельца продукта: «список неудобен») —
+  // кнопками в ряд, одно нажатие; полосы этапов здесь нет — второй ряд управления, круги подписаны над колонками.
   const [asked, setAsked] = useState<string | null>(null);
   if (sections && poolsOf(sections).length) {
     const at = asked ?? firstPool(sections);
     return (
       <div className="flex flex-col gap-4" data-testid="competition-pools" data-pool={at}>
-        <Picker label="Подгруппа" className="w-56" value={at} options={poolChoices(sections)} onChange={setAsked} testId="competition-pool" />
-        <SiteSheet key={at} matches={[]} groups={[]} sections={ofPool(sections, at)} />
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-0" role="group" aria-label="Подгруппа">
+          {poolChoices(sections).map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === at}
+              onClick={() => setAsked(id)}
+              className={'h-10 shrink-0 cursor-pointer rounded-full px-4 text-[0.9375rem] font-medium outline-offset-2 outline-sky-950 focus-visible:outline-2 ' + (id === at ? 'bg-qtt-teal text-white' : 'bg-white text-sky-950')}
+              data-testid="competition-pool"
+              data-value={id}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div key={at} className="-mx-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] md:mx-0 md:px-0">
+          <SectionBracket matches={ofPool(sections, at)} tone="light" only={['upper', 'lower']} />
+        </div>
       </div>
     );
   }
@@ -134,7 +150,7 @@ function SiteSections({ sections }: { sections: SectionMatch<Person>[] }) {
         />
         {stages.length > 1 && <WholeToggle all={all} onToggle={() => setAll((v) => !v)} />}
       </div>
-      <div className="flex flex-col gap-8 overflow-x-auto pt-4">
+      <div className="-mx-4 flex flex-col gap-8 overflow-x-auto px-4 pt-4 [scrollbar-width:thin] md:mx-0 md:px-0">
         <SectionBracket matches={sections} tone="light" only={brackets} />
       </div>
     </div>
