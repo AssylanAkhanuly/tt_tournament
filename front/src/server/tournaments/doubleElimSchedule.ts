@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { tournamentsMatch as matches, usersUser } from '../db/schema';
+import { tournamentsMatch as matches } from '../db/schema';
 import { isoPy } from '../http/drf';
 import type { Tournament } from './admission';
 import { FINISHED, type MatchRow } from './bracket';
@@ -12,6 +12,7 @@ import { generateSheetBracket } from './doubleElim';
 import { hasLowerBracket } from './doubleElimPlan';
 import { assignPlayoff, graphJobs } from './playoffPlan';
 import { aware, person, playSlots, tableReferees, type PlayDay } from './schedule';
+import { sideUsers, usersOf } from './sides';
 
 /* Сетка «до двух поражений» по расписанию ✳ (04.12.2026, ENGINE.md «Двойное выбывание» → «В продукте»; тесты —
    `doubleElimSchedule.test.ts`, по TDD). Черновик главного судьи: сетка федерации по рейтингу (`generateDoubleElimination`
@@ -56,13 +57,13 @@ export const unscheduled = (rows: MatchRow[], noReferees = false) => {
 export async function doubleView(x: Exec, t: Tournament) {
   const rows = await x.select().from(matches).where(eq(matches.tournamentId, t.id)).orderBy(asc(matches.matchNumber));
   if (!rows.length) return null;
-  const ids = [...new Set(rows.flatMap((m) => [m.player1Id, m.player2Id, m.refereeId]).filter((v): v is string => !!v))];
-  const users = new Map(ids.length ? (await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]) : []);
+  const users = await sideUsers(x, t.id, rows.flatMap((m) => [m.player1Id, m.player2Id]));
+  const judges = await usersOf(x, rows.map((m) => m.refereeId));
   const lower = hasLowerBracket(t.format);
   const sections = sectionMatches(rows, (id) => person(users.get(id))!, { at: (m) => isoPy(m.scheduledAt), lower });
   const list = rows.filter((m) => m.player1Id && m.player2Id).map((m) => ({
     id: -m.id, stage: 'playoff', group: 0, group_name: sectionLabel(m, lower), round: null, number: m.matchNumber,
-    player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
+    player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? judges.get(m.refereeId) : null),
     table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: m.status === 'in_progress' && m.score1 === null ? 'pending' : m.status,
     score1: m.score1, score2: m.score2, winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
   }));

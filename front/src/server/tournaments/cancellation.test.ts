@@ -8,7 +8,7 @@ import { withTestDatabase } from '../testing/db';
 import { makeUser } from '../testing/factories';
 import { callJson } from '../testing/http';
 import { RATING_TABLES } from '../testing/rating';
-import { apply } from './admission';
+import { apply, singly } from './admission';
 import * as core from './core';
 import { AdmissionError } from './admission';
 
@@ -56,7 +56,7 @@ describe('cancelling', () => {
 
   it('becomes «cancelled» with the reason, logs it, notifies participants and stops applications', async () => {
     const w = await world();
-    await apply(db(), await w.row(), w.athlete, 'self', [w.athlete]);
+    await apply(db(), await w.row(), w.athlete, 'self', singly([w.athlete]));
     const r = await w.cancel(w.chair.id, 'Зал закрыт на ремонт');
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ status: 'cancelled', cancel_reason: 'Зал закрыт на ремонт', can_cancel: false, can_publish: false, player_recruitment_active: false });
@@ -66,7 +66,7 @@ describe('cancelling', () => {
     expect(notes.map((n) => n.type)).toEqual(['tournament_cancelled']);
     // Новая заявка не проходит, а поданная осталась.
     const other = await makeUser({ name: 'Второй', roles: ['player'] });
-    await expect(apply(db(), await w.row(), other, 'self', [other])).rejects.toThrow(AdmissionError);
+    await expect(apply(db(), await w.row(), other, 'self', singly([other]))).rejects.toThrow(AdmissionError);
     expect((await competition(db(), w.pk))?.participants).toHaveLength(1);
     // Сведения не правятся, второй раз не отменяется, перенести нельзя.
     expect((await callJson(core.updateRoute, { user: w.chair.id, method: 'PATCH', body: { name: 'Иначе' }, params: { pk: w.pk } })).status).toBe(400);

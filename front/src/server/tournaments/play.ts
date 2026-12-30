@@ -5,13 +5,14 @@ import { and, asc, count, eq, inArray, ne } from 'drizzle-orm';
 import { db, type Exec } from '../db/client';
 import {
   tournamentsGroupmatch as groupMatches, tournamentsMatch as matches, tournamentsScorelog as scoreLog, tournamentsTournament as tournaments,
-  tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables, usersUser,
+  tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables,
 } from '../db/schema';
 import { withLogin, type User } from '../auth/session';
 import { bool, fields, int, present, text } from '../http/fields';
 import { json, noContent, notFound, nowMicro, readData } from '../http/drf';
 import { pyInt, truthy } from '../http/py';
 import { applyTournament, revertTournament } from '../rating/services';
+import { sideNames } from './sides';
 import type { Tournament } from './admission';
 import {
   advanceWinnerAndLoser, byRating, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, lockTournament, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
@@ -69,7 +70,7 @@ async function logScore(
   over: { score1?: number | null; score2?: number | null; winnerId?: string | null } = {},
 ) {
   const ids = [m.player1Id, m.player2Id, over.winnerId !== undefined ? over.winnerId : m.winnerId].filter((v): v is string => !!v);
-  const names = new Map(ids.length ? (await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u.name]) : []);
+  const names = await sideNames(x, t.id, ids);
   const winner = over.winnerId !== undefined ? over.winnerId : m.winnerId;
   await x.insert(scoreLog).values({
     tournamentId: t.id, enteredById: user.id, enteredByName: user.name || '', kind, matchLabel: label,

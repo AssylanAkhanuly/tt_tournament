@@ -5,9 +5,10 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'dri
 import type { Exec } from '../db/client';
 import {
   ratingRatingprofile as profiles, tournamentsGroupmatch as groupMatches,
-  tournamentsGroupparticipant as groupParts, tournamentsMatch as matches, tournamentsTournament as tournaments,
+  tournamentsGroupparticipant as groupParts, tournamentsMatch as matches, tournamentsSidemember as sideMembers, tournamentsTournament as tournaments,
   tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables,
 } from '../db/schema';
+import { sideRating } from '@/shared/lib/side';
 import type { Tournament } from './admission';
 import type { GraphMatch } from './bracketGraph';
 import { notifyMatchReady } from './notify';
@@ -321,6 +322,15 @@ export async function byRating(x: Exec, tournamentId: string, only?: (typeof par
     .where(eq(participants.tournamentId, tournamentId))
     .orderBy(sql`${profiles.value} DESC NULLS LAST`, asc(participants.joinedAt), asc(participants.id));
   const allow = only ? new Set(only.map((p) => p.id)) : null;
+  // Пары и команды ✳ (30.12.2026) — по рейтингу стороны (`sideRating`), а не первого игрока.
+  const inSides = await x.select({ side: sideMembers.participantId, value: profiles.value }).from(sideMembers).leftJoin(profiles, eq(profiles.userId, sideMembers.userId))
+    .where(eq(sideMembers.tournamentId, tournamentId));
+  if (inSides.length) {
+    const value = (p: (typeof rows)[number]['p']) =>
+      sideRating(inSides.filter((m) => m.side === p.id).map((m) => (m.value === null ? null : Number(m.value))), p.title ? 'team' : 'doubles') ?? -Infinity;
+    const of = new Map(rows.map((r) => [r.p.id, value(r.p)]));
+    rows.sort((a, b) => (of.get(a.p.id) === of.get(b.p.id) ? 0 : of.get(b.p.id)! - of.get(a.p.id)!) || a.p.joinedAt.localeCompare(b.p.joinedAt) || a.p.id - b.p.id);
+  }
   return rows.filter((r) => !allow || allow.has(r.p.id)).map((r) => r.p);
 }
 

@@ -12,6 +12,7 @@ import { nowMicro } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import { applyTournament, protocolBlockReason, revertTournament } from '../rating/services';
 import { fromCents, toCents } from '../rating/decimal';
+import { sideUsers } from './sides';
 import type { Tournament } from './admission';
 import { blankMatch, FINISHED } from './bracket';
 import { isChief } from './roles';
@@ -153,8 +154,7 @@ export async function manualSnapshot(x: Exec, t: Tournament, person: Person) {
   if (t.resultsMode !== MANUAL) return [];
   const rows = await x.select().from(matches).where(and(eq(matches.tournamentId, t.id), isNotNull(matches.player1Id), isNotNull(matches.player2Id)))
     .orderBy(asc(matches.matchNumber), asc(matches.id));
-  const ids = [...new Set(rows.flatMap((m) => [m.player1Id!, m.player2Id!]))];
-  const users = new Map(ids.length ? (await x.select().from(usersUser).where(sql`${usersUser.id} in ${ids}`)).map((u) => [u.id, u]) : []);
+  const users = await sideUsers(x, t.id, rows.flatMap((m) => [m.player1Id, m.player2Id]));
   return rows.map((m) => ({
     id: m.id, number: m.matchNumber, player1: person(users.get(m.player1Id!) ?? null), player2: person(users.get(m.player2Id!) ?? null),
     score1: m.score1, score2: m.score2, winner: m.winnerId, rated: m.score1 !== null && m.score2 !== null,

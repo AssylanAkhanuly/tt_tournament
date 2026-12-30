@@ -1,15 +1,14 @@
 import 'server-only';
 
-import { and, eq } from 'drizzle-orm';
-
 import { db, type Exec } from '../db/client';
-import { tournamentsTournamentparticipant as participants, usersUser } from '../db/schema';
 import { withLogin, type User } from '../auth/session';
 import { isoDateTime, json, notFound } from '../http/drf';
 import { AdmissionError, gate, kindsOf, labels, playersOpen, withdrawRefusal, type Tournament } from './admission';
 import { isUnconfirmed, UNCONFIRMED } from '../registration/service';
 import { requiresAdmission } from './medical';
 import { visible } from './publication';
+import type { Discipline } from '@/shared/lib/side';
+import { disciplineOf, entriesOf, sideUsers, usersOf, type SideMember } from './sides';
 import { tournamentRow } from './wire';
 
 /* «Моя заявка» спортсмена на турнир ✳ (30.11.2026, flows/14 Э14.3–Э14.4; ADMISSION.md «Спортсмен сам»).
@@ -28,8 +27,11 @@ export type MyEntry = {
     /** Решение врача; `required` — врач в турнире назначен и допуск что-то значит. */
     medical: { required: boolean; status: string; note: string };
     can_withdraw: boolean;
+    /** Моя пара или команда ✳ (30.12.2026); у одиночного турнира — null. */
+    side: { name: string; members: SideMember[] } | null;
   } | null;
   /** Турнир принимает заявку от самого спортсмена (`self` среди заявителей). */
+  discipline: Discipline;
   self_allowed: boolean;
   /** Кто подаёт заявку на этот турнир — подпись, когда не я сам. */
   applicants_label: string;
@@ -40,8 +42,9 @@ export type MyEntry = {
 };
 
 export async function myEntry(x: Exec, t: Tournament, user: User): Promise<MyEntry> {
-  const [row] = await x.select({ p: participants, by: usersUser }).from(participants).leftJoin(usersUser, eq(usersUser.id, participants.enteredById))
-    .where(and(eq(participants.tournamentId, t.id), eq(participants.userId, user.id)));
+  const [p] = await entriesOf(x, user.id, t.id);
+  const row = p && { p, by: (await usersOf(x, [p.enteredById])).get(p.enteredById ?? '') };
+  const side = p && (await sideUsers(x, t.id, [p.userId])).get(p.userId);
   let closed: string | null = null;
   try {
     await gate(x, t);
@@ -59,8 +62,10 @@ export async function myEntry(x: Exec, t: Tournament, user: User): Promise<MyEnt
       by_me: row.p.enteredById === user.id,
       joined_at: isoDateTime(row.p.joinedAt),
       medical: { required: await requiresAdmission(x, t), status: row.p.medicalStatus, note: row.p.medicalNote },
-      can_withdraw: withdrawRefusal(t, row.p, user.id) === null,
+      can_withdraw: withdrawRefusal(t, row.p, user.id, true) === null,
+      side: side?.members ? { name: side.name, members: side.members } : null,
     } : null,
+    discipline: disciplineOf(t),
     self_allowed: selfAllowed,
     applicants_label: labels(kindsOf(t)),
     can_apply: !row && selfAllowed && closed === null,

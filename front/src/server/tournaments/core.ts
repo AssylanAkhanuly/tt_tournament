@@ -5,7 +5,7 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db, type Exec } from '../db/client';
 import {
   clubsClub, clubsClubadmin, clubsClubtable, tournamentsMatch, tournamentsTournament as tournaments,
-  tournamentsTournamentgroup, tournamentsTournamentparticipant as participants, tournamentsTournamenttable, tournamentsTournamenttemplate as templates,
+  tournamentsTournamentgroup, tournamentsTournamenttable, tournamentsTournamenttemplate as templates,
   usersRole,
 } from '../db/schema';
 import { hasRole, notAuthenticated, withLogin, withUser, type User } from '../auth/session';
@@ -13,6 +13,8 @@ import { bool, choice, date, datetime, fields, int, nullable, present, text, uui
 import { isoDateTime, isUuid, json, localDateOf, noContent, notFound, readData, type FieldErrors } from '../http/drf';
 import { AdmissionError, cleanKinds, findTemplate, LOCKED, locked, REGISTRY, seeded, type Tournament } from './admission';
 import { freshTournament } from './model';
+import { entriesOf, isSides } from './sides';
+import { DISCIPLINES } from '@/shared/lib/side';
 import { cleanPlace, directory } from './places';
 import { isChief } from './roles';
 import { accessOf, history, pendingFor, publish, PublicationError, visible, viewerOf } from './publication';
@@ -69,11 +71,11 @@ export const createRoute = withUser(async (request, _ctx, user) => {
     ? await x.select().from(clubsClub).where(eq(clubsClub.id, clubRaw)) : [];
   if (!(await canCreate(x, user, club?.id ?? null))) return json({ detail: 'Только администраторы клуба могут создавать турниры.' }, { status: 403 });
 
-  const v = fields<{ name: string; description?: string; starts_at?: string | null; ends_at?: string | null; club_id?: string | null; format?: string; group_size?: number; template?: string }>(
+  const v = fields<{ name: string; description?: string; starts_at?: string | null; ends_at?: string | null; club_id?: string | null; format?: string; group_size?: number; template?: string; discipline?: string }>(
     { description: '', ...data },
     {
       name: text(200), description: text(1_000_000),
-      ...present({ starts_at: nullable(datetime), ends_at: nullable(date), club_id: nullable(uuid), format: choice(FORMATS), group_size: int(0, 2147483647), template: text(1_000_000) }, data),
+      ...present({ starts_at: nullable(datetime), ends_at: nullable(date), club_id: nullable(uuid), format: choice(FORMATS), group_size: int(0, 2147483647), template: text(1_000_000), discipline: choice(DISCIPLINES) }, data),
     },
   );
   if (!v.ok) return json(v.errors, { status: 400 });
@@ -101,6 +103,8 @@ export const createRoute = withUser(async (request, _ctx, user) => {
       name: v.value.name, description: v.value.description ?? '', startsAt, endsAt, clubId: club?.id ?? null, createdById: user.id,
       ...(v.value.format ? { format: v.value.format } : {}), ...(v.value.group_size !== undefined ? { groupSize: v.value.group_size } : {}),
       ...seed,
+      // Разряд ✳ (30.12.2026) выбирают при заведении, дальше он не меняется. В рейтинг идут только одиночные (Положение п. 14).
+      ...(v.value.discipline && v.value.discipline !== 'singles' ? { discipline: v.value.discipline, isRating: false } : {}),
     })).returning();
     // Столы турнира — из столов клуба.
     if (created.clubId) {
@@ -116,7 +120,7 @@ export const createRoute = withUser(async (request, _ctx, user) => {
 /** GET /api/tournaments/my/ — турниры, где я участник. */
 export const myRoute = withLogin(async (request, _ctx, user) => {
   const x = db();
-  const ids = (await x.select({ id: participants.tournamentId }).from(participants).where(eq(participants.userId, user.id))).map((r) => r.id);
+  const ids = (await entriesOf(x, user.id)).map((p) => p.tournamentId);
   const rows = ids.length ? await x.select().from(tournaments).where(inArray(tournaments.id, ids)).orderBy(desc(tournaments.createdAt), desc(tournaments.id)) : [];
   return json(await serializeTournaments(x, await visible(x, user, rows), request, user));
 });
@@ -133,10 +137,7 @@ export const detailRoute = withUser<PkCtx>(async (request, { params }, user) => 
   return json(await serializeTournament(db(), t, request, user));
 });
 
-async function isParticipant(x: Exec, tournamentId: string, userId: string) {
-  const [row] = await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, tournamentId), eq(participants.userId, userId))).limit(1);
-  return !!row;
-}
+const isParticipant = async (x: Exec, tournamentId: string, userId: string) => (await entriesOf(x, userId, tournamentId)).length > 0;
 
 /** POST /api/tournaments/<pk>/publish/ — опубликовать сведения новой версией (`note` — по желанию). Правят
  *  те же, кто правит сведения. */
@@ -232,7 +233,7 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
     venue: text(200), age_min: ageCheck, age_max: ageCheck, format: choice(FORMATS), group_size: int(0, 2147483647),
     games_to_win: int(0, 32767), level: choice(['top', 'republic', 'region', 'amateur']), division: choice(['main', 'para', 'deaf']), is_rating: bool, no_table_referees: bool,
     applicant_kinds: (v: unknown) => ({ ok: true as const, value: v }), participant_limit: nullable(int(0, 2147483647)),
-    region_quota: nullable(int(0, 32767)), sex: choice(['', 'm', 'f']), rating_min: nullable(decimal(6, 2)), rating_max: nullable(decimal(6, 2)), annual_fee_required: bool, documents_required: bool,
+    region_quota: nullable(int(0, 32767)), sex: choice(t.discipline === 'doubles' ? ['', 'm', 'f', 'x'] : ['', 'm', 'f']), rating_min: nullable(decimal(6, 2)), rating_max: nullable(decimal(6, 2)), annual_fee_required: bool, documents_required: bool,
     template: (v: unknown) => (v === null ? { ok: false as const, error: 'Это поле не может быть пустым.' } : { ok: true as const, value: String(v).trim() }),
   }, data);
   const v = fields<Record<string, unknown>>(data, spec as never);
@@ -261,6 +262,9 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
     if (f in a && a[f] !== null && !((a[f] as number) >= 1 && (a[f] as number) <= 99)) errors[f] = ['Возраст — от 1 до 99 лет.'];
   }
   if ('games_to_win' in a && !(Number.isInteger(a.games_to_win) && (a.games_to_win as number) >= 2 && (a.games_to_win as number) <= 7)) errors.games_to_win = ['Матч — до 2–7 побед.'];
+  // Командная встреча — из пяти личных (A–X, B–Y, C–Z, A–Y, B–X): больше трёх побед в ней не набрать ✳ (30.12.2026).
+  if ('games_to_win' in a && t.discipline === 'team' && (a.games_to_win as number) > 3) errors.games_to_win = ['Командная встреча — до 2–3 побед.'];
+  if (a.is_rating === true && isSides(t)) errors.is_rating = ['В рейтинг идут только одиночные турниры.'];
   if ('group_size' in a && (a.group_size as number) < 2) errors.group_size = ['В группе — хотя бы двое.'];
   {
     const size = groupSizeError(('format' in a ? a.format : t.format) as string, ('group_size' in a ? a.group_size : t.groupSize) as number);

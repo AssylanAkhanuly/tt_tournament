@@ -29,6 +29,7 @@ const LABELS: Partial<Record<keyof Tournament, string>> = {
   ageMin: 'Возраст от',
   ageMax: 'Возраст до',
   sex: 'Пол',
+  discipline: 'Разряд',
   participantLimit: 'Предел участников',
   regionQuota: 'Квота региона',
   annualFeeRequired: 'Годовой взнос',

@@ -4,6 +4,7 @@ import { notDemo } from '@/server/auth/demo';
 import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
+import { eachName } from '../../shared/lib/side';
 import { newPlayerStart } from '../../shared/lib/ratingStart';
 import { db, type Exec } from '../db/client';
 import {
@@ -110,7 +111,9 @@ export const listRoute = async (request: Request) => {
 };
 
 /** «Фамилия Имя Отчество» → «ФАМИЛИЯ Имя Отчество» (правило экрана `fio()`); служебная метка — как есть. */
-export function fio(name: string): string {
+export const fio = (name: string): string => eachName(name ?? '', fioOne);
+
+function fioOne(name: string): string {
   const s = (name ?? '').trim();
   if (!s || !/^\p{L}/u.test(s)) return s;
   const surname = s.split(/\s+/, 1)[0];

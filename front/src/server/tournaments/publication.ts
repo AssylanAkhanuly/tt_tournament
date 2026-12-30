@@ -29,7 +29,7 @@ import type { Tournament } from './admission';
 export const FIELDS = [
   ['name', 'name'], ['description', 'description'], ['starts_at', 'startsAt'], ['ends_at', 'endsAt'], ['region', 'region'], ['city', 'city'],
   ['venue', 'venue'], ['format', 'format'], ['group_size', 'groupSize'], ['games_to_win', 'gamesToWin'], ['level', 'level'], ['division', 'division'],
-  ['is_rating', 'isRating'], ['template_id', 'templateId'], ['category', 'category'], ['sex', 'sex'], ['age_min', 'ageMin'],
+  ['discipline', 'discipline'], ['is_rating', 'isRating'], ['template_id', 'templateId'], ['category', 'category'], ['sex', 'sex'], ['age_min', 'ageMin'],
   ['age_max', 'ageMax'], ['rating_min', 'ratingMin'], ['rating_max', 'ratingMax'], ['applicant_kinds', 'applicantKinds'],
   ['participant_limit', 'participantLimit'], ['region_quota', 'regionQuota'], ['annual_fee_required', 'annualFeeRequired'], ['documents_required', 'documentsRequired'],
 ] as const satisfies readonly (readonly [string, keyof Tournament])[];
@@ -40,6 +40,9 @@ export class PublicationError extends Error {}
 
 /** Время начала — ISO в UTC: строка из базы и строка из снимка должны совпадать посимвольно. */
 const startIso = (v: string | null) => (v === null ? null : new Date(isoDateTime(v)!).toISOString());
+
+/** Что значило отсутствие поля в снимке: до ✳ 30.12.2026 все турниры были одиночными. */
+const DEFAULTS: Snapshot = { discipline: 'singles' };
 
 export function snapshotOf(t: Tournament): Snapshot {
   const out: Snapshot = {};
@@ -55,7 +58,7 @@ export function changesBetween(before: Snapshot | null, after: Snapshot): Change
   return FIELDS.map(([key]) => key)
     // Поля, которых в старом снимке нет (`annual_fee_required` ✳ 08.12.2026, `documents_required` ✳ 09.12.2026), не меняются, пока пусты: иначе каждый
     // опубликованный турнир разом стал бы «изменённым».
-    .filter((k) => (before ? (k in before ? !same(before[k], after[k]) : !empty(after[k] ?? null) && after[k] !== false) : !empty(after[k])))
+    .filter((k) => (before ? (k in before ? !same(before[k], after[k]) : !empty(after[k] ?? null) && after[k] !== false && after[k] !== DEFAULTS[k]) : !empty(after[k])))
     .map((k) => ({ field: k, before: before ? (before[k] ?? null) : null, after: after[k] ?? null }));
 }
 

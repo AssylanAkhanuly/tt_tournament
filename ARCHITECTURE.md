@@ -1099,6 +1099,8 @@ erDiagram
     TOURNAMENT ||--o{ APPLICATION_DOCUMENT : "документы заявок"
     USER ||--o{ APPLICATION_DOCUMENT : "документ спортсмена"
     APPLICATION_ITEM ||--o| ENTRY : "принята — создаёт сторону"
+    ENTRY ||--o{ SIDE_MEMBER : "игроки пары и команды"
+    USER ||--o{ SIDE_MEMBER : "игрок стороны"
 
     TOURNAMENT ||--o{ TOURNAMENT_TABLE : "имеет"
     TOURNAMENT ||--o{ TOURNAMENT_AGE_CATEGORY : "возрастные ограничения"
@@ -1454,9 +1456,18 @@ erDiagram
         uuid tournamentId FK
         uuid player1Id FK
         uuid player2Id FK "пусто в одиночке"
+        string title "название команды; у пары пусто (0041)"
         int seed
         int place
         boolean attended "вышел на игру; неявка по регламенту (сверка явки → рейтинг)"
+    }
+    SIDE_MEMBER {
+        int id PK
+        uuid entryId FK
+        uuid tournamentId FK "человек в турнире один раз"
+        uuid userId FK "игрок пары или команды (0041)"
+        int position "0 — первый игрок стороны"
+        string medicalStatus "допуск врача — у каждого свой"
     }
     LEAGUE_SEASON {
         uuid id PK
@@ -1675,6 +1686,7 @@ erDiagram
         uuid tableId FK
         string round "1/8 | 1/4 | 1/2 | финал · у группы — номер круга"
         datetime scheduledAt "начало по расписанию"
+        json team "командный турнир: расстановки, личные встречи, партии (0041)"
         uuid refereeId FK "судья стола этого матча"
         datetime calledAt "вызов пары на стол (0024)"
         uuid calledById FK "кто вызвал"

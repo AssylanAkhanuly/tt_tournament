@@ -5,7 +5,7 @@ import { and, asc, count, eq, inArray, isNull, ne, or, type SQL } from 'drizzle-
 import type { Exec } from '../db/client';
 import {
   tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsMatch as bracketMatches, tournamentsTournament as tournaments,
-  tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants, usersUser,
+  tournamentsTournamentgroup as groups, tournamentsTournamentparticipant as participants,
 } from '../db/schema';
 import { hasRole, isGskChairman, type User } from '../auth/session';
 import { fileUrl } from '../files/storage';
@@ -17,6 +17,7 @@ import { canCorrect } from './protocol';
 import { byRating, FINISHED, insertGroupMatch, LETTERS, PENDING, standardSeedOrder } from './bracket';
 import * as manual from './manualResults';
 import { playing } from './medical';
+import { sideUsers, usersOf, type SideUser } from './sides';
 import { isChief, referees } from './roles';
 import { applyAbsence } from './standings';
 import { isSheetFormat, sheetPlan } from './doubleElimPlan';
@@ -34,7 +35,6 @@ export const FINAL = 'final';
 
 export class ScheduleError extends Error {}
 
-type UserRow = typeof usersUser.$inferSelect;
 type GroupMatch = typeof groupMatches.$inferSelect;
 
 // ── Чистая часть ─────────────────────────────────────────────────────
@@ -342,7 +342,7 @@ export async function build(x: Exec, tIn: Tournament, o: { tables: unknown; matc
   const days = o.days !== undefined && o.days !== null ? cleanDays(o.days) : tournamentDays(t);
   if (!t.noTableReferees && !(await tableReferees(x, t)).length) throw new ScheduleError('В коллегии нет судей стола — матчи некому судить.');
   const seeded = await byRating(x, t.id, await playing(x, t));
-  if (seeded.length < 2) throw new ScheduleError('Нужно минимум 2 игрока.');
+  if (seeded.length < 2) throw new ScheduleError(t.discipline === 'doubles' ? 'Нужно минимум 2 пары.' : t.discipline === 'team' ? 'Нужно минимум 2 команды.' : 'Нужно минимум 2 игрока.');
 
   await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days, noTableReferees: t.noTableReferees });
   if (isSheetFormat(t.format)) {
@@ -375,8 +375,9 @@ export async function reset(x: Exec, t: Tournament) {
 /** Кого нет в черновике ✳ 27.12.2026 (замечание федерации: «добавил всех — новое не формируется»): `missing` — добавлены
     после сборки, войдут при «Сформировать заново»; `waiting` — не допущены врачом, не войдут и тогда. */
 async function leftOut(x: Exec, t: Tournament) {
-  const all = await x.select({ p: participants, u: usersUser }).from(participants).innerJoin(usersUser, eq(usersUser.id, participants.userId))
-    .where(eq(participants.tournamentId, t.id)).orderBy(asc(usersUser.name), asc(participants.id));
+  const rows = await x.select().from(participants).where(eq(participants.tournamentId, t.id));
+  const users = await sideUsers(x, t.id, rows.map((p) => p.userId));
+  const all = rows.map((p) => ({ p, u: users.get(p.userId)! })).sort((a, b) => a.u.name.localeCompare(b.u.name, 'ru'));
   const inGroups = await x.select({ id: groupParts.userId }).from(groupParts).innerJoin(groups, eq(groups.id, groupParts.groupId)).where(eq(groups.tournamentId, t.id));
   const inBracket = await x.select({ a: bracketMatches.player1Id, b: bracketMatches.player2Id }).from(bracketMatches).where(eq(bracketMatches.tournamentId, t.id));
   const placed = new Set([...inGroups.map((r) => r.id), ...inBracket.flatMap((r) => [r.a, r.b])]);
@@ -512,7 +513,13 @@ export function playoffDraw(groupSizes: number[], advance = ADVANCE): ([number, 
   return slots;
 }
 
-type Member = typeof groupParts.$inferSelect & { user: UserRow };
+type Member = typeof groupParts.$inferSelect & { user: SideUser };
+
+/** Строки группы с тем, кто за ними стоит: игрок, пара или команда. */
+export async function withUsers(x: Exec, tournamentId: string, rows: (typeof groupParts.$inferSelect)[]): Promise<Member[]> {
+  const users = await sideUsers(x, tournamentId, rows.map((r) => r.userId));
+  return rows.map((r) => ({ ...r, user: users.get(r.userId)! }));
+}
 
 /** Порядок мест в группе: очки, победы, разница партий, затем посев. */
 export const rankCompare = (a: Member, b: Member) => b.points - a.points || b.wins - a.wins || b.diff - a.diff || a.seed - b.seed;
@@ -555,18 +562,17 @@ function playoffPreview(gs: (typeof groups.$inferSelect)[], members: Member[], m
 // ── Снимок для экрана ────────────────────────────────────────────────
 
 /** Человек в матче: фото рядом с фамилией; нет — заглушка на экране. */
-export const person = (u: UserRow | null | undefined) => (u ? { id: u.id, name: u.name, avatar: fileUrl(u.avatar) } : null);
+export const person = (u: SideUser | null | undefined) => (u ? { id: u.id, name: u.name, avatar: fileUrl(u.avatar), ...(u.members ? { members: u.members } : {}) } : null);
 
 export async function snapshot(x: Exec, t: Tournament, user: User | null) {
   const gs = await x.select().from(groups).where(eq(groups.tournamentId, t.id)).orderBy(asc(groups.order), asc(groups.id));
   const gids = gs.map((g) => g.id);
   const members: Member[] = gids.length
-    ? (await x.select({ gp: groupParts, u: usersUser }).from(groupParts).innerJoin(usersUser, eq(usersUser.id, groupParts.userId))
-      .where(inArray(groupParts.groupId, gids)).orderBy(asc(groupParts.seed), asc(groupParts.id))).map(({ gp, u }) => ({ ...gp, user: u }))
+    ? await withUsers(x, t.id, await x.select().from(groupParts).where(inArray(groupParts.groupId, gids)).orderBy(asc(groupParts.seed), asc(groupParts.id)))
     : [];
   const matchRows = (await tournamentMatches(x, t).orderBy(asc(groupMatches.scheduledAt), asc(groupMatches.tableNumber), asc(groups.order), asc(groupMatches.matchNumber), asc(groupMatches.id)));
-  const userIds = [...new Set(matchRows.flatMap(({ m }) => [m.player1Id, m.player2Id, m.refereeId]).filter((v): v is string => !!v))];
-  const users = new Map(userIds.length ? (await x.select().from(usersUser).where(inArray(usersUser.id, userIds))).map((u) => [u.id, u]) : []);
+  const users = await sideUsers(x, t.id, matchRows.flatMap(({ m }) => [m.player1Id, m.player2Id]));
+  const judges = await usersOf(x, matchRows.map(({ m }) => m.refereeId));
   const standing = new Map<number, { place: number; points: number; wins: number; losses: number; diff: number }>();
   for (const g of gs) {
     members.filter((m) => m.groupId === g.id).sort(rankCompare).forEach((m, i) => {
@@ -582,8 +588,8 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
   const { playoffView } = await import('./playoff');
   const po = await playoffView(x, t);
   const players = canManual
-    ? (await x.select({ u: usersUser }).from(participants).innerJoin(usersUser, eq(usersUser.id, participants.userId))
-      .where(eq(participants.tournamentId, t.id)).orderBy(asc(usersUser.name), asc(participants.id))).map(({ u }) => person(u))
+    ? [...(await sideUsers(x, t.id, (await x.select({ u: participants.userId }).from(participants).where(eq(participants.tournamentId, t.id))).map((r) => r.u))).values()]
+      .sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(person)
     : [];
   return {
     status: t.scheduleStatus,
@@ -613,6 +619,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     tournament_status: t.status,
     rating_changes: t.resultsMode === 'manual' ? await manual.ratingChanges(x, t, person) : [],
     games_to_win: t.gamesToWin,
+    discipline: t.discipline,
     players,
     playoff: po
       ? { advance: po.advance, rounds: po.rounds, matches: po.map, ...(po.kind ? { kind: po.kind, sections: po.sections } : {}) }
@@ -630,7 +637,7 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     })),
     matches: [...matchRows.map(({ m, g }) => ({
       id: m.id, stage: 'group', group: m.groupId, group_name: g.name, round: m.roundNumber, number: m.matchNumber,
-      player1: person(users.get(m.player1Id)), player2: person(users.get(m.player2Id)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
+      player1: person(users.get(m.player1Id)), player2: person(users.get(m.player2Id)), referee: person(m.refereeId ? judges.get(m.refereeId) : null),
       table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: m.status, score1: m.score1, score2: m.score2,
       winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
     })), ...(po?.list ?? [])],

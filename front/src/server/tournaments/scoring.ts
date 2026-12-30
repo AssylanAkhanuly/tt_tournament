@@ -19,6 +19,7 @@ import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings
 import { isSheetFormat } from './doubleElimPlan';
 import { canCall, canEnterScores, canRun } from './authority';
 import { notifyMatchCalled } from './notify';
+import { sideNames, sideUsers, usersOf, type SideUser } from './sides';
 
 /* Счёт матча судьёй стола ✳ (перенос back/tournaments/scoring.py — 29.11.2026; flows/09 Э9.2–Э9.5). Судья,
    которого расписание посадило на матч, ведёт его по партиям: партия сразу видна, по набранным партиям —
@@ -96,12 +97,12 @@ function checkLive(t: Tournament) {
 /** Счёт по партиям ведёт судья стола, а без судей стола — те, кто вносит итог (`canEnterScores`). Пара вызвана «без судьи» ✳ (09.12.2026,
  *  flows/06 Э6.5) — её счёт вносит главный судья (или тот, у кого полномочия); игроки счёт не вносят (решение владельца
  *  продукта 09.12.2026: «игроки не вносят, только главный судья»). */
-async function mayScore(x: Exec, { m, t }: Loaded, user: User) {
+export async function mayScore(x: Exec, { m, t }: Loaded, user: User) {
   if (isTableReferee(m, user) || (t.noTableReferees && (await canEnterScores(x, t, user)))) return true;
   return m.noReferee && !!m.calledAt && (await canRun(x, t, user));
 }
 
-async function checkReferee(x: Exec, l: Loaded, user: User, official = false) {
+export async function checkReferee(x: Exec, l: Loaded, user: User, official = false) {
   const { m, t } = l;
   if (!official && !(await mayScore(x, l, user))) throw new ScoringDenied('Счёт вносит судья, назначенный на этот матч.');
   checkLive(t);
@@ -109,7 +110,7 @@ async function checkReferee(x: Exec, l: Loaded, user: User, official = false) {
   if (!m.player1Id || !m.player2Id) throw new ScoringError('Пара этого матча ещё не определена.');
 }
 
-const save = async (x: Exec, l: Loaded, values: Partial<GroupMatch> & Partial<MatchRow>) => {
+export const save = async (x: Exec, l: Loaded, values: Partial<GroupMatch> & Partial<MatchRow>) => {
   if (l.kind === 'group') await x.update(groupMatches).set(values).where(eq(groupMatches.id, l.m.id));
   else await x.update(matches).set(values).where(eq(matches.id, l.m.id));
 };
@@ -121,10 +122,10 @@ const reread = async (x: Exec, l: Loaded): Promise<Row> =>
 const labelFor = async (x: Exec, l: Loaded, m: Row) =>
   l.kind === 'group' ? `${l.g.name} · М${m.matchNumber}` : `${await labelOf(x, l.m, l.t)} · М${m.matchNumber}`;
 
-async function log(x: Exec, l: Loaded, user: User, action = 'score', reason = '') {
+export async function log(x: Exec, l: Loaded, user: User, action = 'score', reason = '') {
   const fresh = await reread(x, l);
   const ids = [fresh.player1Id, fresh.player2Id, fresh.winnerId].filter((v): v is string => !!v);
-  const names = new Map((await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u.name]));
+  const names = await sideNames(x, l.t.id, ids);
   await x.insert(scoreLog).values({
     tournamentId: l.t.id, enteredById: user.id, enteredByName: user.name || '', kind: l.kind === 'group' ? 'group' : 'bracket',
     matchLabel: await labelFor(x, l, fresh), player1Name: fresh.player1Id ? names.get(fresh.player1Id) ?? '' : '',
@@ -140,9 +141,22 @@ async function start(x: Exec, l: Loaded, user: User) {
   if (l.kind === 'playoff' && l.m.score1 === null) await save(x, l, { score1: 0, score2: 0 });
 }
 
+/** У командной встречи партии — у личных встреч (`teamScoring.ts`), своих нет ✳ (30.12.2026). */
+function byRubbers(l: Loaded) {
+  if (l.t.discipline === 'team') throw new ScoringError('Командную встречу ведут по личным встречам.');
+}
+
+/** Ход командной встречи, если он сходится с итогом; главный судья внёс другой итог — ход снимается, как партии. */
+const teamKept = (l: Loaded, s1: number, s2: number) => {
+  const team = l.m.team as { rubbers?: Game[] } | null;
+  const [a, b] = tally(team?.rubbers ?? []);
+  return a === s1 && b === s2 ? team : null;
+};
+
 /** «Записать партию»: счёт партии сразу виден, счёт матча — из партий. */
 async function recordGame(x: Exec, l: Loaded, user: User, aIn: unknown, bIn: unknown) {
   await checkReferee(x, l, user);
+  byRubbers(l);
   let a: number, b: number;
   try { [a, b] = [pyInt(aIn), pyInt(bIn)]; } catch { throw new ScoringError('Счёт партии — два числа.'); }
   const games = [...gamesOf(l.m)];
@@ -156,6 +170,7 @@ async function recordGame(x: Exec, l: Loaded, user: User, aIn: unknown, bIn: unk
 /** Счёт партии по номеру (переключиться на сыгранную и поправить); вся цепочка — снова по правилам. */
 async function setGame(x: Exec, l: Loaded, user: User, index: unknown, a: unknown, b: unknown) {
   await checkReferee(x, l, user);
+  byRubbers(l);
   const raw: unknown[] = [...gamesOf(l.m)];
   let i: number;
   try { i = pyInt(index); } catch { throw new ScoringError('Номер партии — число.'); }
@@ -178,9 +193,9 @@ async function undoGame(x: Exec, l: Loaded, user: User) {
 
 /** Результат матча: счёт, победитель, кто и когда. Группа — таблица заново (и, если группы сыграны, —
     плей-офф); плей-офф — победитель дальше по сетке. */
-async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2: number, games: Game[]) {
+export async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2: number, games: Game[]) {
   const winner = s1 > s2 ? l.m.player1Id! : l.m.player2Id!;
-  await save(x, l, { games, score1: s1, score2: s2, winnerId: winner, status: FINISHED, resultById: user.id, resultAt: nowMicro() });
+  await save(x, l, { games, team: teamKept(l, s1, s2), score1: s1, score2: s2, winnerId: winner, status: FINISHED, resultById: user.id, resultAt: nowMicro() });
   if (l.kind === 'group') {
     await recomputeGroupStandings(x, l.m.groupId);
     await afterGroupResult(x, l.t);
@@ -265,7 +280,7 @@ async function correct(x: Exec, l: Loaded, user: User, games: unknown, score1: u
   const winner = s1 > s2 ? l.m.player1Id! : l.m.player2Id!;
   if (l.kind === 'playoff') await moveWinner(x, l.m, winner);
   const before = l.kind === 'group' && (await hasPlayoff(x, l.t)) ? JSON.stringify(await seededPositions(x, l.t)) : null;
-  await save(x, l, { games: clean, score1: s1, score2: s2, winnerId: winner, resultById: user.id, resultAt: nowMicro() });
+  await save(x, l, { games: clean, team: teamKept(l, s1, s2), score1: s1, score2: s2, winnerId: winner, resultById: user.id, resultAt: nowMicro() });
   if (l.kind === 'group') {
     await recomputeGroupStandings(x, l.m.groupId);
     if (before !== null && JSON.stringify(await seededPositions(x, l.t)) !== before) {
@@ -297,18 +312,18 @@ export async function peopleExtras(x: Exec, ids: string[]): Promise<Extras> {
   return out;
 }
 
-function personOf(u: typeof usersUser.$inferSelect | undefined, extras: Extras) {
+function personOf(u: SideUser | undefined, extras: Extras) {
   if (!u) return null;
   const e = extras.get(u.id) ?? {};
-  return { id: u.id, name: u.name, avatar: fileUrl(u.avatar), region: e.region ?? '', sex: e.sex ?? '', figure: e.figure ?? null };
+  return { id: u.id, name: u.name, avatar: fileUrl(u.avatar), region: u.members ? '' : (e.region ?? ''), sex: e.sex ?? '', figure: e.figure ?? null, members: u.members ?? [] };
 }
 
 export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extras) {
   const { m, t } = l;
   const pair = [m.player1Id, m.player2Id].filter((v): v is string => !!v);
   const extras = extrasIn ?? (await peopleExtras(x, pair));
-  const ids = [...pair, m.resultById].filter((v): v is string => !!v);
-  const users = new Map((await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]));
+  const users = await sideUsers(x, t.id, pair);
+  const by = (await usersOf(x, [m.resultById])).get(m.resultById ?? '');
   const finished = m.status === FINISHED;
   const live = t.scheduleStatus === 'final' && t.status !== 'finished';
   return {
@@ -320,6 +335,7 @@ export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extra
     scheduled_at: isoPy(m.scheduledAt),
     status: l.kind === 'group' ? m.status : playoffStatus(l.m),
     games_to_win: t.gamesToWin,
+    discipline: t.discipline,
     player1: personOf(m.player1Id ? users.get(m.player1Id) : undefined, extras),
     player2: personOf(m.player2Id ? users.get(m.player2Id) : undefined, extras),
     games: m.games ?? [],
@@ -327,7 +343,7 @@ export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extra
     score2: m.score2,
     winner_id: m.winnerId,
     is_walkover: m.isWalkover,
-    result_by: m.resultById ? users.get(m.resultById)?.name ?? '' : '',
+    result_by: by?.name ?? '',
     result_at: isoPy(m.resultAt),
     can_score: live && !finished && isTableReferee(m, user) && !!m.player1Id && !!m.player2Id,
     called_at: isoPy(m.calledAt),
@@ -337,7 +353,7 @@ export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extra
 }
 
 /** Матч по номеру из адреса: положительный — матч группы, отрицательный — плей-офф. */
-async function load(x: Exec, pk: string, matchId: string, lock = false): Promise<Loaded | null> {
+export async function load(x: Exec, pk: string, matchId: string, lock = false): Promise<Loaded | null> {
   if (!isUuid(pk) || !/^-?\d+$/.test(matchId)) return null;
   if (lock) await lockTournament(x, pk);
   const id = Number(matchId);

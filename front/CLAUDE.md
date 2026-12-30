@@ -1564,8 +1564,14 @@ pinterest.com/pin/35254809579435495 и …/281263939223866267). `widgets/player-
 (`server/site/competition.ts`, у матча — `player1Id`/`player2Id`). В меню спортсмена «Мой матч» и «Аналитика» больше
 нет (решение владельца продукта), страницы — по адресу.
 
+**Разряд турнира** ✳ (30.12.2026, [ENGINE.md](../ENGINE.md) «Сделано: разряд…»): шаг «Разряд» (`tournament-discipline` с `data-name`).
+Пара и команда — человек с `members`: рисовать через `SideAvatar` (стопка) и `SideCard`, имя собирает сервер. Сбор пар и команд —
+`SidesBuilder` (`side-title`, `side-search`, `side-more`, `side-done`), им пользуются `AddSidesDialog` (`roster-add-side`), заявка тренера и
+`SelfSideDialog` (`self-side-submit`). Вкладка состава — «Спортсмены · Пары · Команды» (`DISCIPLINE_SIDES`), карточка — `participant-side`.
+Командная встреча за столом — `TeamMatchScoring` на `TeamBoard`, общем с Лигой. Проверка — `e2e/disciplines.spec.ts`.
+
 **Вид соревнования — значок и выбор при заведении** ✳ (19.11.2026,
-[ADMISSION.md](../ADMISSION.md)). «Новый турнир» ✳ 30.12.2026 — два шага (`tournament-create-steps`):
+[ADMISSION.md](../ADMISSION.md)). «Новый турнир» ✳ 30.12.2026 — три шага (`tournament-create-steps`; у Лиги «Разряда» нет):
 «Вид» — карточками со снимком (`ChoiceCards`, `tournament-kind-card` с `data-name`; «Турнир» — без вида, остальные —
 `useTemplates()` → `GET /api/tournaments/templates/`, «Евразийская лига» — сезон Лиги), «Название» — одно поле
 (`tournament-create-next|back`). Дат и формата в окне нет: турнир заводится без даты и сразу открывается своей

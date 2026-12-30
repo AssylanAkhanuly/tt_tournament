@@ -1,12 +1,12 @@
 import 'server-only';
 
 import { notDemo } from '@/server/auth/demo';
-import { and, asc, desc, eq, inArray, isNull, lte, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, notInArray, sql } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
   nationalNationalteammember as members, ratingRatingprofile as profiles, tournamentsTournament as tournaments,
-  tournamentsTournamentparticipant as participants, usersRole, usersUser,
+  tournamentsSidemember as sideMembers, tournamentsTournamentparticipant as participants, usersRole, usersUser,
 } from '../db/schema';
 import { fileUrl } from '../files/storage';
 import { localDateOf, localToday } from '../http/drf';
@@ -99,9 +99,11 @@ async function listPlaces(x: Exec): Promise<Map<string, number>> {
 async function achievementsOf(x: Exec, userIds: string[]): Promise<Map<string, TeamAchievement[]>> {
   const out = new Map<string, TeamAchievement[]>();
   if (!userIds.length) return out;
-  const rows = await x.select({ userId: participants.userId, place: participants.place, t: tournaments }).from(participants)
-    .innerJoin(tournaments, eq(tournaments.id, participants.tournamentId))
-    .where(and(inArray(participants.userId, userIds), lte(participants.place, 3), eq(tournaments.status, 'finished')))
+  const person = sql<string>`coalesce(${sideMembers.userId}, ${participants.userId})`;
+  // Место пары и команды — у каждого её игрока ✳ (30.12.2026).
+  const rows = await x.select({ userId: person, place: participants.place, t: tournaments }).from(participants)
+    .innerJoin(tournaments, eq(tournaments.id, participants.tournamentId)).leftJoin(sideMembers, eq(sideMembers.participantId, participants.id))
+    .where(and(inArray(person, userIds), lte(participants.place, 3), eq(tournaments.status, 'finished')))
     .orderBy(desc(tournaments.startsAt));
   const published = await latestOf(x, [...new Set(rows.map((r) => r.t.id))]);
   for (const r of rows) {

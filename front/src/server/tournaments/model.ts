@@ -28,6 +28,7 @@ export function freshTournament(fields: Partial<TournamentInsert> & Pick<Tournam
     groupSize: 4,
     level: 'republic',
     division: 'main',
+    discipline: 'singles',
     isRating: true,
     noThirdPlaceMatch: false,
     gamesToWin: 3,

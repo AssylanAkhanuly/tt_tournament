@@ -131,7 +131,8 @@ const hasLiveEntries = async (x: Exec, tournamentId: string) =>
 
 /** Посчитать и записать изменения по завершённому турниру. Идемпотентно. Возвращает число строк. */
 export async function applyTournament(x: Exec, t: Tournament, actorId: string | null = null): Promise<number> {
-  if (!t.isRating) return 0;
+  // Парные и командные встречи в рейтинг не идут (Положение п. 14, только одиночный разряд) ✳ (30.12.2026).
+  if (!t.isRating || t.discipline !== 'singles') return 0;
   if (await hasLiveEntries(x, t.id)) return 0;
   const parts = await x.select({ part: participants, user: users }).from(participants).innerJoin(users, eq(users.id, participants.userId))
     .where(eq(participants.tournamentId, t.id)).orderBy(asc(participants.id));

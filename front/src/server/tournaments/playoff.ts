@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Exec } from '../db/client';
 import {
   tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsMatch as matches,
-  tournamentsTournamentgroup as groups, usersUser,
+  tournamentsTournamentgroup as groups,
 } from '../db/schema';
 import { isoPy } from '../http/drf';
 import type { Tournament } from './admission';
@@ -14,7 +14,8 @@ import { sectionLabel } from './bracketGraph';
 import { hasLowerBracket, isSheetFormat } from './doubleElimPlan';
 import { doubleView } from './doubleElimSchedule';
 import { assignPlayoff, playoffJobs, roundLabel } from './playoffPlan';
-import { ADVANCE, allSlots, aware, daysOf, FINAL, person, playoffDraw, rankCompare, tableReferees } from './schedule';
+import { ADVANCE, allSlots, aware, daysOf, FINAL, person, playoffDraw, rankCompare, withUsers, tableReferees } from './schedule';
+import { sideUsers, usersOf } from './sides';
 
 /* Плей-офф по итогам групп ✳ (30.11.2026, ENGINE.md «Плей-офф по итогам групп»; тесты — `playoff.test.ts`,
    чистая часть — `playoffPlan.ts`). Когда подтверждён последний матч групп отправленного расписания, сетка
@@ -29,15 +30,11 @@ import { ADVANCE, allSlots, aware, daysOf, FINAL, person, playoffDraw, rankCompa
 /** Номер матча плей-офф в ответах: отрицательный (см. выше). */
 export const wireId = (m: { id: number }) => -m.id;
 
-type Member = typeof groupParts.$inferSelect & { user: typeof usersUser.$inferSelect };
 
 /** Группы с игроками по местам (очки, победы, разница партий, посев). */
 async function rankedGroups(x: Exec, t: Tournament) {
   const gs = await x.select().from(groups).where(eq(groups.tournamentId, t.id)).orderBy(asc(groups.order), asc(groups.id));
-  const members: Member[] = gs.length
-    ? (await x.select({ gp: groupParts, u: usersUser }).from(groupParts).innerJoin(usersUser, eq(usersUser.id, groupParts.userId))
-      .where(inArray(groupParts.groupId, gs.map((g) => g.id)))).map(({ gp, u }) => ({ ...gp, user: u }))
-    : [];
+  const members = gs.length ? await withUsers(x, t.id, await x.select().from(groupParts).where(inArray(groupParts.groupId, gs.map((g) => g.id)))) : [];
   return gs.map((g) => ({ g, ranked: members.filter((m) => m.groupId === g.id).sort(rankCompare) }));
 }
 
@@ -127,8 +124,8 @@ export async function playoffView(x: Exec, t: Tournament) {
   if (!rows.length) return null;
   const rounds = Math.max(...rows.map((m) => m.roundNumber));
   const labels = new Map((await seededPositions(x, t)).flatMap((p) => (p ? [[p.userId, p.label] as const] : [])));
-  const ids = [...new Set(rows.flatMap((m) => [m.player1Id, m.player2Id, m.refereeId]).filter((v): v is string => !!v))];
-  const users = new Map(ids.length ? (await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]) : []);
+  const users = await sideUsers(x, t.id, rows.flatMap((m) => [m.player1Id, m.player2Id]));
+  const judges = await usersOf(x, rows.map((m) => m.refereeId));
   const side = (id: string | null): Side => (id ? { label: labels.get(id) ?? '', player: person(users.get(id)) } : null);
   const map = rows.map((m) => ({
     round: m.roundNumber - 1, slot: m.matchNumber - 1, a: side(m.player1Id), b: side(m.player2Id),
@@ -138,7 +135,7 @@ export async function playoffView(x: Exec, t: Tournament) {
   const played = rows.filter((m) => m.player1Id && m.player2Id);
   const list = played.map((m) => ({
     id: wireId(m), stage: 'playoff', group: 0, group_name: roundLabel(m.roundNumber - 1, rounds), round: null, number: m.matchNumber,
-    player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? users.get(m.refereeId) : null),
+    player1: person(users.get(m.player1Id!)), player2: person(users.get(m.player2Id!)), referee: person(m.refereeId ? judges.get(m.refereeId) : null),
     table: m.tableNumber, scheduled_at: isoPy(m.scheduledAt), status: playoffStatus(m), score1: m.score1, score2: m.score2,
     winner: m.winnerId, is_walkover: m.isWalkover, games: m.games ?? [], called_at: isoPy(m.calledAt), no_referee: m.noReferee,
   }));

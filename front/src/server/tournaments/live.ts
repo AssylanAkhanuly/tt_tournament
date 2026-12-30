@@ -8,12 +8,13 @@ import { db, type Exec } from '../db/client';
 import {
   clubsClubadmin, tournamentsGroupmatch as groupMatches, tournamentsGroupparticipant as groupParts, tournamentsMatch as matches,
   tournamentsScorelog as scoreLog, tournamentsTournament as tournaments, tournamentsTournamentgroup as groups,
-  tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables, usersUser,
+  tournamentsTournamentparticipant as participants, tournamentsTournamenttable as tables,
 } from '../db/schema';
 import { withLogin, withUser, type User } from '../auth/session';
 import { isoDateTime, isUuid, json, notFound } from '../http/drf';
 import { serializeUsers } from '../users/service';
 import { IN_PROGRESS, SCORE_PROPOSED } from './bracket';
+import { sideUsers } from './sides';
 import { absentUserIds } from './standings';
 import { serializeParticipants, serializeTournament, tournamentRow } from './wire';
 
@@ -26,18 +27,16 @@ type GroupMatchRow = typeof groupMatches.$inferSelect;
 type GroupRow = typeof groups.$inferSelect;
 type Serialized = Awaited<ReturnType<typeof serializeUsers>>[number];
 
-async function usersById(x: Exec, ids: (string | null)[], request?: Request): Promise<Map<string, Serialized>> {
-  const want = [...new Set(ids.filter((v): v is string => !!v))];
-  if (!want.length) return new Map();
-  const rows = await x.select().from(usersUser).where(inArray(usersUser.id, want));
-  return new Map((await serializeUsers(rows, request)).map((u) => [u.id, u]));
+async function usersById(x: Exec, tournamentId: string, ids: (string | null)[], request?: Request): Promise<Map<string, Serialized>> {
+  return new Map((await serializeUsers([...(await sideUsers(x, tournamentId, ids)).values()], request)).map((u) => [u.id, u]));
 }
 const pick = (m: Map<string, Serialized>, id: string | null) => (id ? m.get(id) ?? null : null);
 const nestedIds = (m: MatchRow | GroupMatchRow) => [m.player1Id, m.player2Id, m.winnerId, m.proposedById, m.proposedWinnerId];
 
 /** `MatchSerializer`. */
 export async function serializeMatches(x: Exec, rows: MatchRow[], request?: Request) {
-  const u = await usersById(x, rows.flatMap(nestedIds), request);
+  if (!rows.length) return [];
+  const u = await usersById(x, rows[0].tournamentId, rows.flatMap(nestedIds), request);
   return rows.map((m) => ({
     id: m.id, round_number: m.roundNumber, match_number: m.matchNumber,
     player1: pick(u, m.player1Id), player2: pick(u, m.player2Id),
@@ -59,7 +58,8 @@ function groupMatchWire(m: GroupMatchRow, u: Map<string, Serialized>) {
 
 /** `GroupMatchSerializer`. */
 export async function serializeGroupMatch(x: Exec, m: GroupMatchRow, request?: Request) {
-  return groupMatchWire(m, await usersById(x, nestedIds(m), request));
+  const [g] = await x.select({ t: groups.tournamentId }).from(groups).where(eq(groups.id, m.groupId));
+  return groupMatchWire(m, await usersById(x, g.t, nestedIds(m), request));
 }
 
 /** `GroupSerializer`: участники ранжированы по итогам (место), а отдаются по посеву; матчи — по номеру. */
@@ -69,7 +69,7 @@ export async function serializeGroups(x: Exec, rows: GroupRow[], request?: Reque
   const members = await x.select().from(groupParts).where(inArray(groupParts.groupId, ids))
     .orderBy(desc(groupParts.points), desc(groupParts.wins), desc(groupParts.diff), asc(groupParts.id));
   const ms = await x.select().from(groupMatches).where(inArray(groupMatches.groupId, ids)).orderBy(asc(groupMatches.matchNumber), asc(groupMatches.id));
-  const u = await usersById(x, [...members.map((p) => p.userId), ...ms.flatMap(nestedIds)], request);
+  const u = await usersById(x, rows[0].tournamentId, [...members.map((p) => p.userId), ...ms.flatMap(nestedIds)], request);
   const absentByTournament = new Map<string, Set<string>>();
   for (const tid of new Set(rows.map((g) => g.tournamentId))) absentByTournament.set(tid, await absentUserIds(x, tid));
   return rows.map((g) => {
@@ -192,7 +192,7 @@ export const activeMatchRoute = withLogin(async (_request, _ctx, user: User) => 
   const card = async (m: MatchRow | GroupMatchRow, tournamentId: string, extra: Record<string, unknown>) => {
     const opponentId = m.player1Id === user.id ? m.player2Id : m.player1Id;
     const [t] = await x.select({ name: tournaments.name }).from(tournaments).where(eq(tournaments.id, tournamentId));
-    const opponent = opponentId ? (await x.select({ name: usersUser.name }).from(usersUser).where(eq(usersUser.id, opponentId)))[0] : null;
+    const opponent = opponentId ? (await sideUsers(x, tournamentId, [opponentId])).get(opponentId) : null;
     const proposed = m.status === SCORE_PROPOSED;
     return {
       ...extra, tournament_id: tournamentId, tournament_name: t.name, match_id: m.id, ...('groupId' in m ? { group_id: m.groupId } : {}),

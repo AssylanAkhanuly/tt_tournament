@@ -3,8 +3,9 @@ import 'server-only';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { notificationsNotification as notes, usersUser } from '../db/schema';
+import { notificationsNotification as notes } from '../db/schema';
 import { nowMicro } from '../http/drf';
+import { sideNames, sidePlayers } from './sides';
 
 /* Уведомления о матчах ✳ (перенос back/notifications/services.py — 29.11.2026): «ваш матч начинается»,
    «подтвердите счёт», «счёт отклонён». Ни одно не роняет запрос: уведомление — побочное действие. */
@@ -14,19 +15,14 @@ type MatchLike = { id: number; player1Id: string | null; player2Id: string | nul
 
 const SCORE_TYPES = ['score_proposed', 'score_rejected'];
 
-async function names(x: Exec, ids: (string | null)[]) {
-  const want = ids.filter((v): v is string => !!v);
-  if (!want.length) return new Map<string, string>();
-  return new Map((await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, want))).map((u) => [u.id, u.name]));
-}
-
 /** Матч готов (получил стол / начался): уведомление обоим игрокам, без повторов на тот же стол. */
 export async function notifyMatchReady(x: Exec, match: MatchLike, kind: Kind, tournamentId: string) {
   try {
-    const people = await names(x, [match.player1Id, match.player2Id]);
-    for (const player of [match.player1Id, match.player2Id]) {
-      if (!player) continue;
-      const opponent = match.player1Id === player ? match.player2Id : match.player1Id;
+    const people = await sideNames(x, tournamentId, [match.player1Id, match.player2Id]);
+    // Пара и команда ✳ (30.12.2026): уведомление — каждому игроку.
+    const players = await sidePlayers(x, tournamentId, [match.player1Id, match.player2Id]);
+    for (const [lead, player] of [...players].flatMap(([lead, all]) => all.map((p) => [lead, p]))) {
+      const opponent = match.player1Id === lead ? match.player2Id : match.player1Id;
       const oppName = (opponent && people.get(opponent)) || 'соперник';
       const table = match.tableNumber;
       const exists = await x.select({ id: notes.id }).from(notes).where(and(
@@ -94,13 +90,15 @@ export async function notifyMatchCalled(
   x: Exec, match: MatchLike & { refereeId: string | null; noReferee: boolean }, kind: Kind, tournamentId: string,
 ) {
   try {
-    const people = await names(x, [match.player1Id, match.player2Id]);
+    const people = await sideNames(x, tournamentId, [match.player1Id, match.player2Id]);
+    const players = await sidePlayers(x, tournamentId, [match.player1Id, match.player2Id]);
+    const leadOf = new Map([...players].flatMap(([lead, all]) => all.map((p) => [p, lead] as const)));
     const table = match.tableNumber;
-    const to = [match.player1Id, match.player2Id, match.noReferee ? null : match.refereeId].filter((v): v is string => !!v);
+    const to = [...new Set([...leadOf.keys(), match.noReferee ? null : match.refereeId])].filter((v): v is string => !!v);
     await x.delete(notes).where(and(inArray(notes.userId, to), eq(notes.matchKind, kind), eq(notes.matchId, match.id), eq(notes.type, 'match_called')));
     for (const user of to) {
-      const isReferee = user === match.refereeId && user !== match.player1Id && user !== match.player2Id;
-      const opponent = match.player1Id === user ? match.player2Id : match.player1Id;
+      const isReferee = user === match.refereeId && !leadOf.has(user);
+      const opponent = match.player1Id === leadOf.get(user) ? match.player2Id : match.player1Id;
       const body = isReferee
         ? `Стол ${table}: ${people.get(match.player1Id ?? '') ?? ''} — ${people.get(match.player2Id ?? '') ?? ''}`
         : `Стол ${table}: вы против ${(opponent && people.get(opponent)) || 'соперника'}`;

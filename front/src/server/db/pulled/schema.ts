@@ -458,6 +458,8 @@ export const tournamentsGroupmatch = pgTable("tournaments_groupmatch", {
 	calledAt: timestamp("called_at", { withTimezone: true, mode: 'string' }),
 	calledById: uuid("called_by_id"),
 	noReferee: boolean("no_referee").default(false).notNull(),
+	// Ход командной встречи ✳ (30.12.2026, миграция 0041).
+	team: jsonb(),
 }, (table) => [
 	index("tournaments_groupmatch_group_id_a07cfce6").using("btree", table.groupId.asc().nullsLast().op("int8_ops")),
 	index("tournaments_groupmatch_player1_id_9bfbcbe0").using("btree", table.player1Id.asc().nullsLast().op("uuid_ops")),
@@ -550,6 +552,8 @@ export const tournamentsMatch = pgTable("tournaments_match", {
 	calledAt: timestamp("called_at", { withTimezone: true, mode: 'string' }),
 	calledById: uuid("called_by_id"),
 	noReferee: boolean("no_referee").default(false).notNull(),
+	// Ход командной встречи ✳ (30.12.2026, миграция 0041).
+	team: jsonb(),
 }, (table) => [
 	index("tournaments_match_loser_next_id_87cb4a48").using("btree", table.loserNextId.asc().nullsLast().op("int8_ops")),
 	index("tournaments_match_player1_id_03c37d4d").using("btree", table.player1Id.asc().nullsLast().op("uuid_ops")),
@@ -937,6 +941,8 @@ export const tournamentsTournament = pgTable("tournaments_tournament", {
 	division: varchar({ length: 8 }).default('main').notNull(),
 	brigadeRecruitmentPositions: jsonb("brigade_recruitment_positions").$type<string[]>().default([]).notNull(),
 	brigadeRecruitmentUntil: date("brigade_recruitment_until"),
+	// Разряд ✳ (30.12.2026, миграция 0041): singles | doubles | team.
+	discipline: varchar({ length: 8 }).default('singles').notNull(),
 }, (table) => [
 	index("tournaments_tournament_authority_holder_id_a54c85ba").using("btree", table.authorityHolderId.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournament_club_id_de87b47a").using("btree", table.clubId.asc().nullsLast().op("uuid_ops")),
@@ -1020,6 +1026,8 @@ export const tournamentsTournamentparticipant = pgTable("tournaments_tournamentp
 	medicalById: uuid("medical_by_id"),
 	medicalNote: varchar("medical_note", { length: 300 }).notNull(),
 	medicalStatus: varchar("medical_status", { length: 10 }).notNull(),
+	// Название команды ✳ (30.12.2026, миграция 0041).
+	title: varchar({ length: 120 }).default('').notNull(),
 }, (table) => [
 	index("tournaments_tournamentparticipant_entered_by_id_d2a29078").using("btree", table.enteredById.asc().nullsLast().op("uuid_ops")),
 	index("tournaments_tournamentparticipant_medical_by_id_83104db5").using("btree", table.medicalById.asc().nullsLast().op("uuid_ops")),
@@ -1047,6 +1055,23 @@ export const tournamentsTournamentparticipant = pgTable("tournaments_tournamentp
 		}).onDelete("set null"),
 	unique("tournaments_tournamentpa_tournament_id_user_id_4f4fd660_uniq").on(table.tournamentId, table.userId),
 	check("tournaments_tournamentparticipant_place_check", sql`place >= 0`),
+]);
+
+// Игроки пары или команды ✳ (30.12.2026, миграция 0041).
+export const tournamentsSidemember = pgTable("tournaments_sidemember", {
+	id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+	participantId: bigint("participant_id", { mode: "number" }).notNull().references(() => tournamentsTournamentparticipant.id, { onDelete: "cascade" }),
+	tournamentId: uuid("tournament_id").notNull().references(() => tournamentsTournament.id, { onDelete: "cascade" }),
+	userId: uuid("user_id").notNull().references(() => usersUser.id, { onDelete: "cascade" }),
+	position: smallint().notNull(),
+	medicalStatus: varchar("medical_status", { length: 10 }).default('').notNull(),
+	medicalNote: varchar("medical_note", { length: 300 }).default('').notNull(),
+	medicalById: uuid("medical_by_id").references(() => usersUser.id, { onDelete: "set null" }),
+	medicalAt: timestamp("medical_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("tournaments_sidemember_participant_idx").on(table.participantId),
+	index("tournaments_sidemember_user_idx").on(table.userId),
+	unique("tournaments_sidemember_one_side").on(table.tournamentId, table.userId),
 ]);
 
 export const nationalPlanitem = pgTable("national_planitem", {

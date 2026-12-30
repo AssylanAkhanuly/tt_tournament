@@ -48,7 +48,8 @@ export async function seedTestPlayers(x: Exec, a: Args, out: Out) {
       });
     }
     if (inside.has(id)) continue;
-    try { await addParticipantRule(x, t, id); } catch (e) {
+    const [athlete] = await x.select().from(usersUser).where(eq(usersUser.id, id));
+    try { await addParticipantRule(x, t, { title: '', athletes: [athlete] }); } catch (e) {
       if (e instanceof RosterError) throw new CommandError(e.message);
       throw e;
     }

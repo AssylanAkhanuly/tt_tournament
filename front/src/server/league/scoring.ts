@@ -7,8 +7,9 @@ import { leagueTeammatch as teamMatches, leagueToursquad as tourSquads } from '.
 import type { User } from '../auth/session';
 import { nowMicro } from '../http/drf';
 import { pyInt } from '../http/py';
-import { cleanGames, ScoringError, tally } from '../tournaments/scoring';
+import { ScoringError } from '../tournaments/scoring';
 import * as engine from './engine';
+import { liveScore } from './liveScore';
 import { activeRules, checkLineup, LeagueError, scoreRefusal, teamById, toRules, type MatchContext } from './services';
 
 /* Счёт встречи Лиги со стола ✳ (30.12.2026, LEAGUE.md «Счёт со стола») — как у матча турнира (`tournaments/scoring.ts`): судья,
@@ -17,19 +18,6 @@ import { activeRules, checkLineup, LeagueError, scoreRefusal, teamById, toRules,
    Итог целиком по-прежнему вносят администратор Лиги и главный судья тура (`recordResult`). */
 
 type Game = [number, number];
-
-/** Партии по личным встречам → счёт. Незаконченной может быть только последняя; лишних после решённой встречи нет. */
-export function liveScore(points: Game[][], rules: engine.Rules) {
-  const clean = points.map((games, i) => {
-    const last = i === points.length - 1;
-    if (!last && !games.length) throw new ScoringError(`Личная встреча №${i + 1} не сыграна.`);
-    return cleanGames(games, rules.gamesToWin, !last);
-  });
-  const rubbers = clean.map(tally).filter(([a, b]) => a === rules.gamesToWin || b === rules.gamesToWin);
-  const result = engine.teamMatchResult(rubbers, rules);
-  if (result.finished && clean.length > rubbers.length) throw new ScoringError('Встреча уже решена — лишняя личная встреча.');
-  return { points: clean, rubbers, result };
-}
 
 /** Кто ведёт счёт со стола: судья этой встречи; судьи нет — тот, кто вносит итог. `null` — может. */
 export async function liveRefusal(x: Exec, c: MatchContext, user: User | null): Promise<[string, number] | null> {

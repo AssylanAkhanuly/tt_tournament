@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, count, eq, gte, inArray, isNull, lte, ne, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNotNull, isNull, lte, ne, type SQL } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { unpaidRequired } from '../fees/service';
@@ -8,14 +8,14 @@ import { UNCONFIRMED, unconfirmedAmong } from '../registration/service';
 import { missingFor } from './applicationDocuments';
 import {
   ratingRatingprofile as profiles, tournamentsTournament as tournaments, tournamentsTournamentgroup as groups,
-  tournamentsTournamentparticipant as participants, tournamentsTournamenttemplate as templates, usersRole, usersUser,
+  tournamentsSidemember as sideMembers, tournamentsTournamentparticipant as participants, tournamentsTournamenttemplate as templates, usersRole, usersUser,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { localToday } from '../http/drf';
 import { anyCategory } from '../rating/ages';
 import { ageCategoriesOf } from '../rating/services';
 import { categoryLabel } from '../rating/ages';
-import { freshParticipant } from './model';
+import { entriesOf, insertSide, isSides, peopleOf, sideRefusal, type Side } from './sides';
 import { latestOf, publishedRow } from './publication';
 
 /* Допуск заявки на турнир ✳ (19.11.2026, ТЗ §4.1, §8.2; перенос back/tournaments/admission — ADMISSION.md).
@@ -63,6 +63,8 @@ interface Applicant {
   notOwned: string;
   acts(x: Exec, user: User | null): Promise<boolean>;
   owns(x: Exec, user: User, athlete: User): Promise<boolean>;
+  /** Кого можно добавить в свою пару или команду, если не тех же, что в `candidates` ✳ (30.12.2026). */
+  partners?: (user: User) => SQL;
   /** Условие на `users_user` (с присоединённой карточкой) — кого он может заявить. */
   candidates(x: Exec, user: User): Promise<SQL | null>;
 }
@@ -80,6 +82,8 @@ const SELF: Applicant = {
   acts: async (_x, user) => Boolean(user),
   owns: async (_x, user, athlete) => athlete.id === user.id,
   candidates: async (_x, user) => eq(usersUser.id, user.id),
+  // Напарник — любой спортсмен рейтинг-листа: заявку подаёт сама пара (ТЗ §5).
+  partners: (user) => and(eq(usersUser.isActive, true), ne(usersUser.id, user.id), isNotNull(profiles.userId))!,
 };
 
 /** Старший тренер региона — главные старты, одна заявка списком за свой регион (регион — из карточки). */
@@ -166,7 +170,8 @@ const num2 = (v: string) => Number(v).toFixed(2).replace('.', ',');
 const listedProfiles = (x: Exec, ids: string[]) =>
   ids.length ? x.select().from(profiles).where(and(inArray(profiles.userId, ids), isNull(profiles.removedAt))) : Promise.resolve([]);
 
-type Check = (x: Exec, t: Tournament, athletes: User[]) => Promise<AthleteError[]>;
+/** `sides` — сколько сторон в заявке: у одиночного турнира столько же, сколько спортсменов. */
+type Check = (x: Exec, t: Tournament, athletes: User[], sides: number) => Promise<AthleteError[]>;
 
 /** Возраст: хотя бы одна возрастная категория турнира (то же правило, что у отбора протокола). */
 const age: Check = async (x, t, athletes) => {
@@ -181,7 +186,8 @@ const age: Check = async (x, t, athletes) => {
 const SEX_LABEL: Record<string, string> = { m: 'мужчины', f: 'женщины' };
 /** Пол участников по рейтинговой карточке; пол не указан — не проходит. */
 const sex: Check = async (x, t, athletes) => {
-  if (!t.sex) return [];
+  // «Смешанный» — про состав пары, его проверяет `sideRefusal`.
+  if (!t.sex || t.sex === 'x') return [];
   const fits = new Set((await listedProfiles(x, athletes.map((a) => a.id))).filter((p) => p.sex === t.sex).map((p) => p.userId));
   return athletes.filter((a) => !fits.has(a.id)).map((a) => athleteError(a, `Турнир для: ${SEX_LABEL[t.sex]}.`));
 };
@@ -202,11 +208,11 @@ const ratingCutoff: Check = async (x, t, athletes) => {
 
 const countParticipants = async (x: Exec, tid: string) => (await x.select({ n: count() }).from(participants).where(eq(participants.tournamentId, tid)))[0].n;
 
-/** Предел участников по положению. */
-const participantLimit: Check = async (x, t, athletes) => {
+/** Предел участников по положению; у парного и командного — предел пар и команд. */
+const participantLimit: Check = async (x, t, _athletes, sides) => {
   if (t.participantLimit === null) return [];
   const already = await countParticipants(x, t.id);
-  if (already + athletes.length <= t.participantLimit) return [];
+  if (already + sides <= t.participantLimit) return [];
   return [commonError(`Предел участников — ${t.participantLimit}, мест осталось: ${Math.max(t.participantLimit - already, 0)}.`)];
 };
 
@@ -219,8 +225,10 @@ const regionQuota: Check = async (x, t, athletes) => {
   for (const a of athletes) { const r = regions.get(a.id); if (r) asked.set(r, (asked.get(r) ?? 0) + 1); }
   const errors: AthleteError[] = [];
   for (const [region, n] of asked) {
-    const [{ already }] = await x.select({ already: count() }).from(participants).innerJoin(profiles, eq(profiles.userId, participants.userId))
-      .where(and(eq(participants.tournamentId, t.id), eq(profiles.region, region)));
+    // Квота — на спортсменов, поэтому у пар и команд считаются игроки.
+    const table = isSides(t) ? sideMembers : participants;
+    const [{ already }] = await x.select({ already: count() }).from(table).innerJoin(profiles, eq(profiles.userId, table.userId))
+      .where(and(eq(table.tournamentId, t.id), eq(profiles.region, region)));
     if (already + n > quota) {
       const over = athletes.filter((a) => regions.get(a.id) === region).slice(Math.max(quota - already, 0));
       const text = `Сверх квоты региона «${region}»: квота ${quota}, уже заявлено ${already}, в заявке ${n}.`;
@@ -255,7 +263,7 @@ export const CHECKS: Check[] = [confirmed, annualFee, age, sex, ratingCutoff, pa
 /** Карточки, проходящие условия турнира, которые от состава не зависят: пол, ценз, возраст. */
 export async function eligibleWhere(x: Exec, t: Tournament): Promise<SQL[]> {
   const where: SQL[] = [isNull(profiles.removedAt)];
-  if (t.sex) where.push(eq(profiles.sex, t.sex));
+  if (t.sex && t.sex !== 'x') where.push(eq(profiles.sex, t.sex));
   if (t.ratingMin !== null) where.push(gte(profiles.value, t.ratingMin));
   if (t.ratingMax !== null) where.push(lte(profiles.value, t.ratingMax));
   const cats = await ageCategoriesOf(x, t.id);
@@ -264,20 +272,23 @@ export async function eligibleWhere(x: Exec, t: Tournament): Promise<SQL[]> {
 }
 
 export async function hasConditions(x: Exec, t: Tournament) {
-  return Boolean(t.sex || t.ratingMin !== null || t.ratingMax !== null || (await ageCategoriesOf(x, t.id)).length);
+  return Boolean((t.sex && t.sex !== 'x') || t.ratingMin !== null || t.ratingMax !== null || (await ageCategoriesOf(x, t.id)).length);
 }
 
 // ── Заявка ───────────────────────────────────────────────────────────
 
+/** Спортсмены заявки сторонами: у одиночного турнира каждый — своя сторона. */
+export const singly = (athletes: User[]): Side[] => [...new Map(athletes.map((u) => [u.id, u])).values()].map((u) => ({ title: '', athletes: [u] }));
+
 /** Подать заявку: все спортсмены встают в состав или никто. Турнир блокируется — две заявки разом не
  *  пройдут квоту вдвоём. */
-export async function apply(x: Exec, t: Tournament, by: User | null, key: string, athletesIn: User[]) {
+export async function apply(x: Exec, t: Tournament, by: User | null, key: string, sides: Side[]) {
   const a = await permit(x, t, by, key);
   // Заявка за других — одна: поданную не дополняют ✳ (09.12.2026, решение владельца продукта).
   if (a.key !== 'self' && by && (await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.enteredById, by.id))).limit(1)).length) {
     throw new AdmissionError(FINAL_APPLICATION);
   }
-  const athletes = [...new Map(athletesIn.map((u) => [u.id, u])).values()];
+  const athletes = sides.flatMap((s) => s.athletes);
   if (!athletes.length) throw new AdmissionError('В заявке нет спортсменов.');
   return x.transaction(async (raw) => {
     const tx = raw as unknown as Exec;
@@ -286,11 +297,22 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
     // Условия допуска — опубликованные, а не черновик правки (publication.ts).
     const locked = await publishedRow(tx, row);
     const errors: AthleteError[] = [];
-    for (const u of athletes) if (!(await a.owns(tx, by!, u))) errors.push(athleteError(u, a.notOwned));
-    const already = new Set((await tx.select({ u: participants.userId }).from(participants)
-      .where(and(eq(participants.tournamentId, t.id), inArray(participants.userId, athletes.map((u) => u.id))))).map((r) => r.u));
+    if (isSides(row) && a.partners) {
+      // Сам себя заявляет игрок пары: он в ней есть, напарник — не «чужой».
+      if (sides.length !== 1 || !athletes.some((u) => u.id === by!.id)) throw new AdmissionError(a.notOwned);
+    } else for (const u of athletes) if (!(await a.owns(tx, by!, u))) errors.push(athleteError(u, a.notOwned));
+    if (isSides(row)) {
+      if (new Set(athletes.map((u) => u.id)).size !== athletes.length) throw new AdmissionError('Один спортсмен указан дважды.');
+      const titles = sides.map((s) => s.title.trim().toLocaleLowerCase('ru'));
+      if (row.discipline === 'team' && new Set(titles).size !== titles.length) throw new AdmissionError('У команд заявки — разные названия.');
+      for (const s of sides) {
+        const wrong = await sideRefusal(tx, locked, s);
+        if (wrong) errors.push(commonError(wrong));
+      }
+    }
+    const already = new Set(await peopleOf(tx, t.id));
     errors.push(...athletes.filter((u) => already.has(u.id)).map((u) => athleteError(u, 'Уже в турнире.')));
-    if (!errors.length) for (const check of CHECKS) errors.push(...(await check(tx, locked, athletes)));
+    if (!errors.length) for (const check of CHECKS) errors.push(...(await check(tx, locked, athletes, sides.length)));
     // Документы к заявке ✳ (09.12.2026; TZ «флаги турнира», flows/12 Э12.3): у турнира с флагом заявитель за других
     // прикладывает файлы до подачи; спортсмен сам их не прикладывает — экрана для этого у него нет.
     if (!errors.length && locked.documentsRequired && a.key !== 'self' && by) {
@@ -300,10 +322,7 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
     }
     if (errors.length) throw new AdmissionError('Заявка не прошла проверку.', errors);
     const created = [];
-    for (const u of athletes) {
-      const [p] = await tx.insert(participants).values(freshParticipant({ tournamentId: t.id, userId: u.id, enteredById: by?.id ?? null, enteredAs: a.key })).returning();
-      created.push(p);
-    }
+    for (const s of sides) created.push(await insertSide(tx, row, s, { enteredById: by?.id ?? null, enteredAs: a.key }));
     return created;
   });
 }
@@ -314,8 +333,9 @@ export async function apply(x: Exec, t: Tournament, by: User | null, key: string
  *  включая отзыв»): отзывает только спортсмен свою собственную заявку. */
 export const FINAL_APPLICATION = 'Заявка подана — состав не меняется.';
 
-export function withdrawRefusal(t: Tournament, entry: Pick<typeof participants.$inferSelect, 'enteredById' | 'enteredAs'> | null, byId: string): string | null {
-  if (!entry || entry.enteredById !== byId) return 'Отозвать можно только заявленного вами.';
+export function withdrawRefusal(t: Tournament, entry: Pick<typeof participants.$inferSelect, 'enteredById' | 'enteredAs'> | null, byId: string, plays = false): string | null {
+  // Заявку пары подаёт один, а отозвать может любой из неё ✳ (30.12.2026): согласия второго никто не спрашивал.
+  if (!entry || (entry.enteredById !== byId && !(plays && entry.enteredAs === 'self'))) return 'Отозвать можно только заявленного вами.';
   if (entry.enteredAs !== 'self') return FINAL_APPLICATION;
   if (t.status !== 'open' || t.scheduleStatus === 'final') return 'Турнир уже начат — состав не меняется.';
   if (!playersOpen(t)) return PLAYERS_CLOSED;
@@ -327,9 +347,8 @@ export async function withdraw(x: Exec, t: Tournament, by: User, athleteId: stri
   await x.transaction(async (raw) => {
     const tx = raw as unknown as Exec;
     const [locked] = await tx.select().from(tournaments).where(eq(tournaments.id, t.id)).for('update');
-    const [entry] = await tx.select().from(participants)
-      .where(and(eq(participants.tournamentId, t.id), eq(participants.userId, athleteId), eq(participants.enteredById, by.id)));
-    const refusal = withdrawRefusal(locked, entry ?? null, by.id);
+    const [entry] = await entriesOf(tx, athleteId, t.id);
+    const refusal = withdrawRefusal(locked, entry ?? null, by.id, (await entriesOf(tx, by.id, t.id)).some((p) => p.id === entry?.id));
     if (refusal) throw new AdmissionError(refusal);
     await tx.delete(participants).where(eq(participants.id, entry.id));
   });

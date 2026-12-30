@@ -14,8 +14,11 @@ import { kindsOf, playersOpen, REGISTRY } from '../tournaments/admission';
 import { sectionLabel, sectionMatches, type SectionMatch } from '../tournaments/bracketGraph';
 import { hasLowerBracket, isSheetBracket } from '../tournaments/doubleElimPlan';
 import { placings } from '../tournaments/placings';
+import { playoffStatus } from '../tournaments/playoff';
+import { disciplineOf, entriesOf, isSides, sideUsers, type SideMember } from '../tournaments/sides';
+import type { Discipline } from '@/shared/lib/side';
 import { latestOf, overlay, type Snapshot } from '../tournaments/publication';
-import { tournamentRow } from '../tournaments/wire';
+import { serializeParticipants, tournamentRow } from '../tournaments/wire';
 import { inferCategory, type SiteCategory } from './calendarModel';
 
 /* Страница соревнования для гостя — `/competitions/<id>` ✳ (30.11.2026; SITE.md «Страница соревнования»;
@@ -41,7 +44,7 @@ import { inferCategory, type SiteCategory } from './calendarModel';
      `site_video` с `tournament_id`, миграция 0014).
    - Категория сайта — запись администратора или правило `inferCategory`. */
 
-export type CompetitionParticipant = { id: string; name: string; region: string; birthYear: number | null; rating: number | null; place: number | null; sex: string };
+export type CompetitionParticipant = { id: string; name: string; region: string; birthYear: number | null; rating: number | null; place: number | null; sex: string; members: SideMember[] };
 export type CompetitionGroup = { name: string; rows: { id: string; name: string; wins: number; losses: number; points: number }[] };
 export type CompetitionMatch = {
   key: string;
@@ -97,6 +100,8 @@ export type Competition = {
   format: string;
   groupSize: number;
   gamesToWin: number;
+  /** Разряд ✳ (30.12.2026): одиночный, парный или командный. */
+  discipline: Discipline;
   level: string;
   isRating: boolean;
   sex: string;
@@ -138,8 +143,7 @@ const winnerSide = (winner: string | null, p1: string | null, p2: string | null)
   !winner ? null : winner === p1 ? 1 : winner === p2 ? 2 : null;
 
 async function isParticipant(x: Exec, tournamentId: string, userId: string) {
-  const [row] = await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, tournamentId), eq(participants.userId, userId))).limit(1);
-  return !!row;
+  return (await entriesOf(x, userId, tournamentId)).length > 0;
 }
 
 /** `participant` ✳ (14.12.2026): участнику турнира страница открыта и без публикации — по живым данным. Турнир, внесённый
@@ -156,10 +160,16 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
   const roster = await x.select({ p: participants, name: users.name, prof: profiles }).from(participants)
     .innerJoin(users, eq(users.id, participants.userId)).leftJoin(profiles, eq(profiles.userId, participants.userId))
     .where(eq(participants.tournamentId, t.id));
-  const nameOf = new Map(roster.map((r) => [r.p.userId, fio(r.name)]));
+  // Пара и команда ✳ (30.12.2026): имя и рейтинг — стороны; человеческих полей (год, регион, пол) у неё нет.
+  const sides = await sideUsers(x, t.id, roster.map((r) => r.p.userId));
+  const team = isSides(t) ? new Map((await serializeParticipants(x, roster.map((r) => r.p))).map((p) => [p.id, p])) : null;
+  const nameOf = new Map(roster.map((r) => [r.p.userId, fio(sides.get(r.p.userId)!.name)]));
   const people = roster
-    .map(({ p: part, name, prof }) => ({
-      id: part.userId, name: fio(name), region: prof?.region ?? '', birthYear: prof?.birthYear ?? null,
+    .map(({ p: part, prof }) => (team ? {
+      id: part.userId, name: nameOf.get(part.userId)!, region: '', birthYear: null, rating: num(team.get(part.id)!.user?.rating ?? null), place: part.place, sex: '',
+      members: team.get(part.id)!.members,
+    } : {
+      id: part.userId, name: nameOf.get(part.userId)!, members: [], region: prof?.region ?? '', birthYear: prof?.birthYear ?? null,
       rating: prof && !prof.removedAt ? num(prof.value) : null, place: part.place, sex: prof?.sex ?? '',
     }))
     .sort((a, b) => (a.place ?? 1e9) - (b.place ?? 1e9) || (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name, 'ru'));
@@ -203,7 +213,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
       key: 'b' + m.id, stage: 'playoff', label: double ? `${sectionLabel(m, lower)} · № ${m.matchNumber}` : roundLabel(m.roundNumber, rounds, m.isConsolation, bracket),
       at: isoDateTime(m.scheduledAt), table: m.tableNumber,
       player1: who(m.player1Id), player2: who(m.player2Id), player1Id: m.player1Id, player2Id: m.player2Id, score1: m.score1, score2: m.score2, winner: winnerSide(m.winnerId, m.player1Id, m.player2Id),
-      finished: m.status === 'finished', live: m.status === 'in_progress', walkover: m.isWalkover,
+      finished: m.status === 'finished', live: playoffStatus(m) === 'in_progress', walkover: m.isWalkover,
     })),
   ];
   // Группы раньше плей-офф; внутри — по времени (без времени — в конце), плей-офф — по кругам.
@@ -221,7 +231,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
       return {
         round: m.roundNumber - 1, slot: m.matchNumber - 1, a: side(m.player1Id), b: side(m.player2Id),
         score1: m.status === 'finished' ? m.score1 : null, score2: m.status === 'finished' ? m.score2 : null,
-        winner: w === 1 ? 'a' : w === 2 ? 'b' : null, status: m.status === 'finished' ? 'done' : m.status === 'in_progress' ? 'live' : 'pending',
+        winner: w === 1 ? 'a' : w === 2 ? 'b' : null, status: m.status === 'finished' ? 'done' : playoffStatus(m) === 'in_progress' ? 'live' : 'pending',
         label: roundLabel(m.roundNumber, rounds, false), at: isoDateTime(m.scheduledAt),
       };
     });
@@ -231,7 +241,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
   // мест не дают — их не выдумываем.
   const recorded = roster.filter((r) => r.p.place !== null && r.p.place > 0);
   const results: CompetitionPlacing[] = recorded.length
-    ? recorded.map(({ p: part, name, prof }) => ({ place: part.place!, id: part.userId, name: fio(name), region: prof?.region ?? '', wins: 0, losses: 0 }))
+    ? recorded.map(({ p: part, prof }) => ({ place: part.place!, id: part.userId, name: nameOf.get(part.userId)!, region: team ? '' : prof?.region ?? '', wins: 0, losses: 0 }))
     : live.status === 'finished' && (bracket || double || !bMatches.length)
       ? (await placings(x, t)).flatMap((r) => (r.place === null ? [] : [{ place: r.place, id: r.player.id, name: fio(r.player.name), region: r.player.region, wins: r.wins, losses: r.losses }]))
       : [];
@@ -255,7 +265,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
     id: t.id, name: t.name, description: t.description, startsOn: localDateOf(t.startsAt), endsOn: t.endsAt, region: t.region, city: t.city,
     venue: t.venue, status: live.status, category: t.category || null,
     siteCategory: inferCategory(t.name, t.category), kind: kind?.name ?? null, format: t.format, groupSize: t.groupSize,
-    gamesToWin: t.gamesToWin, level: t.level, isRating: t.isRating, sex: t.sex, ageMin: t.ageMin, ageMax: t.ageMax,
+    gamesToWin: t.gamesToWin, discipline: disciplineOf(t), level: t.level, isRating: t.isRating, sex: t.sex, ageMin: t.ageMin, ageMax: t.ageMax,
     ratingMin: t.ratingMin === null ? null : num(t.ratingMin), ratingMax: t.ratingMax === null ? null : num(t.ratingMax),
     participantLimit: t.participantLimit, regionQuota: t.regionQuota,
     applicants: REGISTRY.filter((a) => kinds.includes(a.key)).map((a) => a.label),

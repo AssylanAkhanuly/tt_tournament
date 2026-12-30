@@ -534,9 +534,23 @@ entry: ENTRY {
   tournament_id: uuid {constraint: foreign_key}
   player1_id: uuid {constraint: foreign_key}
   player2_id: "uuid — пусто в одиночке" {constraint: foreign_key}
+  # ✳ 30.12.2026 (миграция 0041): состав пары и команды — SIDE_MEMBER, player1 — первый игрок стороны.
+  title: "string — название команды; у пары пусто"
   seed: int
   place: int
   attended: "bool — вышел на игру; неявка учитывается по регламенту (сверка явки → рейтинг)"
+}
+
+# ✳ 30.12.2026: игрок пары или команды обычного турнира; у одиночного строк нет (ENGINE.md «Разряд»).
+side_member: SIDE_MEMBER {
+  shape: sql_table
+  class: new
+  id: int {constraint: primary_key}
+  entry_id: uuid {constraint: foreign_key}
+  tournament_id: "uuid — человек в турнире один раз" {constraint: foreign_key}
+  user_id: uuid {constraint: foreign_key}
+  position: "int — порядок; 0 — первый игрок стороны"
+  medical_status: "допуск врача — у каждого свой"
 }
 
 # ——— Евразийская лига: командная ветка (ТЗ §4.10) ———
@@ -718,6 +732,7 @@ match: MATCH {
   # и судья стола у каждого матча; в одно время ни игрок, ни судья, ни стол не
   # заняты дважды, судья не судит, пока играет сам.
   scheduled_at: "datetime — начало по расписанию"
+  team: "json — встреча командного турнира: расстановки, личные встречи, партии ✳ 30.12.2026"
   referee_id: "uuid — судья стола этого матча" {constraint: foreign_key}
   # ✳ 09.12.2026 (миграция 0024, flows/06 Э6.6): вызов пары на стол; «без судьи» — итог вносит любой из игроков.
   called_at: "datetime — когда пару вызвали на стол"
@@ -1206,6 +1221,8 @@ tournament.id -> application_document.tournament_id: документы заяв
 user.id -> application_document.athlete_id: документ спортсмена
 user.id -> application_item.user_id: заявлен
 application_item.id -> entry.id: принята — создаёт сторону
+entry.id -> side_member.entry_id: игроки пары и команды
+user.id -> side_member.user_id: игрок стороны
 
 club.id -> team.club_id: заявляет команду
 user.id -> team.submitted_by: администратор клуба

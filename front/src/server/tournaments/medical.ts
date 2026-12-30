@@ -3,12 +3,13 @@ import 'server-only';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { db, type Exec } from '../db/client';
-import { ratingRatingprofile as profiles, tournamentsTournamentparticipant as participants, usersRole, usersUser } from '../db/schema';
+import { ratingRatingprofile as profiles, tournamentsSidemember as sideMembers, tournamentsTournamentparticipant as participants, usersRole, usersUser } from '../db/schema';
 import { denied, hasRole, withLogin, type User } from '../auth/session';
-import { isoPy, json, notFound, nowMicro, readData } from '../http/drf';
+import { isoPy, isUuid, json, notFound, nowMicro, readData } from '../http/drf';
 import type { Tournament } from './admission';
 import { tournamentRow } from './wire';
 import { OBSERVERS } from './roles';
+import { isSides } from './sides';
 import { fileUrl } from '../files/storage';
 
 /* Допуск участников врачом соревнований ✳ (перенос back/tournaments/medical.py — 29.11.2026; ROLES.md
@@ -46,12 +47,23 @@ export async function decide(x: Exec, t: Tournament, userId: unknown, status: st
   if (!['', 'admitted', 'denied'].includes(status)) throw new MedicalError('Решение — «допущен» или «не допущен».');
   const note = noteIn.trim();
   if (status === 'denied' && !note) throw new MedicalError('Укажите причину недопуска.');
+  const decision = { medicalStatus: status, medicalNote: [...note].slice(0, 300).join(''), medicalById: status ? by.id : null, medicalAt: status ? nowMicro() : null };
+  // Пара и команда ✳ (30.12.2026): решение — по каждому игроку; сторона допущена, когда допущены все, и не допущена, если не
+  // допущен хоть один.
+  if (isSides(t)) {
+    const [m] = typeof userId === 'string' && isUuid(userId)
+      ? await x.select().from(sideMembers).where(and(eq(sideMembers.tournamentId, t.id), eq(sideMembers.userId, userId))) : [];
+    if (!m) throw new MedicalError('Такого участника в турнире нет.');
+    await x.update(sideMembers).set(decision).where(eq(sideMembers.id, m.id));
+    const all = await x.select({ s: sideMembers.medicalStatus, note: sideMembers.medicalNote }).from(sideMembers).where(eq(sideMembers.participantId, m.participantId));
+    const no = all.find((r) => r.s === 'denied');
+    await x.update(participants).set({ ...decision, medicalStatus: no ? 'denied' : all.every((r) => r.s === 'admitted') ? 'admitted' : '', medicalNote: no?.note ?? '' }).where(eq(participants.id, m.participantId));
+    return;
+  }
   const [p] = typeof userId === 'string' && /^[0-9a-f-]{32,36}$/i.test(userId)
     ? await x.select().from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.userId, userId))).limit(1) : [];
   if (!p) throw new MedicalError('Такого участника в турнире нет.');
-  await x.update(participants).set({
-    medicalStatus: status, medicalNote: [...note].slice(0, 300).join(''), medicalById: status ? by.id : null, medicalAt: status ? nowMicro() : null,
-  }).where(eq(participants.id, p.id));
+  await x.update(participants).set(decision).where(eq(participants.id, p.id));
 }
 
 async function canView(x: Exec, t: Tournament, u: User) {
@@ -64,10 +76,15 @@ async function canView(x: Exec, t: Tournament, u: User) {
 
 async function payload(x: Exec, t: Tournament, user: User) {
   const doctor = await doctorOf(x, t);
-  const rows = await x.select({ p: participants, u: usersUser, card: profiles }).from(participants)
-    .innerJoin(usersUser, eq(usersUser.id, participants.userId))
-    .leftJoin(profiles, eq(profiles.userId, participants.userId))
-    .where(eq(participants.tournamentId, t.id)).orderBy(asc(usersUser.name), asc(participants.id));
+  // У пар и команд — игроки сторон: врач решает по человеку.
+  const table = isSides(t) ? sideMembers : participants;
+  const rows = await x.select({
+    p: { userId: table.userId, medicalStatus: table.medicalStatus, medicalNote: table.medicalNote, medicalById: table.medicalById, medicalAt: table.medicalAt },
+    u: usersUser, card: profiles,
+  }).from(table)
+    .innerJoin(usersUser, eq(usersUser.id, table.userId))
+    .leftJoin(profiles, eq(profiles.userId, table.userId))
+    .where(eq(table.tournamentId, t.id)).orderBy(asc(usersUser.name), asc(table.id));
   const byIds = [...new Set(rows.map((r) => r.p.medicalById).filter((v): v is string => !!v))];
   const names = new Map(byIds.length ? (await x.select({ id: usersUser.id, name: usersUser.name }).from(usersUser).where(inArray(usersUser.id, byIds))).map((u) => [u.id, u.name]) : []);
   return {

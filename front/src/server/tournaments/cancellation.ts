@@ -3,12 +3,13 @@ import 'server-only';
 import { eq } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { notificationsNotification as notes, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants } from '../db/schema';
+import { notificationsNotification as notes, tournamentsTournament as tournaments } from '../db/schema';
 import type { User } from '../auth/session';
 import { actingRole, audit, type Change } from '../audit/log';
 import { localDateOf, nowMicro } from '../http/drf';
 import { CANCELLED, type Tournament } from './admission';
 import { publishFields } from './publication';
+import { peopleOf } from './sides';
 
 /* Отмена и перенос турнира ✳ (30.11.2026; TZ.md §4.3 «Отменён», flows/01 Э1.9).
 
@@ -51,10 +52,10 @@ const day = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : 
 
 /** Уведомление каждому участнику турнира: заявки сохраняются, о перемене им надо знать (TZ.md §10.1). */
 async function notifyParticipants(x: Exec, t: Tournament, type: string, title: string, body: string) {
-  const rows = await x.select({ userId: participants.userId }).from(participants).where(eq(participants.tournamentId, t.id));
+  const rows = await peopleOf(x, t.id);
   if (!rows.length) return;
-  await x.insert(notes).values(rows.map((r) => ({
-    userId: r.userId, type, title: title.slice(0, 200), body: body.slice(0, 400), tournamentId: t.id, matchKind: '', matchId: null, tableNumber: null,
+  await x.insert(notes).values(rows.map((userId) => ({
+    userId, type, title: title.slice(0, 200), body: body.slice(0, 400), tournamentId: t.id, matchKind: '', matchId: null, tableNumber: null,
     isRead: false, createdAt: nowMicro(),
   })));
 }

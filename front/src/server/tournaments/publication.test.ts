@@ -6,7 +6,7 @@ import { withTestDatabase } from '../testing/db';
 import { grant, makeUser } from '../testing/factories';
 import { callJson } from '../testing/http';
 import { RATING_TABLES, tournament } from '../testing/rating';
-import { AdmissionError, apply } from './admission';
+import { AdmissionError, apply, singly } from './admission';
 import * as core from './core';
 import { changesBetween, snapshotOf } from './publication';
 
@@ -184,8 +184,8 @@ describe('applications follow the published version', () => {
     const chair = await makeUser({ roles: ['gsk_chairman'] });
     const t = await tournament(chair.id, { status: 'open', playerRecruitmentOpen: true, applicantKinds: ['self'] }, { draft: true });
     const u = await entrant('m');
-    await expect(apply(db(), t, u, 'self', [u])).rejects.toThrow(AdmissionError);
-    await expect(apply(db(), t, u, 'self', [u])).rejects.toThrow(/не опубликован/);
+    await expect(apply(db(), t, u, 'self', singly([u]))).rejects.toThrow(AdmissionError);
+    await expect(apply(db(), t, u, 'self', singly([u]))).rejects.toThrow(/не опубликован/);
   });
 
   it('an unpublished change of admission conditions does not apply yet', async () => {
@@ -194,9 +194,9 @@ describe('applications follow the published version', () => {
     expect((await callJson(core.updateRoute, { user: chair.id, method: 'PATCH', body: { sex: '' }, params: { pk: t.id } })).status).toBe(200);
     const man = await entrant('m');
     // Опубликовано «женщины» — мужчина не проходит, хотя в черновике пол уже снят.
-    await expect(apply(db(), t, man, 'self', [man])).rejects.toThrow(AdmissionError);
+    await expect(apply(db(), t, man, 'self', singly([man]))).rejects.toThrow(AdmissionError);
     expect((await callJson(core.publishRoute, { user: chair.id, method: 'POST', body: {}, params: { pk: t.id } })).status).toBe(201);
-    expect(await apply(db(), t, man, 'self', [man])).toHaveLength(1);
+    expect(await apply(db(), t, man, 'self', singly([man]))).toHaveLength(1);
   });
 });
 

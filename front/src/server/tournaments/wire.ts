@@ -11,6 +11,8 @@ import type { User } from '../auth/session';
 import { isoDateTime } from '../http/drf';
 import { serializeUsers } from '../users/service';
 import { actingKinds, brigadeOpenPositions, kindsOf, playersOpen, refereesOpen, type Tournament } from './admission';
+import { entriesOf, sideUsers } from './sides';
+import { sideRating, type Discipline } from '@/shared/lib/side';
 import { accessOf, changesBetween, latestOf, overlay, snapshotOf, type Snapshot, viewerOf } from './publication';
 
 /* Форма турнира в ответах — как `TournamentSerializer` и `ParticipantSerializer` ✳ (перенос
@@ -32,14 +34,14 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
     x.select().from(usersUser).where(inArray(usersUser.id, [...new Set(rows.map((t) => t.createdById))])),
     x.select({ id: clubsClub.id, name: clubsClub.name }).from(clubsClub).where(inArray(clubsClub.id, rows.map((t) => t.clubId).filter((c): c is string => !!c).concat(['00000000-0000-0000-0000-000000000000']))),
     x.select().from(templates).where(inArray(templates.id, rows.map((t) => t.templateId).filter((v): v is number => v !== null).concat([-1]))),
-    user ? x.select({ id: participants.tournamentId }).from(participants).where(eq(participants.userId, user.id)) : Promise.resolve([]),
+    user ? entriesOf(x, user.id) : Promise.resolve([]),
     actingKinds(x, user),
   ]);
   const n = new Map(counts.map((c) => [c.id, c.n]));
   const creator = new Map((await serializeUsers(creators, request)).map((u) => [u.id, u]));
   const club = new Map(clubs.map((c) => [c.id, c.name]));
   const tpl = new Map(tpls.map((t) => [t.id, t]));
-  const joined = new Set(mine.map((m) => m.id));
+  const joined = new Set(mine.map((m) => m.tournamentId));
   return rows.map((t, i) => {
     const participantCount = n.get(t.id) ?? 0;
     const template = t.templateId !== null ? tpl.get(t.templateId) : undefined;
@@ -78,6 +80,7 @@ export async function serializeTournaments(x: Exec, live: Tournament[], request:
       age_max: t.ageMax,
       level: t.level,
       division: t.division,
+      discipline: t.discipline,
       games_to_win: t.gamesToWin,
       is_rating: t.isRating,
       template: template ? { code: template.code, name: template.name } : null,
@@ -111,14 +114,23 @@ type ParticipantRow = typeof participants.$inferSelect;
 /** `ParticipantSerializer`: учётка, отсутствие, рейтинг до/изменение, кем заявлен, карточка для обзора. */
 export async function serializeParticipants(x: Exec, rows: ParticipantRow[], request?: Request) {
   if (!rows.length) return [];
-  const users = await x.select().from(usersUser).where(inArray(usersUser.id, rows.map((p) => p.userId)));
-  const ser = new Map((await serializeUsers(users, request)).map((u) => [u.id, u]));
-  const profs = new Map((await x.select().from(profiles).where(inArray(profiles.userId, rows.map((p) => p.userId)))).map((p) => [p.userId, p]));
+  // Все строки — одного турнира: пара и команда приходят своим именем, с игроками и средним рейтингом ✳ (30.12.2026).
+  const users = await sideUsers(x, rows[0].tournamentId, rows.map((p) => p.userId));
+  const ids = [...new Set([...users.values()].flatMap((u) => [u.id, ...(u.members ?? []).map((m) => m.id)]))];
+  const ser = new Map((await serializeUsers([...users.values()], request)).map((u) => [u.id, u]));
+  const profs = new Map((await x.select().from(profiles).where(inArray(profiles.userId, ids))).map((p) => [p.userId, p]));
+  const ratingOf = (list: { id: string }[], title: string) => {
+    const value = sideRating(list.map((m) => (profs.has(m.id) ? Number(profs.get(m.id)!.value) : null)), (title ? 'team' : 'doubles') satisfies Discipline);
+    return value === null ? null : value.toFixed(2);
+  };
   return rows.map((p) => {
     const prof = profs.get(p.userId);
+    const team = users.get(p.userId)?.members;
     return {
       id: p.id,
-      user: ser.get(p.userId),
+      user: team ? { ...ser.get(p.userId)!, rating: ratingOf(team, p.title) } : ser.get(p.userId),
+      title: p.title,
+      members: (team ?? []).map((m) => ({ ...m, sex: profs.get(m.id)?.sex ?? '' })),
       joined_at: isoDateTime(p.joinedAt),
       is_absent: p.isAbsent,
       rating_before: p.ratingBefore,

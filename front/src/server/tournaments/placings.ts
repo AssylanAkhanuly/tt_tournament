@@ -1,10 +1,11 @@
 import 'server-only';
 
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { tournamentsGroupparticipant as groupParts, tournamentsMatch as matches, tournamentsTournamentgroup as groups, usersUser } from '../db/schema';
+import { tournamentsGroupparticipant as groupParts, tournamentsMatch as matches, tournamentsTournamentgroup as groups } from '../db/schema';
 import { fileUrl } from '../files/storage';
+import { sideUsers } from './sides';
 import type { Tournament } from './admission';
 import { finalPlaces } from './bracketGraph';
 import { isSheetBracket } from './doubleElimPlan';
@@ -98,7 +99,7 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
 
   const ids = list ? [...new Set([...won.keys(), ...lost.keys()])] : [...place.keys()];
   if (!ids.length) return [];
-  const users = new Map((await x.select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]));
+  const users = await sideUsers(x, t.id, ids);
   const extras = await peopleExtras(x, ids);
   return ids
     .filter((id) => users.has(id))

@@ -22,13 +22,13 @@ import { canApply } from '../attestation/rules';
 import { chairsRefereeOf } from '../regional/scope';
 import { serializeUser } from '../users/service';
 import {
-  AdmissionError, apply, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament, feeYearOf,
+  AdmissionError, apply, singly, BRIGADE_POSITIONS, brigadeOpenPositions, eligibleWhere, gate, hasConditions, permit, refereesOpen, withdraw, type Tournament, feeYearOf,
 } from './admission';
 import { feeStatuses } from '../fees/service';
 import { isUnconfirmed, UNCONFIRMED } from '../registration/service';
 import { requiresAdmission } from './medical';
 import { canManage } from './core';
-import { freshParticipant } from './model';
+import { entriesOf, insertSide, isSides, peopleOf, sideRefusal, sideUsers, type Side } from './sides';
 import { canSee, isFederation, isObserver, POSITIONS, positionLabel, REFEREE_POSITIONS, refereeRole, referees, SINGLE, type Referee } from './roles';
 import { serializeParticipants, serializeTournament, tournamentRow } from './wire';
 import { PublicationError, publishedRow } from './publication';
@@ -68,21 +68,33 @@ async function userFrom(data: Record<string, unknown>) {
   return u ?? null;
 }
 
+/** Сторона из запроса: игроки в порядке списка, без повторов; кого-то нет — null. */
+async function sideFrom(raw: unknown): Promise<Side | null> {
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const ids = [...new Set((Array.isArray(s.athlete_ids) ? s.athlete_ids : []).map(String))];
+  if (!ids.length || !ids.every(isUuid)) return null;
+  const found = new Map((await db().select().from(usersUser).where(inArray(usersUser.id, ids))).map((u) => [u.id, u]));
+  return found.size === ids.length ? { title: typeof s.title === 'string' ? s.title.trim() : '', athletes: ids.map((id) => found.get(id)!) } : null;
+}
+
 // ── Правила состава (roster.py) ─────────────────────────────────────
 
-export async function addParticipantRule(x: Exec, t: Tournament, userId: string) {
+export async function addParticipantRule(x: Exec, t: Tournament, side: Side) {
   if (t.scheduleStatus === 'final') throw new RosterError('Расписание отправлено — состав не меняется.');
   if (t.status === 'finished') throw new RosterError('Турнир завершён — нельзя добавить спортсмена.');
   if (t.status === 'cancelled') throw new RosterError('Турнир отменён — нельзя добавить спортсмена.');
   if (t.status === 'in_progress' && (await x.select({ id: matches.id }).from(matches).where(eq(matches.tournamentId, t.id)).limit(1)).length) {
     throw new RosterError('Плей-офф уже идёт — добавить спортсмена в готовую сетку нельзя.');
   }
-  if ((await x.select({ id: participants.id }).from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.userId, userId))).limit(1)).length) {
-    throw new RosterError('Спортсмен уже в турнире.');
+  const wrong = isSides(t) ? await sideRefusal(x, t, side) : side.athletes.length === 1 ? null : 'Спортсменов добавляют по одному.';
+  if (wrong) throw new RosterError(wrong);
+  const people = new Set(await peopleOf(x, t.id));
+  for (const a of side.athletes) {
+    const who = isSides(t) ? a.name + ': ' : '';
+    if (people.has(a.id)) throw new RosterError(who ? `${who}уже в турнире.` : 'Спортсмен уже в турнире.');
+    if (await isUnconfirmed(x, a.id)) throw new RosterError(who + UNCONFIRMED);
   }
-  if (await isUnconfirmed(x, userId)) throw new RosterError(UNCONFIRMED);
-  const [p] = await x.insert(participants).values(freshParticipant({ tournamentId: t.id, userId, joinedAt: nowMicro() })).returning();
-  return p;
+  return x.transaction((tx) => insertSide(tx as unknown as Exec, t, side, { joinedAt: nowMicro() }));
 }
 
 export async function addRefereeRule(x: Exec, t: Tournament, user: User, position: string) {
@@ -225,10 +237,12 @@ const federationOnly = (handler: (request: Request, t: Tournament, user: User) =
   });
 
 export const participantAddRoute = federationOnly(async (request, t) => {
-  const user = await userFrom(await readData(request));
-  if (!user) return bad('Учётка не найдена.');
+  const data = await readData(request);
+  // Пара или команда — `user_ids` по порядку и `title`; одиночка — `user_id`.
+  const side = await sideFrom({ title: data.title, athlete_ids: Array.isArray(data.user_ids) ? data.user_ids : [data.user_id] });
+  if (!side) return bad('Учётка не найдена.');
   try {
-    const p = await addParticipantRule(db(), t, user.id);
+    const p = await addParticipantRule(db(), t, side);
     return json((await serializeParticipants(db(), [p], request))[0], { status: 201 });
   } catch (e) {
     if (e instanceof RosterError) return bad(e.message);
@@ -243,7 +257,7 @@ export const candidatesRoute = federationOnly(async (request, t, user) => {
   if (role === 'referee' && !(await isFederation(user))) return json({ detail: 'Судей добавляет председатель ГСК.' }, { status: 403 });
   const taken = role === 'referee'
     ? (await referees(db(), t.id)).map((r) => r.userId)
-    : (await db().select({ u: participants.userId }).from(participants).where(eq(participants.tournamentId, t.id))).map((r) => r.u);
+    : await peopleOf(db(), t.id);
   const where: SQL[] = [eq(usersUser.isActive, true)];
   if (taken.length) where.push(notInArray(usersUser.id, taken));
   const text = (q.get('q') ?? '').trim();
@@ -309,7 +323,7 @@ export const addByPhoneRoute = withLogin<PkCtx>(async (request, { params }, user
   let [p] = await x.select().from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.userId, target.id)));
   const joined = !p;
   if (joined && (await isUnconfirmed(x, target.id))) return bad(UNCONFIRMED);
-  if (!p) [p] = await x.insert(participants).values(freshParticipant({ tournamentId: t.id, userId: target.id, joinedAt: nowMicro() })).returning();
+  if (!p) p = await insertSide(x, t, { title: '', athletes: [target] }, { joinedAt: nowMicro() });
   if (joined && stage) await seatInGroup(x, t, target.id);
   const out: Record<string, unknown> = (await serializeParticipants(x, [p]))[0];
   if (tempPassword) Object.assign(out, { created_user: true, temp_password: tempPassword });
@@ -474,7 +488,8 @@ export const myEntriesRoute = withLogin<PkCtx>(async (_request, { params }, user
   // Допуск врача ✳ (09.12.2026; карта ролей, тренер k7 «Врач допустил — спортсмены в составе»): заявитель видит решение по
   // каждому; у турнира без врача `required` — false.
   const required = await requiresAdmission(db(), t);
-  return json(rows.map(({ p, u, card }) => athleteRow(u, card ?? undefined, { entered_as: p.enteredAs, medical: { required, status: p.medicalStatus, note: p.medicalNote } })));
+  const sides = await sideUsers(db(), t.id, rows.map((r) => r.u.id));
+  return json(rows.map(({ p, u, card }) => athleteRow({ ...u, name: sides.get(u.id)!.name }, card ?? undefined, { members: sides.get(u.id)!.members ?? [], entered_as: p.enteredAs, medical: { required, status: p.medicalStatus, note: p.medicalNote } })));
 });
 
 /** POST applications/ {as, athlete_ids} — заявка списком: все или никто. */
@@ -482,6 +497,22 @@ export const applicationsRoute = withLogin<PkCtx>(async (request, { params }, us
   const t = await loadTournament(params);
   if (!t) return notFound();
   const data = await readData(request);
+  if (isSides(t)) {
+    // Пары и команды ✳ (30.12.2026) — `sides: [{title, athlete_ids}]`, тоже все или никто.
+    if (!Array.isArray(data.sides)) return bad(t.discipline === 'doubles' ? 'Пары — списком.' : 'Команды — списком.');
+    const sides: Side[] = [];
+    for (const raw of data.sides) {
+      const side = await sideFrom(raw);
+      if (!side) return bad('Спортсмен не найден.');
+      sides.push(side);
+    }
+    try {
+      return json(await serializeParticipants(db(), await apply(db(), t, user, String(data.as ?? ''), sides)), { status: 201 });
+    } catch (e) {
+      if (e instanceof AdmissionError) return refused(e);
+      throw e;
+    }
+  }
   const ids = data.athlete_ids;
   if (!Array.isArray(ids)) return bad('Спортсмены — списком.');
   const wanted = [...new Set(ids.map(String))];
@@ -490,7 +521,7 @@ export const applicationsRoute = withLogin<PkCtx>(async (request, { params }, us
   const byId = new Map(found.map((u) => [u.id, u]));
   try {
     // В порядке заявки: сверх квоты отказывают последним в списке.
-    const created = await apply(db(), t, user, String(data.as ?? ''), wanted.map((id) => byId.get(id)!));
+    const created = await apply(db(), t, user, String(data.as ?? ''), singly(wanted.map((id) => byId.get(id)!)));
     return json(await serializeParticipants(db(), created), { status: 201 });
   } catch (e) {
     if (e instanceof AdmissionError) return refused(e);
@@ -533,9 +564,10 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
     throw e;
   }
   const where: SQL[] = [];
-  const base = await a.candidates(x, user);
+  const partners = isSides(t) && a.partners ? a.partners(user) : null;
+  const base = partners ?? (await a.candidates(x, user));
   if (base) where.push(base);
-  const taken = (await x.select({ u: participants.userId }).from(participants).where(eq(participants.tournamentId, t.id))).map((r) => r.u);
+  const taken = await peopleOf(x, t.id);
   if (taken.length) where.push(notInArray(usersUser.id, taken));
   if (await hasConditions(x, t)) {
     const ok = await x.select({ u: profiles.userId }).from(profiles).where(and(...(await eligibleWhere(x, t))));
@@ -548,7 +580,8 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
   const rows = await x.select({ u: usersUser, card: profiles }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id))
     .where(and(...where)).orderBy(asc(usersUser.name), asc(usersUser.id)).limit(50);
   // Взнос года у каждого ✳ (09.12.2026, TZ §9.2) — только у турнира с флагом «годовой взнос» и заданным взносом года.
-  const fees = t.annualFeeRequired ? await feeStatuses(x, feeYearOf(t), rows.map((r) => r.u.id)) : null;
+  // Чужой взнос напарнику не показываем — его назовёт отказ.
+  const fees = t.annualFeeRequired && !partners ? await feeStatuses(x, feeYearOf(t), rows.map((r) => r.u.id)) : null;
   return json(rows.map(({ u, card }) => athleteRow(u, card ?? undefined, fees ? { fee: fees.get(u.id) ?? 'unpaid', fee_year: feeYearOf(t) } : {})));
 });
 
@@ -556,9 +589,9 @@ export const applicationCandidatesRoute = withLogin<PkCtx>(async (request, { par
 
 /** Самозапись — тот же допуск, что у любой заявки; уже в турнире — не ошибка. */
 async function joinSelf(t: Tournament, user: User) {
-  const [existing] = await db().select().from(participants).where(and(eq(participants.tournamentId, t.id), eq(participants.userId, user.id)));
+  const [existing] = await entriesOf(db(), user.id, t.id);
   if (existing) return { p: existing, created: false };
-  const [p] = await apply(db(), t, user, 'self', [user]);
+  const [p] = await apply(db(), t, user, 'self', singly([user]));
   return { p, created: true };
 }
 
@@ -634,7 +667,7 @@ export const registerJoinRoute = async (request: Request, { params }: TokenCtx) 
         id: randomUUID(), phone, name: String(data.name).trim(), email: null, password: makePassword(String(data.password)),
         isActive: true, isStaff: false, isSuperuser: false, createdAt: nowMicro(), avatar: null,
       }).returning();
-      const [p] = await apply(tx, t, u, 'self', [u]);
+      const [p] = await apply(tx, t, u, 'self', singly([u]));
       return { u, p };
     });
     const headers = new Headers({ 'Content-Type': 'application/json' });
