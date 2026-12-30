@@ -14,7 +14,7 @@ import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
 import { canCall, canEnterScores, canRun, holdsAuthority } from './authority';
 import { canCorrect } from './protocol';
-import { byRating, FINISHED, insertGroupMatch, LETTERS, PENDING, standardSeedOrder } from './bracket';
+import { byRating, FINISHED, groupName, insertGroupMatch, PENDING, standardSeedOrder } from './bracket';
 import * as manual from './manualResults';
 import { playing } from './medical';
 import { placeBeside, takenByOthers } from './eventSchedule';
@@ -366,7 +366,7 @@ export async function build(x: Exec, tIn: Tournament, o: { tables: unknown; matc
   await x.delete(groups).where(eq(groups.tournamentId, t.id));
   const size = Math.max(2, t.groupSize);
   for (const [idx, members] of snakeSplit(seeded, Math.ceil(seeded.length / size)).entries()) {
-    const [g] = await x.insert(groups).values({ tournamentId: t.id, name: LETTERS[idx % LETTERS.length], order: idx }).returning();
+    const [g] = await x.insert(groups).values({ tournamentId: t.id, name: groupName(idx), order: idx }).returning();
     if (members.length) await x.insert(groupParts).values(members.map((p, seed) => ({ groupId: g.id, userId: p.userId, seed, points: 0, wins: 0, losses: 0, diff: 0 })));
     await rebuildMatches(x, g.id, t);
   }

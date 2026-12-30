@@ -334,7 +334,9 @@ export async function byRating(x: Exec, tournamentId: string, only?: (typeof par
   return rows.filter((r) => !allow || allow.has(r.p.id)).map((r) => r.p);
 }
 
-export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** Имя группы по порядку: A … Z, дальше AA, AB, … — у большого турнира групп больше 26, а имя в турнире одно. */
+export const groupName = (i: number): string => (i < LETTERS.length ? '' : groupName(Math.floor(i / LETTERS.length) - 1)) + LETTERS[i % LETTERS.length];
 
 export async function insertGroupMatch(x: Exec, fields: Partial<typeof groupMatches.$inferInsert> & Pick<typeof groupMatches.$inferInsert, 'groupId' | 'matchNumber' | 'player1Id' | 'player2Id'>) {
   await x.insert(groupMatches).values({
@@ -359,7 +361,7 @@ export async function generateGroupBracket(x: Exec, t: Tournament) {
     split[row % 2 === 0 ? pos : count - 1 - pos].push(p);
   });
   for (let idx = 0; idx < split.length; idx++) {
-    const [g] = await x.insert(groups).values({ tournamentId: t.id, name: LETTERS[idx % LETTERS.length], order: idx }).returning();
+    const [g] = await x.insert(groups).values({ tournamentId: t.id, name: groupName(idx), order: idx }).returning();
     const members = split[idx];
     if (members.length) await x.insert(groupParts).values(members.map((p, seed) => ({ groupId: g.id, userId: p.userId, seed, points: 0, wins: 0, losses: 0, diff: 0 })));
     let number = 1;
