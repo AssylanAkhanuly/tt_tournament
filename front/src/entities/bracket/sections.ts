@@ -16,8 +16,9 @@ export const POOL_FINAL = 'final';
 /** Что показать первым: финал, если в нём уже есть кто-то, иначе первая подгруппа. */
 export const firstPool = <P>(matches: SectionMatch<P>[]) =>
   matches.some((m) => m.pool === null && (m.a.player || m.b.player)) ? POOL_FINAL : String(poolsOf(matches)[0]);
+export const poolLabel = (id: string) => (id === POOL_FINAL ? 'Финал' : 'Подгруппа ' + id);
 export const poolChoices = (matches: { pool: number | null }[]) => [
-  { id: POOL_FINAL, label: 'Финал' }, ...poolsOf(matches).map((p) => ({ id: String(p), label: 'Подгруппа ' + p })),
+  ...[POOL_FINAL, ...poolsOf(matches).map(String)].map((id) => ({ id, label: poolLabel(id) })),
 ];
 export const ofPool = <M extends { pool: number | null }>(matches: M[], id: string) => matches.filter((m) => (id === POOL_FINAL ? m.pool === null : String(m.pool) === id));
 

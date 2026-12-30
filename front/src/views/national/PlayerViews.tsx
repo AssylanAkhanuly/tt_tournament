@@ -20,7 +20,8 @@
      (`MyMatchBoard`); «Аналитика» (Э14.6) — сводки сезона (`AnalyticsBoard`). */
 
 import { Spinner } from '@heroui/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { poolLabel } from '@/entities/bracket/sections';
 import { useTranslation } from 'react-i18next';
 import { useState, type ReactNode } from 'react';
 
@@ -179,18 +180,22 @@ export function PlayerTournamentView({ id }: { id: string }) {
 /** Раздел турнира своей страницей ✳ (31.12.2026): «назад» — на страницу турнира, панели вкладок внизу нет. */
 export function PlayerTournamentPartView({ id, part }: { id: string; part: TournamentPart }) {
   const router = useRouter();
+  // Финал или подгруппа, выбранные в меню турнира, — страница называется ими.
+  const asked = useSearchParams().get('pool');
+  const pool = part === 'bracket' && asked && /^(final|\d+)$/.test(asked) ? asked : undefined;
   const tournament = useTournament(id);
   const { user } = useSession();
   const t = tournament.data;
   return (
-    <PlayerShell active="" phoneBare title={t ? partLabel(t, part) : ' '} back={{ label: 'Турнир', onPress: () => (history.length > 1 ? router.back() : router.push(tournamentPath(id))) }}>
+    <PlayerShell active="" phoneBare title={pool ? poolLabel(pool) : t ? partLabel(t, part) : ' '} back={{ label: 'Турнир', onPress: () => (history.length > 1 ? router.back() : router.push(tournamentPath(id))) }}>
       {tournament.error ? (
         <p className="p-6 text-[13px] text-red-600" data-testid="tournament-error">{tournament.error}</p>
       ) : !t || !user ? (
         <Spinner className="m-auto self-center" />
       ) : (
-        <div className="h-full overflow-y-auto">
-          <PlayerTournamentPart t={t} me={user.id} part={part} />
+        // Телефон: страницы строками — на белом ✳ 31.12.2026 (просьба владельца продукта); сетка — на песочном: карточки матчей белые.
+        <div className={'h-full overflow-y-auto ' + (part === 'bracket' && t.format !== 'groups' ? '' : 'max-md:bg-shell-page')}>
+          <PlayerTournamentPart t={t} me={user.id} part={part} pool={pool} />
         </div>
       )}
     </PlayerShell>

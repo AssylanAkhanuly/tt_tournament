@@ -849,20 +849,27 @@ export const GROUP = 'divide-y divide-sky-950/12 border-y border-sky-950/12';
 const GROUP_TITLE = 'px-4 pb-2 text-[12px] font-semibold tracking-wider text-shell-muted uppercase';
 
 /** Строки-ссылки на «Меню» тем же видом, что «Разделы»: значок, подпись, стрелка, разделители во всю ширину ✳ (13.12.2026). */
-export function AccountLinks({ title, items, }: { title?: string; items: { label: string; href: string; icon: ReactNode }[] }) {
+export function AccountLinks({ title, items }: { title?: string; items: { label: string; href: string; icon: ReactNode; /** Строка раскрывает следующий список на месте, а не ведёт на страницу. */ onPress?: () => void }[] }) {
   if (!items.length) return null;
   return (
     // Каждая группа — своим контейнером над узором ✳ 16.12.2026 (просьба владельца продукта).
     <section>
       {title && <p className={GROUP_TITLE}>{title}</p>}
       <div className={GROUP}>
-        {items.map((item) => (
-          <Link key={item.href} href={item.href} className={ROW} data-testid="account-link">
-            <span className="text-shell-muted [&_svg]:size-[18px]">{item.icon}</span>
-            <span className="min-w-0 flex-1 truncate">{item.label}</span>
-            <ChevronRight size={18} className="text-shell-faint" />
-          </Link>
-        ))}
+        {items.map((item) => {
+          const row = (
+            <>
+              <span className="text-shell-muted [&_svg]:size-[18px]">{item.icon}</span>
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              <ChevronRight size={18} className="text-shell-faint" />
+            </>
+          );
+          return item.onPress ? (
+            <button key={item.href} type="button" onClick={item.onPress} className={ROW} data-testid="account-link">{row}</button>
+          ) : (
+            <Link key={item.href} href={item.href} className={ROW} data-testid="account-link">{row}</Link>
+          );
+        })}
       </div>
     </section>
   );

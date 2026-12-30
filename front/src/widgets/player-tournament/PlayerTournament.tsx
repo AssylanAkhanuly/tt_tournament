@@ -14,6 +14,7 @@
 
 import { Chip, Spinner } from '@heroui/react';
 import { CalendarDays, ChevronLeft, Info, Moon, Network, Sun, Sunrise, Trophy, Users } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
@@ -23,6 +24,7 @@ import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { MatchCallBanner } from '@/features/match-call';
 import { AccountLinks } from '@/widgets/app-shell';
 import { SiteBracket } from '@/widgets/bracket/SiteBracket';
+import { poolChoices, poolsOf } from '@/entities/bracket/sections';
 import { DISCIPLINE_LABEL, DISCIPLINE_SIDES, EventSwitch, tournamentPhoto, FORMAT_LABEL, LEVEL_LABEL, useCompetition, type Competition, type CompetitionMatch, type TournamentSummary } from '@/entities/tournament';
 
 /* На телефоне обёрток нет — строки прямо на странице, между ними черта ✳ 31.12.2026 (просьба владельца продукта). */
@@ -69,7 +71,7 @@ function MatchRow({ m, me, last, sexOf }: { m: CompetitionMatch; me: string; las
             </span>
           </span>
           {m.finished ? (
-            <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12.5px] font-semibold tabular-nums md:bg-neutral-100 text-neutral-800">
+            <span className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-[12.5px] font-semibold tabular-nums text-neutral-800">
               {m.walkover ? 'Неявка' : `${m.score1 ?? '–'} : ${m.score2 ?? '–'}`}
             </span>
           ) : (
@@ -268,6 +270,11 @@ export function PlayerTournament({ t, href, onBack }: { t: TournamentSummary; hr
     return () => { cancelAnimationFrame(raf); scroller.removeEventListener('scroll', ask); };
   }, []);
   const data = c.data;
+  // «Подгруппы и финал» ✳ 31.12.2026 (просьба владельца продукта): «Сетка» не ведёт на страницу, а сдвигает меню к списку
+  // «Финал · Подгруппа 1 · …». Открытый список — в адресе (`?menu=bracket`): «назад» со страницы сетки возвращает к нему.
+  const pools = data && poolsOf(data.sections).length ? poolChoices(data.sections) : [];
+  const sub = useSearchParams().get('menu') === 'bracket' && pools.length > 0;
+  const open = (on: boolean) => window.history.replaceState(null, '', on ? href + '?menu=bracket' : href);
   const place = [data?.city || t.city, data?.venue || t.venue].filter(Boolean).join(', ');
 
   return (
@@ -277,10 +284,17 @@ export function PlayerTournament({ t, href, onBack }: { t: TournamentSummary; hr
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={tournamentPhoto(t.id)} alt="" className="h-full w-full object-cover" style={{ transform: 'scale(calc(1 + var(--open, 0) * .12))' }} />
         <span aria-hidden className="pointer-events-none absolute inset-0 bg-neutral-900" style={{ opacity: 'calc(var(--open, 0) * .45)' }} />
+        {/* Название, даты и место — на снимке, над листом ✳ 31.12.2026 (просьба владельца продукта); шторка снизу — чтобы белое читалось. */}
+        <header className="absolute inset-x-0 bottom-0 bg-linear-to-t from-sky-950/90 via-sky-950/60 to-transparent pt-20 pb-12" data-testid="tournament-about">
+          <div className="mx-auto max-w-[640px] px-4">
+            <h1 className="m-0 text-[30px] leading-tight font-semibold tracking-tight text-white max-md:text-[22px]">{t.name}</h1>
+            <p className="m-0 mt-1 min-h-5 text-[14px] text-white/85">{[data && range(data.startsOn, data.endsOn), place].filter(Boolean).join(' · ')}</p>
+          </div>
+        </header>
         {onBack && (
           <button
             type="button"
-            onClick={onBack}
+            onClick={sub ? () => open(false) : onBack}
             aria-label="Назад"
             className="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full bg-white/90 text-neutral-800 shadow-md backdrop-blur hover:bg-shell-page max-md:top-3 max-md:left-3"
             data-testid="player-back"
@@ -296,16 +310,26 @@ export function PlayerTournament({ t, href, onBack }: { t: TournamentSummary; hr
       {/* Лист, наезжающий на фото. */}
       <div className="relative z-10 -mt-8 bg-shell-page" style={{ borderRadius: 'calc((1 - var(--open, 0)) * 28px) calc((1 - var(--open, 0)) * 28px) 0 0' }} data-testid="player-sheet">
         <div className="mx-auto flex max-w-[640px] flex-col gap-4 pt-5 pb-8">
-          <header className="flex flex-col gap-3 px-4" data-testid="tournament-about">
-            <div>
-              <h1 className="m-0 text-[26px] leading-tight font-semibold tracking-tight max-md:text-[20px]">{t.name}</h1>
-              <p className="m-0 mt-1 text-[14px] text-neutral-600">{[data && range(data.startsOn, data.endsOn), place].filter(Boolean).join(' · ')}</p>
-            </div>
+          <div className="flex flex-col gap-3 px-4 empty:hidden">
             <EventSwitch t={t} />
             {c.error && <p className="m-0 text-[13px] text-red-600">{c.error}</p>}
             <MatchCallBanner tournamentId={t.id} />
-          </header>
-          <AccountLinks items={TOURNAMENT_PARTS.map((part) => ({ label: partLabel(t, part), href: `${href}/${part}`, icon: PART_ICON[part] }))} />
+          </div>
+          <div className="overflow-x-clip">
+            <div className={'flex w-[200%] items-start transition-transform duration-300 ease-out motion-reduce:transition-none ' + (sub ? '-translate-x-1/2' : '')}>
+              <div className="w-1/2" inert={sub} data-testid="tournament-menu">
+                <AccountLinks
+                  items={TOURNAMENT_PARTS.map((part) => ({
+                    label: partLabel(t, part), href: `${href}/${part}`, icon: PART_ICON[part],
+                    onPress: part === 'bracket' && pools.length ? () => open(true) : undefined,
+                  }))}
+                />
+              </div>
+              <div className="w-1/2" inert={!sub} data-testid="tournament-pools">
+                <AccountLinks items={pools.map((p) => ({ label: p.label, href: `${href}/bracket?pool=${p.id}`, icon: p.id === 'final' ? <Trophy /> : <Network /> }))} />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -319,17 +343,17 @@ const Empty = ({ children }: { children: string }) => (
 );
 
 /** Раздел турнира своей страницей. */
-export function PlayerTournamentPart({ t, me, part }: { t: TournamentSummary; me: string; part: TournamentPart }) {
+export function PlayerTournamentPart({ t, me, part, pool }: { t: TournamentSummary; me: string; part: TournamentPart; pool?: string }) {
   const c = useCompetition(t.id);
   return (
     <div className="mx-auto flex max-w-[980px] flex-col gap-4 px-4 pt-2 pb-8 md:px-6" data-testid="player-tournament-part" data-part={part}>
       <EventSwitch t={t} />
-      {c.error ? <p className="m-0 text-[13px] text-red-600">{c.error}</p> : !c.data ? <Spinner className="m-auto self-center" /> : <PartBody t={t} data={c.data} me={me} part={part} />}
+      {c.error ? <p className="m-0 text-[13px] text-red-600">{c.error}</p> : !c.data ? <Spinner className="m-auto self-center" /> : <PartBody t={t} data={c.data} me={me} part={part} pool={pool} />}
     </div>
   );
 }
 
-function PartBody({ t, data, me, part }: { t: TournamentSummary; data: Competition; me: string; part: TournamentPart }) {
+function PartBody({ t, data, me, part, pool }: { t: TournamentSummary; data: Competition; me: string; part: TournamentPart; pool?: string }) {
   const people = data.participants;
   // В паре и команде матчи идут на первого игрока ✳ (30.12.2026).
   const lead = people.find((p) => p.members.some((m) => m.id === me))?.id ?? me;
@@ -353,7 +377,7 @@ function PartBody({ t, data, me, part }: { t: TournamentSummary; data: Competiti
     return (
       <div className="flex flex-col gap-8" data-testid="player-bracket">
         {data.groups.length > 0 && <GroupTables groups={data.groups} me={lead} />}
-        {drawn && <SiteBracket matches={data.bracket} groups={[]} sections={data.sections} />}
+        {drawn && <SiteBracket matches={data.bracket} groups={[]} sections={data.sections} pool={pool} />}
       </div>
     );
   }

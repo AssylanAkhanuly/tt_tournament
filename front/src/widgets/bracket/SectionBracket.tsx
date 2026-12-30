@@ -21,8 +21,8 @@ type Tone = 'light' | 'dark';
 
 export const SECTION_TITLE: Record<Section, string> = { upper: 'Верхняя сетка', lower: 'Нижняя сетка', places: 'Места' };
 
-const CARD_W = 240;
-const GAP = 44;
+export const CARD_W = 240;
+export const GAP = 44;
 const ROW = 104;
 const CARD_H = 84; // подпись 16 + две строки по 34
 const MID = 16 + 34; // от верха карточки до черты между строками

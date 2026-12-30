@@ -8,7 +8,7 @@ import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
 import { firstPool, layoutSections, ofPool, poolChoices, poolsOf } from '@/entities/bracket/sections';
 import { matchTime } from '@/shared/lib/matchTime';
 
-import { SectionBracket } from './SectionBracket';
+import { CARD_W, GAP, SectionBracket } from './SectionBracket';
 
 
 /* Сетка соревнования на сайте и у спортсмена (вкладка «Сетка», ✳ 31.12.2026 — поэтому в `widgets`) ✳ (04.12.2026, образец владельца продукта — сетка ЧМ-2026 с Pinterest, pin 858709853996422582).
@@ -48,26 +48,29 @@ const t = {
   labelOn: 'text-sky-950', labelOff: 'text-neutral-600', toggle: 'text-neutral-700 hover:bg-sky-950/8 hover:text-sky-950', ring: 'focus-visible:[&>span:last-child]:ring-sky-950',
 } as const;
 
-export function SiteBracket({ matches, groups, sections }: {
+export function SiteBracket({ matches, groups, sections, pool }: {
   matches: CompetitionBracketMatch[];
   groups: CompetitionGroup[];
   sections?: SectionMatch<Person>[];
+  /** Подгруппа уже выбрана снаружи (меню турнира спортсмена) — выбора на странице нет. */
+  pool?: string;
 }) {
   // «Подгруппы и финал» ✳ (30.12.2026): финал или одна подгруппа. ✳ 31.12.2026 (просьба владельца продукта: «список неудобен») —
-  // кнопками в ряд, одно нажатие; полосы этапов здесь нет — второй ряд управления, круги подписаны над колонками.
+  // прямоугольными карточками в ряд, одно нажатие; под ними — полоса кругов, её окно идёт за прокруткой (`PoolSheet`).
   const [asked, setAsked] = useState<string | null>(null);
   if (sections && poolsOf(sections).length) {
+    if (pool && poolChoices(sections).some((c) => c.id === pool)) return <PoolSheet key={pool} matches={ofPool(sections, pool)} />;
     const at = asked ?? firstPool(sections);
     return (
       <div className="flex flex-col gap-4" data-testid="competition-pools" data-pool={at}>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-0" role="group" aria-label="Подгруппа">
+        <div className="-mx-4 grid auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:auto-cols-[10rem] md:px-0" role="group" aria-label="Подгруппа">
           {poolChoices(sections).map(({ id, label }) => (
             <button
               key={id}
               type="button"
               aria-pressed={id === at}
               onClick={() => setAsked(id)}
-              className={'h-10 shrink-0 cursor-pointer rounded-full px-4 text-[0.9375rem] font-medium outline-offset-2 outline-sky-950 focus-visible:outline-2 ' + (id === at ? 'bg-qtt-teal text-white' : 'bg-white text-sky-950')}
+              className={'h-12 cursor-pointer rounded-md border-0 px-3 whitespace-nowrap text-[0.9375rem] font-medium -outline-offset-4 outline-current focus-visible:outline-1 ' + (id === at ? 'bg-qtt-teal text-white' : 'bg-white text-sky-950')}
               data-testid="competition-pool"
               data-value={id}
             >
@@ -75,13 +78,62 @@ export function SiteBracket({ matches, groups, sections }: {
             </button>
           ))}
         </div>
-        <div key={at} className="-mx-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] md:mx-0 md:px-0">
-          <SectionBracket matches={ofPool(sections, at)} tone="light" only={['upper', 'lower']} />
-        </div>
+        <PoolSheet key={at} matches={ofPool(sections, at)} />
       </div>
     );
   }
   return <SiteSheet matches={matches} groups={groups} sections={sections} />;
+}
+
+/** Сетка подгруппы или финала: верхняя и нижняя друг под другом, прокрутка вбок общая. Полоса кругов над ней показывает
+    окном, какие круги на экране; нажатие на круг и стрелки прокручивают к нему ✳ 31.12.2026 (просьба владельца продукта). */
+function PoolSheet({ matches }: { matches: SectionMatch<Person>[] }) {
+  const stages = useMemo(() => {
+    const layout = layoutSections(matches, emptySheetMatch).filter((s) => s.section !== 'places');
+    const trees = layout.flatMap((s) => s.trees);
+    const n = Math.max(1, ...trees.map((x) => x.cols));
+    const single = !layout.some((s) => s.section === 'lower');
+    return Array.from({ length: n }, (_, c) => {
+      const full = (single && ROUND_FROM_FINAL[n - 1 - c]) || `Круг ${c + 1}`;
+      return {
+        key: String(c), short: shortLabel(full), full,
+        icon: full === 'Финал' ? <StageIcon kind="final" /> : <StageIcon kind="round" lines={linesFor(trees.flatMap((x) => x.cells).filter((x) => x.col === c).length)} />,
+      };
+    });
+  }, [matches]);
+  const n = stages.length;
+  const scroller = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ start: 0, span: 1 });
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const read = () => {
+      const seen = Array.from({ length: n }, (_, c) => c).filter((c) => {
+        const mid = c * (CARD_W + GAP) + CARD_W / 2;
+        return mid >= el.scrollLeft && mid <= el.scrollLeft + el.clientWidth;
+      });
+      if (seen.length) setView({ start: seen[0], span: seen.length });
+    };
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', read);
+      ro.disconnect();
+    };
+  }, [n]);
+  const go = (c: number) => scroller.current?.scrollTo({ left: Math.max(0, Math.min(n - 1, c)) * (CARD_W + GAP), behavior: 'smooth' });
+  return (
+    <div className={t.text} data-testid="competition-bracket" data-kind="pool">
+      <div className="-mx-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] md:mx-0 md:px-0">
+        <StageStrip stages={stages} start={view.start} span={view.span} onPick={go} onMove={(by) => go(by < 0 ? view.start - 1 : view.start + view.span)} />
+      </div>
+      <div ref={scroller} className="-mx-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] md:mx-0 md:px-0">
+        <SectionBracket matches={matches} tone="light" only={['upper', 'lower']} />
+      </div>
+    </div>
+  );
 }
 
 function SiteSheet({ matches, groups, sections }: { matches: CompetitionBracketMatch[]; groups: CompetitionGroup[]; sections?: SectionMatch<Person>[] }) {
@@ -400,7 +452,7 @@ function StageStrip({ stages, start, span, onPick, onMove, locked }: {
       {/* дорожка и окно — под значками, на высоте их ряда */}
       <span className={`pointer-events-none absolute inset-x-0 top-5 bottom-0 rounded-xl ${t.track}`} aria-hidden />
       <span className={`absolute top-5 bottom-0 z-0 rounded-xl transition-[left,width] duration-300 ${t.window}`} style={{ left, width }} aria-hidden />
-      <span className="absolute top-5 bottom-0 z-20 transition-[left,width] duration-300" style={{ left, width }}>
+      <span className="pointer-events-none absolute top-5 bottom-0 z-20 [&_button]:pointer-events-auto transition-[left,width] duration-300" style={{ left, width }}>
         <button type="button" onClick={() => onMove(-1)} disabled={locked || start === 0} aria-label="Раньше" className={`${handle} left-0 rounded-l-xl`} data-testid="bracket-prev">
           <ChevronLeft className="size-4 shrink-0" strokeWidth={3} aria-hidden />
         </button>
