@@ -7,7 +7,8 @@
    Рисует плакат `BracketPoster` ✳ (23.11.2026; до того — `BracketFlow`, он
    остался у демо-сетки `/bracket`). */
 
-import { useMemo, useState } from 'react';
+import { useUnderHeader } from '@/shared/ui/useUnderHeader';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import type { Bracket, Side } from '@/entities/bracket/model';
 import type { PlayoffMap as PlayoffData, PlayoffSide } from '@/entities/tournament';
@@ -27,6 +28,16 @@ const toSide = (s: PlayoffSide | null): Side | null =>
     avatarUrl: s.player?.avatar ?? undefined,
     placeholder: !s.player,
   };
+
+/** Сетка прокручивается вместе со страницей ✳ (31.12.2026): кнопки раздела плавают над ней. На обзоре — на месте. */
+function Scroll({ still, pool, children }: { still: boolean; pool?: string; children: ReactNode }) {
+  const ref = useUnderHeader<HTMLDivElement>(still);
+  return (
+    <div ref={ref} className="min-h-0 flex-1 overflow-auto" data-under-footer={still ? undefined : true} data-testid="playoff-map" data-kind="double" data-pool={pool}>
+      <div className="flex w-max min-w-full flex-col gap-5 p-6">{children}</div>
+    </div>
+  );
+}
 
 export function PlayoffMap({ playoff, still = false }: { playoff: PlayoffData; still?: boolean }) {
   const bracket = useMemo<Bracket>(
@@ -52,9 +63,9 @@ export function PlayoffMap({ playoff, still = false }: { playoff: PlayoffData; s
   if (playoff.kind === 'double' && playoff.sections?.length && poolsOf(playoff.sections).length) return <PoolsMap matches={playoff.sections} still={still} />;
   if (playoff.kind === 'double' && playoff.sections?.length)
     return (
-      <div className="min-h-0 flex-1 overflow-auto p-6" data-testid="playoff-map" data-kind="double">
+      <Scroll still={still}>
         <SectionBracket matches={playoff.sections} tone="light" only={still ? ['upper'] : undefined} />
-      </div>
+      </Scroll>
     );
   if (!playoff.matches.length)
     return (
@@ -75,9 +86,9 @@ function PoolsMap({ matches, still }: { matches: NonNullable<PlayoffData['sectio
   const [asked, setAsked] = useState<string | null>(null);
   const at = still ? POOL_FINAL : (asked ?? firstPool(matches));
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-6" data-testid="playoff-map" data-kind="double" data-pool={at}>
+    <Scroll still={still} pool={at}>
       {!still && <Picker label="Подгруппа" className="sticky left-0 z-10 w-52 shrink-0" value={at} options={poolChoices(matches)} onChange={setAsked} testId="playoff-pool" />}
       <SectionBracket key={at} matches={ofPool(matches, at)} tone="light" only={still ? ['upper'] : undefined} />
-    </div>
+    </Scroll>
   );
 }

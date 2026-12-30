@@ -19,6 +19,7 @@
    продукта): значок-камера у аватара и «Фигура» на баннере открывают окно —
    выбрать или перетащить файл, обрезать (`ImageDialog`); штабу кнопок нет. */
 
+import { OutlineNumber } from '@/shared/ui/OutlineNumber';
 import { Tooltip } from '@heroui/react';
 import { Camera, Crown, Mail, Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -126,11 +127,8 @@ export function ProfileHero({ who, place, tag, tags, badge, danger = false, join
       {badge && <div className="absolute top-4 left-6 z-10">{badge}</div>}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="member-banner">
         {place && (
-          <span
-            className="absolute top-1/2 right-44 translate-x-1/3 -translate-y-1/2 font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter text-[300px] leading-[0.72] text-transparent tabular-nums select-none [-webkit-text-stroke:1.5px_color-mix(in_srgb,white_28%,transparent)] max-lg:hidden"
-            data-testid="member-place"
-          >
-            {place}
+          <span className="absolute top-1/2 right-44 translate-x-1/3 -translate-y-1/2 text-white/28 max-lg:hidden">
+            <OutlineNumber value={place} className="text-[300px]" testId="member-place" />
           </span>
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}

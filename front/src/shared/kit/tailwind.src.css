@@ -446,6 +446,21 @@
   backdrop-filter: var(--glass-blur);
 }
 
+/* Верхние углы липкой шапки карточки, которая прокручивается вместе со страницей ✳ (31.12.2026): за дугой — фон страницы, он закрывает то,
+   что ушло под шапку. */
+@utility pin-corner-l {
+  background-image: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--bg) 24px);
+  background-size: 24px 24px;
+  background-position: left top;
+  background-repeat: no-repeat;
+}
+@utility pin-corner-r {
+  background-image: radial-gradient(circle at 0% 100%, transparent 23.5px, var(--bg) 24px);
+  background-size: 24px 24px;
+  background-position: right top;
+  background-repeat: no-repeat;
+}
+
 /* ЯЗЫК САЙТА ДЛЯ ЭЛЕМЕНТОВ КАБИНЕТА ✳ 21.12.2026 (просьба владельца продукта: «всё приложение»; SITE.md «Сайт в новом
    виде»). Правила — на классах HeroUI и кита, поэтому действуют на всех экранах сразу: кнопки — таблетками, карточки —
    скругление 24 px, заголовки — средним начертанием с тесной разрядкой. */

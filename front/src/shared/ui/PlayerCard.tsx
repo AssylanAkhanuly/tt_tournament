@@ -13,6 +13,7 @@
    обоих состояниях. Что показывать в строке показателей и в углу (значок
    допуска) — решает вызывающий. */
 
+import { OutlineNumber } from './OutlineNumber';
 import type { ReactNode } from 'react';
 
 export type PlayerCardFact = { label: string; value: ReactNode; testId?: string };
@@ -79,19 +80,11 @@ export function PlayerCard({
       {corner && <span className="absolute top-2.5 left-2.5">{corner}</span>}
       {place ? (
         <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-28 flex items-center justify-end overflow-hidden pr-3">
-          <span
-            className={
-              'font-[family-name:var(--font-jersey)] font-extrabold tracking-tighter text-[11.25rem] leading-[0.72] tracking-tight text-transparent tabular-nums select-none ' +
-              (site
-                ? '[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-sky-950)_14%,transparent)]'
-                : selected
-                ? '[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-brand-300)_60%,transparent)]'
-                : '[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-neutral-200)_80%,transparent)]')
-            }
-            data-testid={placeTestId}
-          >
-            {place}
-          </span>
+          <OutlineNumber
+            value={place}
+            className={'text-[11.25rem] ' + (site ? 'text-sky-950/14' : selected ? 'text-brand-300/60' : 'text-neutral-200/80')}
+            testId={placeTestId}
+          />
         </span>
       ) : null}
       <span className="relative flex min-w-0 flex-1 flex-col justify-center px-4 py-3">

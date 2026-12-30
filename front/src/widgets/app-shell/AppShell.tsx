@@ -516,7 +516,7 @@ export function AppShell({
             обёрткой»): части страниц стоят своими контейнерами с фоном, между ними виден узор. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {notice}
-        <main className={'flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative ' : floating || railViews || floatActions ? 'relative bg-transparent ' : 'bg-transparent ') }>
+        <main className={'group/main flex min-h-0 min-w-0 flex-1 flex-col ' + (canvas ? 'relative ' : floating || railViews || floatActions ? 'relative bg-transparent ' : 'bg-transparent ') }>
           {/* Заголовок и вкладки страницы ✳ (21.11.2026). Место заголовка
               держится и пока имя грузится — вкладки не прыгают. Пустой список
               вкладок — только заголовок с чертой (карточка члена сборной ✳
@@ -649,12 +649,15 @@ export function AppShell({
           {/* Дети не ужимаются, лишнее уходит в прокрутку области (правило 7 в
               front/CLAUDE.md). */}
           <div
+            data-scroll-root={bleed || undefined}
             className={
               'flex min-h-0 flex-1 flex-col ' +
               (bleed ? 'overflow-hidden' : 'overflow-auto px-6 [&>*]:shrink-0 ' + (tabBar ? '' : 'pb-6 ') + (floating ? '' : 'pt-5')) +
               // Панель вкладок плавает поверх содержимого ✳ (14.12.2026, просьба владельца продукта: «без подложки»):
               // запас под неё — внутри прокрутки, а не полосой под областью; у `bleed` прокручивает первый ребёнок — ему.
-              (tabBar ? (bleed ? ' [&>*:first-child]:pb-[calc(96px+env(safe-area-inset-bottom))] [&:has(+[data-testid=page-footer]:not(:empty))>*:first-child]:pb-0' : ' pb-[calc(96px+env(safe-area-inset-bottom))] [&:has(+[data-testid=page-footer]:not(:empty))]:pb-4') : '') +
+              (tabBar ? (bleed ? ' [&>*:first-child]:pb-[calc(96px+env(safe-area-inset-bottom))] [&:has(+[data-testid=page-footer]:not(:empty))>*:first-child]:pb-0 [&:has([data-under-footer])>*:first-child:not([data-under-footer])]:pb-0! [&_[data-under-footer]]:pb-[calc(96px+env(safe-area-inset-bottom))]' : ' pb-[calc(96px+env(safe-area-inset-bottom))] [&:has(+[data-testid=page-footer]:not(:empty))]:pb-4') : '') +
+              // Экран, который прокручивается целиком (`data-under-footer`) ✳ (31.12.2026): кнопки внизу плавают над ним, запас под них — в его прокрутке.
+              ' [&:has(+[data-testid=page-footer]:not(:empty))_[data-under-footer]]:pb-20! max-md:[&:has(+[data-testid=page-footer]:not(:empty))_[data-under-footer]]:pb-[calc(170px+env(safe-area-inset-bottom))]!' +
               // Колонке видов — место слева, чтобы она не закрывала начало строк.
               (railViews ? ' pl-16' : '') +
               // Плавающей полосе действий — запас внизу прокрутки, чтобы последняя строка выходила из-под неё.
@@ -726,7 +729,7 @@ export function AppShell({
             className={
               (floatActions
                 ? 'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-end px-6 empty:hidden max-md:px-4 ' + (tabBar ? '' : 'pb-[calc(20px+env(safe-area-inset-bottom))]')
-                : 'flex shrink-0 items-center justify-end gap-2 px-6 pt-3 empty:hidden max-md:px-4 ' + (tabBar ? '' : 'pb-3')) +
+                : 'flex shrink-0 items-center justify-end gap-2 px-6 pt-3 empty:hidden max-md:px-4 group-has-[[data-under-footer]]/main:pointer-events-none group-has-[[data-under-footer]]/main:absolute group-has-[[data-under-footer]]/main:inset-x-0 group-has-[[data-under-footer]]/main:bottom-0 group-has-[[data-under-footer]]/main:z-20 [&>*]:pointer-events-auto ' + (tabBar ? '' : 'pb-3')) +
               (tabBar ? 'pb-[calc(88px+env(safe-area-inset-bottom))]' : '')
             }
             data-testid="page-footer"

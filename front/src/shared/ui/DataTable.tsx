@@ -23,6 +23,7 @@ import { Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { SiteSearch } from './siteField';
+import { FLOAT_BAR, useUnderHeader } from './useUnderHeader';
 import { SortIcon, TablePagination } from './table';
 import { Loading } from './Loading';
 
@@ -128,6 +129,7 @@ export function DataTable<T>({
   const [ownQuery, setOwnQuery] = useState('');
   const [ownSort, setOwnSort] = useState<SortDescriptor | null>(defaultSort ?? null);
   const [ownPage, setOwnPage] = useState(0);
+  const scroller = useUnderHeader<HTMLDivElement>(bare || site || !cards);
 
   const query = server ? server.query : ownQuery;
   const sort = server ? server.sort : ownSort;
@@ -168,6 +170,14 @@ export function DataTable<T>({
   const edge =
     '[&_th]:rounded-none [&_th:first-child]:pl-6 [&_td:first-child]:pl-6 [&_th:last-child]:pr-6 [&_td:last-child]:pr-6';
 
+  // Таблица прокручивается вместе со страницей, её шапка остаётся ✳ (31.12.2026, просьба владельца продукта: «прокрутка — у страницы, не внутри
+  // карточки»). Прокручивает одна область — и вниз, и вбок, поэтому обёртки HeroUI своей прокрутки не делают.
+  // Без кромки и тени: у липкой шапки они шли прямой линией мимо скруглённого угла.
+  const page = !bare && !site && !cards;
+  const pinned = page
+    ? ' overflow-visible grid-cols-[minmax(min-content,1fr)] [&>*]:overflow-visible [&_th]:sticky [&_th]:top-0 [&_th]:z-[5] ' + 'md:[&_th:first-child]:pin-corner-l md:[&_th:last-child]:pin-corner-r'
+    : '';
+
   return (
     // Таблица кабинета — своим контейнером над узором оболочки ✳ 16.12.2026 («всё — в контейнерах, без общей обёртки»):
     // поиск, отбор и кнопки — отдельными элементами над узором, стеклом обёрнута только сама таблица.
@@ -189,7 +199,7 @@ export function DataTable<T>({
           {actions}
         </div>
       ) : (search || filters || count || actions) && (
-        <div className={'flex shrink-0 flex-wrap items-center gap-3 max-md:flex-nowrap ' + (bare ? 'border-b border-neutral-200 px-6 py-3 max-md:px-4' : 'max-md:px-4 max-md:pt-3')}>
+        <div data-float className={'flex shrink-0 flex-wrap items-center gap-3 max-md:flex-nowrap ' + (bare ? 'border-b border-neutral-200 px-6 py-3 max-md:px-4' : FLOAT_BAR + ' max-md:px-4 max-md:pt-3')}>
           {search && (
             // На телефоне поиск — на всю строку, значок настроек рядом.
             <SearchField aria-label="Поиск" value={query} onChange={onQuery} className="min-w-0 max-md:flex-1 md:w-72">
@@ -202,7 +212,7 @@ export function DataTable<T>({
           )}
           {filters}
           {count && !error && !loading && (
-            <span className="text-[0.8125rem] text-neutral-500" data-testid="table-count">
+            <span className={'text-[0.8125rem] text-neutral-500 ' + (bare ? '' : 'rounded-full bg-shell-page px-2.5 py-1 whitespace-nowrap max-md:hidden')} data-testid="table-count">
               {count(view.total)}
             </span>
           )}
@@ -212,7 +222,9 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className={'min-h-0 flex-1 overflow-auto ' + (bare || site || cards ? '' : 'glass md:flex-initial md:rounded-3xl')}>
+      {/* Прокручивается страница целиком, полоса и вкладки плавают над ней ✳ (31.12.2026). */}
+      <div ref={scroller} className={'min-h-0 flex-1 ' + (bare || site ? 'overflow-auto' : cards ? 'overflow-x-hidden overflow-y-auto' : 'overflow-auto md:-mx-3 md:-mb-3 md:px-3 md:pb-6')} data-under-footer={bare || site ? undefined : true} data-testid="table-scroll">
+        <div className={page ? 'min-w-min overflow-clip bg-(--glass-fill) max-md:min-h-full md:rounded-3xl' : 'contents'}>
         {error ? (
           <p className="px-6 py-4 text-[0.8125rem] text-red-600" data-testid="table-error">
             {error}
@@ -228,7 +240,7 @@ export function DataTable<T>({
             </p>
           )
         ) : (
-          <Table variant="secondary" className={edge}>
+          <Table variant="secondary" className={edge + pinned}>
             <Table.ScrollContainer>
               <Table.Content
                 aria-label={ariaLabel}
@@ -300,6 +312,7 @@ export function DataTable<T>({
         {/* Страницы — в самом конце списка, после последней строки, а не
             прибиты к низу области ✳ (03.11.2026, решение владельца продукта). */}
         <TablePagination page={view.page} pages={view.pages} onPage={onPage} site={site} />
+        </div>
       </div>
     </div>
   );
