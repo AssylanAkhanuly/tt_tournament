@@ -14,7 +14,7 @@ import { pyInt, truthy } from '../http/py';
 import { applyTournament, revertTournament } from '../rating/services';
 import type { Tournament } from './admission';
 import {
-  advanceWinnerAndLoser, byRating, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
+  advanceWinnerAndLoser, byRating, FINISHED, generateBracket, generateGroupBracket, generatePlayoffFromGroups, IN_PROGRESS, lockTournament, PENDING, resetMatch, saveMatch, SCORE_PROPOSED,
 } from './bracket';
 import { canManage } from './core';
 import { generateSheetBracket } from './doubleElim';
@@ -126,6 +126,7 @@ export const playoffRoute = withLogin(async (request, ctx: PkCtx, user) => {
     try { advance = pyInt(raw); } catch { return bad('advance_count — число.'); }
   }
   return atomic(async (x) => {
+    await lockTournament(x, t.id);
     // Расписание отправлено ✳ (30.11.2026) — сетка только по карте и только когда группы сыграны (`playoff.ts`).
     if (scheduled(t)) {
       if (!(await afterGroupResult(x, t))) throw new Reply(bad('Плей-офф заводится сам, когда сыграны все матчи групп.'));
@@ -156,6 +157,7 @@ export const absentRoute = withLogin(async (request, ctx: { params: Promise<{ pk
   const d = await readData(request);
   const isAbsent = 'is_absent' in d ? truthy(d.is_absent) : true;
   return atomic(async (x) => {
+    await lockTournament(x, t.id);
     await applyAbsence(x, t, p.userId, isAbsent, truthy(d.auto_forfeit));
     await afterGroupResult(x, t);
     const [fresh] = await x.select().from(participants).where(eq(participants.id, p.id));
@@ -203,11 +205,14 @@ export const matchTableRoute = withLogin(async (request, ctx: MatchCtx, user) =>
   if (!t) return notFound();
   if (!(await canManage(db(), user, t))) return forbidden();
   const id = num(matchId);
-  const [m] = id === null ? [] : await db().select().from(matches).where(and(eq(matches.id, id), eq(matches.tournamentId, t.id)));
-  if (!m) return notFound();
+  const [seen] = id === null ? [] : await db().select().from(matches).where(and(eq(matches.id, id), eq(matches.tournamentId, t.id)));
+  if (!seen) return notFound();
   const table = tableFrom((await readData(request)).table_number);
   if (table instanceof Response) return table;
   return atomic(async (x) => {
+    await lockTournament(x, t.id);
+    const [m] = await x.select().from(matches).where(eq(matches.id, seen.id));
+    if (!m) return notFound();
     if (table !== null && (await tableBusy(x, t, table, { bracket: m.id }))) return bad(`Стол ${table} уже занят другим матчем.`);
     const started = seat(m, table);
     const saved = await saveMatch(x, m);
@@ -345,7 +350,8 @@ async function recordBracket(x: Exec, t: Tournament, user: User, m: MatchRow, s:
 async function bracketMatchOf(ctx: MatchCtx, lock: Exec | null = null) {
   const { pk, matchId } = await ctx.params;
   const x = lock ?? db();
-  const t = await tournamentRow(x, pk);
+  const seen = await tournamentRow(x, pk);
+  const t = seen && lock ? await lockTournament(x, seen.id) : seen;
   if (!t) return notFound();
   const id = num(matchId);
   const q = id === null ? null : x.select().from(matches).where(and(eq(matches.id, id), eq(matches.tournamentId, t.id)));
@@ -437,7 +443,8 @@ export const resetRoute = withLogin(async (_request, ctx: MatchCtx, user) => ato
 async function groupMatchOf(ctx: GroupMatchCtx, lock: Exec | null = null) {
   const { pk, groupId, matchId } = await ctx.params;
   const x = lock ?? db();
-  const t = await tournamentRow(x, pk);
+  const seen = await tournamentRow(x, pk);
+  const t = seen && lock ? await lockTournament(x, seen.id) : seen;
   if (!t) return notFound();
   const gid = num(groupId);
   const [g] = gid === null ? [] : await x.select().from(groups).where(and(eq(groups.id, gid), eq(groups.tournamentId, t.id)));

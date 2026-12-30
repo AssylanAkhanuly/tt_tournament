@@ -12,7 +12,7 @@ import { fileUrl } from '../files/storage';
 import { isoPy, isUuid, json, notFound, nowMicro, readData } from '../http/drf';
 import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
-import { advanceWinnerAndLoser, fetchMatch, FINISHED, IN_PROGRESS, PENDING, saveMatch, type MatchRow } from './bracket';
+import { advanceWinnerAndLoser, fetchMatch, FINISHED, IN_PROGRESS, lockTournament, PENDING, saveMatch, type MatchRow } from './bracket';
 import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, seededPositions, wireId } from './playoff';
 import { canCorrect, settleIfDue } from './protocol';
 import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
@@ -339,6 +339,7 @@ export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extra
 /** Матч по номеру из адреса: положительный — матч группы, отрицательный — плей-офф. */
 async function load(x: Exec, pk: string, matchId: string, lock = false): Promise<Loaded | null> {
   if (!isUuid(pk) || !/^-?\d+$/.test(matchId)) return null;
+  if (lock) await lockTournament(x, pk);
   const id = Number(matchId);
   if (id < 0) {
     const q = x.select({ m: matches, t: tournaments }).from(matches).innerJoin(tournaments, eq(tournaments.id, matches.tournamentId))

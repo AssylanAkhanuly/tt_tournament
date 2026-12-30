@@ -396,6 +396,15 @@ export async function generatePlayoffFromGroups(x: Exec, t: Tournament, advanceC
 
 // ── Продвижение и отмена ─────────────────────────────────────────────
 
+/** Результаты одного турнира пишутся по очереди ✳ (30.12.2026): строка турнира держится до конца транзакции. Своего матча
+ *  мало — результат меняет и соседей: два судьи подтвердили матчи одной пары разом, и второй затирал победителя первого;
+ *  так же два последних матча групп не видели друг друга, и плей-офф не заводился. Читать матч — только после этого
+ *  вызова. `no key update`: строки, что ссылаются на турнир (журнал счёта), очереди не ждут. */
+export async function lockTournament(x: Exec, id: string): Promise<Tournament | null> {
+  const [t] = await x.select().from(tournaments).where(eq(tournaments.id, id)).for('no key update');
+  return t ?? null;
+}
+
 async function slotFeederLive(x: Exec, match: MatchRow, slot: number) {
   const [f] = await x.select().from(matches).where(and(
     or(and(eq(matches.winnerNextId, match.id), eq(matches.winnerNextSlot, slot)), and(eq(matches.loserNextId, match.id), eq(matches.loserNextSlot, slot))),
