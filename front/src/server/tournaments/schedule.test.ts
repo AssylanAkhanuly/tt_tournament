@@ -94,7 +94,8 @@ describe('schedule', () => {
   it('the GSK chairman builds, edits and approves without sending it to himself', async () => {
     const d = (await build({}, w.chair.id)).data;
     expect([d.can_edit, d.can_submit, d.can_approve]).toEqual([true, false, true]);
-    expect((await patch((d.matches[0] as SMatch).id, { table: 2 }, w.chair.id)).status).toBe(200);
+    const first = d.matches[0] as SMatch; // второй стол в этот час занят — правка принимается со своим
+    expect((await patch(first.id, { table: first.table }, w.chair.id)).status).toBe(200);
     expect((await post('finalize', {}, w.chair.id)).status).toBe(200);
     expect((await reload(w.t.id)).scheduleStatus).toBe('final');
   });

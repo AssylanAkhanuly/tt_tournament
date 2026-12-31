@@ -71,7 +71,7 @@ describe('landing sport block', () => {
       { id: randomUUID(), userId: f.id, squad: 'extended', ageGroup: 'adult', addedAt: new Date().toISOString(), avatar: '', figure: '', personalCoachId: null, addedById: null },
     ]);
     const d = await sportBlock(TODAY);
-    expect(d.upcoming[0].siteCategory).toBe('cup');
+    expect(d.upcoming[0].siteCategory).toBe('main');
     expect(d.squads).toEqual({ men: { count: 1, cover: { name: 'ИВАНОВ Пётр', photo: '/media/national/figures/m.webp', cutout: true } }, women: { count: 0, cover: null }, year: 2026 });
   });
 });

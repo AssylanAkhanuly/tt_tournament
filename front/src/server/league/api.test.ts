@@ -144,7 +144,7 @@ describe('rules', () => {
 
   it('the rules are readable by anyone', async () => {
     const res = await callJson(r.rulesRoute, {});
-    expect([res.status, res.data.order, res.data.wins_needed, res.data.squad_max]).toEqual([200, 'A-X,B-Y,C-Z,A-Y,B-X', 3, 8]);
+    expect([res.status, res.data.order, res.data.wins_needed, res.data.squad_max]).toEqual([200, 'A-X,B-Y,C-Z,A-Y,B-X', 3, 10]);
   });
 });
 

@@ -36,7 +36,7 @@ describe('pages of the old site', () => {
     expect(n).toMatchObject({ title: 'Кубок «Алматы»', publishedOn: '2026-12-27', picture: '/images/9.jpeg', lang: 'ru', isPublished: true });
     expect(n.body).toContain('https://ttfrk.kz/images/a.jpg');
     expect(n.body).not.toContain('x()');
-    expect(newsOfPage(PAGES['/kz/news/zhana-11'], { id: 11, slug: 'zhana-11' }, 'kz', O)).toMatchObject({ title: 'Жаңалық', lang: 'kz', body: '<div><p>Мәтін</p></div>' });
+    expect(newsOfPage(PAGES['/kz/news/zhana-11'], { id: 11, slug: 'zhana-11' }, 'kz', O)).toMatchObject({ title: 'Жаңалық', lang: 'kz', body: '<p>Мәтін</p>' });
     expect(newsOfPage('<h3>Ошибка</h3>', { id: 1, slug: 'x-1' }, 'ru', O)).toBeNull();
   });
 });

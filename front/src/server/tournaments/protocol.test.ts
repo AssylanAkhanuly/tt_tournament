@@ -168,9 +168,9 @@ describe('playoff results after closing', () => {
   it('the final can be corrected in the window — the champion changes', async () => {
     await playAll();
     await close();
-    const final = (await playoffMatchesOf(w.t.id))[2];
+    const final = (await playoffMatchesOf(w.t.id)).at(-1)!;
     const r = await score(w, w.chief.id, -final.id, { action: 'correct', score1: 0, score2: 3, reason: 'перепутали стороны' });
     expect(r.status).toBe(200);
-    expect((await playoffMatchesOf(w.t.id))[2].winnerId).toBe(final.player2Id);
+    expect((await playoffMatchesOf(w.t.id)).at(-1)!.winnerId).toBe(final.player2Id);
   });
 });

@@ -71,9 +71,9 @@ describe('playoff from the map', () => {
 
   it('a referee who plays in the playoff never judges it while they may still play', async () => {
     // Судья стола 0 — ещё и участник: в сетке из четырёх он может дойти до финала.
-    w = await scheduledWorld({ players: 3, groupSize: 2, refs: 2, refereePlays: true });
-    await playGroups(w);
+    w = await scheduledWorld({ players: 5, groupSize: 3, refs: 2, refereePlays: true });
     const plays = w.referees[0].id;
+    await playGroups(w, 0, plays);
     const bracket = await playoffMatchesOf(w.t.id);
     expect(bracket.flatMap((m) => [m.player1Id, m.player2Id])).toContain(plays);
     for (const m of bracket) expect([m.player1Id, m.player2Id]).not.toContain(m.refereeId);

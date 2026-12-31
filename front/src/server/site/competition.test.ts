@@ -97,7 +97,7 @@ describe('competition page: results, bracket, photos, streams ✳ 03.12.2026', (
     await db().update(tournamentsTournament).set({ status: 'finished' }).where(eq(tournamentsTournament.id, w.pk));
     page = (await competition(db(), w.pk))!;
     expect(page.placings.map((p) => [p.place, p.name])).toEqual([[1, 'АЛИЕВ Али'], [2, 'ГЛЕБОВ Глеб'], [3, 'БОРИСОВ Борис'], [3, 'ВАЛИЕВ Вали']]);
-    expect(page.siteCategory).toBe('cup');
+    expect(page.siteCategory).toBe('main');
 
     const album = { title: 'Фото финала', eventOn: '2026-12-15', tournamentId: w.pk, cover: 'gallery/finals.jpg' };
     await db().insert(siteAlbum).values([

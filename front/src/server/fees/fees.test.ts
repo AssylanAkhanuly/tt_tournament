@@ -34,7 +34,7 @@ async function athlete(name: string) {
   const u = await makeUser({ name });
   await db().insert(profiles).values({
     userId: u.id, value: '1.00', origin: 'new', startValue: '1.00', matchesPlayed: 0, wins: 0, losses: 0, noShows: 0, status: 'no_matches',
-    sex: '', birthYear: 2010, birthDate: '2010-01-01', region: 'Алматы', updatedAt: new Date().toISOString(), ittfPosition: null, lastMatchAt: null, removedAt: null,
+    sex: '', birthYear: 2000, birthDate: '2000-01-01', region: 'Алматы', updatedAt: new Date().toISOString(), ittfPosition: null, lastMatchAt: null, removedAt: null,
   });
   return u;
 }

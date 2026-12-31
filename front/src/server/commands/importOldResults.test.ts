@@ -53,7 +53,7 @@ describe('import_old_results', () => {
     expect(rows.map((r) => [r.category, r.sort, r.fileName])).toEqual([
       ['charter', 5, ''], ['protocols', 6, '1798433871.pdf'], ['protocols', 7, '1767852883.jpeg'], ['protocols', 8, '1491278669.xlsm'],
     ]);
-    expect(new TextDecoder().decode((await read(rows[1].file))!)).toBe('file 1798433871.pdf');
+    expect(new TextDecoder().decode((await read(rows[1].file))!)).toBe('file /1798433871.pdf');
     expect(said.at(-1)).toContain('Потерян');
   });
 

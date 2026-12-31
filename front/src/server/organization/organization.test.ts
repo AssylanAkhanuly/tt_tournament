@@ -85,16 +85,17 @@ describe('club head: organization', () => {
     expect(o.queue.map((q: { season_name: string }) => q.season_name)).toEqual(['Сезон 2026']);
   });
 
-  it('applies a team like the club admin; the squad stays read-only for him', async () => {
+  it('applies a team like the club admin and fills the squad of the team he owns', async () => {
     const res = await headApi().post(league.divisionTeamsRoute, { club_id: w.own.id, name: 'Шымкент-3' }, w.division);
-    expect([res.status, res.data.status]).toEqual([201, 'submitted']);
+    expect([res.status, res.data.status]).toEqual([201, 'draft']);
     expect((await headApi().post(league.divisionTeamsRoute, { club_id: w.other.id, name: 'Не моя' }, w.division)).status).toBe(403);
     const my = (await headApi().get(league.myRoute)).data;
     expect(my.clubs.map((c: { name: string }) => c.name)).toEqual(['Клуб Шымкент']);
-    expect(my.teams.every((t: { can_edit: boolean; can_resubmit: boolean }) => !t.can_edit && !t.can_resubmit)).toBe(true);
+    // Свою заявку он ведёт, остальные команды клуба — на чтение.
+    expect(my.teams.every((t: { id: string; can_edit: boolean; can_resubmit: boolean }) => t.can_edit === (t.id === res.data.id) && !t.can_resubmit)).toBe(true);
     const extra = await makeUser({ name: 'Игрок 2' });
     await ratingCard(extra.id, { sex: 'm' });
-    expect((await headApi().post(league.teamMembersRoute, { user_id: extra.id }, res.data.id)).status).toBe(403);
+    expect((await headApi().post(league.teamMembersRoute, { user_id: extra.id }, res.data.id)).status).toBe(201);
   });
 });
 

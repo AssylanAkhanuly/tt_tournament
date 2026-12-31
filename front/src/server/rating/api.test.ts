@@ -111,7 +111,8 @@ describe('athlete card', () => {
     const u = await athlete('Игрок', 20);
     await athlete('Соперник', 20);
     await s.registerNoShow(x(), u.id, { reason: 'не явился' });
-    const d = (await callJson(r.cardRoute, { params: { userId: u.id } })).data;
+    expect((await callJson(r.cardRoute, { params: { userId: u.id } })).status).toBe(401); // гостю — только лист
+    const d = (await callJson(r.cardRoute, { user: u.id, params: { userId: u.id } })).data;
     expect(d.profile.name).toBe('Игрок');
     const kinds = new Set(d.history.map((h: { kind: string }) => h.kind));
     expect(kinds.has('start') && kinds.has('no_show')).toBe(true);
@@ -122,13 +123,13 @@ describe('athlete card', () => {
   it('shows the place in the list', async () => {
     await athlete('Первый', 60);
     const second = await athlete('Второй', 30);
-    const d = (await callJson(r.cardRoute, { params: { userId: second.id } })).data;
+    const d = (await callJson(r.cardRoute, { user: second.id, params: { userId: second.id } })).data;
     expect([d.place, d.of]).toEqual([2, 2]);
   });
 
   it('no card for someone without a rating', async () => {
     const u = await makeUser({ name: 'Без карточки' });
-    expect((await callJson(r.cardRoute, { params: { userId: u.id } })).status).toBe(404);
+    expect((await callJson(r.cardRoute, { user: u.id, params: { userId: u.id } })).status).toBe(404);
   });
 });
 

@@ -46,7 +46,7 @@ describe('the federation admin and the technical admin manage site content', () 
   it('a technical admin edits the site under his own role, but sees no feedback, journal or invitations', async () => {
     const w = await world();
     const tech = await makeUser({ name: 'Технический админ', roles: ['technical_admin'] });
-    const made = await w.as(partnerRoutes.create, { name: 'Партнёр' }, undefined, tech.id);
+    const made = await w.as(partnerRoutes.create, { name: 'Партнёр', category: 'general' }, undefined, tech.id);
     expect(made.status).toBe(201);
     expect((await w.as(partnerRoutes.publish, { published: true }, { id: made.data.id }, tech.id)).status).toBe(200);
     expect((await lastAudit()).actorRole).toBe('technical_admin');

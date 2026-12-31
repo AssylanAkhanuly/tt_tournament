@@ -24,7 +24,7 @@ const DAY = [{ date: '2026-11-14', start: '10:00', end: '18:00' }];
 let w: Awaited<ReturnType<typeof makeWorld>>;
 async function makeWorld() {
   const admin = await makeUser({ name: 'Админ', roles: ['federation_admin'] });
-  const t = await tournament(admin.id, { name: 'Кубок', status: 'open', format: 'group_playoff', groupSize: 4, gamesToWin: 3, startsAt: '2026-11-14T12:00:00+05:00' });
+  const t = await tournament(admin.id, { name: 'Кубок', status: 'open', format: 'group_playoff', groupSize: 4, poolCount: 1, gamesToWin: 3, startsAt: '2026-11-14T12:00:00+05:00' });
   const chief = await makeUser({ name: 'Главный', roles: ['referee'] });
   const secretary = await makeUser({ name: 'Секретарь', roles: ['referee'] });
   const deputy = await makeUser({ name: 'Заместитель', roles: ['referee'] });

@@ -32,7 +32,11 @@ export const player = (name = 'Игрок', phone?: string) => makeUser({ name, 
  *  черновик — `{ draft: true }`. */
 export async function tournament(ownerId: string, fields: Partial<typeof tournamentsTournament.$inferInsert> = {}, opts: { draft?: boolean } = {}) {
   const [t] = await db().insert(tournamentsTournament).values(freshTournament({
-    name: 'Чемпионат РК', createdById: ownerId, status: 'finished', level: 'republic', startsAt: new Date().toISOString(), ...fields,
+    name: 'Чемпионат РК', createdById: ownerId, status: 'finished', level: 'republic', startsAt: new Date().toISOString(),
+    // Подгруппы под малый состав тестов ✳ (31.12.2026): значения базы (4 подгруппы, выходят 4) рассчитаны на турнир от 20 человек.
+    poolCount: 2, poolAdvance: 2, finalFormat: 'single_elimination',
+    // Без встреч за места — только группам: чистые сетки проверяются полным листом федерации.
+    ...(fields.format === 'group_playoff' ? { noThirdPlaceMatch: true, playPlaces: false } : {}), ...fields,
   })).returning();
   if (!opts.draft) {
     await db().insert(tournamentsPublication).values({ id: randomUUID(), tournamentId: t.id, number: 1, data: snapshotOf(t), note: '', publishedById: null, publishedAt: new Date().toISOString() });

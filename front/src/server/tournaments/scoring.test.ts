@@ -24,7 +24,7 @@ type GM = typeof groupMatches.$inferSelect;
 let w: Awaited<ReturnType<typeof makeWorld>>;
 async function makeWorld() {
   const admin = await makeUser({ name: 'Админ', roles: ['federation_admin'] });
-  const t0 = await tournament(admin.id, { name: 'Кубок', status: 'open', format: 'group_playoff', groupSize: 4, gamesToWin: 3, startsAt: '2026-11-14T12:00:00+05:00' });
+  const t0 = await tournament(admin.id, { name: 'Кубок', status: 'open', format: 'group_playoff', groupSize: 4, poolCount: 1, gamesToWin: 3, startsAt: '2026-11-14T12:00:00+05:00' });
   const chief = await makeUser({ name: 'Главный', roles: ['referee'] });
   await grant(chief.id, 'chief_referee', 'tournament', t0.id);
   const referees = [];

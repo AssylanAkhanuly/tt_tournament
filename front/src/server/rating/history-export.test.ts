@@ -45,8 +45,9 @@ async function scene() {
 
 describe('GET <user_id>/export/ — history of the card', () => {
   it('the card table columns, newest first, numbers as numbers, the date as a date', async () => {
-    const { b } = await scene();
-    const res = await call(r.cardExportRoute, { params: { userId: b.id }, url: `http://test/api/rating/${b.id}/export/` });
+    const { a, b } = await scene();
+    expect((await call(r.cardExportRoute, { params: { userId: b.id }, url: 'http://test/' })).status).toBe(401); // гость профиль игрока не смотрит
+    const res = await call(r.cardExportRoute, { user: a.id, params: { userId: b.id }, url: `http://test/api/rating/${b.id}/export/` });
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     const name = attachmentName(res.headers.get('Content-Disposition'));
@@ -69,17 +70,17 @@ describe('GET <user_id>/export/ — history of the card', () => {
   it('reverted rows are not in the file', async () => {
     const { a, t, ch } = await scene();
     await s.revertTournament(x(), t, ch.id);
-    const res = await call(r.cardExportRoute, { params: { userId: a.id }, url: `http://test/api/rating/${a.id}/export/` });
+    const res = await call(r.cardExportRoute, { user: a.id, params: { userId: a.id }, url: `http://test/api/rating/${a.id}/export/` });
     const rows = readSheet(Buffer.from(await res.arrayBuffer()));
     expect(rows.slice(1).map((row) => row[1])).toEqual(['Стартовое значение']);
   });
 
   it('a removed card is exported only to the chairman, like the card itself', async () => {
-    const { a, ch } = await scene();
+    const { a, b, ch } = await scene();
     await s.removeProfile(x(), a.id, '', ch.id);
-    expect((await call(r.cardExportRoute, { params: { userId: a.id }, url: 'http://test/' })).status).toBe(404);
+    expect((await call(r.cardExportRoute, { user: b.id, params: { userId: a.id }, url: 'http://test/' })).status).toBe(404);
     expect((await call(r.cardExportRoute, { user: ch.id, params: { userId: a.id }, url: 'http://test/' })).status).toBe(200);
-    expect((await call(r.cardExportRoute, { params: { userId: 'nope' }, url: 'http://test/' })).status).toBe(404);
+    expect((await call(r.cardExportRoute, { user: b.id, params: { userId: 'nope' }, url: 'http://test/' })).status).toBe(404);
   });
 });
 

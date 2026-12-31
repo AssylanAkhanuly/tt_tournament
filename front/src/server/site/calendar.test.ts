@@ -44,8 +44,8 @@ describe('calendar model', () => {
   });
 
   it('search params: unknown values are dropped', () => {
-    expect(filterFromParams({ category: 'cup', age: 'u15', status: 'live', from: '2026-12-01', to: 'вчера', q: ' кубок ', year: '2026' }))
-      .toEqual({ category: 'cup', age: 'u15', status: 'live', from: '2026-12-01', q: 'кубок', year: 2026 });
+    expect(filterFromParams({ category: 'open', age: 'u15', status: 'live', from: '2026-12-01', to: 'вчера', q: ' кубок ', year: '2026' }))
+      .toEqual({ category: 'open', age: 'u15', status: 'live', from: '2026-12-01', q: 'кубок', year: 2026 });
     expect(filterFromParams({ category: 'olympics', age: 'u99', year: '1900' })).toEqual({});
   });
 });
@@ -57,7 +57,7 @@ describe('site calendar', () => {
     const t = await tournament(owner.id, { name: 'Кубок РК', status: 'open', startsAt: '2026-12-15T05:00:00Z', endsAt: '2026-12-17', city: 'Астана', region: 'Астана' });
     await db().update(tournamentsTournament).set({ name: 'Кубок РК (правка)' }).where(eq(tournamentsTournament.id, t.id));
     const all = await siteCalendar(db(), {}, TODAY);
-    expect(all.map((i) => [i.title, i.category, i.status])).toEqual([['Кубок РК', 'cup', 'upcoming']]);
+    expect(all.map((i) => [i.title, i.category, i.status])).toEqual([['Кубок РК', 'main', 'upcoming']]);
     expect(all[0]).toMatchObject({ href: `/competitions/${t.id}`, place: 'Астана', startsOn: '2026-12-15', endsOn: '2026-12-17' });
     expect(regionsOf(all)).toEqual(['Астана']);
   });

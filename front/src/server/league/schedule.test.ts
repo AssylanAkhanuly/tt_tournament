@@ -177,6 +177,8 @@ describe('tour referees', () => {
     expect(judged.every((m) => m.referee!.id === w.refs[0].id)).toBe(true);
     // Отметки на тур — только своей команды: чужой состав до игры не виден, судье — ничей.
     const rival = (await db().select().from(teams).where(and(eq(teams.divisionId, team.divisionId), ne(teams.id, team.id))))[0];
+    const mk = async (teamId: string) => db().insert(members).values({ teamId, userId: (await makeUser({ name: `Состав ${teamId.slice(0, 4)}` })).id, createdAt: new Date().toISOString() });
+    await mk(team.id); await mk(rival.id);
     const [ours] = await db().select().from(members).where(eq(members.teamId, team.id));
     const [theirs] = await db().select().from(members).where(eq(members.teamId, rival.id));
     await db().insert(tourSquads).values([{ tourId: w.tour, teamId: team.id, userId: ours.userId }, { tourId: w.tour, teamId: rival.id, userId: theirs.userId }]);

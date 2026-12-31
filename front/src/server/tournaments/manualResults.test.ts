@@ -19,7 +19,7 @@ let w: Awaited<ReturnType<typeof makeWorld>>;
 async function makeWorld() {
   const admin = await makeUser({ name: 'Админ', roles: ['federation_admin'] });
   const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
-  const t = await tournament(admin.id, { name: 'Кубок', status: 'open', format: 'group_playoff', gamesToWin: 3 });
+  const t = await tournament(admin.id, { name: 'Кубок', status: 'open', format: 'group_playoff', poolCount: 1, gamesToWin: 3 });
   const chief = await makeUser({ name: 'Главный', roles: ['referee'] });
   await grant(chief.id, 'chief_referee', 'tournament', t.id);
   const referee = await makeUser({ name: 'Судья стола', roles: ['referee'] });
@@ -52,7 +52,7 @@ describe('manual results', () => {
     let r = await get(w.chief.id);
     expect([r.data.mode, r.data.can_manual, r.data.can_build]).toEqual(['', true, true]);
     r = await get(w.chair.id);
-    expect([r.data.can_manual, r.data.can_build]).toEqual([true, false]);
+    expect([r.data.can_manual, r.data.can_build]).toEqual([true, true]); // председатель ГСК собирает расписание сам
     expect(r.data.players.map((p: { name: string }) => p.name).sort()).toEqual(['Игрок 0', 'Игрок 1', 'Игрок 2', 'Игрок 3']);
   });
 

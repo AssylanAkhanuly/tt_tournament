@@ -106,7 +106,7 @@ describe('analytics route', () => {
     const [mine] = await db().select().from(profiles).where(eq(profiles.userId, me.id));
     await db().update(entries).set({ expected: null }).where(eq(entries.profileId, mine.id));
 
-    const res = await callJson(analyticsRoute, { params: { userId: me.id } });
+    const res = await callJson(analyticsRoute, { user: me.id, params: { userId: me.id } });
     expect(res.status).toBe(200);
     const bands = Object.fromEntries(res.data.bands.map((b: { key: string; wins: number; losses: number }) => [b.key, [b.wins, b.losses]]));
     expect(bands.much_stronger).toEqual([1, 0]);
@@ -121,10 +121,10 @@ describe('analytics route', () => {
 
   it('no card — 404; a removed card — only the chairman', async () => {
     const u = await makeUser({ name: 'Без карточки' });
-    expect((await callJson(analyticsRoute, { params: { userId: u.id } })).status).toBe(404);
+    expect((await callJson(analyticsRoute, { user: u.id, params: { userId: u.id } })).status).toBe(404);
     await getOrCreateProfile(db(), u.id);
     await db().update(profiles).set({ removedAt: new Date().toISOString() }).where(eq(profiles.userId, u.id));
-    expect((await callJson(analyticsRoute, { params: { userId: u.id } })).status).toBe(404);
+    expect((await callJson(analyticsRoute, { user: u.id, params: { userId: u.id } })).status).toBe(404);
     const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
     expect((await callJson(analyticsRoute, { user: chair.id, params: { userId: u.id } })).status).toBe(200);
   });

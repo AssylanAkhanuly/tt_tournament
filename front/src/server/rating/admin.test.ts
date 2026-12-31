@@ -70,14 +70,14 @@ describe('journal', () => {
 describe('removal from the rating', () => {
   it('a removed athlete leaves the list and the public card', async () => {
     const gone = await athlete('Удаляемый', 30);
-    await athlete('Остаётся', 20);
+    const stays = await athlete('Остаётся', 20);
     const ch = await chairman();
     const res = await callJson(r.removeRoute, { user: ch.id, body: { reason: 'Дубль из импорта' }, params: { userId: gone.id } });
     expect(res.status).toBe(201);
     expect([res.data.kind, res.data.reason]).toEqual(['remove', 'Дубль из импорта']);
     expect(await allNames()).toEqual(['Остаётся']);
     expect((await callJson(r.cardRoute, { user: ch.id, params: { userId: gone.id } })).data.profile.removed_at).not.toBeNull();
-    expect((await callJson(r.cardRoute, { params: { userId: gone.id } })).status).toBe(404);
+    expect((await callJson(r.cardRoute, { user: stays.id, params: { userId: gone.id } })).status).toBe(404);
     expect((await card(gone.id)).value).toBe('30.00');
     expect((await entriesOf(gone.id)).filter((e) => e.kind === 'remove' && e.createdById === ch.id)).toHaveLength(1);
   });
@@ -149,7 +149,7 @@ describe('merging duplicates (п. 5.3)', () => {
     const res = await callJson(r.mergeRoute, { user: ch.id, body });
     expect(res.status).toBe(200);
     expect(res.data.value).toBe('40.00');
-    expect((await callJson(r.cardRoute, { params: { userId: b.id } })).status).toBe(404);
+    expect((await callJson(r.cardRoute, { user: a.id, params: { userId: b.id } })).status).toBe(404);
   });
 });
 

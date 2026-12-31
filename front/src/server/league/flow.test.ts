@@ -34,17 +34,17 @@ async function makeWorld() {
 }
 beforeEach(async () => { w = await makeWorld(); });
 
-async function draft() {
-  const res = await w.owner.api.post(r.divisionTeamsRoute, { club_id: null, name: 'Команда', city: 'Астана' }, w.division);
+async function draft(api = w.owner.api, players = w.players, name = 'Команда') {
+  const res = await api.post(r.divisionTeamsRoute, { club_id: null, name, city: 'Астана' }, w.division);
   expect([res.status, res.data.status]).toEqual([201, 'draft']);
-  for (const p of w.players) expect((await w.owner.api.post(r.teamMembersRoute, { user_id: p }, res.data.id)).status).toBe(201);
+  for (const p of players) expect((await api.post(r.teamMembersRoute, { user_id: p }, res.data.id)).status).toBe(201);
   return res.data.id as string;
 }
 const paid = (team: string) => db().update(leagueTeam).set({ receiptFile: 'league/receipts/x.pdf', paymentStatus: 'review' }).where(eq(leagueTeam.id, team));
-async function accepted() {
-  const team = await draft();
+async function accepted(api = w.owner.api, players = w.players, name = 'Команда') {
+  const team = await draft(api, players, name);
   await paid(team);
-  await w.owner.api.post(a.teamSubmitRoute, {}, team);
+  await api.post(a.teamSubmitRoute, {}, team);
   await w.staff.api.post(r.teamDecideRoute, { decision: 'accept' }, team);
   await w.money.api.post(a.teamPaymentRoute, { decision: 'accept', amount: '500000' }, team);
   return team;
@@ -87,7 +87,8 @@ describe('team application', () => {
     await w.owner.api.delete(r.teamMemberRoute, { pk: team, userId: w.players[3] });
     await paid(team);
     await w.owner.api.post(a.teamSubmitRoute, {}, team);
-    expect((await w.staff.api.post(r.teamDecideRoute, { decision: 'accept' }, team)).data.squad_ok).toBe(true);
+    expect((await w.staff.api.post(r.teamDecideRoute, { decision: 'accept' }, team)).status).toBe(200);
+    expect((await w.staff.api.get(a.teamRoute, team)).data.squad_check.ok).toBe(true);
     expect((await w.owner.api.post(r.teamMembersRoute, { user_id: w.players[3] }, team)).status).toBe(201);
     expect((await w.money.api.post(a.teamPaymentRoute, { decision: 'accept', amount: '500000' }, team)).data.status).toBe('submitted');
     expect((await w.staff.api.post(r.teamDecideRoute, { decision: 'accept' }, team)).data.status).toBe('accepted');
@@ -121,7 +122,8 @@ describe('team application', () => {
     expect((await w.staff.api.post(r.teamDecideRoute, { decision: 'accept' }, team)).data.detail).toContain('Новый Игрок');
     const row = (await w.registry.api.get(a.playersRoute)).data[0];
     expect((await w.registry.api.post(a.playerDecideRoute, { decision: 'confirm' }, row.id)).status).toBe(200);
-    expect((await w.staff.api.post(r.teamDecideRoute, { decision: 'accept' }, team)).data.squad_ok).toBe(true);
+    expect((await w.staff.api.post(r.teamDecideRoute, { decision: 'accept' }, team)).status).toBe(200);
+    expect((await w.staff.api.get(a.teamRoute, team)).data.squad_check.ok).toBe(true);
   });
 
   it('a duplicate player is replaced by the registry one', async () => {
@@ -139,6 +141,10 @@ describe('team application', () => {
 describe('after acceptance', () => {
   it('the coach marks three to five players for a tour', async () => {
     const team = await accepted();
+    // Тур составляется, когда в лиге хотя бы две принятые команды.
+    const rivals: string[] = [];
+    for (let i = 0; i < 4; i++) { const p = await makeUser({ name: `Соперник ${i}` }); await ratingCard(p.id); rivals.push(p.id); }
+    await accepted(w.other.api, rivals, 'Соперники');
     expect((await w.owner.api.post(a.coachAddRoute, { contact: w.coach.email }, team)).status).toBe(200);
     const tour = (await w.admin.api.post(r.divisionToursRoute, { number: 1, city: 'Астана', starts_on: plusDays(5) }, w.division)).data.id;
     const mark = (ids: string[], api = w.coach.api) => api.post(a.tourSquadRoute, { player_ids: ids }, team, tour);

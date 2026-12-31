@@ -20,7 +20,7 @@ withTestDatabase([...RATING_TABLES, 'tournaments_refereeapplication']);
 let w: Awaited<ReturnType<typeof makeWorld>>;
 async function makeWorld() {
   const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
-  const t = await tournament(chair.id, { name: 'Кубок', status: 'open' });
+  const t = await tournament(chair.id, { name: 'Кубок', status: 'open', poolCount: 1 });
   const players = [];
   for (let i = 0; i < 4; i++) {
     const p = await makeUser({ name: `Игрок ${i}` });

@@ -30,7 +30,9 @@ export async function scheduledWorld(o: {
   const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
   const t0 = await tournament(admin.id, {
     name: 'Кубок', status: 'open', format, groupSize, gamesToWin: 3, isRating,
-    poolCount: Math.ceil((n + Number(refereePlays)) / groupSize), poolAdvance: 2, finalFormat: 'single_elimination', noThirdPlaceMatch: true, playPlaces: false, startsAt: '2026-11-14T12:00:00+05:00', noTableReferees,
+    poolCount: Math.ceil((n + Number(refereePlays)) / groupSize), poolAdvance: Math.min(2, groupSize - 1), finalFormat: 'single_elimination',
+    // Сетка «до двух поражений» — полный лист федерации: матч за 3-е и встречи за места.
+    noThirdPlaceMatch: format !== 'double_elimination', playPlaces: format === 'double_elimination', startsAt: '2026-11-14T12:00:00+05:00', noTableReferees,
   });
   const chief = await makeUser({ name: 'Главный', roles: ['referee'] });
   await grant(chief.id, 'chief_referee', 'tournament', t0.id);
@@ -74,11 +76,12 @@ export const score = (w: World, user: string, matchId: number | string, body: Re
   callJson(scoringPostRoute, { user, body, params: { pk: w.t.id, matchId: String(matchId) } });
 
 /** Сыграть группы: каждый матч подтверждает его судья стола, 3 : 1 в пользу первого игрока. `leave` — сколько
-    последних матчей оставить несыгранными. */
-export async function playGroups(w: World, leave = 0) {
+    последних матчей оставить несыгранными, `winner` — кто выигрывает все свои. */
+export async function playGroups(w: World, leave = 0, winner = '') {
   const all = await groupMatchesOf(w.t.id);
   for (const m of all.slice(0, all.length - leave)) {
-    const r = await score(w, m.refereeId!, m.id, { action: 'submit', score1: 3, score2: 1 });
+    const [score1, score2] = winner && m.player2Id === winner ? [1, 3] : [3, 1];
+    const r = await score(w, m.refereeId!, m.id, { action: 'submit', score1, score2 });
     if (r.status !== 200) throw new Error(`группа: ${r.status} ${JSON.stringify(r.data)}`);
   }
 }
