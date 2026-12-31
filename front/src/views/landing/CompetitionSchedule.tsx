@@ -26,7 +26,7 @@ import { clock, dayOf, dayTab } from './format';
 import { SUBHEADING } from './SiteFrame';
 
 /** Игроки пар и команд по id первого ✳ 30.12.2026. */
-export type Sides = Map<string, { id: string; name: string; avatar: string | null }[]>;
+export type Sides = Map<string, { sex: string; members: { id: string; name: string; avatar: string | null; sex: string }[] }>;
 
 const NO_TIME = 'none';
 
@@ -56,7 +56,7 @@ function rangeDays(from: string | null, to: string | null): string[] {
 function Player({ name, id, won, sides }: { name: string | null; id: string | null; won: boolean; sides: Sides }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <SideAvatar person={{ id: id ?? '', name: name ?? '—', members: sides.get(id ?? '') }} />
+      <SideAvatar person={{ ...sides.get(id ?? ''), id: id ?? '', name: name ?? '—' }} />
       <span className={'min-w-0 truncate text-[0.9375rem] ' + (won ? 'font-semibold' : '')}>{name ?? '—'}</span>
     </span>
   );

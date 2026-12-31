@@ -12,7 +12,7 @@ const FOOT_TITLE = 'mb-2 text-[1.125rem] font-medium text-sky-950';
 // ✳ 24.12.2026 — по структуре сайта федерации: «Федерация» — история, руководство, документы, партнёры; «Спорт» — новости и
 // медиа, мероприятия, спортсмены, рейтинг.
 const ABOUT = [['/federation/history', 'История'], ['/federation', 'Руководство'], ['/documents', 'Документы'], ['/partners', 'Партнёры']];
-const SPORT = [['/news', 'Новости'], ['/videos', 'Видео'], ['/gallery', 'Фотогалерея'], ['/competitions', 'Соревнования'], ['/teams', 'Спортсмены'], ['/rating', 'Рейтинг']];
+const SPORT = [['/news', 'Новости'], ['/videos', 'Видео'], ['/gallery', 'Фотогалерея'], ['/competitions', 'Соревнования'], ['/teams', 'Спортсмены'], ['/coaches', 'Тренеры'], ['/rating', 'Рейтинг']];
 
 export function Footer({ settings }: { settings: SiteSettings }) {
   const links = socialsOf(settings.social);

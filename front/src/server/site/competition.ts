@@ -125,7 +125,7 @@ export type Competition = {
   placings: CompetitionPlacing[];
   bracket: CompetitionBracketMatch[];
   /** Сетка «до двух поражений» ✳ (04.12.2026): встречи по разделам с номерами федерации (у остальных — пусто). */
-  sections: SectionMatch<{ id: string; name: string }>[];
+  sections: SectionMatch<{ id: string; name: string; sex: string }>[];
   albums: CompetitionAlbum[];
   videos: CompetitionVideo[];
   /** Разряды турнира ✳ (30.12.2026); один — пусто. */
@@ -175,7 +175,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
       members: team.get(part.id)!.members,
     } : {
       id: part.userId, name: nameOf.get(part.userId)!, members: [], region: prof?.region ?? '', birthYear: prof?.birthYear ?? null,
-      rating: prof && !prof.removedAt ? num(prof.value) : null, place: part.place, sex: prof?.sex ?? '',
+      rating: prof && !prof.removedAt ? num(prof.value) : null, place: part.place, sex: sides.get(part.userId)!.sex ?? '',
     }))
     .sort((a, b) => (a.place ?? 1e9) - (b.place ?? 1e9) || (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name, 'ru'));
 
@@ -285,7 +285,7 @@ export async function competition(x: Exec, id: string, opts: { participant?: str
     placings: results,
     bracket: bracketMatches,
     sections: double
-      ? sectionMatches(bMatches, (u) => ({ id: u, name: who(u) ?? '—' }), { at: (m) => isoDateTime(m.scheduledAt), shown: (m) => shown(m.status === 'finished'), lower, finalOpen: finalOpen(t) })
+      ? sectionMatches(bMatches, (u) => ({ id: u, name: who(u) ?? '—', sex: sides.get(u)?.sex ?? '' }), { at: (m) => isoDateTime(m.scheduledAt), shown: (m) => shown(m.status === 'finished'), lower, finalOpen: finalOpen(t) })
       : [],
     albums: albums.map((a) => ({ slug: a.slug, title: a.title, cover: a.cover ? (/^https?:\/\//.test(a.cover) ? a.cover : `/media/${a.cover}`) : null, eventOn: a.eventOn })),
     videos: videos.map((v) => ({ id: v.id, title: v.title, youtubeId: v.youtubeId, isLive: v.isLive, publishedOn: v.publishedOn })),

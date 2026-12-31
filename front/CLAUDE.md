@@ -1572,6 +1572,11 @@ pinterest.com/pin/35254809579435495 и …/281263939223866267). `widgets/player-
 `event-switch-item`). Вид — кнопка со снимком и списком в левом верхнем углу страницы, а не вторая полоса вкладок (решение владельца продукта); в «Судьях» и «Моём столе» его нет: они общие. На
 сайте — тот же `EventSwitch` (`competition-events`), правка — `EventsDialog` из того же списка (`event-add`, у администратора и ГСК он есть и при одном разряде), одна заявка — `EventEntryDialog` (`event-entry-open|events|next`). Новый список
 турниров берёт только главные строки (`event_id is null`).
+«Подгруппы играют» ✳ (31.12.2026) — `params-pools-play-pools|group_playoff`: для человека это одна система «Подгруппы и финал» (`systemOf`), для сервера — два формата. «Замена» —
+`SwapDialog` (`schedule-swap`, `swap-who|by|save`), кого можно — `swap` снимка расписания.
+Настройки разряда — в другие ✳ (31.12.2026): `params-copy` в шапке раздела «Сведений» → `CopySettingsDialog` (`copy-part-schedule|players`, `copy-event-card`, `copy-save`);
+копируется сохранённое, при правках кнопка ждёт. Контур без снимка — по полу ✳ (31.12.2026, замечание федерации: «почему фото девочки у мальчиков»): пол участника отдаёт
+`sideUsers` (карточка, без неё — пол разряда); новый экран со спортсменами передаёт `sex` в `PersonAvatar`, `SideAvatar`, `placeholderFigure`. У судей пола в данных нет.
 Пара и команда — человек с `members`: рисовать через `SideAvatar` (стопка) и `SideCard`, имя собирает сервер. Сбор пар и команд —
 `SidesBuilder` (`side-title`, `side-search`, `side-more`, `side-done`), им пользуются `AddSidesDialog` (`roster-add-side`), заявка тренера и
 `SelfSideDialog` (`self-side-submit`). Вкладка состава — «Спортсмены · Пары · Команды» (`DISCIPLINE_SIDES`), карточка — `participant-side`.

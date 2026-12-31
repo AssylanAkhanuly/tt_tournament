@@ -10,7 +10,6 @@ import { useMemo, useState } from 'react';
 
 import { pointsText } from '@/entities/referee';
 import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
-import { placeholderFigure } from '@/shared/lib/figure';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { TableTools } from '@/shared/ui/TableTools';
 import { SITE_CARDS } from '@/widgets/rating';
@@ -22,11 +21,16 @@ const ALL = 'Все регионы';
 /** Порядок — по месту; без места (не в зачёте, п. 6.3 Положения) — ниже, по итогу. Колонка нужна общей таблице для порядка. */
 const ORDER: DataColumn<PublicReferee>[] = [{ id: 'place', label: 'Место', sortValue: (r) => r.place ?? 10_000 - r.total / 1000, render: (r) => r.place }];
 
+/** Нет снимка — буквы, а не контур игрока ✳ 31.12.2026: пола судьи в данных нет, и контур выходил случайным. */
+function Initials({ name }: { name: string }) {
+  return <span aria-hidden className="absolute inset-0 flex items-center justify-center text-[2.5rem] font-semibold tracking-[-0.03em] text-white" data-testid="public-referee-initials">{name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}</span>;
+}
+
 function Card({ r }: { r: PublicReferee }) {
   const [surname = '', ...rest] = r.name.trim().split(/\s+/);
   return (
     <PlayerCard
-      figure={r.avatar ? <PlayerFigure src={r.avatar} photo /> : <PlayerFigure src={placeholderFigure(r.id)} />}
+      figure={r.avatar ? <PlayerFigure src={r.avatar} photo /> : <Initials name={r.name} />}
       place={r.place}
       placeTestId="public-referee-place"
       surname={surname}

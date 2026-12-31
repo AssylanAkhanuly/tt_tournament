@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
-import { usersUser as users } from '../db/schema';
+import { ratingRatingprofile as profiles, usersUser as users } from '../db/schema';
 import { fileUrl } from '../files/storage';
 import { competition, type CompetitionMatch } from './competition';
 import { liveStreams, type VideoCard } from './gallery';
@@ -14,7 +14,7 @@ import { liveStreams, type VideoCard } from './gallery';
    стола из опубликованного расписания (`competition`): идущий, а нет — ближайший несыгранный; игроки — с фото и
    снимком «по пояс». Нет турнира, стола или матча — карточка без матча. */
 
-export type StreamPlayer = { id: string | null; name: string; avatar: string | null; figure: string | null };
+export type StreamPlayer = { id: string | null; name: string; avatar: string | null; figure: string | null; sex: string };
 export type StreamMatch = { label: string; live: boolean; at: string | null; score1: number | null; score2: number | null; player1: StreamPlayer; player2: StreamPlayer };
 export type StreamCard = VideoCard & { table: number | null; venue: string; match: StreamMatch | null };
 
@@ -40,12 +40,13 @@ export async function streamCards(x: Exec, request: Request): Promise<StreamCard
   });
   const people = [...new Set(chosen.flatMap(({ m }) => (m ? [m.player1Id, m.player2Id] : [])).filter((v): v is string => !!v))];
   const photos = new Map(
-    people.length ? (await x.select({ id: users.id, avatar: users.avatar, figure: users.figure }).from(users).where(inArray(users.id, people))).map((u) => [u.id, u]) : [],
+    people.length ? (await x.select({ id: users.id, avatar: users.avatar, figure: users.figure, sex: profiles.sex }).from(users).leftJoin(profiles, eq(profiles.userId, users.id)).where(inArray(users.id, people))).map((u) => [u.id, u]) : [],
   );
   const player = (id: string | null, name: string | null): StreamPlayer => ({
     id, name: name ?? '—',
     avatar: id ? fileUrl(photos.get(id)?.avatar ?? null, request) : null,
     figure: id ? fileUrl(photos.get(id)?.figure ?? null, request) : null,
+    sex: (id && photos.get(id)?.sex) || '',
   });
   return chosen.map(({ s, table, c, m }) => ({
     ...s, table, venue: c ? [c.city, c.venue].filter(Boolean).join(', ') : '',

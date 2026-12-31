@@ -48,7 +48,7 @@ function conditions(c: Competition, where: string): [string, string][] {
     ['Место', where || null],
     ['Вид соревнования', c.kind],
     ['Система', FORMAT_LABEL[c.format as TournamentFormat] ?? c.format],
-    ['В группе', c.format === 'groups' || c.format === 'group_playoff' ? String(c.groupSize) : null],
+    ['В группе', c.format === 'groups' ? String(c.groupSize) : null],
     ['Разряд', DISCIPLINE[c.discipline]],
     [c.discipline === 'team' ? 'Встреча' : 'Матч', `до ${c.gamesToWin} побед`],
     ['Уровень', LEVEL_LABEL[c.level as TournamentLevel] ?? null],
@@ -299,7 +299,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
             <section data-testid="competition-matches">
               <CompetitionSchedule
                 matches={c.matches}
-                sides={new Map(c.participants.map((p) => [p.id, p.members]))}
+                sides={new Map(c.participants.map((p) => [p.id, p]))}
                 from={c.startsOn}
                 to={c.endsOn}
                 onWatch={liveVideo ? () => open('videos') : undefined}

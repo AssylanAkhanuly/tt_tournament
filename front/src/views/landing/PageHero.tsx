@@ -31,6 +31,7 @@ const PHOTOS: [path: string, photo: Photo][] = [
   ['/competitions', { src: '/landing/page/competitions.webp', at: 'object-[50%_32%]' }],
   ['/calendar', { src: '/landing/page/calendar.webp', at: 'object-[50%_58%]' }],
   ['/teams', { src: '/landing/hero/slide-team.webp', at: 'object-[50%_42%]' }],
+  ['/coaches', { src: '/landing/hero/slide-team.webp', at: 'object-[50%_42%]' }],
   ['/gallery', { src: '/landing/page/gallery.webp', at: 'object-[60%_40%]' }],
   ['/videos', { src: '/landing/page/videos.webp', at: 'object-[55%_30%]' }],
 ];

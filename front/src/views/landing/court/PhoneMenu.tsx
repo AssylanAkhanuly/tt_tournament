@@ -17,7 +17,7 @@ const ICON = 'flex size-10 min-w-10 items-center justify-center rounded-[0.75rem
 export function PhoneMenu({ bare }: { bare: boolean }) {
   const [at, setAt] = useState<string | null>(null);
   const close = () => setAt(null);
-  const section = at === null ? undefined : NAV.find(([href]) => currentLink(MENUS[href].map(([h]) => h), at))?.[0];
+  const section = at === null ? undefined : NAV.find(([href]) => currentLink((MENUS[href] ?? []).map(([h]) => h), at))?.[0];
   return (
     <>
       <Button isIconOnly variant="ghost" aria-label="Разделы" className={ICON + ' lg:hidden'} onPress={() => setAt(window.location.pathname + window.location.search)} data-testid="site-menu">
@@ -38,6 +38,10 @@ export function PhoneMenu({ bare }: { bare: boolean }) {
               <Accordion key={at} defaultExpandedKeys={section ? [section] : []} className="[contain:none]">
                 {NAV.map(([href, label]) => {
                   const items = MENUS[href];
+                  // Раздел без подпунктов — сразу ссылкой, такой же строкой.
+                  if (!items) return (
+                    <Link key={href} href={href} onClick={close} aria-current={at?.split('?')[0] === href ? 'page' : undefined} className="block border-b border-(--separator,var(--border)) px-5 py-5 text-[1.375rem] leading-tight font-medium tracking-[-0.02em] aria-[current=page]:text-qtt-teal" data-testid="site-menu-link">{label}</Link>
+                  );
                   const now = at === null ? undefined : currentLink(items.map(([h]) => h), at);
                   return (
                     <Accordion.Item key={href} id={href}>

@@ -45,6 +45,7 @@ export const SITE_NAV: SiteNavItem[] = [
       { href: '/teams/deaf', label: 'Сурдо' },
     ],
   },
+  { href: '/coaches', label: 'Тренеры' },
   {
     href: '/rating',
     label: 'Рейтинг',

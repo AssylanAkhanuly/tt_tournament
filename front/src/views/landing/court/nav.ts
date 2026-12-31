@@ -10,13 +10,15 @@ export const NAV: [href: string, label: string][] = [
   ['/news', 'Новости'],
   ['/competitions', 'Соревнования'],
   ['/teams', 'Спортсмены'],
+  // ✳ 31.12.2026, просьба федерации: между «Спортсменами» и «Рейтингом».
+  ['/coaches', 'Тренеры'],
   ['/rating', 'Рейтинг'],
 ];
 /** Меню разделов шапки ✳ 25.12.2026 (просьба владельца продукта: «подпункты — всё, что в таблице»): раздел с подпунктами по
  *  нажатию открывает их список; названия и порядок — как в структуре сайта от 19.12.2026 (столбцы 1–4 и «Рейтинг»). Категории
  *  мероприятий ведут на список соревнований с отбором по категории. ✳ 29.12.2026 (замечание федерации) «Главные» и «Открытые
  *  республиканские турниры» из меню убраны (отбор на `/competitions` остался), команды названы по виду спорта. */
-export const MENUS: Record<string, [href: string, label: string][]> = {
+export const MENUS: Record<string, [href: string, label: string][] | undefined> = {
   '/federation': [
     ['/federation/history', 'История / О нас'],
     ['/federation', 'Руководство'],
@@ -48,7 +50,7 @@ export const MENUS: Record<string, [href: string, label: string][]> = {
  *  ✳ 28.12.2026 (просьба владельца продукта: «возраст — фильтром, а не в меню»): состав выбирают кнопкой «Возраст» на странице команды. */
 export type MarkedLink = [href: string, label: string, mark: Division];
 export const MARKED: Record<string, MarkedLink[]> = {
-  '/teams': MENUS['/teams'].map(([href, label], i): MarkedLink => [href, label, DIVISIONS[i]]),
+  '/teams': MENUS['/teams']!.map(([href, label], i): MarkedLink => [href, label, DIVISIONS[i]]),
 };
 
 /** Пункт меню открытой страницы: адрес целиком, а нет такого — страница, внутри которой мы находимся (`/documents/para` — «Документы»). */
