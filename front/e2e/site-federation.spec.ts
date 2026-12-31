@@ -34,7 +34,7 @@ const guestPage = async (browser: Browser, info: TestInfo, viewport = { width: 1
 /** Dev-сервер собирает ручку при первом запросе и при этом перезагружает открытые вкладки — открытая панель правки
  *  закрылась бы посреди проверки. Поэтому ручки списка собираются заранее, до открытия панели (несуществующий id —
  *  ответ 404, но ручка уже собрана). На собранном приложении это просто лишние запросы. */
-async function warmRoutes(page: Page, kind: 'leaders' | 'partners' | 'banners') {
+async function warmRoutes(page: Page, kind: 'leaders' | 'coaches' | 'partners' | 'banners') {
   const id = '00000000-0000-0000-0000-000000000000';
   await page.request.get(`/api/site/${kind}/`);
   await page.request.get(`/api/site/${kind}/${id}/`);
@@ -43,6 +43,29 @@ async function warmRoutes(page: Page, kind: 'leaders' | 'partners' | 'banners') 
 
 const row = (page: Page, t: string, title: string) => page.locator(`[data-testid="${t}-row"][data-title="${title}"]`);
 
+
+test('тренеры: черновик не виден, опубликованная карточка с фото — на /coaches', async ({ page, browser }, info) => {
+  const last = `[e2e] Тренеров ${Date.now()}`;
+  const guest = await guestPage(browser, info);
+  await guest.goto('/coaches');
+  await signIn(page);
+  await warmRoutes(page, 'coaches');
+  await page.goto('/dashboard/site/coaches');
+  await page.getByTestId('coach-create').click();
+  const editor = page.getByTestId('coach-editor');
+  await editor.getByTestId('coach-field-last_name').fill(last);
+  await editor.getByTestId('coach-field-position').fill('Тренер');
+  await editor.getByTestId('coach-image-input').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  await editor.getByTestId('coach-save').click();
+  await expect(editor.getByTestId('coach-image')).toHaveAttribute('src', /\/media\/site\/coaches\//);
+  const card = guest.getByTestId('coach-card').filter({ hasText: last });
+  await guest.reload();
+  await expect(card).toHaveCount(0);
+  await editor.getByTestId('coach-publish').click();
+  await expect(editor.getByTestId('coach-editor-state')).toHaveText('Опубликовано');
+  await guest.reload();
+  await expect(card.getByTestId('team-athlete-photo')).toHaveAttribute('src', /\/media\/site\/coaches\//);
+});
 
 test('руководство: черновик не виден; опубликованная карточка с фото на /federation, правка и порядок доходят, удалённой нет', async ({ page, browser }, info) => {
   const last = `[e2e] Тестов ${Date.now()}`;

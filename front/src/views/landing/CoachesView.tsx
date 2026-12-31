@@ -1,7 +1,8 @@
-/* «Тренеры» — `/coaches` ✳ (31.12.2026, просьба федерации; SITE.md «Тренеры»). Пока — тренерский состав сборных теми же карточками, что на
-   `/teams`: остальных тренеров федерация ещё собирает. Один человек — одна карточка: тренер двух возрастов не повторяется. */
+/* «Тренеры» — `/coaches` ✳ (31.12.2026, просьба федерации; SITE.md «Тренеры»): карточки, заведённые в кабинете («Сайт» → «Тренеры»), и за
+   ними — тренеры сборных по ролям платформы. Один человек — одна карточка: заведённая важнее. */
 
 import { db } from '@/server/db/client';
+import { publishedCoaches } from '@/server/site/coaches';
 import { nationalTeams } from '@/server/site/teams';
 
 import { INNER } from './court/courtStyles';
@@ -9,11 +10,14 @@ import { EMPTY } from './landingStyles';
 import { PageHero } from './PageHero';
 import { PersonCard } from './PersonCard';
 import { SiteFrame } from './SiteFrame';
-import { ofCoach } from './teamPeople';
+import { ofCoach, type Person } from './teamPeople';
 
 export async function CoachesView() {
-  const teams = await nationalTeams(db(), 'main');
-  const coaches = [...new Map(teams.flatMap((t) => t.coaches).map((c) => [c.id, c])).values()].map(ofCoach);
+  const [own, teams] = await Promise.all([publishedCoaches(db()), nationalTeams(db(), 'main')]);
+  const byName = new Map<string, Person>();
+  for (const c of own) byName.set(c.name, ofCoach({ id: c.id, name: c.name, role: c.position, photo: c.photo, figure: null }));
+  for (const c of teams.flatMap((t) => t.coaches)) if (!byName.has(c.name)) byName.set(c.name, ofCoach(c));
+  const coaches = [...byName.values()];
   return (
     <SiteFrame testId="site-coaches">
       <PageHero title="Тренеры" />

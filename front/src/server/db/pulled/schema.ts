@@ -1726,6 +1726,19 @@ export const siteLeader = pgTable("site_leader", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
+// Тренеры на сайте ✳ (31.12.2026, миграция 0046).
+export const siteCoach = pgTable("site_coach", {
+	id: uuid().primaryKey().notNull(),
+	lastName: varchar("last_name", { length: 100 }).notNull(),
+	firstName: varchar("first_name", { length: 150 }).default('').notNull(),
+	position: varchar({ length: 200 }).default('').notNull(),
+	photo: varchar({ length: 500 }).default('').notNull(),
+	sort: integer().default(0).notNull(),
+	isPublished: boolean("is_published").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
 export const siteDocument = pgTable("site_document", {
 	id: uuid().primaryKey().notNull(),
 	title: varchar({ length: 500 }).notNull(),

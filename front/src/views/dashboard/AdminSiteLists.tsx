@@ -31,6 +31,27 @@ const LEADERS: CollectionConfig = {
   siteHref: '/federation',
 };
 
+/** Тренеры сайта ✳ (31.12.2026, SITE.md «Тренеры»). */
+const COACHES: CollectionConfig = {
+  api: collectionApi('coaches'),
+  active: 'Тренеры',
+  testId: 'coach',
+  noun: 'Карточка',
+  newTitle: 'Новый тренер',
+  deleteQuestion: 'Удалить карточку?',
+  empty: 'Тренеров нет',
+  fields: [
+    { key: 'last_name', label: 'Фамилия', kind: 'text', max: 100 },
+    { key: 'first_name', label: 'Имя и отчество', kind: 'text', max: 150 },
+    { key: 'position', label: 'Должность', kind: 'text', max: 200 },
+  ],
+  title: (i) => [str(i.last_name), str(i.first_name)].filter(Boolean).join(' '),
+  subtitle: (i) => str(i.position),
+  imageLabel: 'Фото',
+  imageShape: 'portrait',
+  siteHref: '/coaches',
+};
+
 const PARTNERS: CollectionConfig = {
   api: collectionApi('partners'),
   active: 'Партнёры',
@@ -77,5 +98,6 @@ const BANNERS: CollectionConfig = {
 };
 
 export const AdminLeadersView = () => <AdminSiteCollectionView config={LEADERS} />;
+export const AdminCoachesView = () => <AdminSiteCollectionView config={COACHES} />;
 export const AdminPartnersView = () => <AdminSiteCollectionView config={PARTNERS} />;
 export const AdminBannersView = () => <AdminSiteCollectionView config={BANNERS} />;

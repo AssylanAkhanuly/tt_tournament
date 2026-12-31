@@ -5,7 +5,7 @@
    сюда. Страницы сайта ведёт технический админ (роль 27) ✳ 29.12.2026: в меню администратора
    федерации их нет. */
 
-import { CalendarDays, ClipboardCheck, Contact, Files, GalleryHorizontalEnd, Handshake, Images, Inbox, Newspaper, ScrollText, Trophy, UserRoundCog, UsersRound, Video } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, Contact, Files, GalleryHorizontalEnd, GraduationCap, Handshake, Images, Inbox, Newspaper, ScrollText, Trophy, UserRoundCog, UsersRound, Video } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { ROLE_FEDERATION_ADMIN, ROLE_TECHNICAL_ADMIN, useSession } from '@/entities/session';
@@ -43,6 +43,7 @@ const SITE_NAV: RoleNavItem[] = [
   // галерея, партнёры, контакты, обращения. Календарь сайта — опубликованный «Календарь» ✳ 12.12.2026.
   { label: 'Баннер', href: '/dashboard/site/banners', icon: <GalleryHorizontalEnd size={16} />, group: 'Сайт' },
   { label: 'Руководство', href: '/dashboard/site/leaders', icon: <UserRoundCog size={16} />, group: 'Сайт' },
+  { label: 'Тренеры', href: '/dashboard/site/coaches', icon: <GraduationCap size={16} />, group: 'Сайт' },
   { label: 'Документы', href: '/dashboard/site/documents', icon: <Files size={16} />, group: 'Сайт' },
   { label: 'Галерея', href: '/dashboard/site/gallery', icon: <Images size={16} />, group: 'Сайт' },
   // Ролики и трансляции — своим пунктом ✳ 29.12.2026: подпунктом «Галереи» федерация их не нашла.

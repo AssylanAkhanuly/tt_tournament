@@ -100,7 +100,7 @@ const WORKSPACES: { kind: string; title: string; to: string; pages?: string[] }[
   { kind: ROLE_LAWYER, title: 'Юрист', to: '/lawyer' },
   ...LEAGUE_ROLES.map((kind) => ({ kind, title: LEAGUE_TITLE[kind], to: '/league' })),
   { kind: ROLE_ECONOMIST, title: 'Экономист / бухгалтер', to: '/economist' },
-  { kind: ROLE_TECHNICAL_ADMIN, title: 'Технический админ', to: '/dashboard/news', pages: ['banners', 'leaders', 'documents', 'gallery', 'partners', 'contacts'].map((s) => '/dashboard/site/' + s) },
+  { kind: ROLE_TECHNICAL_ADMIN, title: 'Технический админ', to: '/dashboard/news', pages: ['banners', 'leaders', 'coaches', 'documents', 'gallery', 'partners', 'contacts'].map((s) => '/dashboard/site/' + s) },
   { kind: ROLE_TECHNICIAN, title: 'Технический специалист', to: '/technician' },
   { kind: ROLE_REFEREE, title: 'Судья', to: '/referee' },
   // После судьи: главный судья — роль одного турнира, а судья входит в свой

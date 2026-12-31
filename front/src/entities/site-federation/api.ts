@@ -1,6 +1,6 @@
 /* Руководство, партнёры, баннеры, контакты и обращения сайта ✳ (03.12.2026, SITE.md «Руководство, партнёры, баннер,
    контакты, поиск») — транспорт кабинета администратора федерации и формы обратной связи. Единственное место, где
-   фронт ходит в `/api/site/{leaders,partners,banners,settings,feedback}/`. Страницы сайта читают базу на сервере и
+   фронт ходит в `/api/site/{leaders,coaches,partners,banners,settings,feedback}/`. Страницы сайта читают базу на сервере и
    сюда не ходят (кроме отправки формы). */
 
 export class SiteRequestError extends Error {
@@ -28,7 +28,7 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({ method, head
 /** Общие поля строки любого списка; остальные поля — как пришли с сервера (snake_case), их знает форма вида. */
 export type ContentItem = { id: string; image_url: string | null; is_published: boolean; order: number; updated_at: string } & Record<string, unknown>;
 
-export type CollectionKind = 'leaders' | 'partners' | 'banners';
+export type CollectionKind = 'leaders' | 'coaches' | 'partners' | 'banners';
 
 export function collectionApi(kind: CollectionKind) {
   const base = `/api/site/${kind}/`;

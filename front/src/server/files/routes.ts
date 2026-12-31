@@ -19,7 +19,7 @@ const PUBLIC = ['avatars/', 'club_photos/', 'national/avatars/', 'national/figur
   // Фото галереи сайта ✳ 03.12.2026 (SITE.md «Документы и галерея»); файлы документов отдаёт своя ручка.
   'site/gallery/',
   // Руководство, партнёры и баннеры сайта ✳ (03.12.2026, SITE.md) — картинки черновика тоже не секрет.
-  'site/leaders/', 'site/partners/', 'site/banners/'];
+  'site/leaders/', 'site/coaches/', 'site/partners/', 'site/banners/'];
 
 export async function mediaRoute(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const name = (await params).path.map(decodeURIComponent).join('/');
