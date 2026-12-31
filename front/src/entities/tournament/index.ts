@@ -10,3 +10,4 @@ export { NO_SIDES, SidesBuilder, sidesOf, type SidesState } from './SidesBuilder
 export { PositionPicker } from './PositionPicker';
 export { ageRange, TournamentFacts, tournamentDate } from './TournamentFacts';
 export { findRepresentatives, setRepresentative, useRepresentative, type RepresentativePerson } from './representative';
+export { copySettings, fetchCopyTargets, type CopyPart, type CopyTarget } from './copySettings';

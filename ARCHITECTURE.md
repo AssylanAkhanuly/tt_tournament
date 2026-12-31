@@ -1321,7 +1321,7 @@ erDiagram
         json drawPlaces "места групп, которые тянут жребием; 0 — без рейтинга"
         int drawPot "по сколько человек тянут; 0 — весь ряд"
         json groupDraw "жеребьёвка групп, сетки или финала"
-        int poolAdvance "выходят из подгруппы, 4 или 8"
+        int poolAdvance "выходят из подгруппы, 2–6 или 8"
         string finalFormat "до одного | до двух поражений"
         bool lowerFinal "сетка за следующие места"
         bool playPlaces "места ниже 4-го играются"

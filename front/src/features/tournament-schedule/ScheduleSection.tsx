@@ -40,6 +40,7 @@ import {
   FormatArt,
   fitBracket,
   systemLimit,
+  systemOf,
   systemPossible,
   buildSchedule,
   editScheduledMatch,
@@ -69,6 +70,7 @@ import { PlayPlan } from './PlayPlan';
 import { ScheduleDay } from './ScheduleDay';
 import { ScheduleGroups } from './ScheduleGroups';
 import { CARD, Count, Row, ROWS, SetupReview, SetupSteps, slotsIn } from './SetupParts';
+import { canSwap, SwapDialog } from './SwapDialog';
 import { AlertSheet, ModalSheet } from '@/shared/ui/ModalSheet';
 import { FLOAT_BAR } from '@/shared/ui/useUnderHeader';
 
@@ -567,7 +569,7 @@ export function ScheduleSection({
               <div className="grid w-full flex-1 gap-4 sm:grid-cols-2" data-testid="schedule-format" data-format={format ?? ''}>
                 {CHOOSABLE_FORMATS.map((id) => {
                   const limit = systemLimit(id, squad, s.discipline);
-                  const on = format === id && !limit;
+                  const on = !!format && systemOf(format) === id && !limit;
                   return (
                     // Карточка — картинка на всю площадь, подпись в левом нижнем углу, без описания ✳ (07.12.2026,
                     // образец владельца продукта).
@@ -576,7 +578,7 @@ export function ScheduleSection({
                       type="button"
                       disabled={!format || !!limit}
                       aria-pressed={on}
-                      onClick={() => bracket && void pickBracket(withFormat(bracket, id))}
+                      onClick={() => bracket && !on && void pickBracket(withFormat(bracket, id))}
                       data-testid={'schedule-format-' + id}
                       className={
                         'relative min-h-56 overflow-hidden rounded-3xl text-left transition-colors disabled:cursor-not-allowed ' +
@@ -639,6 +641,7 @@ export function ScheduleSection({
           ГСК вернул: {s.returnNote}
         </span>
       )}
+      {canSwap(s) && <SwapDialog schedule={s} tournamentId={tournamentId} onDone={setFresh} />}
       {s.canEdit && (
         <LeftOut out={s.leftOut} busy={busy} onRebuild={s.drawn ? undefined : () => void run(() => buildSchedule(tournamentId, s.settings))} />
       )}
@@ -690,7 +693,7 @@ export function ScheduleSection({
     </>
   );
   // Черновик без права правки — кнопок нет, пустой полосы тоже.
-  const toolbarStrip = s.canEdit && (
+  const toolbarStrip = (s.canEdit || canSwap(s)) && (
     <div data-float className={'flex shrink-0 flex-wrap items-center justify-end gap-3 px-6 py-3 ' + FLOAT_BAR}>{toolbar}</div>
   );
 

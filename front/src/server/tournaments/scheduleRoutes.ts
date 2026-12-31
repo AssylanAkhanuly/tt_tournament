@@ -13,6 +13,7 @@ import { settleIfDue } from './protocol';
 import { canSee } from './roles';
 import * as groupDraw from './draw';
 import * as schedule from './schedule';
+import { swap } from './swap';
 import { tournamentRow } from './wire';
 
 /* Ручки расписания и ручного ввода ✳ (перенос ScheduleView, ScheduleMatchView, ManualResultsView —
@@ -65,14 +66,15 @@ export const scheduleRoute = withLogin(async (_request, ctx: PkCtx, user) => {
   return (await gate(x, t, user, false)) ?? json(await schedule.snapshot(x, await settleIfDue(t), user));
 });
 
-/** POST /api/tournaments/<pk>/schedule/<build|reset|move|submit|finalize|return>/ — `finalize` — «Утвердить» ГСК. */
-export const scheduleActionRoute = (action: 'build' | 'reset' | 'move' | 'submit' | 'finalize' | 'return') =>
+/** POST /api/tournaments/<pk>/schedule/<build|reset|move|swap|submit|finalize|return>/ — `finalize` — «Утвердить» ГСК. */
+export const scheduleActionRoute = (action: 'build' | 'reset' | 'move' | 'swap' | 'submit' | 'finalize' | 'return') =>
   withLogin(async (request, ctx: PkCtx, user) => {
     const { pk } = await ctx.params;
     const d = await readData(request);
     if (action === 'build') return run(pk, user, true, (x, t) => schedule.build(x, t, { tables: d.tables, matchMinutes: d.match_minutes, days: d.days, noTableReferees: d.no_table_referees }));
     if (action === 'reset') return run(pk, user, true, (x, t) => schedule.reset(x, t));
     if (action === 'move') return run(pk, user, true, (x, t) => schedule.move(x, t, d.user_id, d.group_id));
+    if (action === 'swap') return run(pk, user, true, (x, t) => swap(x, t, user, d.user_id, d.with_id));
     if (action === 'submit') return run(pk, user, true, (x, t) => schedule.submit(x, t));
     if (action === 'return') return run(pk, user, 'approve', (x, t) => schedule.sendBack(x, t, d.note));
     return run(pk, user, 'approve', (x, t) => schedule.approve(x, t));

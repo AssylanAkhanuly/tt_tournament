@@ -163,6 +163,7 @@ function Groups({ v, paint, w, h }: Art) {
 }
 
 function Pools({ v, paint, w, h }: Art) {
+  const table = v.format === 'group_playoff';
   const shown = Math.min(v.poolCount, 6);
   const q = v.poolCount * v.poolAdvance;
   const whole = paint('final');
@@ -198,7 +199,9 @@ function Pools({ v, paint, w, h }: Art) {
         return (
           <g key={g}>
             <rect x={1} y={y + 1} width={bw - 2} height={bh - 2} rx={8} className={'fill-none ' + (counted ? 'stroke-qtt-teal' : 'stroke-neutral-300')} strokeWidth={counted ? 2 : 1.2} strokeDasharray={counted ? undefined : '3 3'} />
-            {range(8).map((i) => <Bar key={i} x={12 + (i % 2) * inner * 0.27} y={y + 7 + Math.floor(i / 2) * rowH + (rowH - high) / 2} w={inner * 0.23} h={high} tone={cell(g, i)} />)}
+            {table ? range(4).flatMap((r) => range(4).map((c) => (
+              <Bar key={`${r}-${c}`} x={c ? 12 + inner * (0.24 + (c - 1) * 0.09) : 12} y={y + 7 + r * rowH + (rowH - high) / 2} w={inner * (c ? 0.07 : 0.2)} h={high} tone={paint('play') === 'hot' ? 'hot' : c ? (c - 1 === r ? 'off' : 'base') : cell(g, r)} />
+            ))) : range(8).map((i) => <Bar key={i} x={12 + (i % 2) * inner * 0.27} y={y + 7 + Math.floor(i / 2) * rowH + (rowH - high) / 2} w={inner * 0.23} h={high} tone={paint('play') === 'hot' ? 'hot' : cell(g, i)} />)}
             <path d={`M${12 + inner * 0.53} ${mid(g)}h${inner * 0.09}`} className="stroke-neutral-300" strokeWidth={1.2} />
             {range(v.poolAdvance).map((i) => (
               <Bar key={i} x={12 + inner * (0.66 + Math.floor(i / 4) * 0.18)} y={y + 7 + (i % 4) * rowH + (rowH - high) / 2} w={inner * (v.poolAdvance > 4 ? 0.16 : 0.34)} h={high} tone={paint('advance')} />
@@ -242,7 +245,7 @@ export function SettingsArt({ value: v, part }: { value: BracketSettings; part: 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const Draw = v.format === 'groups' ? Groups : v.format === 'pools' ? Pools : v.format === 'single_elimination' ? Single : v.format === 'double_elimination' ? Double : null;
+  const Draw = v.format === 'groups' ? Groups : v.format === 'pools' || v.format === 'group_playoff' ? Pools : v.format === 'single_elimination' ? Single : v.format === 'double_elimination' ? Double : null;
   return (
     <div ref={box} className="relative min-h-0 w-full" aria-hidden>
       {size && Draw && (

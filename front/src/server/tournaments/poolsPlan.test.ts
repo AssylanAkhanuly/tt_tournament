@@ -63,6 +63,11 @@ describe('подгруппы и финал', () => {
     expect(poolSplit([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([[1, 6, 7], [2, 5], [3, 4]]);
   });
 
+  it('трое на листе 16 не выходят: лист оставляет четверых', () => {
+    expect(poolsError(32, { ...TEAMS, pools: 2, advance: 3 })).not.toBeNull();
+    expect(poolsError(24, { ...TEAMS, pools: 2, advance: 3 })).toBeNull();
+  });
+
   it('невозможные настройки называют причину', () => {
     expect(poolsError(8, TEAMS)).toContain('подгрупп нужно меньше');
     expect(poolsError(100, TEAMS)).toContain('подгрупп нужно больше');

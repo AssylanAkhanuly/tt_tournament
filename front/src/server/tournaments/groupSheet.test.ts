@@ -21,9 +21,18 @@ const SHEET_6 = [
 ];
 
 describe('group order follows the federation protocols Ш4 and Ш6', () => {
-  it('the workbook has groups of exactly 4 and 6', () => {
-    expect([...GROUP_SHEET_SIZES]).toEqual([4, 6, 8]);
-    expect(() => groupSheetRounds([1, 2, 3, 4, 5], 5)).toThrow(/4 или 6/);
+  it('groups are 4 to 10', () => {
+    expect([...GROUP_SHEET_SIZES]).toEqual([4, 5, 6, 7, 8, 9, 10]);
+    expect(() => groupSheetRounds([1, 2, 3], 3)).toThrow(/от 4 до 10/);
+    expect(() => groupSheetRounds([1, 2, 3], 11)).toThrow(/от 4 до 10/);
+  });
+
+  it('nobody plays twice in a round, an odd size plays the next even sheet', () => {
+    for (const size of GROUP_SHEET_SIZES) {
+      const rounds = groupSheetRounds(Array.from({ length: size }, (_, i) => i + 1), size);
+      expect(rounds).toHaveLength(size % 2 ? size : size - 1);
+      for (const r of rounds) expect(new Set(r.flat()).size).toBe(r.length * 2);
+    }
   });
 
   it('a full group of 4 plays the Ш4 order', () => {

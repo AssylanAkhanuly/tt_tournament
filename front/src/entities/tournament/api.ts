@@ -13,15 +13,17 @@ import type { SectionMatch } from '@/server/tournaments/bracketGraph';
 
 /** ✳ 30.11.2026: `cancelled` — «Отменён» (TZ.md §4.3). */
 export type TournamentStatus = 'open' | 'in_progress' | 'finished' | 'cancelled';
-/** «Группы и плей-офф» (`group_playoff`) — только у прежних турниров ✳ (07.12.2026): выбрать его нельзя. */
+/** «Подгруппы и финал» — два формата ✳ (31.12.2026): подгруппы играют сеткой (`pools`) или таблицей (`group_playoff`). */
 export type TournamentFormat = 'single_elimination' | 'groups' | 'double_elimination' | 'pools' | 'group_playoff' | 'manual';
 /** Системы, которые можно выбрать: ровно форматы книги федерации ✳ (07.12.2026). */
 export const CHOOSABLE_FORMATS = ['single_elimination', 'groups', 'double_elimination', 'pools'] as const;
-/** Размеры групп формата «Группы» — протоколы федерации «Ш4» и «Ш6», по 8 ✳ (30.12.2026, просьба федерации). */
-export const GROUP_SIZES = [4, 6, 8] as const;
+/** Размеры групп формата «Группы» — протоколы федерации «Ш4» и «Ш6», остальные — по просьбе федерации ✳ (31.12.2026). */
+export const GROUP_SIZES = [4, 5, 6, 7, 8, 9, 10] as const;
+/** Карточка системы, которой принадлежит формат. */
+export const systemOf = (f: TournamentFormat): TournamentFormat => (f === 'group_playoff' ? 'pools' : f);
 /** Настройки «Подгрупп и финала» ✳ (30.12.2026): сколько подгрупп, сколько выходит, чем играется финал. */
 export const POOL_COUNTS = Array.from({ length: 15 }, (_, i) => i + 2);
-export const POOL_ADVANCE = [4, 8] as const;
+export const POOL_ADVANCE = [2, 3, 4, 5, 6, 8] as const;
 /** По сколько человек тянут карты ✳ (30.12.2026); 0 — все этого места. */
 export const DRAW_POTS = [4, 8, 16, 0] as const;
 export const FINAL_FORMATS = ['single_elimination', 'double_elimination'] as const;
@@ -238,7 +240,7 @@ export type TournamentReferee = { id: string; name: string; email: string | null
 export const FORMAT_LABEL: Record<TournamentFormat, string> = {
   single_elimination: 'До одного поражения',
   groups: 'Группы',
-  group_playoff: 'Группы и плей-офф',
+  group_playoff: 'Подгруппы и финал',
   double_elimination: 'До двух поражений',
   pools: 'Подгруппы и финал',
   manual: 'Протокол вручную',
@@ -554,7 +556,7 @@ export async function fetchReferees(id: string): Promise<TournamentReferee[]> {
 export type RosterRole = 'player' | 'referee';
 
 /** Учётка, которую можно добавить в турнир. */
-export type RosterCandidate = { id: string; name: string; email: string | null; avatar?: string | null };
+export type RosterCandidate = { id: string; name: string; email: string | null; avatar?: string | null; sex?: string };
 
 /** Кого можно добавить: учётки, которых в этом списке турнира ещё нет. */
 export async function fetchCandidates(id: string, role: RosterRole, q: string): Promise<RosterCandidate[]> {
@@ -893,7 +895,7 @@ export function useRefereePage(id: string, page: RefereePageData | null) {
 // Строит и правит главный судья турнира (черновик → отправка), остальные видят.
 
 /** Человек расписания; фото — у игроков матча рядом с фамилией. */
-export type SchedulePerson = { id: string; name: string; avatar?: string | null; members?: { id: string; name: string; avatar: string | null }[] };
+export type SchedulePerson = { id: string; name: string; avatar?: string | null; sex?: string; members?: { id: string; name: string; avatar: string | null; sex: string }[] };
 /** Игровой день ✳ (30.10.2026): дата `ГГГГ-ММ-ДД` и часы `ЧЧ:ММ` — у каждого свои. */
 export type PlayDay = { date: string; start: string; end: string };
 export type ScheduleSettings = { tables: number; matchMinutes: number; days: PlayDay[] };
@@ -950,6 +952,7 @@ export type PlayoffMap = {
   kind?: 'double';
   sections?: SectionMatch<SchedulePerson>[];
 };
+export type SwapPerson = SchedulePerson & { placed: boolean; group: number | null; groupName: string | null };
 export type Schedule = {
   discipline: Discipline;
   status: 'none' | 'draft' | 'final';
@@ -991,6 +994,8 @@ export type Schedule = {
   squad: Squad | null;
   /** Участники, которых нет в черновике ✳ 27.12.2026: добавлены после сборки и не допущены врачом. */
   leftOut: { missing: SchedulePerson[]; waiting: SchedulePerson[] };
+  /** Кого можно поменять местами или заменить ✳ (31.12.2026): ещё не играли; `placed: false` — в расписании их нет. */
+  swap: SwapPerson[];
   /** Способ ✳ (03.11.2026): «» — не выбран, «manual» — результаты вручную, без расписания. */
   mode: '' | 'manual';
   /** Можно ли выбрать «вручную» и вносить матчи (главный судья, председатель, администратор). */
@@ -1052,7 +1057,7 @@ export type ManualMatch = {
 type RawSchedule = Omit<
   Schedule,
   | 'canEdit' | 'canApprove' | 'submittedAt' | 'canSubmit' | 'returnNote' | 'canRun' | 'canCorrect' | 'canEnter' | 'canCall' | 'noTableReferees' | 'settings' | 'matches' | 'canManual' | 'canBuild'
-  | 'leftOut' | 'squad' | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
+  | 'leftOut' | 'swap' | 'squad' | 'manualMatches' | 'gamesToWin' | 'canFinish' | 'canUnfinish' | 'tournamentStatus' | 'ratingChanges'
 > & {
   discipline?: Discipline;
   can_approve?: boolean;
@@ -1068,6 +1073,7 @@ type RawSchedule = Omit<
   drawn?: boolean;
   final_due?: boolean;
   left_out?: Schedule['leftOut'];
+  swap?: (SchedulePerson & { placed: boolean; group: number | null; group_name: string | null })[];
   squad?: Squad | null;
   games_to_win: number;
   can_finish: boolean;
@@ -1134,6 +1140,7 @@ const toSchedule = (r: RawSchedule): Schedule => ({
   drawn: r.drawn ?? false,
   finalDue: r.final_due ?? false,
   leftOut: r.left_out ?? { missing: [], waiting: [] },
+  swap: (r.swap ?? []).map(({ group_name, ...p }) => ({ ...p, groupName: group_name })),
   squad: r.squad ?? null,
   mode: r.mode ?? '',
   canManual: r.can_manual,
@@ -1180,6 +1187,11 @@ export const resetSchedule = async (id: string) => toSchedule(await send<RawSche
 
 export async function moveScheduledPlayer(id: string, userId: string, groupId: number): Promise<Schedule> {
   return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'move/'), 'POST', { user_id: userId, group_id: groupId }));
+}
+
+/** Поменять двоих местами или поставить `withId` на место `userId` ✳ (31.12.2026). */
+export async function swapScheduled(id: string, userId: string, withId: string): Promise<Schedule> {
+  return toSchedule(await send<RawSchedule>(scheduleUrl(id, 'swap/'), 'POST', { user_id: userId, with_id: withId }));
 }
 
 /** Время, стол, судья матча; занятых в то же время сервер не даст. */
@@ -1272,7 +1284,7 @@ export type TournamentProtocol = {
 export type Placing = {
   /** `null` — турнир мест не даёт (матчи внесены списком). */
   place: number | null;
-  player: { id: string; name: string; avatar: string | null; region: string; figure: string | null };
+  player: { id: string; name: string; avatar: string | null; region: string; sex: string; figure: string | null };
   wins: number;
   losses: number;
 };
@@ -1460,7 +1472,7 @@ export type ApplicationAthlete = {
   sex: string;
   avatar: string | null;
   /** Игроки пары или команды — у «кого я заявил» ✳ 30.12.2026. */
-  members?: { id: string; name: string; avatar: string | null }[];
+  members?: { id: string; name: string; avatar: string | null; sex: string }[];
   /** Допуск врача — только у «кого я заявил» ✳ 09.12.2026: `required` — у турнира есть врач; `status` — '' (ждёт),
    *  `admitted`, `denied`; `note` — причина недопуска. */
   medical?: { required: boolean; status: string; note: string };
@@ -1624,7 +1636,7 @@ export type ScoringPlayer = {
   /** Фигура по пояс из профиля сборной; нет — заглушка своего пола. */
   figure: string | null;
   /** Игроки пары или команды ✳ 30.12.2026. */
-  members?: { id: string; name: string; avatar: string | null }[];
+  members?: { id: string; name: string; avatar: string | null; sex: string }[];
 };
 
 export type ScoringMatch = {
@@ -1837,7 +1849,7 @@ export type MyEntry = {
     medical: { required: boolean; status: MedicalStatus; note: string };
     canWithdraw: boolean;
     /** Моя пара или команда ✳ 30.12.2026. */
-    side: { name: string; members: { id: string; name: string; avatar: string | null }[] } | null;
+    side: { name: string; members: { id: string; name: string; avatar: string | null; sex: string }[] } | null;
   } | null;
   discipline: Discipline;
   selfAllowed: boolean;

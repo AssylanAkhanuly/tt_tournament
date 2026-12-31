@@ -25,8 +25,8 @@ export const realPhone = (phone: string) => (/^\+?\d/.test(phone) ? phone : null
 
 /** Ответ: что человек видит у себя на экране правки. Регион — из рейтинговой карточки, только на чтение. */
 export async function profileOf(x: Exec, user: User, request?: Request) {
-  const [card] = await x.select({ region: ratingRatingprofile.region }).from(ratingRatingprofile).where(eq(ratingRatingprofile.userId, user.id));
-  return { id: user.id, name: user.name, email: user.email, phone: realPhone(user.phone), avatar: fileUrl(user.avatar, request), region: card?.region ?? '' };
+  const [card] = await x.select({ region: ratingRatingprofile.region, sex: ratingRatingprofile.sex }).from(ratingRatingprofile).where(eq(ratingRatingprofile.userId, user.id));
+  return { id: user.id, name: user.name, email: user.email, phone: realPhone(user.phone), avatar: fileUrl(user.avatar, request), region: card?.region ?? '', sex: card?.sex ?? '' };
 }
 
 export type Contacts = { email: string | null; phone: string };

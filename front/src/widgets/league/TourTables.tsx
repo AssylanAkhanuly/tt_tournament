@@ -40,7 +40,7 @@ function Side({ team, player, score, lead, right }: { team: string; player: Leag
       </span>
       {score !== null && (
         <span className={'flex w-full min-w-0 items-center gap-2 ' + (right ? 'flex-row-reverse' : '')}>
-          {player && <PersonAvatar name={player.name} src={player.avatar} id={player.id} />}
+          {player && <PersonAvatar name={player.name} src={player.avatar} id={player.id} sex={player.sex} />}
           <span className="min-w-0 flex-1 truncate text-[13px] max-md:text-[12px]">{player && shortName(player.name)}</span>
           <span className={NUM + ' text-[36px] max-md:text-[30px] ' + (lead ? 'text-white' : 'text-white/60')}>{score}</span>
         </span>
@@ -148,7 +148,7 @@ function TableCard({ table, m, alone, onScore }: { table: number; m: TeamMatch |
   const side = (team: string, p: LeaguePerson | null, own: number, other: number, align: 'left' | 'right') => (
     <TableSide
       key={align}
-      face={live && p ? <span title={p.name}><PersonAvatar name={p.name} src={p.avatar} id={p.id} /></span> : undefined}
+      face={live && p ? <span title={p.name}><PersonAvatar name={p.name} src={p.avatar} id={p.id} sex={p.sex} /></span> : undefined}
       name={team}
       title={team}
       wrap

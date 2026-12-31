@@ -30,10 +30,12 @@ type State = DrawState | BracketDraw;
 const isBracket = (s: State): s is BracketDraw => 'slots' in s;
 const stateOf = (t: Tournament) => t.groupDraw as State | null;
 const inPools = (t: Tournament) => t.format === 'pools';
+/** Подгруппы — сеткой (`pools`) или таблицей (`group_playoff`) ✳ (31.12.2026): отметки жребия у них одни. */
+const packed = (t: Tournament) => inPools(t) || t.format === 'group_playoff';
 const toGroups = (t: Tournament) => t.format === 'groups' || t.format === 'group_playoff' || inPools(t);
 /** Отмеченное, что в такой системе тянут до сборки. У подгрупп отметка одна — все ряды со второго. */
 const placesOf = (t: Tournament): number[] => {
-  if (inPools(t)) return t.drawPlaces.flatMap((p) => (p === 2 ? Array.from({ length: 47 }, (_, i) => i + 2) : p === UNRATED ? [p] : []));
+  if (packed(t)) return t.drawPlaces.flatMap((p) => (p === 2 ? Array.from({ length: 47 }, (_, i) => i + 2) : p === UNRATED ? [p] : []));
   if (toGroups(t)) return t.drawPlaces.filter((p) => p === UNRATED || (p >= 2 && p <= t.groupSize));
   return isSheetFormat(t.format) ? t.drawPlaces.filter((p) => (TIERS as readonly number[]).includes(p)) : [];
 };
@@ -291,7 +293,7 @@ export async function drawView(x: Exec, t: Tournament) {
     stale: await changed(x, t, s),
     done: !now,
     /** Что тянут: «2-е место в группе», «Посев 5–8», «Без рейтинга». */
-    heading: !now ? null : now.pot.place === UNRATED ? 'Без рейтинга' : isBracket(s) || inPools(t) ? seeds : now.pot.place + '-е место в группе',
+    heading: !now ? null : now.pot.place === UNRATED ? 'Без рейтинга' : isBracket(s) || packed(t) ? seeds : now.pot.place + '-е место в группе',
     /** Подпись на карте. */
     card: isBracket(s) ? 'Позиция' : inPools(t) ? 'Подгруппа' : 'Группа',
     left: s.entries.length - s.picks.length,

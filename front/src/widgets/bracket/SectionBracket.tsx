@@ -16,7 +16,7 @@ import { shortName } from '@/shared/lib/name';
 import { PeopleStack } from '@/shared/ui/PeopleStack';
 import { placeholderFigure } from '@/shared/lib/figure';
 
-export type BracketPerson = { id: string; name: string; avatar?: string | null; members?: { id: string; name: string; avatar: string | null }[] };
+export type BracketPerson = { id: string; name: string; avatar?: string | null; sex?: string; members?: { id: string; name: string; avatar: string | null; sex?: string }[] };
 type Tone = 'light' | 'dark';
 
 export const SECTION_TITLE: Record<Section, string> = { upper: 'Верхняя сетка', lower: 'Нижняя сетка', places: 'Места' };
@@ -179,7 +179,7 @@ function Row({ side, score, won, lost, dark }: { side: SectionMatch<BracketPerso
       ) : (
         <span className="block size-6 shrink-0 overflow-hidden rounded-full bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ring-1 ring-neutral-200" data-testid="double-avatar-placeholder">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={placeholderFigure(p.id)} alt="" className="size-full origin-top scale-[1.2] object-cover object-top" />
+          <img src={placeholderFigure(p.id, p.sex)} alt="" className="size-full origin-top scale-[1.2] object-cover object-top" />
         </span>
       ))}
       <span className={'min-w-0 flex-1 truncate ' + tone}>{name}</span>

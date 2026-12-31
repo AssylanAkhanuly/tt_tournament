@@ -19,8 +19,9 @@ export type PoolsOptions = SheetOptions & { pools: number; advance: number; fina
   /** Подгруппы по жребию — номерами по силе; нет — змейкой. */ split?: number[][];
   /** Финал тянут жребием: до него места — по силе, как их ставит жеребьёвка (`bracketDraw.ts`). */ finalDraw?: boolean };
 
-/** Сколько выходит из подгруппы: на двоих второй шанс листа ничего не решал бы (первые два места — финалисты верхней). */
-export const POOL_ADVANCE = [4, 8] as const;
+/** Сколько выходит из подгруппы ✳ (31.12.2026, просьба федерации: «бывает два, три, пять, шесть»; до того — 4 и 8). У двоих второй шанс листа
+    ничего не решает: первые два места — финалисты верхней. */
+export const POOL_ADVANCE = [2, 3, 4, 5, 6, 8] as const;
 export const MAX_POOLS = 16;
 
 /** Номер встречи в общем плане: подгруппа × 1000 + номер листа; у финала — просто номер. */
@@ -36,6 +37,8 @@ export function poolsError(entries: number, o: PoolsOptions): string | null {
   if (least <= o.advance) return `Участников ${entries}: в подгруппе будет ${least}, а выходят ${o.advance} — подгрупп нужно меньше.`;
   const most = Math.ceil(entries / o.pools);
   if (most > 48) return `В подгруппе будет ${most}, а сетки больше чем на 48 нет — подгрупп нужно больше.`;
+  // На листе 16 финала нижней нет — третьих мест два, троих он не определяет.
+  if (o.advance === 3 && most > 12 && most <= 16) return `В подгруппе будет ${most}: на листе 16 два третьих места, троим выйти нельзя.`;
   if (o.finalFormat === 'double_elimination' && q > 48) return `В финал выходят ${q}, а сетки «до двух поражений» больше чем на 48 нет.`;
   if (q > 64) return `В финал выходят ${q} — больше 64 нельзя.`;
   return null;
@@ -54,6 +57,8 @@ export function alignDraw<T>(draw: (T | null)[], slots: (number | null)[]): (T |
     }
     return null;
   };
+  // Участников вдвое меньше, чем мест, — каждому пустое место напротив, чтобы не собрались в одной половине ✳ (31.12.2026).
+  while (draw.length < slots.length) draw = draw.flatMap((v) => [v, null]);
   const got = fit(draw, slots);
   if (!got) throw new Error('Раскладка не ложится на лист.');
   return got;

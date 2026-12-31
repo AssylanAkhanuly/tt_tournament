@@ -46,7 +46,7 @@ export function MyDataBoard() {
             <div className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-[linear-gradient(180deg,var(--card),var(--color-neutral-100))] ring-1 ring-neutral-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={p.avatar ?? placeholderFigure(p.id, '')}
+                src={p.avatar ?? placeholderFigure(p.id, p.sex)}
                 alt={p.name}
                 className={'size-full object-cover ' + (p.avatar ? '' : 'origin-top scale-[1.2] object-top')}
                 data-testid="my-data-avatar"

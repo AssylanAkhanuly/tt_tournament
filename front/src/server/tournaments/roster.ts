@@ -271,8 +271,8 @@ export const candidatesRoute = federationOnly(async (request, t, user) => {
     const like = `%${text.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
     where.push(or(ilike(usersUser.name, like), ilike(usersUser.email, like), ilike(usersUser.phone, like))!);
   }
-  const rows = await db().select().from(usersUser).where(and(...where)).orderBy(asc(usersUser.name), asc(usersUser.id)).limit(20);
-  return json(rows.map(person));
+  const rows = await db().select({ u: usersUser, sex: profiles.sex }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id)).where(and(...where)).orderBy(asc(usersUser.name), asc(usersUser.id)).limit(20);
+  return json(rows.map(({ u, sex }) => ({ ...person(u), sex: sex ?? '' })));
 });
 
 /** Поздний участник в групповой стадии — в самую малую группу, с матчами против её состава. */

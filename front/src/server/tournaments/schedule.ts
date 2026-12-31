@@ -26,7 +26,9 @@ import { tournamentPlan } from './doubleElim';
 import { isSheetFormat } from './doubleElimPlan';
 import { drawnGroupsOf, drawnSheet, drawView, finalDue, squadOf } from './draw';
 import { snakeSeat } from './snake';
-import { GROUP_SHEET_SIZES, groupSheetRounds } from './groupSheet';
+import { GROUP_SHEET_SIZES, GROUP_SIZE_DETAIL, groupSheetRounds } from './groupSheet';
+import { swappable } from './swap';
+import { tableError } from './tablePools';
 
 /* Расписание турнира «группы + плей-офф» ✳ (перенос back/tournaments/schedule.py и playoff.py —
    29.11.2026; ТЗ §4.5–4.6, ENGINE.md R3). Главный судья и секретарь собирают черновик: группы змейкой
@@ -140,7 +142,7 @@ export function assignSlots<K, P, R extends P>(matchList: [K, P, P][], tables: n
 }
 
 /** Сколько групп выйдет из `n` участников. */
-export const groupCount = (t: Tournament, n: number) => Math.ceil(n / Math.max(2, t.groupSize));
+export const groupCount = (t: Tournament, n: number) => (t.format === 'group_playoff' ? t.poolCount : Math.ceil(n / Math.max(2, t.groupSize)));
 
 export interface PlayDay { date: string; start: string; end: string }
 
@@ -199,7 +201,7 @@ export const tableReferees = async (x: Exec, t: Tournament) => (await referees(x
 const setTournament = (x: Exec, t: Tournament, values: Partial<Tournament>) => x.update(tournaments).set(values).where(eq(tournaments.id, t.id));
 
 /** Правка черновика отзывает его с согласования ГСК. */
-async function recall(x: Exec, t: Tournament) {
+export async function recall(x: Exec, t: Tournament) {
   if (t.scheduleSubmittedAt !== null) await setTournament(x, t, { scheduleSubmittedAt: null });
 }
 
@@ -248,7 +250,7 @@ export async function sendBack(x: Exec, t: Tournament, note: unknown) {
 }
 
 /** Пары группы заново — по кругам, по посеву внутри группы. У формата «Группы» ✳ (07.12.2026) — туры в порядке
-    протокола федерации «Ш4» / «Ш6» (`groupSheetRounds`), у архивных «Группы и плей-офф» — круговая. */
+    протокола федерации «Ш4» / «Ш6» (`groupSheetRounds`), у подгрупп таблицей — круговая. */
 async function rebuildMatches(x: Exec, groupId: number, t: Tournament) {
   await x.delete(groupMatches).where(eq(groupMatches.groupId, groupId));
   const players = (await x.select({ u: groupParts.userId }).from(groupParts).where(eq(groupParts.groupId, groupId)).orderBy(asc(groupParts.seed), asc(groupParts.id))).map((r) => r.u);
@@ -345,7 +347,7 @@ export async function prepare(x: Exec, tIn: Tournament, o: BuildSettings) {
   if (t.resultsMode === 'manual') throw new ScheduleError('Результаты этого турнира вносятся вручную — расписание не формируется.');
   if (t.scheduleStatus === FINAL) throw new ScheduleError('Расписание отправлено — его уже не изменить.');
   if (t.format !== 'groups' && t.format !== 'group_playoff' && !isSheetFormat(t.format)) throw new ScheduleError('Для этой системы расписание не строится.');
-  if (t.format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(t.groupSize)) throw new ScheduleError('Группы — по 4, 6 или 8 участников.');
+  if (t.format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(t.groupSize)) throw new ScheduleError(GROUP_SIZE_DETAIL);
   if (t.status !== 'open') throw new ScheduleError('Турнир уже начат.');
   let tables: number, minutes: number;
   try {
@@ -359,6 +361,9 @@ export async function prepare(x: Exec, tIn: Tournament, o: BuildSettings) {
   if (!t.noTableReferees && !(await tableReferees(x, t)).length) throw new ScheduleError('В коллегии нет судей стола — матчи некому судить.');
   const seeded = await byRating(x, t.id, await playing(x, t));
   if (seeded.length < 2) throw new ScheduleError(t.discipline === 'doubles' ? 'Нужно минимум 2 пары.' : t.discipline === 'team' ? 'Нужно минимум 2 команды.' : 'Нужно минимум 2 игрока.');
+
+  const wrong = t.format === 'group_playoff' ? tableError(seeded.length, { pools: t.poolCount, advance: t.poolAdvance, finalFormat: t.finalFormat }) : null;
+  if (wrong) throw new ScheduleError(wrong);
 
   await setTournament(x, t, { scheduleTables: tables, scheduleMatchMinutes: minutes, scheduleDays: days, noTableReferees: t.noTableReferees });
   return { t, tables, minutes, days, seeded };
@@ -522,7 +527,7 @@ export const rankCompare = (a: Member, b: Member) => b.points - a.points || b.wi
 
 type Side = { label: string; player: ReturnType<typeof person> } | null;
 
-function playoffPreview(gs: (typeof groups.$inferSelect)[], members: Member[], matchRows: GroupMatch[]) {
+function playoffPreview(gs: (typeof groups.$inferSelect)[], members: Member[], matchRows: GroupMatch[], advance: number) {
   const byGroup = new Map(gs.map((g) => [g.id, members.filter((m) => m.groupId === g.id).sort(rankCompare)]));
   const done = new Map(gs.map((g) => {
     const ms = matchRows.filter((m) => m.groupId === g.id);
@@ -530,9 +535,9 @@ function playoffPreview(gs: (typeof groups.$inferSelect)[], members: Member[], m
   }));
   let slots: ([number, number] | null)[];
   try {
-    slots = playoffDraw(gs.map((g) => byGroup.get(g.id)!.length), ADVANCE);
+    slots = playoffDraw(gs.map((g) => byGroup.get(g.id)!.length), advance);
   } catch {
-    return { advance: ADVANCE, rounds: 0, matches: [] };
+    return { advance, rounds: 0, matches: [] };
   }
   const side = (slot: [number, number] | null): Side => {
     if (!slot) return null;
@@ -552,13 +557,13 @@ function playoffPreview(gs: (typeof groups.$inferSelect)[], members: Member[], m
     }
     sides = nxt;
   }
-  return { advance: ADVANCE, rounds, matches: out };
+  return { advance, rounds, matches: out };
 }
 
 // ── Снимок для экрана ────────────────────────────────────────────────
 
 /** Человек в матче: фото рядом с фамилией; нет — заглушка на экране. */
-export const person = (u: SideUser | null | undefined) => (u ? { id: u.id, name: u.name, avatar: fileUrl(u.avatar), ...(u.members ? { members: u.members } : {}) } : null);
+export const person = (u: SideUser | null | undefined) => (u ? { id: u.id, name: u.name, avatar: fileUrl(u.avatar), sex: u.sex ?? '', ...(u.members ? { members: u.members } : {}) } : null);
 
 export async function snapshot(x: Exec, t: Tournament, user: User | null) {
   const gs = await x.select().from(groups).where(eq(groups.tournamentId, t.id)).orderBy(asc(groups.order), asc(groups.id));
@@ -620,7 +625,9 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     playoff: po
       ? { advance: po.advance, rounds: po.rounds, matches: po.map, ...(po.kind ? { kind: po.kind, sections: po.sections } : {}) }
       : // У «Групп» ✳ (07.12.2026) плей-офф нет — и предпросмотра сетки по итогам групп тоже.
-        t.format === 'groups' ? { advance: 0, rounds: [], matches: [] } : playoffPreview(gs, members, matchRows.map((r) => r.m)),
+        // Финал «до двух поражений» плакатом не рисуется — его видно, когда группы сыграны ✳ (31.12.2026).
+        t.format === 'groups' || (t.format === 'group_playoff' && t.finalFormat === 'double_elimination') ? { advance: 0, rounds: [], matches: [] }
+          : playoffPreview(gs, members, matchRows.map((r) => r.m), t.format === 'group_playoff' ? t.poolAdvance : ADVANCE),
     settings: {
       tables: t.scheduleTables,
       days: daysOf(t.scheduleDays).length ? t.scheduleDays : tournamentDays(t),
@@ -645,6 +652,8 @@ export async function snapshot(x: Exec, t: Tournament, user: User | null) {
     drawn: draft && t.groupDraw !== null,
     squad: work && t.scheduleStatus === 'none' ? await squadOf(x, t, (await playing(x, t)).map((p) => p.userId)) : null,
     left_out: draft && work ? await leftOut(x, t) : { missing: [], waiting: [] },
+    // Кого можно поменять местами ✳ (31.12.2026).
+    swap: work ? await swappable(x, t) : [],
   };
 }
 

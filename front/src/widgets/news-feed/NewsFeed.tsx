@@ -106,7 +106,7 @@ function Figure({ p, side }: { p: StreamPlayer; side: 'left' | 'right' }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- снимок из хранилища или контур из `public`
     <img
-      src={p.figure ?? placeholderFigure(p.id ?? p.name)}
+      src={p.figure ?? placeholderFigure(p.id ?? p.name, p.sex)}
       alt=""
       className={
         'pointer-events-none absolute bottom-0 h-[92%] w-auto max-w-[42%] object-contain object-bottom drop-shadow-[0_8px_16px_color-mix(in_srgb,black_45%,transparent)] ' +

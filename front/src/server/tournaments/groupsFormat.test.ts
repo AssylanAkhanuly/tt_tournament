@@ -54,18 +54,20 @@ describe('«Группы» by the federation protocols', () => {
     expect(gs.find((g) => g.size === 6)!.written).toHaveLength(15);
   }, 120_000);
 
-  it('groups only by 4 or 6; «Группы и плей-офф» is archive only', async () => {
+  it('groups by 4 to 10; subgroups by table are a working format again', async () => {
     const admin = await makeUser({ name: 'Админ', roles: ['federation_admin'] });
     const create = (body: Record<string, unknown>) => callJson(core.createRoute, { user: admin.id, body });
-    expect((await create({ name: 'Пятёрки', format: 'groups', group_size: 5 })).status).toBe(400);
+    expect((await create({ name: 'Тройки', format: 'groups', group_size: 3 })).status).toBe(400);
+    expect((await create({ name: 'Одиннадцать', format: 'groups', group_size: 11 })).status).toBe(400);
+    expect((await create({ name: 'Пятёрки', format: 'groups', group_size: 5 })).status).toBe(201);
     expect((await create({ name: 'Четвёрки', format: 'groups', group_size: 4 })).status).toBe(201);
-    const archived = await create({ name: 'Старый', format: 'group_playoff' });
-    expect([archived.status, archived.data.format]).toEqual([400, ['«Группы и плей-офф» — только у прежних турниров; новые — «Группы», «До одного поражения» или «До двух поражений».']]);
+    expect((await create({ name: 'Таблицей', format: 'group_playoff' })).status).toBe(201);
 
     const t = await tournament(admin.id, { name: 'Кубок', status: 'open', format: 'single_elimination', groupSize: 4 });
     const edit = (data: unknown) => callJson(core.updateRoute, { user: admin.id, method: 'PATCH', body: data, params: { pk: t.id } });
-    expect((await edit({ format: 'group_playoff' })).status).toBe(400);
-    expect((await edit({ format: 'groups', group_size: 5 })).status).toBe(400);
+    expect((await edit({ format: 'group_playoff', pool_advance: 7 })).status).toBe(400);
+    expect((await edit({ format: 'group_playoff', pool_advance: 3 })).status).toBe(200);
+    expect((await edit({ format: 'groups', group_size: 11 })).status).toBe(400);
     expect((await edit({ format: 'groups', group_size: 6 })).status).toBe(200);
     // Прежний турнир «Группы и плей-офф» остаётся каким был и правится в остальном.
     const old = await tournament(admin.id, { name: 'Прежний', status: 'open', format: 'group_playoff', groupSize: 5 });

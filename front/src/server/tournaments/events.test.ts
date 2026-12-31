@@ -11,6 +11,7 @@ import { callJson } from '@/server/testing/http';
 import { RATING_TABLES } from '@/server/testing/rating';
 
 import * as core from './core';
+import { copyRoute, targetsRoute } from './copySettings';
 import { entryPostRoute } from './eventEntry';
 import { sidePlayers } from './sides';
 import { refereeAddRoute, refereesRoute } from './roster';
@@ -139,4 +140,29 @@ it('тренер-представитель: назначает старший �
   expect((await appoint(head.id, coach.id)).data.representative.id).toBe(coach.id);
   expect((await enter([list[1].id, list[2].id])).status).toBe(400);
   expect((await enter([list[0].id, list[1].id])).status).toBe(201);
+});
+
+it('настройки копируются в выбранные разряды: пол и вид свои, команде — не больше трёх побед, закрытый разряд не меняет никого', async () => {
+  const { admin, singles, doubles } = await championship();
+  const put = await callJson(core.eventsRoute, { user: admin.id, method: 'PUT', params: { pk: singles }, body: { events: [{ discipline: 'singles', sex: 'm' }, { discipline: 'doubles', sex: '' }, { discipline: 'team', sex: 'f' }] } });
+  const team = (put.data.events as { id: string; discipline: string }[]).find((e) => e.discipline === 'team')!.id;
+  const set = { format: 'groups', group_size: 6, games_to_win: 4, schedule_tables: 12, participant_limit: 64, region_quota: 5 };
+  expect((await callJson(core.updateRoute, { user: admin.id, method: 'PATCH', params: { pk: singles }, body: set })).status).toBe(200);
+  const copy = (to: string[], parts: string[], user = admin.id) => callJson(copyRoute, { user, method: 'POST', params: { pk: singles }, body: { to, parts } });
+  const look = async (id: string) => { const t = (await tournamentRow(db(), id))!; return [t.discipline, t.sex, t.format, t.groupSize, t.gamesToWin, t.scheduleTables, t.participantLimit, t.regionQuota]; };
+
+  expect((await copy([doubles], ['schedule'], (await makeUser()).id)).status).toBe(403);
+  expect((await copy([doubles, team], ['schedule'])).status).toBe(200);
+  expect(await look(doubles)).toEqual(['doubles', '', 'groups', 6, 4, 12, null, null]);
+  expect(await look(team)).toEqual(['team', 'f', 'groups', 6, 3, 12, null, null]);
+
+  await db().update(tournaments).set({ scheduleStatus: 'draft' }).where(eq(tournaments.id, team));
+  await callJson(core.updateRoute, { user: admin.id, method: 'PATCH', params: { pk: singles }, body: { group_size: 8 } });
+  expect((await copy([doubles, team], ['schedule'])).status).toBe(400);
+  expect((await look(doubles))[3]).toBe(6);
+  expect((await copy([team], ['players'])).status).toBe(200);
+  expect((await look(team)).slice(6)).toEqual([64, 5]);
+  const { targets } = (await callJson(targetsRoute, { user: admin.id, params: { pk: singles } })).data as { targets: { id: string; schedule: string | null; players: string | null }[] };
+  expect(targets.find((t) => t.id === team)).toMatchObject({ schedule: 'Расписание сформировано', players: null });
+  expect(targets.find((t) => t.id === doubles)).toMatchObject({ schedule: null, players: null });
 });

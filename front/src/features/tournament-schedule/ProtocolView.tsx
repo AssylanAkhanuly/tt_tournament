@@ -39,7 +39,7 @@ function Place({ n, className = '' }: { n: number; className?: string }) {
 
 function Tile({ p, first = false }: { p: Placing | undefined; first?: boolean }) {
   // Нет ни фигуры, ни фото — контур, как у карточек игроков.
-  const src = p ? (p.player.figure ?? p.player.avatar ?? placeholderFigure(p.player.id)) : null;
+  const src = p ? (p.player.figure ?? p.player.avatar ?? placeholderFigure(p.player.id, p.player.sex)) : null;
   return (
     <div className="flex min-w-0 flex-col gap-2" data-testid="results-podium" data-place={p?.place ?? undefined}>
       <div className={'relative flex items-end overflow-hidden rounded-2xl ' + (first ? 'h-52 ' + FIRST : 'h-40 bg-neutral-100')}>

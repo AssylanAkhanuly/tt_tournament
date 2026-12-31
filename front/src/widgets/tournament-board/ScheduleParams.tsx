@@ -6,7 +6,7 @@
 
 import type { ReactNode } from 'react';
 
-import { CHOOSABLE_FORMATS, FORMAT_LABEL, FormatArt, SettingRow, systemPossible, type PlayDay, type Squad, type TournamentFormat } from '@/entities/tournament';
+import { CHOOSABLE_FORMATS, FORMAT_LABEL, FormatArt, SettingRow, systemOf, systemPossible, type PlayDay, type Squad, type TournamentFormat } from '@/entities/tournament';
 import { PlayPlan } from '@/features/tournament-schedule';
 
 type Rows = [string, ReactNode, string?][];
@@ -15,14 +15,14 @@ function FormatCards({ value, onPick, isDisabled, squad }: FormatPick) {
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" role="group" aria-label="Система" data-testid="params-format" data-format={value}>
       {CHOOSABLE_FORMATS.map((id) => {
-        const on = id === value;
+        const on = id === systemOf(value);
         return (
           <button
             key={id}
             type="button"
             disabled={isDisabled || !systemPossible(id, squad)}
             aria-pressed={on}
-            onClick={() => onPick(id)}
+            onClick={() => !on && onPick(id)}
             className={
               'flex h-44 cursor-pointer flex-col gap-3 rounded-2xl p-4 text-left ring-inset disabled:cursor-default ' +
               (on ? 'ring-2 ring-qtt-teal' : 'ring-1 ring-neutral-200 hover:ring-2 hover:ring-qtt-teal/40 disabled:opacity-45 disabled:hover:ring-1 disabled:hover:ring-neutral-200')

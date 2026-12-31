@@ -25,7 +25,7 @@ import { peopleExtras } from './scoring';
 export type Placing = {
   /** `null` — турнир мест не даёт (матчи внесены списком). */
   place: number | null;
-  player: { id: string; name: string; avatar: string | null; region: string; figure: string | null };
+  player: { id: string; name: string; avatar: string | null; region: string; sex: string; figure: string | null };
   wins: number;
   losses: number;
 };
@@ -112,7 +112,7 @@ export async function placings(x: Exec, t: Tournament): Promise<Placing[]> {
       const e = extras.get(id) ?? {};
       return {
         place: place.get(id) ?? null,
-        player: { id, name: u.name, avatar: fileUrl(u.avatar), region: e.region ?? '', figure: e.figure ?? null },
+        player: { id, name: u.name, avatar: fileUrl(u.avatar), region: e.region ?? '', sex: u.sex ?? '', figure: e.figure ?? null },
         wins: won.get(id) ?? 0,
         losses: lost.get(id) ?? 0,
       };

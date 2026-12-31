@@ -14,7 +14,7 @@ import { pyInt, pyStr } from '../http/py';
 import type { Tournament } from './admission';
 import { calledElsewhere } from './eventSchedule';
 import { advanceWinnerAndLoser, fetchMatch, heldForDraw, FINISHED, IN_PROGRESS, lockTournament, PENDING, saveMatch, type MatchRow } from './bracket';
-import { afterGroupResult, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, seededPositions, wireId } from './playoff';
+import { afterGroupResult, exitsOf, hasPlayoff, labelOf, playoffStatus, refereePlayoffWhere, wireId } from './playoff';
 import { canCorrect, settleIfDue } from './protocol';
 import { forfeitReadyBracketMatches, recomputeGroupStandings } from './standings';
 import { isSheetFormat } from './doubleElimPlan';
@@ -206,7 +206,7 @@ export async function finishMatch(x: Exec, l: Loaded, user: User, s1: number, s2
   await advanceWinnerAndLoser(x, saved, winner, winner === saved.player1Id ? saved.player2Id : saved.player1Id);
   // Сетка «до двух поражений» ✳ (04.12.2026): неявившийся проигрывает и следующую встречу (в нижней сетке, за
   // места), как только она собралась.
-  if (isSheetFormat(l.t.format)) await forfeitReadyBracketMatches(x, l.t);
+  if (isSheetFormat(l.t.format) || l.t.format === 'group_playoff') await forfeitReadyBracketMatches(x, l.t);
 }
 
 /** «Подтвердить результат»: из записанных партий (матч решён) или итогом без партий. Итог от главного судьи, секретаря
@@ -282,11 +282,11 @@ async function correct(x: Exec, l: Loaded, user: User, games: unknown, score1: u
   const [s1, s2] = clean.length ? tally(clean) : cleanTotal(score1, score2, n);
   const winner = s1 > s2 ? l.m.player1Id! : l.m.player2Id!;
   if (l.kind === 'playoff') await moveWinner(x, l.m, winner);
-  const before = l.kind === 'group' && (await hasPlayoff(x, l.t)) ? JSON.stringify(await seededPositions(x, l.t)) : null;
+  const before = l.kind === 'group' && (await hasPlayoff(x, l.t)) ? await exitsOf(x, l.t) : null;
   await save(x, l, { games: clean, team: teamKept(l, s1, s2), score1: s1, score2: s2, winnerId: winner, resultById: user.id, resultAt: nowMicro() });
   if (l.kind === 'group') {
     await recomputeGroupStandings(x, l.m.groupId);
-    if (before !== null && JSON.stringify(await seededPositions(x, l.t)) !== before) {
+    if (before !== null && (await exitsOf(x, l.t)) !== before) {
       throw new ScoringError('Плей-офф уже идёт: правка меняет выход из группы.');
     }
   }
@@ -318,7 +318,7 @@ export async function peopleExtras(x: Exec, ids: string[]): Promise<Extras> {
 function personOf(u: SideUser | undefined, extras: Extras) {
   if (!u) return null;
   const e = extras.get(u.id) ?? {};
-  return { id: u.id, name: u.name, avatar: fileUrl(u.avatar), region: u.members ? '' : (e.region ?? ''), sex: e.sex ?? '', figure: e.figure ?? null, members: u.members ?? [] };
+  return { id: u.id, name: u.name, avatar: fileUrl(u.avatar), region: u.members ? '' : (e.region ?? ''), sex: u.sex || (e.sex ?? ''), figure: e.figure ?? null, members: u.members ?? [] };
 }
 
 export async function serialize(x: Exec, l: Loaded, user: User, extrasIn?: Extras) {

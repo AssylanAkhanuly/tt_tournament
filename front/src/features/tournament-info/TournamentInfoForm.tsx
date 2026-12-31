@@ -375,7 +375,7 @@ export function TournamentInfoForm({
                     testId="info-format"
                   />
                 </Row>
-                {(draft.format === 'groups' || draft.format === 'group_playoff') && (
+                {draft.format === 'groups' && (
                   <Row label="Игроков в группе" field="groupSize" onFocus={setActiveField}>
                     <NumberField
                       aria-label="Игроков в группе"

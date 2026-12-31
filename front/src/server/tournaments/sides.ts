@@ -4,7 +4,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import {
-  ratingRatingprofile as profiles, tournamentsSidemember as members, tournamentsTournamentparticipant as participants, usersUser,
+  ratingRatingprofile as profiles, tournamentsSidemember as members, tournamentsTournament as tournaments, tournamentsTournamentparticipant as participants, usersUser,
 } from '../db/schema';
 import type { User } from '../auth/session';
 import { fileUrl } from '../files/storage';
@@ -16,8 +16,9 @@ import { freshParticipant, type ParticipantInsert } from './model';
    `user_id` — первый игрок, а все игроки — в `tournaments_sidemember`. Матчи, группы, сетка и таблицы ссылаются на первого
    игрока и о разряде не знают; кто за ним стоит, говорит `sideUsers`. У одиночного турнира строк игроков нет. */
 
-export type SideMember = { id: string; name: string; avatar: string | null };
-export type SideUser = User & { members?: SideMember[] };
+export type SideMember = { id: string; name: string; avatar: string | null; sex: string };
+/** `sex` — из рейтинговой карточки, без неё — пол разряда: без снимка по нему выбирается контур ✳ (31.12.2026, замечание федерации). */
+export type SideUser = User & { sex?: string; members?: SideMember[] };
 
 export const disciplineOf = (t: Pick<Tournament, 'discipline'>) => t.discipline as Discipline;
 export const isSides = (t: Pick<Tournament, 'discipline'>) => t.discipline !== 'singles';
@@ -26,17 +27,21 @@ export const isSides = (t: Pick<Tournament, 'discipline'>) => t.discipline !== '
 export async function sideUsers(x: Exec, tournamentId: string, ids: (string | null | undefined)[]): Promise<Map<string, SideUser>> {
   const want = [...new Set(ids.filter((v): v is string => !!v))];
   if (!want.length) return new Map();
-  const [out, team] = await Promise.all([
-    usersOf(x, want) as Promise<Map<string, SideUser>>,
-    x.select({ lead: participants.userId, title: participants.title, u: usersUser }).from(participants)
+  const [[event], found, team] = await Promise.all([
+    x.select({ sex: tournaments.sex }).from(tournaments).where(eq(tournaments.id, tournamentId)),
+    x.select({ u: usersUser, sex: profiles.sex }).from(usersUser).leftJoin(profiles, eq(profiles.userId, usersUser.id)).where(inArray(usersUser.id, want)),
+    x.select({ lead: participants.userId, title: participants.title, u: usersUser, sex: profiles.sex }).from(participants)
       .innerJoin(members, eq(members.participantId, participants.id)).innerJoin(usersUser, eq(usersUser.id, members.userId))
+      .leftJoin(profiles, eq(profiles.userId, usersUser.id))
       .where(and(eq(participants.tournamentId, tournamentId), inArray(participants.userId, want))).orderBy(asc(members.position)),
   ]);
+  const all = event?.sex === 'm' || event?.sex === 'f' ? event.sex : '';
+  const out = new Map<string, SideUser>(found.map(({ u, sex }) => [u.id, { ...u, sex: sex || all }]));
   for (const lead of new Set(team.map((r) => r.lead))) {
     const mine = team.filter((r) => r.lead === lead);
     out.set(lead, {
       ...out.get(lead)!, name: sideName(mine[0].title, mine.map((r) => r.u.name)),
-      members: mine.map(({ u }) => ({ id: u.id, name: u.name, avatar: fileUrl(u.avatar) })),
+      members: mine.map(({ u, sex }) => ({ id: u.id, name: u.name, avatar: fileUrl(u.avatar), sex: sex || all })),
     });
   }
   return out;

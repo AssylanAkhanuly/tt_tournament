@@ -48,8 +48,8 @@ const DEFAULTS: Snapshot = { discipline: 'singles', pool_count: 4, pool_advance:
 
 /** Настройки, которых у этой системы нет ✳ (30.12.2026), в «Изменениях» не показываются. */
 const idle = (key: string, format: unknown) =>
-  (['pool_count', 'pool_advance', 'final_format', 'lower_final'].includes(key) && format !== 'pools')
-  || (['play_places', 'no_third_place_match'].includes(key) && !isSheetFormat(format as string));
+  (['pool_count', 'pool_advance', 'final_format', 'lower_final'].includes(key) && format !== 'pools' && format !== 'group_playoff')
+  || (['play_places', 'no_third_place_match'].includes(key) && !isSheetFormat(format as string) && format !== 'group_playoff');
 
 export function snapshotOf(t: Tournament): Snapshot {
   const out: Snapshot = {};

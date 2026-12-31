@@ -4,17 +4,20 @@
 
 import { doubleEliminationSize, singleEliminationSize } from '@/server/tournaments/doubleElimPlan';
 import { poolsError } from '@/server/tournaments/poolsPlan';
+import { TABLE_POOL_MAX, tableError } from '@/server/tournaments/tablePools';
 
 import type { Discipline } from '@/shared/lib/side';
 
-import { FINAL_FORMATS, POOL_ADVANCE, POOL_COUNTS, type BracketSettings, type Squad, type TournamentFormat } from './api';
+import { FINAL_FORMATS, POOL_ADVANCE, POOL_COUNTS, systemOf, type BracketSettings, type Squad, type TournamentFormat } from './api';
 
-type Pools = Pick<BracketSettings, 'poolCount' | 'poolAdvance' | 'finalFormat'>;
+type Pools = Pick<BracketSettings, 'format' | 'poolCount' | 'poolAdvance' | 'finalFormat'>;
 const fits = (f: () => unknown) => { try { f(); return true; } catch { return false; } };
 
 const poolsFit = (v: Pools, squad?: Squad) =>
   // Без состава — подгруппы заведомо годного размера: проверяется только финал.
-  poolsError(squad?.total ?? v.poolCount * 16, { pools: v.poolCount, advance: v.poolAdvance, finalFormat: v.finalFormat, lowerFinal: false, third: true, places: true }) === null;
+  v.format === 'group_playoff'
+    ? tableError(squad?.total ?? v.poolCount * TABLE_POOL_MAX, { pools: v.poolCount, advance: v.poolAdvance, finalFormat: v.finalFormat }) === null
+    : poolsError(squad?.total ?? v.poolCount * 16, { pools: v.poolCount, advance: v.poolAdvance, finalFormat: v.finalFormat, lowerFinal: false, third: true, places: true }) === null;
 const finals = (v: Pools, squad?: Squad) => FINAL_FORMATS.filter((finalFormat) => poolsFit({ ...v, finalFormat }, squad));
 
 export const possibleFinals = finals;
@@ -26,7 +29,7 @@ export function systemPossible(format: TournamentFormat, squad?: Squad): boolean
   if (squad.total < 2) return false;
   if (format === 'single_elimination') return fits(() => singleEliminationSize(squad.total));
   if (format === 'double_elimination') return fits(() => doubleEliminationSize(squad.total));
-  return format !== 'pools' || possiblePools({ poolCount: 2, poolAdvance: 4, finalFormat: 'single_elimination' }, squad).length > 0;
+  return (format !== 'pools' && format !== 'group_playoff') || possiblePools({ format, poolCount: 2, poolAdvance: 4, finalFormat: 'single_elimination' }, squad).length > 0;
 }
 
 const OF: Record<Discipline, string> = { singles: 'участников', doubles: 'пар', team: 'команд' };
@@ -47,11 +50,11 @@ export function systemLimit(format: TournamentFormat, squad: Squad | undefined, 
 }
 
 /** Сколько групп или подгрупп выйдет. */
-export const groupsOf = (v: BracketSettings, squad?: Squad) => (v.format === 'pools' ? v.poolCount : squad ? Math.ceil(squad.total / v.groupSize) : Infinity);
+export const groupsOf = (v: BracketSettings, squad?: Squad) => (systemOf(v.format) === 'pools' ? v.poolCount : squad ? Math.ceil(squad.total / v.groupSize) : Infinity);
 
 /** Подгруппы, выход и финал, которые можно собрать: выбранное число подгрупп остаётся, пока оно возможно, остальное — под него. */
 export function fitPools<T extends BracketSettings>(v: T, squad?: Squad): T {
-  if (v.format !== 'pools' || poolsFit(v, squad)) return v;
+  if (systemOf(v.format) !== 'pools' || poolsFit(v, squad)) return v;
   const counts = possiblePools(v, squad);
   if (!counts.length) return v;
   const poolCount = counts.includes(v.poolCount) ? v.poolCount : counts.reduce((a, b) => (Math.abs(b - v.poolCount) < Math.abs(a - v.poolCount) ? b : a));

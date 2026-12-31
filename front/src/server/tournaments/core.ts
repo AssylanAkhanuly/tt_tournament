@@ -26,7 +26,7 @@ import { FINAL_DRAW, TIERS } from './bracketDraw';
 import { DRAW_POTS, UNRATED } from './groupDraw';
 import { auditTournament, tournamentChanges } from './trail';
 import { serializeTournament, serializeTournaments, tournamentRow } from './wire';
-import { GROUP_SHEET_SIZES } from './groupSheet';
+import { GROUP_SHEET_SIZES, GROUP_SIZE_DETAIL } from './groupSheet';
 import { MAX_POOLS, POOL_ADVANCE } from './poolsPlan';
 
 /* Турнир: список, заведение, сведения, удаление; справочники ✳ (перенос back/tournaments/views.py и
@@ -63,15 +63,11 @@ const asWhole = (x: Exec, list: Wire[]) => Promise.all(list.map(async (t) => (t.
   has_unpublished_changes: t.has_unpublished_changes === null ? null : t.has_unpublished_changes || t.events.some((e) => e.changed),
 })));
 
-/** Форматы турнира; «до двух поражений» ✳ (04.12.2026) — сетки книги федерации (ENGINE.md «Двойное выбывание»). */
+/** Форматы турнира; `group_playoff` ✳ (31.12.2026) — «Подгруппы и финал», где подгруппы играют таблицей (`tablePools.ts`); «до двух поражений» ✳ (04.12.2026) — сетки книги федерации (ENGINE.md «Двойное выбывание»). */
 const FORMATS = ['single_elimination', 'groups', 'double_elimination', 'pools', 'group_playoff', 'manual'];
-/** «Группы и плей-офф» — свой прежний формат, с 07.12.2026 только в архиве (решение владельца продукта): старые
-    турниры с ним видны как были, новый так не завести и в него не перевести. */
-const ARCHIVED_FORMAT = 'group_playoff';
-const ARCHIVED_DETAIL = '«Группы и плей-офф» — только у прежних турниров; новые заводятся с другой системой.';
 /** Формат «Группы» — по протоколам федерации «Ш4» и «Ш6» и по 8 ✳ (30.12.2026), `groupSheet.ts`. */
 const groupSizeError = (format: string, size: number) =>
-  format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(size) ? 'Группы — по 4, 6 или 8 участников.' : null;
+  format === 'groups' && !(GROUP_SHEET_SIZES as readonly number[]).includes(size) ? GROUP_SIZE_DETAIL : null;
 
 const eventsFrom = (raw: unknown): EventKind[] =>
   (Array.isArray(raw) ? raw : []).map((e) => ({ discipline: String(e?.discipline ?? ''), sex: String(e?.sex ?? '') }) as EventKind);
@@ -167,7 +163,6 @@ export const createRoute = withUser(async (request, _ctx, user) => {
   );
   if (!v.ok) return json(v.errors, { status: 400 });
   if (!v.value.name) return json({ name: ['Это поле не может быть пустым.'] }, { status: 400 });
-  if (v.value.format === ARCHIVED_FORMAT) return json({ format: [ARCHIVED_DETAIL] }, { status: 400 });
   const sizeError = v.value.format ? groupSizeError(v.value.format, v.value.group_size ?? 4) : null;
   if (sizeError) return json({ group_size: [sizeError] }, { status: 400 });
   // Несколько разрядов сразу ✳ (30.12.2026): `events: [{discipline, sex}]`; одного `discipline` хватает, как прежде.
@@ -320,7 +315,7 @@ const CAMEL: Record<string, keyof Tournament> = {
 
 /** От чего зависит сетка: сменили — собранное по прежним значениям не годится. */
 const drawPlaces = (v: unknown) =>
-  Array.isArray(v) && v.every((n) => n === UNRATED || n === FINAL_DRAW || (TIERS as readonly number[]).includes(n) || (Number.isInteger(n) && n >= 2 && n <= 8))
+  Array.isArray(v) && v.every((n) => n === UNRATED || n === FINAL_DRAW || (TIERS as readonly number[]).includes(n) || (Number.isInteger(n) && n >= 2 && n <= 10))
     ? { ok: true as const, value: [...new Set(v as number[])].sort((x, y) => x - y) }
     : { ok: false as const, error: 'Такого жребия нет.' };
 const choiceOf = (list: readonly number[]) => (v: unknown) =>
@@ -329,7 +324,7 @@ const BRACKET_FIELDS = ['format', 'group_size', 'pool_count', 'pool_advance', 'f
 /** Параметры расписания в «Сведениях» ✳ (30.12.2026): сформировано — только видны. */
 const SCHEDULE_FIELDS = ['schedule_tables', 'schedule_match_minutes', 'schedule_days'] as const;
 
-const hasStarted = async (x: Exec, t: Tournament) =>
+export const hasStarted = async (x: Exec, t: Tournament) =>
   t.status !== 'open' ||
   (await x.select({ id: tournamentsMatch.id }).from(tournamentsMatch).where(eq(tournamentsMatch.tournamentId, t.id)).limit(1)).length > 0 ||
   (await x.select({ id: tournamentsTournamentgroup.id }).from(tournamentsTournamentgroup).where(eq(tournamentsTournamentgroup.tournamentId, t.id)).limit(1)).length > 0;
@@ -390,11 +385,10 @@ export const updateRoute = withLogin<PkCtx>(async (request, { params }, user) =>
     if (size && ('format' in a || 'group_size' in a)) errors.group_size = [size];
   }
   if ('format' in a && a.format !== t.format) {
-    if (a.format === ARCHIVED_FORMAT) errors.format = [ARCHIVED_DETAIL];
-    else if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];
+    if (a.format === 'manual' || t.format === 'manual') errors.format = ['Протокол вручную заводится и ведётся в рейтинге.'];
   }
   if ('pool_count' in a && !((a.pool_count as number) >= 2 && (a.pool_count as number) <= MAX_POOLS)) errors.pool_count = [`Подгрупп — от 2 до ${MAX_POOLS}.`];
-  if ('pool_advance' in a && !(POOL_ADVANCE as readonly number[]).includes(a.pool_advance as number)) errors.pool_advance = ['Из подгруппы выходят 4 или 8.'];
+  if ('pool_advance' in a && !(POOL_ADVANCE as readonly number[]).includes(a.pool_advance as number)) errors.pool_advance = [`Из подгруппы выходят ${POOL_ADVANCE.join(', ')}.`];
   if ('schedule_days' in a) {
     const { cleanDays, ScheduleError } = await import('./schedule');
     try {

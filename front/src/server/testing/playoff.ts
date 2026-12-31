@@ -29,7 +29,8 @@ export async function scheduledWorld(o: {
   const admin = await makeUser({ name: 'Админ', roles: ['federation_admin'] });
   const chair = await makeUser({ name: 'Председатель', roles: ['gsk_chairman'] });
   const t0 = await tournament(admin.id, {
-    name: 'Кубок', status: 'open', format, groupSize, gamesToWin: 3, isRating, startsAt: '2026-11-14T12:00:00+05:00', noTableReferees,
+    name: 'Кубок', status: 'open', format, groupSize, gamesToWin: 3, isRating,
+    poolCount: Math.ceil((n + Number(refereePlays)) / groupSize), poolAdvance: 2, finalFormat: 'single_elimination', noThirdPlaceMatch: true, playPlaces: false, startsAt: '2026-11-14T12:00:00+05:00', noTableReferees,
   });
   const chief = await makeUser({ name: 'Главный', roles: ['referee'] });
   await grant(chief.id, 'chief_referee', 'tournament', t0.id);

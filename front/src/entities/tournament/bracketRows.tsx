@@ -10,16 +10,16 @@ import type { ReactNode } from 'react';
 import { Picker } from '@/shared/ui/Picker';
 
 import { FormatArt } from './formatArt';
-import { CHOOSABLE_FORMATS, DRAW_POTS, FINAL_FORMATS, FORMAT_LABEL, GROUP_SIZES, type BracketSettings, type Squad, type TournamentFormat } from './api';
-import { fitPools, groupsOf, possibleAdvance, possibleFinals, possiblePools } from './possible';
+import { CHOOSABLE_FORMATS, DRAW_POTS, FINAL_FORMATS, FORMAT_LABEL, GROUP_SIZES, systemOf, type BracketSettings, type Squad, type TournamentFormat } from './api';
+import { fitPools, groupsOf, possibleAdvance, possibleFinals, possiblePools, systemPossible } from './possible';
 
 /** Подпись, поле и ключ настройки — какую часть сетки она меняет (`SettingsArt`). */
 type Rows = [string, ReactNode, string?][];
 const DRAW_ROW = 'Жеребьёвка';
 
-/** Строка настройки ✳ (31.12.2026, просьба владельца продукта): финал — карточками во всю ширину под подписью, отметки жребия — столбиком. */
+/** Строка настройки ✳ (31.12.2026, просьба владельца продукта): финал и игра подгрупп — карточками во всю ширину под подписью, отметки жребия — столбиком. */
 export function SettingRow({ label, part, children }: { label: string; part?: string; children: ReactNode }) {
-  const cards = part === 'final';
+  const cards = part === 'final' || part === 'play';
   const list = part === 'draw';
   return (
     <div data-part={part} className={'flex min-h-14 gap-x-6 gap-y-3 py-2.5 text-[14px] ' + (cards ? 'flex-col' : 'justify-between ' + (list ? 'items-start py-4' : 'items-center'))}>
@@ -29,13 +29,17 @@ export function SettingRow({ label, part, children }: { label: string; part?: st
   );
 }
 
+/** «Подгруппы и финал»: подгруппы сеткой или таблицей ✳ (31.12.2026). */
+const inPools = (v: BracketSettings) => systemOf(v.format) === 'pools';
+const PLAYS = [{ format: 'pools', label: 'Сеткой', art: 'double_elimination' }, { format: 'group_playoff', label: 'Таблицей', art: 'groups' }] as const;
+
 /** Места, которые разыгрывает сетка ниже финала: в финал выходят Q — она за Q + 1 … 2Q. */
 const lowerPlaces = (v: BracketSettings, squad?: Squad) => {
   const q = v.poolCount * v.poolAdvance;
   const last = Math.min(2 * q, squad?.total ?? Infinity);
   return last > q + 1 ? `Места ${q + 1}–${last}` : `Место ${q + 1}`;
 };
-const hasSheet = (v: BracketSettings) => v.format === 'single_elimination' || v.format === 'double_elimination' || v.format === 'pools';
+const hasSheet = (v: BracketSettings) => v.format === 'single_elimination' || v.format === 'double_elimination' || inPools(v);
 
 /** Финал «Подгрупп» тянут после них. */
 const FINAL_DRAW = -1;
@@ -44,7 +48,7 @@ const FINAL_DRAW = -1;
 const everyDraw = (v: BracketSettings): { place: number; label: string }[] => {
   const packs = [3, 5, 9, 17].map((n) => ({ place: n, label: `${n}–${n === 3 ? 4 : 2 * n - 2}` }));
   if (v.format === 'groups') return [...Array.from({ length: v.groupSize - 1 }, (_, i) => ({ place: i + 2, label: `${i + 2}-е место` })), { place: 0, label: 'Без рейтинга' }];
-  if (v.format === 'pools') return [{ place: 2, label: 'Подгруппы' }, { place: 0, label: 'Без рейтинга' }, { place: FINAL_DRAW, label: 'Финал' }];
+  if (inPools(v)) return [{ place: 2, label: 'Подгруппы' }, { place: 0, label: 'Без рейтинга' }, ...(v.format === 'pools' ? [{ place: FINAL_DRAW, label: 'Финал' }] : [])];
   if (v.format === 'single_elimination') return packs;
   return v.format === 'double_elimination' ? [...packs, { place: 33, label: '33–48' }] : [];
 };
@@ -66,7 +70,7 @@ const potOptions = (v: BracketSettings, squad?: Squad) => DRAW_POTS.filter((n) =
 export const drawnPlaces = (v: BracketSettings) => drawOptions(v).map((o) => o.place).filter((p) => p !== FINAL_DRAW && v.drawPlaces.includes(p));
 const potLabel = (n: number) => (n ? String(n) : 'Все');
 /** Пачку делят на части только в группах и подгруппах: в сетке она задана правилами. */
-const hasPots = (v: BracketSettings, squad?: Squad) => (v.format === 'groups' || v.format === 'pools') && drawnPlaces(v).some((p) => p > 0) && potOptions(v, squad).length > 1;
+const hasPots = (v: BracketSettings, squad?: Squad) => (v.format === 'groups' || inPools(v)) && drawnPlaces(v).some((p) => p > 0) && potOptions(v, squad).length > 1;
 const drawFacts = (v: BracketSettings, squad?: Squad): [string, string][] => {
   const on = drawOptions(v).filter((o) => v.drawPlaces.includes(o.place));
   if (!on.length) return [];
@@ -77,13 +81,44 @@ const drawFacts = (v: BracketSettings, squad?: Squad): [string, string][] => {
 export function bracketFacts(v: BracketSettings, squad?: Squad): [string, string][] {
   const yes = (on: boolean) => (on ? 'Играются' : 'Не играются');
   return [
-    ...(v.format === 'groups' || v.format === 'group_playoff' ? ([['В группе', String(v.groupSize)]] as [string, string][]) : []),
+    ...(v.format === 'groups' ? ([['В группе', String(v.groupSize)]] as [string, string][]) : []),
     ...drawFacts(v, squad),
-    ...(v.format === 'pools'
-      ? ([['Подгрупп', String(v.poolCount)], ['Выходят из подгруппы', String(v.poolAdvance)], ['Финал', FORMAT_LABEL[v.finalFormat]], [lowerPlaces(v, squad), yes(v.lowerFinal)]] as [string, string][])
+    ...(inPools(v)
+      ? ([['Подгруппы играют', PLAYS.find((p) => p.format === v.format)!.label], ['Подгрупп', String(v.poolCount)], ['Выходят из подгруппы', String(v.poolAdvance)], ['Финал', FORMAT_LABEL[v.finalFormat]], [lowerPlaces(v, squad), yes(v.lowerFinal)]] as [string, string][])
       : []),
     ...(hasSheet(v) ? ([['Матч за 3-е место', v.thirdPlace ? 'Играется' : 'Не играется'], ['Места ниже 4-го', yes(v.playPlaces)]] as [string, string][]) : []),
   ];
+}
+
+/** Выбор карточками со схемой. */
+function ArtCards<T extends string>({ label, testId, value, options, onPick }: {
+  label: string; testId: string; value: T; onPick: (id: T) => void;
+  options: { id: T; label: string; art: (typeof CHOOSABLE_FORMATS)[number]; isDisabled: boolean }[];
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3" role="group" aria-label={label} data-testid={testId} data-format={value}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            disabled={o.isDisabled}
+            aria-pressed={on}
+            onClick={() => onPick(o.id)}
+            className={
+              'flex h-36 cursor-pointer flex-col gap-2 rounded-2xl p-3 text-left ring-inset disabled:cursor-default ' +
+              (on ? 'ring-2 ring-qtt-teal' : 'ring-1 ring-neutral-200 hover:ring-2 hover:ring-qtt-teal/40 disabled:opacity-45 disabled:hover:ring-1 disabled:hover:ring-neutral-200')
+            }
+            data-testid={testId + '-' + o.id}
+          >
+            <span className="min-h-0 flex-1 [&>svg]:size-full"><FormatArt format={o.art} on={on} /></span>
+            <span className="text-[13px] font-semibold">{o.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export function bracketRows(v: BracketSettings, onSet: (patch: Partial<BracketSettings>) => void, o: { isDisabled?: boolean; system?: boolean; squad?: Squad } = {}): Rows {
@@ -101,8 +136,7 @@ export function bracketRows(v: BracketSettings, onSet: (patch: Partial<BracketSe
       </Switch>
     ), part,
   ];
-  // Прежние системы видны у своих турниров, но не выбираются ✳ (07.12.2026).
-  const formats: TournamentFormat[] = v.format === 'manual' ? ['manual'] : v.format === 'group_playoff' ? ['group_playoff', ...CHOOSABLE_FORMATS] : [...CHOOSABLE_FORMATS];
+  const formats: TournamentFormat[] = v.format === 'manual' ? ['manual'] : [...CHOOSABLE_FORMATS];
   const options = drawOptions(v, squad);
   const drawRows: Rows = options.length ? [
     [DRAW_ROW, (
@@ -132,35 +166,23 @@ export function bracketRows(v: BracketSettings, onSet: (patch: Partial<BracketSe
       : []),
   ] : [];
   return [
-    ...(system ? [pick('Система', v.format, formats.map((f) => ({ id: f, label: FORMAT_LABEL[f] })), (f) => set(withFormat(v, f as TournamentFormat)), 'params-format')] : []),
+    ...(system ? [pick('Система', systemOf(v.format), formats.map((f) => ({ id: f, label: FORMAT_LABEL[f] })), (f) => set(withFormat(v, f as TournamentFormat)), 'params-format')] : []),
     ...(v.format === 'groups' ? [pick('В группе', String(v.groupSize), numbers(GROUP_SIZES), (n) => set({ groupSize: Number(n) }), 'params-group-size', 'size')] : []),
-    ...(v.format === 'group_playoff' ? ([['В группе', <span key="size" className="font-medium">{v.groupSize}</span>]] as Rows) : []),
-    ...(v.format === 'pools'
+    ...(inPools(v)
       ? [
+          ['Подгруппы играют', (
+            <ArtCards
+              key="play" label="Подгруппы играют" testId="params-pools-play" value={v.format as 'pools' | 'group_playoff'} onPick={(f) => set(withFormat(v, f))}
+              options={PLAYS.map((p) => ({ id: p.format, label: p.label, art: p.art, isDisabled: isDisabled || !systemPossible(p.format, squad) }))}
+            />
+          ), 'play'] as Rows[number],
           pick('Подгрупп', String(v.poolCount), numbers(isDisabled ? [v.poolCount] : possiblePools(v, squad)), (n) => set({ poolCount: Number(n) }), 'params-pool-count', 'count'),
           pick('Выходят из подгруппы', String(v.poolAdvance), numbers(isDisabled ? [v.poolAdvance] : possibleAdvance(v, squad)), (n) => set({ poolAdvance: Number(n) }), 'params-pool-advance', 'advance'),
           ['Финал', (
-            <div key="final" className="grid grid-cols-2 gap-3" role="group" aria-label="Финал" data-testid="params-final-format" data-format={v.finalFormat}>
-              {FINAL_FORMATS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  disabled={isDisabled || !possibleFinals(v, squad).includes(f)}
-                  aria-pressed={f === v.finalFormat}
-                  onClick={() => set({ finalFormat: f })}
-                  className={
-                    'flex h-36 cursor-pointer flex-col gap-2 rounded-2xl p-3 text-left ring-inset disabled:cursor-default ' +
-                    (f === v.finalFormat ? 'ring-2 ring-qtt-teal' : 'ring-1 ring-neutral-200 hover:ring-2 hover:ring-qtt-teal/40 disabled:opacity-45 disabled:hover:ring-1 disabled:hover:ring-neutral-200')
-                  }
-                  data-testid={'params-final-format-' + f}
-                >
-                  <span className="min-h-0 flex-1 [&>svg]:size-full">
-                    <FormatArt format={f} on={f === v.finalFormat} />
-                  </span>
-                  <span className="text-[13px] font-semibold">{FORMAT_LABEL[f]}</span>
-                </button>
-              ))}
-            </div>
+            <ArtCards
+              key="final" label="Финал" testId="params-final-format" value={v.finalFormat} onPick={(finalFormat) => set({ finalFormat })}
+              options={FINAL_FORMATS.map((f) => ({ id: f, label: FORMAT_LABEL[f], art: f, isDisabled: isDisabled || !possibleFinals(v, squad).includes(f) }))}
+            />
           ), 'final'] as Rows[number],
           flag(lowerPlaces(v, squad), v.lowerFinal, (lowerFinal) => set({ lowerFinal }), 'params-lower-final', 'lower'),
         ]
@@ -176,10 +198,12 @@ export function bracketRows(v: BracketSettings, onSet: (patch: Partial<BracketSe
 }
 
 /** Сменили систему: отметки жребия у каждой свои; у «Групп» размер — только из протоколов. */
-export const withFormat = (v: BracketSettings, format: TournamentFormat): Partial<BracketSettings> => ({
-  format, drawPlaces: format === v.format ? v.drawPlaces : [],
-  ...(format === 'groups' && !(GROUP_SIZES as readonly number[]).includes(v.groupSize) ? { groupSize: 4 } : {}),
-});
+export const withFormat = (v: BracketSettings, to: TournamentFormat): Partial<BracketSettings> => {
+  return {
+    format: to, drawPlaces: systemOf(to) === systemOf(v.format) ? v.drawPlaces : [],
+    ...(to === 'groups' && !(GROUP_SIZES as readonly number[]).includes(v.groupSize) ? { groupSize: 4 } : {}),
+  };
+};
 
 export const bracketOf = (v: BracketSettings): BracketSettings => ({
   format: v.format, groupSize: v.groupSize, poolCount: v.poolCount, poolAdvance: v.poolAdvance, finalFormat: v.finalFormat,

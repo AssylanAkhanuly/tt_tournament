@@ -50,6 +50,7 @@ export const ACTIONS: Record<string, { label: string; category: AuditCategory }>
   // Жеребьёвка групп ✳ (30.12.2026, ENGINE.md «Жеребьёвка групп»; tournaments/draw.ts).
   group_draw_started: { label: 'Начал жеребьёвку', category: 'tournaments' },
   group_drawn: { label: 'Жеребьёвка', category: 'tournaments' },
+  schedule_swapped: { label: 'Заменил в расписании', category: 'tournaments' },
   group_draw_dropped: { label: 'Отменил жеребьёвку', category: 'tournaments' },
   rating_corrected: { label: 'Исправил рейтинг', category: 'rating' },
   // Экраны председателя ГСК ✳ (30.11.2026, RATING.md 3.6.1, 3.10, 10).

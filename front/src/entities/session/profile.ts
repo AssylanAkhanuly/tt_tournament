@@ -15,6 +15,7 @@ export type MyProfile = {
   avatar: string | null;
   /** Регион из рейтинговой карточки — только на чтение. */
   region: string;
+  sex: string;
 };
 
 /** Отказ сервера по полям: `{email: ["…"], phone: ["…"]}`. */

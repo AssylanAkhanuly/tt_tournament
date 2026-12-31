@@ -13,7 +13,7 @@
 
 import { Button, Chip, Dropdown, I18nProvider, Input, Label, Modal, NumberField, RangeCalendar, Spinner, Switch, TextArea, TextField, Tooltip } from '@heroui/react';
 import { parseDate } from '@internationalized/date';
-import { CalendarClock, ChevronDown, ChevronRight, Lock, MapPin, Trophy, Users } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronRight, Copy, Lock, MapPin, Trophy, Users } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pagination } from 'swiper/modules';
@@ -27,6 +27,7 @@ import {
   bracketRows,
   fitBracket,
   CHOOSABLE_FORMATS,
+  systemOf,
   FORMAT_LABEL,
   LEVEL_LABEL,
   SEX_LABEL,
@@ -54,6 +55,7 @@ import {
   type TournamentSummary,
 } from '@/entities/tournament';
 import { PlaceSelect, infoOf } from '@/features/tournament-info';
+import { CopySettingsDialog } from '@/features/tournament-settings';
 import { CancelledNote, CancelPostpone } from '@/features/tournament-cancel';
 import { PublicationBar } from '@/features/tournament-publication';
 import { eventLabel } from '@/shared/lib/events';
@@ -373,6 +375,7 @@ function Params({ t, s, onSaved, readOnly = false, extra = [] }: { t: Tournament
   const [adm, setAdm] = useState<Admission>(savedAdm);
   const [baseAdm, setBaseAdm] = useState(savedAdm);
   const [page, setPage] = useState<ParamsPage>('general');
+  const [copying, setCopying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Пришли свежие сведения с сервера — черновик начинается с них (без эффекта).
@@ -426,7 +429,7 @@ function Params({ t, s, onSaved, readOnly = false, extra = [] }: { t: Tournament
   const squad = t.playerRecruitment.active ? undefined : s?.squad ?? undefined;
   const fixed = manual || t.status !== 'open' || formed || !!s?.draw;
   // Прежние системы карточки не имеют — они строкой.
-  const cards = !readOnly && (CHOOSABLE_FORMATS as readonly string[]).includes(draft.format);
+  const cards = !readOnly && (CHOOSABLE_FORMATS as readonly string[]).includes(systemOf(draft.format));
   const editRows: Record<ParamsPage | 'timing', [string, ReactNode, string?][]> = {
     general: [
       ['Название', (
@@ -641,9 +644,17 @@ function Params({ t, s, onSaved, readOnly = false, extra = [] }: { t: Tournament
                 </Tooltip>
               )}
             </span>
+            <span className="flex shrink-0 items-center gap-3">
+              {/* Копируется сохранённое: пока есть правки, кнопка ждёт ✳ (31.12.2026). */}
+              {!readOnly && t.events.length > 1 && (
+                <Button size="sm" variant="secondary" isDisabled={dirty} onPress={() => setCopying(true)} data-testid="params-copy">
+                  <Copy size={15} /> Скопировать
+                </Button>
+              )}
             <Chip size="sm" variant="soft" color={t.status === 'in_progress' ? 'success' : 'default'} data-testid="params-status">
               {STATUS_LABEL[t.status]}
             </Chip>
+            </span>
           </div>
           {page === 'schedule' && (
             <ScheduleParams
@@ -669,6 +680,7 @@ function Params({ t, s, onSaved, readOnly = false, extra = [] }: { t: Tournament
           )}
         </div>
       </div>
+      <CopySettingsDialog tournamentId={t.id} isOpen={copying} onOpenChange={setCopying} />
       {/* «Отменить» и «Сохранить» — в самом низу экрана, без подложки, пока есть правки ✳ 17.12.2026 (просьба владельца продукта). */}
       {dirty && !readOnly && (
         <div className="fixed right-6 bottom-5 z-30 flex gap-2 max-md:right-3 max-md:bottom-24" data-testid="params-actions">

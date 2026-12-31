@@ -205,9 +205,9 @@ export const SHEET_FORMATS = ['single_elimination', 'double_elimination', 'pools
 export const isSheetFormat = (format: string | null | undefined) => (SHEET_FORMATS as readonly string[]).includes(format ?? '');
 /** Встречи — с листа: у них записаны места (`placeLo`). У «олимпийской» сетки, заведённой до 07.12.2026, формат тот же,
     а мест во встречах нет — её места считаются по кругу вылета ✳ (12.12.2026: у таких турниров пропали «Результаты»). */
-export const isSheetBracket = (format: string | null | undefined, rows: { placeLo: number | null }[]) => isSheetFormat(format) && rows.some((m) => m.placeLo !== null);
+export const isSheetBracket = (format: string | null | undefined, rows: { placeLo: number | null }[]) => (isSheetFormat(format) || format === 'group_playoff') && rows.some((m) => m.placeLo !== null);
 /** В сетке есть нижняя (проигравшие верхней играют дальше за 3-е место) — только у «до двух поражений». */
-export const hasLowerBracket = (t: { format: string; finalFormat: string }) => (t.format === 'pools' ? t.finalFormat : t.format) === 'double_elimination';
+export const hasLowerBracket = (t: { format: string; finalFormat: string }) => (t.format === 'pools' || t.format === 'group_playoff' ? t.finalFormat : t.format) === 'double_elimination';
 
 /** Настройки листа ✳ (30.12.2026, протокол чемпионата РК): играть ли матч за 3-е место и места ниже. По умолчанию — всё, как в
     книге; без матча третьих двое, без мест выбывшие в одном круге делят верхнее место своей полосы. */
