@@ -2,7 +2,8 @@
 
    Запуск из front/: npm run manage -- <команда> [--ключ значение …] [файлы …]
    База — DATABASE_URL из .env.local (или окружения). Каждая команда — одна транзакция: ошибка
-   откатывает всё, как `@transaction.atomic` у Django. Список команд — `npm run manage -- help`. */
+   откатывает всё, как `@transaction.atomic` у Django. Кроме `long` ✳ (31.12.2026): там часы скачивания, и базу
+   в открытой транзакции сервер отключает по простою — каждая запись сохраняется сразу, повтор продолжает. Список команд — `npm run manage -- help`. */
 
 import { closeDatabase, db } from '../src/server/db/client';
 import { CommandError, parseArgs, type Args, type Out } from '../src/server/commands/cli';
@@ -24,7 +25,7 @@ type Command = (x: Exec, args: Args, files: string[], out: Out) => Promise<void>
 /** Подсказка к параметру области роли в справке команды. */
 const OPTION_HINT: Record<string, string> = { 'age-group': 'cadet|junior|adult', region: '"Алматы"', club: '"Название"' };
 
-const COMMANDS: Record<string, { help: string; run: Command }> = {
+const COMMANDS: Record<string, { help: string; run: Command; long?: boolean }> = {
   ...Object.fromEntries(Object.keys(ROLE_COMMANDS).map((name) => [name, {
     help: `--email --name [--password] [--phone]${(ROLE_COMMANDS[name].options ?? []).map((o) => ' --' + o + ' ' + (OPTION_HINT[o] ?? '…')).join('')}${name === 'create_club_coach' ? ' [--teams "Команда 1,Команда 2"]' : ''}${name === 'create_referee' ? ' [--region "Алматы"]' : ''}`,
     run: (x, a, _f, out) => roleAccount(x, name, a, out),
@@ -66,8 +67,8 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
   link_news_languages: { help: '[--dry-run] — свести перенесённые русские и казахские новости в одну', run: async (x, a, _f, out) => (await import('../src/server/commands/linkNewsLanguages')).linkNewsLanguages(x, a, out) },
   import_live_site: { help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — новости и документы с живого старого сайта, которых нет в дампе', run: async (x, a, _f, out) => (await import('../src/server/commands/importLiveSite')).importLiveSite(x, a, out) },
   import_old_calendar: { help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — календарь старого сайта в календарь нового', run: async (x, a, _f, out) => (await import('../src/server/commands/importOldCalendar')).importOldCalendar(x, a, out) },
-  import_old_results: { help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — протоколы страницы «Результаты» старого сайта в «Документы»', run: async (x, a, _f, out) => (await import('../src/server/commands/importOldResults')).importOldResults(x, a, out) },
-  copy_old_site_files: { help: '[--limit 300] [--media <папка public старого сайта>] [--cache <папка>] [--dry-run] — снимки и файлы старого сайта в своё хранилище, порцией', run: async (x, a, _f, out) => (await import('../src/server/commands/copyOldSiteFiles')).copyOldSiteFiles(x, a, out) },
+  import_old_results: { long: true, help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — протоколы страницы «Результаты» старого сайта в «Документы»', run: async (x, a, _f, out) => (await import('../src/server/commands/importOldResults')).importOldResults(x, a, out) },
+  copy_old_site_files: { long: true, help: '[--limit 300] [--media <папка public старого сайта>] [--cache <папка>] [--dry-run] — снимки и файлы старого сайта в своё хранилище, порцией', run: async (x, a, _f, out) => (await import('../src/server/commands/copyOldSiteFiles')).copyOldSiteFiles(x, a, out) },
   import_old_site_federation: {
     help: '[--media <папка public старого сайта>] [--dry-run] — руководство, партнёры и контакты старого сайта (недостающее, без перезаписи)',
     run: (x, a, _f, out) => importOldSiteFederation(x, a, out),
@@ -86,7 +87,10 @@ async function runOne(argv: string[]): Promise<boolean> {
   const [name, ...rest] = argv;
   const [args, files] = parseArgs(rest);
   try {
-    await db().transaction((tx) => COMMANDS[name].run(tx, args, files, (line) => console.log(line)));
+    const { run, long } = COMMANDS[name];
+    const out: Out = (line) => console.log(line);
+    if (long) await run(db(), args, files, out);
+    else await db().transaction((tx) => run(tx, args, files, out));
     return true;
   } catch (e) {
     if (e instanceof CommandError) {

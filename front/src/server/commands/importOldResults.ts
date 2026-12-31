@@ -5,7 +5,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import type { Exec } from '../db/client';
 import { siteDocument } from '../db/schema';
-import { save } from '../files/storage';
+import { writeExact } from '../files/storage';
 import { DOCUMENT_DIR } from '../site/documents';
 import { decodeEntities } from '../site/html';
 import { CommandError, flag, type Args, type Out } from './cli';
@@ -73,8 +73,11 @@ export async function importOldResults(x: Exec, args: Args, out: Out, fetcher: F
       lost.push(r.title);
       continue;
     }
+    // Имя — от номера: прервали между файлом и строкой — повтор ляжет на то же место.
+    const file = `${DOCUMENT_DIR}/old/${r.sourceId}${path.extname(r.fileName).toLowerCase()}`;
+    await writeExact(file, data);
     await x.insert(siteDocument).values({
-      id: randomUUID(), title: r.title, category: 'protocols', year: r.year, publishedOn: r.publishedOn, file: await save(DOCUMENT_DIR, r.fileName, data),
+      id: randomUUID(), title: r.title, category: 'protocols', year: r.year, publishedOn: r.publishedOn, file,
       fileName: r.fileName, fileSize: data.length, sort: place.get(r.sourceId)!, isPublished: true, source: RESULTS, sourceId: r.sourceId,
     });
     added += 1;
