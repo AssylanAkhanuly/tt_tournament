@@ -21,6 +21,9 @@ export function db(): Db {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
     g.ttPool = new Pool({ connectionString: url, max: Number(process.env.DATABASE_POOL_MAX ?? 10) });
+    // База закрывает простаивающее соединение сама ✳ (01.01.2027): без обработчика это событие роняет весь процесс.
+    // Пул такое соединение уже выбросил, следующий запрос откроет новое — достаточно записи в журнал.
+    g.ttPool.on('error', (e) => console.error('Соединение с базой закрыто в простое:', e.message));
     g.ttDb = drizzle(g.ttPool, { schema });
   }
   return g.ttDb;
