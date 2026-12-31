@@ -17,6 +17,7 @@ import { ago, agoOrTime, byDay } from '@/shared/lib/ago';
 import { useLoad } from '@/shared/lib/useLoad';
 import { Loading } from '@/shared/ui/Loading';
 import { PersonAvatar } from '@/shared/ui/PersonAvatar';
+import { T, useSiteText } from '@/shared/i18n/Site';
 
 const forms: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'ответ', few: 'ответа' };
 const plural = new Intl.PluralRules('ru-RU');
@@ -46,6 +47,7 @@ export function Comments({ news, look, closed = false, back, onCount, className 
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   // Ветки раскрыты; помним только свёрнутые руками.
   const [folded, setFolded] = useState<Set<string>>(() => new Set());
+  const tr = useSiteText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = LOOK[look];
@@ -146,8 +148,8 @@ export function Comments({ news, look, closed = false, back, onCount, className 
         }}
         rows={2}
         maxLength={2000}
-        placeholder="Напишите комментарий…"
-        aria-label="Комментарий"
+        placeholder={tr('Напишите комментарий…')}
+        aria-label={tr('Комментарий')}
         className={`block w-full resize-none border-0 bg-transparent p-0 font-[inherit] leading-relaxed text-neutral-900 outline-none placeholder:text-neutral-400 ${s.input}`}
         data-testid="comment-input"
       />
@@ -163,13 +165,13 @@ export function Comments({ news, look, closed = false, back, onCount, className 
   const next = '?next=' + encodeURIComponent(back ?? '/');
   const signIn = site && !loading && !user && (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-3xl bg-neutral-100 p-5 md:px-6" data-testid="comment-sign-in">
-      <p className="m-0 min-w-0 flex-1 basis-56 text-[1rem] font-medium text-neutral-900">Войдите, чтобы оставить комментарий</p>
+      <p className="m-0 min-w-0 flex-1 basis-56 text-[1rem] font-medium text-neutral-900"><T>Войдите, чтобы оставить комментарий</T></p>
       <span className="flex gap-2">
         <Link href={'/login' + next} className="inline-flex h-11 items-center rounded-full bg-neutral-900 px-6 text-[0.9375rem] font-semibold text-white hover:bg-neutral-800" data-testid="comment-login">
-          Войти
+          <T>Войти</T>
         </Link>
         <Link href="/register" className="inline-flex h-11 items-center rounded-full bg-white px-6 text-[0.9375rem] font-semibold text-neutral-900 hover:bg-neutral-50">
-          Регистрация
+          <T>Регистрация</T>
         </Link>
       </span>
     </div>
@@ -181,7 +183,7 @@ export function Comments({ news, look, closed = false, back, onCount, className 
       {load.error && <p className="m-0 text-[0.8125rem] text-red-600">{load.error}</p>}
       {(load.data || fresh) && !roots.length && (
         <p className={'m-0 text-neutral-500 ' + (site ? 'text-[0.9375rem]' : 'py-6 text-center text-[0.8125rem]')} data-testid="comments-empty">
-          Комментариев нет
+          <T>Комментариев нет</T>
         </p>
       )}
       {byDay(roots, (c) => c.createdAt).map(([day, rows]) => (
@@ -225,7 +227,7 @@ export function Comments({ news, look, closed = false, back, onCount, className 
                         className="cursor-pointer border-0 bg-transparent p-0 font-medium text-neutral-500 hover:text-neutral-900"
                         data-testid="comment-reply-to"
                       >
-                        Ответить
+                        <T>Ответить</T>
                       </button>
                     )}
                   </div>
@@ -250,7 +252,7 @@ export function Comments({ news, look, closed = false, back, onCount, className 
     // `scroll-mt` — под липкую шапку: после входа человек возвращается к `#comments`.
     <section id="comments" className={`flex scroll-mt-28 flex-col gap-7 ${className}`} aria-labelledby="comments-title" data-testid="comments">
       <h2 id="comments-title" className="m-0 flex items-baseline gap-3 text-2xl font-semibold tracking-tight text-neutral-900 md:text-3xl">
-        Комментарии {all.length > 0 && <span className="text-lg font-medium text-neutral-400 tabular-nums" data-testid="comments-count">{all.length}</span>}
+        <T>Комментарии</T> {all.length > 0 && <span className="text-lg font-medium text-neutral-400 tabular-nums" data-testid="comments-count">{all.length}</span>}
       </h2>
       {form || signIn}
       {list}

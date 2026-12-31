@@ -7,6 +7,7 @@ import type { CompetitionBracketMatch, CompetitionGroup, CompetitionPlacing } fr
 import type { Section, SectionMatch } from '@/server/tournaments/bracketGraph';
 import { firstPool, layoutSections, ofPool, poolChoices, poolsOf } from '@/entities/bracket/sections';
 import { matchTime } from '@/shared/lib/matchTime';
+import { T } from '@/shared/i18n/Site';
 
 import { CARD_W, GAP, SectionBracket } from './SectionBracket';
 
@@ -74,7 +75,7 @@ export function SiteBracket({ matches, groups, sections, pool }: {
               data-testid="competition-pool"
               data-value={id}
             >
-              {label}
+              <T>{label}</T>
             </button>
           ))}
         </div>
@@ -318,7 +319,7 @@ function MatchCard({ m, compact }: { m: CompetitionBracketMatch; compact: boolea
       {!compact && (
         <p className={`m-0 mb-1.5 flex items-center gap-2 text-[0.6875rem] ${t.muted}`}>
           {m.status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-(--pv-second)" aria-hidden />}
-          {m.status === 'live' ? 'Идёт' : m.at ? matchTime(m.at) : m.label}
+          <T>{m.status === 'live' ? 'Идёт' : m.at ? matchTime(m.at) : m.label}</T>
         </p>
       )}
       <div className={`overflow-hidden rounded-lg border ${t.border} ${t.card}`}>
@@ -346,8 +347,8 @@ function Groups({ groups }: { groups: CompetitionGroup[] }) {
       {groups.map((g) => (
         <div key={g.name} className={`overflow-hidden rounded-lg border ${t.border} ${t.card}`}>
           <div className={`flex items-center justify-between px-3 py-2 text-[0.6875rem] ${t.muted}`}>
-            <span>{g.name}</span>
-            <span>О</span>
+            <span><T>{g.name}</T></span>
+            <span><T>О</T></span>
           </div>
           <ol className="m-0 list-none p-0">
             {g.rows.map((r, i) => (
@@ -374,8 +375,8 @@ export function SitePlacings({ rows }: { rows: CompetitionPlacing[] }) {
   return (
     <div className={`min-w-0 flex-1 overflow-hidden rounded-lg border ${t.border} ${t.card}`} data-testid="bracket-places">
       <div className={`flex items-center justify-between px-3 py-2 text-[0.6875rem] ${t.muted}`}>
-        <span>Итог</span>
-        {wl && <span>В–П</span>}
+        <span><T>Итог</T></span>
+        {wl && <span><T>В–П</T></span>}
       </div>
       <ol className="m-0 list-none p-0">
         {rows.map((p) => (
@@ -496,7 +497,7 @@ function WholeToggle({ all, onToggle }: { all: boolean; onToggle: () => void }) 
         data-testid="bracket-all"
       >
         {all ? <Minimize2 className="size-3.5" aria-hidden /> : <Maximize2 className="size-3.5" aria-hidden />}
-        {all ? 'По этапам' : 'Вся сетка'}
+        <T>{all ? 'По этапам' : 'Вся сетка'}</T>
       </button>
     </div>
   );

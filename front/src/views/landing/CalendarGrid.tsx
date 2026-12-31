@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { hrefWith, monthLabel, type Params } from './calendarParts';
+import { T, useSiteText } from '@/shared/i18n/Site';
 
 export type GridItem = { key: string; title: string; startsOn: string; endsOn: string };
 
@@ -132,23 +133,24 @@ export function CalendarGrid({ month, follow, items, keep, today }: {
     row.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  const tr = useSiteText();
   const arrow = 'flex size-9 items-center justify-center rounded-full bg-neutral-100 text-sky-950 outline-offset-2 outline-sky-950 transition-colors hover:bg-(--pv-accent) hover:text-(--pv-on) focus-visible:outline-2';
   return (
     <section className="rounded-[1.625rem] bg-white p-6 text-sky-950" data-testid="calendar-grid">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, -1) })} scroll={false} aria-label="Предыдущий месяц" className={arrow} data-testid="calendar-prev">
+        <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, -1) })} scroll={false} aria-label={tr('Предыдущий месяц')} className={arrow} data-testid="calendar-prev">
           <ChevronLeft className="size-4" aria-hidden />
         </Link>
         <span className="text-[1.25rem] font-medium tracking-[-0.035em]" data-testid="calendar-month" data-month={shown}>
-          {monthLabel(shown)}
+          <T>{monthLabel(shown)}</T>
         </span>
-        <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, 1) })} scroll={false} aria-label="Следующий месяц" className={arrow} data-testid="calendar-next">
+        <Link href={hrefWith(BASE, { ...keep, month: shiftMonth(shown, 1) })} scroll={false} aria-label={tr('Следующий месяц')} className={arrow} data-testid="calendar-next">
           <ChevronRight className="size-4" aria-hidden />
         </Link>
       </div>
       <div className="grid grid-cols-7 text-center">
         {WEEKDAYS.map((d) => (
-          <span key={d} className="pb-2 text-xs font-medium text-neutral-700">{d}</span>
+          <span key={d} className="pb-2 text-xs font-medium text-neutral-700"><T>{d}</T></span>
         ))}
       </div>
       {/* Полоса и круги лежат отдельным слоем под числами и переезжают на новое место, а не гаснут и загораются заново

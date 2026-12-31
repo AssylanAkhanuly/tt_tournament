@@ -13,6 +13,7 @@ import { DataTable, type DataColumn } from '@/shared/ui/DataTable';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 import { TableTools } from '@/shared/ui/TableTools';
 import { SITE_CARDS } from '@/widgets/rating';
+import { useSiteText } from '@/shared/i18n/Site';
 
 export type PublicReferee = { id: string; name: string; avatar: string | null; region: string; category: string | null; total: number; place: number | null };
 
@@ -27,6 +28,7 @@ function Initials({ name }: { name: string }) {
 }
 
 function Card({ r }: { r: PublicReferee }) {
+  const tr = useSiteText();
   const [surname = '', ...rest] = r.name.trim().split(/\s+/);
   return (
     <PlayerCard
@@ -35,10 +37,10 @@ function Card({ r }: { r: PublicReferee }) {
       placeTestId="public-referee-place"
       surname={surname}
       rest={rest.join(' ')}
-      region={r.region}
+      region={tr(r.region)}
       facts={[
-        { label: 'Рейтинг', value: pointsText(r.total), testId: 'public-referee-total' },
-        { label: 'Категория', value: r.category?.replace(/^Судья\s+/i, '') ?? '—' },
+        { label: tr('Рейтинг'), value: pointsText(r.total), testId: 'public-referee-total' },
+        { label: tr('Категория'), value: r.category?.replace(/^Судья\s+/i, '') ?? '—' },
       ]}
       site
       testId="public-referee-row"

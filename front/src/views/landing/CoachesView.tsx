@@ -4,6 +4,7 @@
 import { db } from '@/server/db/client';
 import { publishedCoaches } from '@/server/site/coaches';
 import { nationalTeams } from '@/server/site/teams';
+import { T } from '@/shared/i18n/Site';
 
 import { INNER } from './court/courtStyles';
 import { EMPTY } from './landingStyles';
@@ -24,7 +25,7 @@ export async function CoachesView() {
       <div className={`${INNER} pt-9 md:pt-14`}>
         {coaches.length
           ? <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 md:grid-cols-3 md:gap-x-4 md:gap-y-9 lg:grid-cols-4">{coaches.map((p) => <PersonCard key={p.id} p={p} tone="coach" testId="coach-card" />)}</ul>
-          : <p className={EMPTY} data-testid="coaches-empty">Состав не объявлен</p>}
+          : <p className={EMPTY} data-testid="coaches-empty"><T>Состав не объявлен</T></p>}
       </div>
     </SiteFrame>
   );

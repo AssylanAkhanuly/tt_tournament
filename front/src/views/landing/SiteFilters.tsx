@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 
 import { useNarrow } from '@/shared/lib/useNarrow';
 import { FIELD_BUTTON, FIELD_OFF, FIELD_ON } from '@/shared/ui/siteField';
+import { T } from '@/shared/i18n/Site';
 
 import { hrefWith, type Params } from './calendarParts';
 
@@ -46,7 +47,7 @@ export function SiteFilterMenu({ groups, base, params, testId }: { groups: Filte
   return (
     <Dropdown>
       <Dropdown.Trigger className={`${FIELD_BUTTON} gap-2 ${on ? FIELD_ON : FIELD_OFF}`} data-testid={testId} data-active={String(on > 0)}>
-        {on ? `Фильтр · ${on}` : 'Фильтр'}
+        <T>{on ? `Фильтр · ${on}` : 'Фильтр'}</T>
         <ChevronDown aria-hidden className="size-4" />
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom start" offset={8} className={MENU_BOX}>
@@ -58,8 +59,8 @@ export function SiteFilterMenu({ groups, base, params, testId }: { groups: Filte
               return (
                 <Dropdown.SubmenuTrigger key={g.name}>
                   <Dropdown.Item textValue={g.label} className={MENU_ITEM} data-testid={`${testId}-group`} data-group={g.name}>
-                    <span className="flex-1 font-medium">{g.label}</span>
-                    <span className="max-w-[9.375rem] truncate text-[0.8125rem] text-sky-950/55">{shown}</span>
+                    <span className="flex-1 font-medium"><T>{g.label}</T></span>
+                    <span className="max-w-[9.375rem] truncate text-[0.8125rem] text-sky-950/55"><T>{shown}</T></span>
                     <ChevronRight aria-hidden className="size-4 shrink-0 text-sky-950/45" />
                   </Dropdown.Item>
                   <Dropdown.Popover offset={narrow ? 2 : 6} placement={narrow ? 'bottom end' : 'end top'} className={MENU_BOX}>
@@ -69,7 +70,7 @@ export function SiteFilterMenu({ groups, base, params, testId }: { groups: Filte
               );
             }),
             ...(on
-              ? [<Dropdown.Item key="reset" id="reset" textValue="Сбросить" className={`${MENU_ITEM} text-sky-950/60`} onAction={() => go(Object.fromEntries(groups.map((g) => [g.name, undefined])))} data-testid={`${testId}-reset`}>Сбросить</Dropdown.Item>]
+              ? [<Dropdown.Item key="reset" id="reset" textValue="Сбросить" className={`${MENU_ITEM} text-sky-950/60`} onAction={() => go(Object.fromEntries(groups.map((g) => [g.name, undefined])))} data-testid={`${testId}-reset`}><T>Сбросить</T></Dropdown.Item>]
               : []),
           ]}
         </Dropdown.Menu>

@@ -735,7 +735,7 @@ function FilterDrawer({ groups, label }: { groups: FilterGroup[]; label: string 
 }
 
 /** `site` — кнопка страниц сайта (`shared/ui/siteField`), как у `SiteFilterMenu`. */
-export function FilterMenu({ groups, label = 'Фильтры', site = false }: { groups: FilterGroup[]; label?: string; site?: boolean }) {
+export function FilterMenu({ groups, label = 'Фильтры', site = false, siteLabel = 'Фильтр' }: { groups: FilterGroup[]; label?: string; site?: boolean; siteLabel?: string }) {
   const narrow = useNarrow();
   const on = groups.filter((g) => g.active !== g.items[0]);
   if (narrow) return <FilterDrawer groups={groups} label={label} />;
@@ -745,7 +745,7 @@ export function FilterMenu({ groups, label = 'Фильтры', site = false }: {
         <Dropdown.Trigger data-testid="filters-open" className={site ? `${FIELD_BUTTON} gap-2 ${on.length ? FIELD_ON : FIELD_OFF}` : triggerClass(on.length)}>
           {site ? (
             <>
-              {on.length ? `Фильтр · ${on.length}` : 'Фильтр'}
+              {on.length ? `${siteLabel} · ${on.length}` : siteLabel}
               <ChevronDown aria-hidden className="size-4" />
             </>
           ) : (

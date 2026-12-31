@@ -5,6 +5,7 @@
 
 import { Award, BadgeCheck, BookOpen, Files, FileSpreadsheet, FileText, Folder, Gavel, ScrollText, ShieldCheck, Trophy, type LucideIcon } from 'lucide-react';
 
+import { T } from '@/shared/i18n/Site';
 import { DOCUMENT_CATEGORY_LABEL, fileSizeLabel, type DocumentCategory } from '@/shared/lib/siteMedia';
 
 /** Круг значка: подложка — светлая доля цвета шкалы `qtt-*`, знак — сам цвет. */
@@ -74,9 +75,9 @@ export function FolderBody({ folder }: { folder: FolderCard }) {
         <Icon className="size-5" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[0.9375rem] leading-snug font-semibold text-neutral-900">{folder.category === 'all' ? 'Все' : DOCUMENT_CATEGORY_LABEL[folder.category]}</span>
+        <span className="block text-[0.9375rem] leading-snug font-semibold text-neutral-900"><T>{folder.category === 'all' ? 'Все' : DOCUMENT_CATEGORY_LABEL[folder.category]}</T></span>
         <span className="mt-1 block text-[0.8125rem] text-neutral-500 tabular-nums">
-          {[`${folder.count} ${forms[plural.select(folder.count)] ?? 'документов'}`, fileSizeLabel(folder.size)].filter(Boolean).join(' · ')}
+          <T>{[`${folder.count} ${forms[plural.select(folder.count)] ?? 'документов'}`, fileSizeLabel(folder.size)].filter(Boolean).join(' · ')}</T>
         </span>
       </span>
     </>

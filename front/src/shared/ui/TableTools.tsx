@@ -18,6 +18,7 @@ import { ArrowLeft, ChevronDown, ChevronRight, MoreHorizontal, Settings2, Slider
 import { useState, type ReactNode } from 'react';
 
 import { FilterGroups, FilterMenu, useNarrow, type FilterGroup } from '@/shared/kit/app';
+import { T, useSiteText } from '@/shared/i18n/Site';
 import { BottomSheet } from './BottomSheet';
 import { ActionMenu, type MenuItem } from './MenuSheet';
 import { FIELD_BUTTON, FIELD_OFF, FIELD_ON } from './siteField';
@@ -56,7 +57,7 @@ const Row = ({
 );
 
 export function TableTools({
-  groups = [],
+  groups: raw = [],
   actions = [],
   place,
   site = false,
@@ -69,13 +70,16 @@ export function TableTools({
   /** Страница сайта: кнопка «Фильтр» — как на остальных его страницах (`siteField`), и на телефоне тоже ✳ 28.12.2026. */
   site?: boolean;
 }) {
+  const tr = useSiteText();
+  // На сайте подписи отбора — на языке сайта; наружу уходит прежнее русское значение: по нему отбирают.
+  const groups = site ? raw.map((g) => ({ ...g, label: tr(g.label), items: g.items.map(tr), active: tr(g.active), onPick: (v: string) => g.onPick(g.items.find((i) => tr(i) === v) ?? v) })) : raw;
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
   // Какой вид панели открыт: список, отбор или вид действия (по его id).
   const [view, setView] = useState<'root' | 'filters' | string>('root');
 
   if (!narrow) {
-    if (place === 'filters') return groups.length ? <FilterMenu groups={groups} site={site} /> : null;
+    if (place === 'filters') return groups.length ? <FilterMenu groups={groups} site={site} siteLabel={tr('Фильтр')} /> : null;
     return actions.length ? (
       <ActionMenu trigger={<MoreHorizontal size="1.125rem" />} ariaLabel="Ещё" title="Действия" items={actions} testId="rating-more" />
     ) : null;
@@ -97,7 +101,7 @@ export function TableTools({
     <>
       {site ? (
         <button type="button" onClick={show} className={`${FIELD_BUTTON} gap-2 ${on.length ? FIELD_ON : FIELD_OFF}`} data-testid="table-tools-open">
-          {on.length ? `Фильтр · ${on.length}` : 'Фильтр'}
+          <T>{on.length ? `Фильтр · ${on.length}` : 'Фильтр'}</T>
           <ChevronDown aria-hidden className="size-4" />
         </button>
       ) : (

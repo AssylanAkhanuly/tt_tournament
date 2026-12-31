@@ -38,6 +38,7 @@ import { AthleteForm, ImportListForm } from '@/features/rating-admin';
 import { RatingCards } from './RatingCards';
 import { Button } from '@heroui/react';
 import { PersonName } from '@/shared/ui/PersonName';
+import { T } from '@/shared/i18n/Site';
 
 export const SEX_ITEMS = ['Все', 'Мужчины', 'Женщины'];
 export const AGE_ITEMS = ['Все возрасты', 'U11', 'U13', 'U15', 'U17', 'U19', 'U21'];
@@ -110,7 +111,7 @@ function columns(narrow: boolean, offset: number): DataColumn<RatingProfile>[] {
       id: 'region',
       label: 'Регион',
       sortable: true,
-      render: (r) => <span className="text-neutral-600">{r.region || '—'}</span>,
+      render: (r) => <span className="text-neutral-600"><T>{r.region || '—'}</T></span>,
     },
   ];
 }

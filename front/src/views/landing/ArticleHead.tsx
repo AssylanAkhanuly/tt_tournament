@@ -8,6 +8,7 @@ import { Check, Link2, MessageCircle, Send } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { FILL, WIDE } from './court/courtStyles';
+import { useSiteText } from '@/shared/i18n/Site';
 
 /* eslint-disable @next/next/no-img-element -- обложка из хранилища или со старого сайта */
 
@@ -66,6 +67,7 @@ const SHARE = 'flex size-10 cursor-pointer items-center justify-center rounded-f
 
 /** «Поделиться»: Telegram, WhatsApp, скопировать ссылку. */
 export function ArticleShare({ title }: { title: string }) {
+  const tr = useSiteText();
   const [copied, setCopied] = useState(false);
   const open = (to: (url: string) => string) => window.open(to(window.location.origin + window.location.pathname), '_blank', 'noopener,noreferrer');
   const copy = async () => {
@@ -75,9 +77,9 @@ export function ArticleShare({ title }: { title: string }) {
   };
   return (
     <div className="flex gap-2" data-testid="news-share">
-      <button type="button" title="Telegram" aria-label="Поделиться в Telegram" className={SHARE} onClick={() => open((u) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(title)}`)}><Send aria-hidden /></button>
-      <button type="button" title="WhatsApp" aria-label="Поделиться в WhatsApp" className={SHARE} onClick={() => open((u) => `https://wa.me/?text=${encodeURIComponent(title + ' ' + u)}`)}><MessageCircle aria-hidden /></button>
-      <button type="button" title={copied ? 'Скопировано' : 'Скопировать ссылку'} aria-label={copied ? 'Скопировано' : 'Скопировать ссылку'} className={SHARE} onClick={() => void copy()} data-testid="news-share-copy">{copied ? <Check aria-hidden /> : <Link2 aria-hidden />}</button>
+      <button type="button" title="Telegram" aria-label={tr('Поделиться в Telegram')} className={SHARE} onClick={() => open((u) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(title)}`)}><Send aria-hidden /></button>
+      <button type="button" title="WhatsApp" aria-label={tr('Поделиться в WhatsApp')} className={SHARE} onClick={() => open((u) => `https://wa.me/?text=${encodeURIComponent(title + ' ' + u)}`)}><MessageCircle aria-hidden /></button>
+      <button type="button" title={tr(copied ? 'Скопировано' : 'Скопировать ссылку')} aria-label={tr(copied ? 'Скопировано' : 'Скопировать ссылку')} className={SHARE} onClick={() => void copy()} data-testid="news-share-copy">{copied ? <Check aria-hidden /> : <Link2 aria-hidden />}</button>
     </div>
   );
 }

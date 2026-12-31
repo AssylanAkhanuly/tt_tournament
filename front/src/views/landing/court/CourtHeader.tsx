@@ -16,11 +16,13 @@ import { QttLogoAnimated } from '../QttLogoAnimated';
 import { isActive, SITE_NAV } from '../siteNav';
 import { IconUser } from './courtIcons';
 import { currentLink, MARKED, MENUS, NAV, type MarkedLink } from './nav';
+import { LangMenu } from './LangSwitch';
 import { PhoneMenu } from './PhoneMenu';
+import { T } from '@/shared/i18n/Site';
 
 /** Крупнее — там, где хватает ширины ✳ 28.12.2026 (просьба владельца продукта: «шапку больше»). */
 const BIG = 'xl:h-13 xl:px-5 xl:text-[1.0625rem]';
-const LINK = 'h-10 items-center rounded-[0.75rem] px-4 text-[0.875rem] font-medium outline-offset-2 outline-current transition-colors duration-300 focus-visible:outline-2';
+const LINK = 'h-10 items-center rounded-[0.75rem] px-4 lg:max-xl:px-2 text-[0.875rem] font-medium outline-offset-2 outline-current transition-colors duration-300 focus-visible:outline-2';
 /** Текущий раздел — вместе с его подстраницами («Новости» — это «Федерация», «Календарь» — «Соревнования»). */
 function here(href: string, path: string): boolean {
   const item = SITE_NAV.find((s) => s.href === href || s.items?.some((i) => i.href === href));
@@ -45,13 +47,13 @@ function SectionMenu({ label, items, className, align, current }: { label: strin
   return (
     <Popover isOpen={open} onOpenChange={toggle}>
       <Popover.Trigger className={`cursor-pointer gap-1.5 ${className}`} aria-current={current ? 'page' : undefined} data-testid="site-section-menu" data-section={label}>
-        {label}
+        <T>{label}</T>
         <svg viewBox="0 0 12 12" aria-hidden className={`size-3 transition-transform ${open ? 'rotate-180' : ''}`}><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </Popover.Trigger>
       <Popover.Content placement={`bottom ${align}`} offset={10} className="min-w-72 rounded-[1.125rem] bg-white text-sky-950">
         <Popover.Dialog className="p-2" aria-label={label}>
           <div className="flex flex-col">
-            {items.map(([href, name]) => <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={href === now ? 'page' : undefined} className={`${ITEM} px-4 py-3 text-[1rem]`} data-testid="site-section-link">{name}</Link>)}
+            {items.map(([href, name]) => <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={href === now ? 'page' : undefined} className={`${ITEM} px-4 py-3 text-[1rem]`} data-testid="site-section-link"><T>{name}</T></Link>)}
           </div>
         </Popover.Dialog>
       </Popover.Content>
@@ -87,13 +89,13 @@ function MarkedMenu({ label, nodes, className, align = 'start', current }: { lab
   return (
     <Dropdown onOpenChange={(next) => { if (next) setOpen(window.location.pathname + window.location.search); }}>
       <Dropdown.Trigger className={`cursor-pointer gap-1.5 ${className}`} aria-current={current ? 'page' : undefined} data-testid="site-section-menu" data-section={label}>
-        {label}
+        <T>{label}</T>
         <svg viewBox="0 0 12 12" aria-hidden className="size-3"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </Dropdown.Trigger>
       <Dropdown.Popover placement={`bottom ${align}`} offset={10} className={NEST_BOX}>
         <Dropdown.Menu aria-label={label} className="flex flex-col outline-none" onAction={go} data-testid="site-nested-menu">
           {nodes.map(([href, name, mark]) => (
-            <Dropdown.Item key={href} id={href} textValue={name} className={`${NEST_ITEM} ${href === now ? NEST_ON : NEST_OFF}`} data-testid="site-nested-link" data-href={href}><TeamMark mark={mark} />{name}</Dropdown.Item>
+            <Dropdown.Item key={href} id={href} textValue={name} className={`${NEST_ITEM} ${href === now ? NEST_ON : NEST_OFF}`} data-testid="site-nested-link" data-href={href}><TeamMark mark={mark} /><T>{name}</T></Dropdown.Item>
           ))}
         </Dropdown.Menu>
       </Dropdown.Popover>
@@ -119,12 +121,13 @@ export function CourtHeader({ bare = false }: { bare?: boolean }) {
               ? <MarkedMenu key={href} label={label} nodes={MARKED[href]} className={cls} align={align} current={here(href, path)} />
               : MENUS[href]
               ? <SectionMenu key={href} label={label} items={MENUS[href]} className={cls} align={align} current={here(href, path)} />
-              : <Link key={href} href={href} aria-current={here(href, path) ? 'page' : undefined} className={cls}>{label}</Link>;
+              : <Link key={href} href={href} aria-current={here(href, path) ? 'page' : undefined} className={cls}><T>{label}</T></Link>;
           })}
         </span>
+        <LangMenu className={'hidden shrink-0 cursor-pointer lg:mr-1 lg:inline-flex ' + `${LINK} ${BIG} ${OFF}`} />
         <Link href="/login" data-testid="site-login" className={(bare ? 'max-md:hidden ' : '') + 'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[0.75rem] bg-sky-950 pr-5 pl-4 text-[0.875rem] font-medium text-white outline-offset-2 outline-sky-950 focus-visible:outline-2 xl:h-13 xl:pr-6 xl:text-[1.0625rem]'}>
           <IconUser className="size-4.5" />
-          Войти
+          <T>Войти</T>
         </Link>
         <PhoneMenu bare={bare} />
       </nav>

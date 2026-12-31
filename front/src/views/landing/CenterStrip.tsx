@@ -8,6 +8,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useSiteText } from '@/shared/i18n/Site';
 
 /** Стрелка поверх полосы — непрозрачная, чтобы пункты под ней не просвечивали. */
 const ARROW = 'absolute top-1/2 hidden size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-(--pv-accent) p-0 text-(--pv-on) hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)] md:flex';
@@ -38,9 +39,10 @@ export function CenterStrip({ label, first, current, testId, children }: {
     };
   }, [current]);
 
+  const tr = useSiteText();
   const go = (by: number) => track.current?.scrollBy({ left: by * track.current.clientWidth * 0.7, behavior: 'smooth' });
   return (
-    <nav aria-label={label} className="flex w-full items-center gap-2" data-testid={testId}>
+    <nav aria-label={tr(label)} className="flex w-full items-center gap-2" data-testid={testId}>
       {first}
       <div className="relative min-w-0">
         <div
@@ -51,12 +53,12 @@ export function CenterStrip({ label, first, current, testId, children }: {
           {children}
         </div>
         {more.left && (
-          <button type="button" onClick={() => go(-1)} aria-label="Раньше" className={`left-0 ${ARROW}`}>
+          <button type="button" onClick={() => go(-1)} aria-label={tr('Раньше')} className={`left-0 ${ARROW}`}>
             <ChevronLeft className="size-4" aria-hidden />
           </button>
         )}
         {more.right && (
-          <button type="button" onClick={() => go(1)} aria-label="Дальше" className={`right-0 ${ARROW}`}>
+          <button type="button" onClick={() => go(1)} aria-label={tr('Дальше')} className={`right-0 ${ARROW}`}>
             <ChevronRight className="size-4" aria-hidden />
           </button>
         )}

@@ -11,7 +11,8 @@
    ✳ 20.12.2026 — новый вид сайта: светлые карточки на песочном, шапка-снимок. ✳ 28.12.2026 (просьба владельца продукта: «по
    образцу») страница новости — как у федерации бадминтона Англии: обложка от края до края, заголовок на ней (`ArticleHead`). */
 
-import { useCallback, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Loading } from '@/shared/ui/Loading';
 
@@ -21,9 +22,11 @@ import { ArticleHero, ArticleShare, COLUMN } from './ArticleHead';
 import { newsDate } from './format';
 import { LeadCard, NewsCardItem, SideCard } from './NewsCards';
 import { INNER } from './court/courtStyles';
+import { useNewsOf } from './useNewsOf';
 import { NewsReader } from './NewsReader';
 import { Comments } from '@/features/site-comments';
 import { TEXT_COLOR_CLASSES } from '@/shared/lib/textColors';
+import { T, useSiteLang } from '@/shared/i18n/Site';
 import { EMPTY } from './landingStyles';
 import { HeroSearch, PageHero, Toolbar } from './PageHero';
 import { HEADING, SiteFrame } from './SiteFrame';
@@ -31,7 +34,7 @@ import { HEADING, SiteFrame } from './SiteFrame';
 /** Лента дочитывается сама ✳ (11.12.2026, просьба владельца продукта: бесконечная прокрутка вместо страниц).
     Метка под лентой попадает в окно (с запасом в экран) — запрашивается следующая порция
     `GET /api/site/news/feed/?q=&page=`; пока идёт запрос — крутилка, всё пришло — метки нет. */
-function useFeed(first: NewsCard[], q: string, count: number) {
+function useFeed(first: NewsCard[], q: string, count: number, lang: string) {
   const [items, setItems] = useState(first);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -45,6 +48,7 @@ function useFeed(first: NewsCard[], q: string, count: number) {
     try {
       const p = new URLSearchParams({ page: String(page.current + 1) });
       if (q) p.set('q', q);
+      if (lang !== 'ru') p.set('lang', lang);
       const r = await fetch(`/api/site/news/feed/?${p}`);
       if (!r.ok) throw new Error(String(r.status));
       const body = (await r.json()) as { results: NewsCard[] };
@@ -57,7 +61,7 @@ function useFeed(first: NewsCard[], q: string, count: number) {
       busy.current = false;
       setLoading(false);
     }
-  }, [q]);
+  }, [q, lang]);
   const observer = useRef<IntersectionObserver | null>(null);
   const sentinel = useCallback(
     (el: HTMLDivElement | null) => {
@@ -75,8 +79,14 @@ function useFeed(first: NewsCard[], q: string, count: number) {
   return { items, loading, failed, sentinel };
 }
 
-export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q: string; count: number }) {
-  const { items, loading, failed, sentinel } = useFeed(first, q, count);
+export function NewsFeedView({ items, q, count }: { items: NewsCard[]; q: string; count: number }) {
+  const feed = useNewsOf({ items, count }, q);
+  // `key` — сменили язык: лента начинается заново.
+  return <Feed key={feed.lang} items={feed.items} q={q} count={feed.count} lang={feed.lang} />;
+}
+
+function Feed({ items: first, q, count, lang }: { items: NewsCard[]; q: string; count: number; lang: string }) {
+  const { items, loading, failed, sentinel } = useFeed(first, q, count, lang);
   // Без поиска — блоками «одна крупная и три рядом» по всей ленте ✳ 17.12.2026 (замечание федерации: «одну большую и
   // рядом мелкие и так же рядом далее», docs/refs/zamechaniya-sayt-2026-12-17.md); крупная — то слева, то справа.
   // С поиском — просто сетка.
@@ -92,7 +102,7 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
       {!items.length && (
         <div className={`${INNER} pt-6`}>
           <p className={EMPTY} data-testid="news-feed-empty">
-            {q ? 'По запросу новостей нет' : 'Новостей пока нет'}
+            <T>{q ? 'По запросу новостей нет' : 'Новостей пока нет'}</T>
           </p>
         </div>
       )}
@@ -140,7 +150,7 @@ export function NewsFeedView({ items: first, q, count }: { items: NewsCard[]; q:
           <div ref={sentinel} className="flex justify-center pt-8" data-testid="news-more">
             {failed ? (
               <span className="text-[0.9375rem] text-neutral-700" data-testid="news-more-failed">
-                Не удалось загрузить
+                <T>Не удалось загрузить</T>
               </span>
             ) : (
               loading && <Loading className="py-0" />
@@ -165,12 +175,22 @@ const PROSE = [
 
 export function NewsArticleView({ article, more }: { article: NewsArticle; more: NewsCard[] }) {
   const href = '/news/' + article.slug;
+  // Сменили язык на самой странице — открывается версия новости на нём, если она есть.
+  const site = useSiteLang();
+  const seen = useRef(site);
+  const router = useRouter();
+  useEffect(() => {
+    if (seen.current === site) return;
+    seen.current = site;
+    const to = article.versions[site === 'kk' ? 'kz' : site];
+    if (to && to !== article.slug) router.replace('/news/' + to);
+  }, [site, article, router]);
   return (
     <SiteFrame testId="site-news-article">
       <article className="text-sky-950">
         <ArticleHero cover={article.cover} title={article.title}>
-          <time dateTime={article.publishedOn} data-testid="news-article-date">{newsDate(article.publishedOn)}</time>
-          {` · ${article.readMin} мин чтения`}
+          <time dateTime={article.publishedOn} data-testid="news-article-date"><T>{newsDate(article.publishedOn)}</T></time>
+          {' · '}<T>{article.readMin} мин чтения</T>
           {article.author ? ' · ' + article.author : ''}
         </ArticleHero>
         <div className={`${COLUMN} pt-4 pb-10 md:pt-5 md:pb-16`}>
@@ -183,7 +203,7 @@ export function NewsArticleView({ article, more }: { article: NewsArticle; more:
       <NewsReader slug={article.slug} />
       {more.length > 0 && (
         <section className={`${INNER} pt-14 md:pt-20`}>
-          <h2 className={`${HEADING} m-0 mb-6 md:mb-9`}>Ещё новости</h2>
+          <h2 className={`${HEADING} m-0 mb-6 md:mb-9`}><T>Ещё новости</T></h2>
           <ul className="m-0 grid list-none gap-x-4 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">{more.map((n) => <NewsCardItem key={n.slug} n={n} />)}</ul>
         </section>
       )}

@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import type { PhotoItem, VideoCard } from '@/server/site/gallery';
 import { hallPhoto } from '@/shared/lib/hallPhoto';
 import { youtubeEmbedUrl, youtubeThumbUrl } from '@/shared/lib/siteMedia';
+import { T } from '@/shared/i18n/Site';
 
 import { newsDate } from './format';
 
@@ -72,7 +73,7 @@ export function PhotoGrid({ photos, title }: { photos: PhotoItem[]; title: strin
                         className="inline-flex h-10 items-center gap-2 rounded-full border border-white/40 px-4 text-sm font-medium text-white hover:bg-white/10"
                         data-testid="lightbox-download"
                       >
-                        <Download className="size-4" aria-hidden /> Скачать
+                        <Download className="size-4" aria-hidden /> <T>Скачать</T>
                       </a>
                     )}
                     <Button isIconOnly variant="ghost" aria-label="Закрыть" className="rounded-full text-white" onPress={() => setOpen(null)} data-testid="lightbox-close">
@@ -140,7 +141,7 @@ export function VideoTile({ video }: { video: VideoCard }) {
             </span>
             {video.isLive && (
               <span className="absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[0.875rem] leading-none font-semibold text-(--pv-on-second)" data-testid="video-live">
-                Трансляция
+                <T>Трансляция</T>
               </span>
             )}
           </button>
@@ -148,7 +149,7 @@ export function VideoTile({ video }: { video: VideoCard }) {
       </div>
       <div className="flex flex-col gap-1.5 pt-4">
         <time dateTime={video.publishedOn} className="text-[0.875rem] text-neutral-700">
-          {newsDate(video.publishedOn)}
+          <T>{newsDate(video.publishedOn)}</T>
         </time>
         <p className="m-0 text-[1.25rem] leading-[1.2] font-medium tracking-[-0.035em] text-sky-950 md:text-[1.375rem]" data-testid="video-card-title">
           {video.title}

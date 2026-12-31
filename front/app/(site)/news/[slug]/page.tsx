@@ -20,5 +20,5 @@ export default async function NewsArticlePage({ params }: Props) {
   const slug = decodeURIComponent((await params).slug);
   const article = await newsArticle(db(), slug);
   if (!article) notFound();
-  return <NewsArticleView article={article} more={await moreNews(db(), slug)} />;
+  return <NewsArticleView article={article} more={await moreNews(db(), slug, 3, article.lang)} />;
 }

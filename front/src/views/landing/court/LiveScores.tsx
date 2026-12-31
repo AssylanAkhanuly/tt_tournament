@@ -7,6 +7,7 @@ import Link from 'next/link';
 
 import type { LandingMatch, MatchSide } from '@/server/site/landing';
 import { placeholderFigure } from '@/shared/lib/figure';
+import { T } from '@/shared/i18n/Site';
 
 import { Head } from './courtKit';
 import { HEAD_LINK, INNER } from './courtStyles';
@@ -35,7 +36,7 @@ export function LiveScores({ matches }: { matches: LandingMatch[] }) {
   if (!live.length) return null;
   return (
     <section className={`${INNER} pt-16 md:pt-28`} data-testid="site-live">
-      <Head title="Live"><Link href={`/competitions/${live[0].tournamentId}`} className={HEAD_LINK}>Все матчи</Link></Head>
+      <Head title="Live"><Link href={`/competitions/${live[0].tournamentId}`} className={HEAD_LINK}><T>Все матчи</T></Link></Head>
       <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {live.map((m) => (
           <li key={m.key} className="flex">
@@ -44,7 +45,7 @@ export function LiveScores({ matches }: { matches: LandingMatch[] }) {
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-qtt-coral px-2.5 py-1 font-semibold text-sky-950">
                   <span className="size-1.5 animate-pulse rounded-full bg-sky-950" aria-hidden /> LIVE
                 </span>
-                <span className="truncate text-neutral-600">{[m.table && `Стол ${m.table}`, m.label].filter(Boolean).join(' · ')}</span>
+                <span className="truncate text-neutral-600"><T>{[m.table && `Стол ${m.table}`, m.label].filter(Boolean).join(' · ')}</T></span>
               </span>
               <span className="flex flex-col gap-3">
                 <Side p={m.player1} score={m.score1} lead={(m.score1 ?? 0) >= (m.score2 ?? 0)} />

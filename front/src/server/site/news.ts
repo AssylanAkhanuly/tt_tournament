@@ -263,7 +263,14 @@ export async function adminNews(x: Exec, query: AdminNewsQuery) {
 export const NEWS_PAGE_SIZE = 12;
 
 export type NewsCard = { slug: string; title: string; lead: string; cover: string | null; publishedOn: string; readMin: number };
-export type NewsArticle = NewsCard & { id: string; body: string; author: string | null };
+export type NewsArticle = NewsCard & {
+  id: string;
+  body: string;
+  author: string | null;
+  lang: string;
+  /** Опубликованные версии новости: язык → адрес. */
+  versions: Record<string, string>;
+};
 
 const READ_WPM = 180;
 const readMin = (body: string) => Math.max(1, Math.round(htmlToText(body).split(/\s+/).filter(Boolean).length / READ_WPM));
@@ -271,8 +278,7 @@ const readMin = (body: string) => Math.max(1, Math.round(htmlToText(body).split(
 const card = (n: NewsRow): NewsCard => ({ slug: n.slug, title: n.title, lead: n.lead || excerpt(n.body), cover: coverUrl(n.cover), publishedOn: n.publishedOn, readMin: readMin(n.body) });
 
 /** Лента сайта: только опубликованные и только на языке сайта, по дате публикации, новые первыми; поиск —
- *  по заголовку. Сайт пока только русский (SITE.md «Языки»), поэтому казахские новости старого сайта
- *  перенесены, но в ленту не выходят — их место в будущей версии `/kz/`. */
+ *  по заголовку. ✳ 31.12.2026 — и казахские (`lang=kz`): сайт на казахском показывает их ленту (SITE.md «Языки»). */
 export async function newsFeed(x: Exec, query: { q?: string; page: number; pageSize: number; lang?: string }) {
   const where: SQL[] = [eq(siteNews.isPublished, true), eq(siteNews.lang, query.lang ?? 'ru')];
   const q = (query.q ?? '').trim();
@@ -287,7 +293,7 @@ export async function newsFeed(x: Exec, query: { q?: string; page: number; pageS
 export async function newsArticle(x: Exec, slug: string): Promise<NewsArticle | null> {
   const [n] = await x.select().from(siteNews).where(and(eq(siteNews.slug, slug), eq(siteNews.isPublished, true)));
   // Анонс — только свой: начало текста под заголовком повторило бы первый абзац.
-  return n ? { ...card(n), id: n.id, lead: n.lead, body: n.body, author: n.authorName || null } : null;
+  return n ? { ...card(n), id: n.id, lead: n.lead, body: n.body, author: n.authorName || null, lang: n.lang, versions: Object.fromEntries((await versionsOf(x, n)).filter((v) => v.isPublished).map((v) => [v.lang, v.slug])) } : null;
 }
 
 /** Соседние новости под статьёй — последние опубликованные, кроме этой. */

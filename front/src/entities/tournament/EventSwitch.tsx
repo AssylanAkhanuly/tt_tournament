@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { eventLabel, eventParts, type EventKind } from '@/shared/lib/events';
 import { useNarrow } from '@/shared/kit/app';
 import { MenuSheet } from '@/shared/ui/MenuSheet';
+import { T } from '@/shared/i18n/Site';
 
 import { eventThumb } from './EventPicker';
 
@@ -54,8 +55,8 @@ export function EventSwitch({ t, size = 'md', onAdd }: { t: Switchable | null | 
     <>
       <Photo e={now} className={look.photo} />
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className={'truncate font-semibold ' + look.name}>{name}</span>
-        {sex && <span className={'block truncate text-neutral-600 first-letter:uppercase ' + look.sex}>{sex}</span>}
+        <span className={'truncate font-semibold ' + look.name}><T>{name}</T></span>
+        {sex && <span className={'block truncate text-neutral-600 first-letter:uppercase ' + look.sex}><T>{sex}</T></span>}
       </span>
       <ChevronDown size={look.chevron} className="ml-1 shrink-0" />
     </>

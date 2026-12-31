@@ -9,6 +9,7 @@
 
 import type { CalendarItem } from '@/server/site/calendarModel';
 import type { Division } from '@/shared/lib/divisions';
+import { T } from '@/shared/i18n/Site';
 
 import { CalendarGrid, type GridItem } from './CalendarGrid';
 import { CalendarFilter } from './CalendarMonths';
@@ -53,16 +54,16 @@ export function CalendarPageView({ month, gridMonth, items, gridItems, months, r
       </Toolbar>
       <div className={`${INNER} grid grid-cols-[minmax(0,1fr)] gap-8 pt-9 md:pt-14 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12`}>
         <div className="min-w-0">
-          <h2 className={`${HEADING} m-0`} data-testid="calendar-heading">{month ? monthLabel(month) : 'Предстоящие'}</h2>
+          <h2 className={`${HEADING} m-0`} data-testid="calendar-heading"><T>{month ? monthLabel(month) : 'Предстоящие'}</T></h2>
           {groups.length ? (
             groups.map(([ym, rows]) => (
               <section key={ym || 'list'} className="mt-6 first-of-type:mt-5 md:mt-9 md:first-of-type:mt-7" data-testid="calendar-group" data-month={ym || month}>
-                {!month && <h3 className={`${SUBHEADING} m-0 mb-4`}>{ym ? monthLabel(ym) : 'Дата уточняется'}</h3>}
+                {!month && <h3 className={`${SUBHEADING} m-0 mb-4`}><T>{ym ? monthLabel(ym) : 'Дата уточняется'}</T></h3>}
                 <ul className="m-0 flex list-none flex-col gap-3 p-0">{rows.map((i) => <EventRow key={i.key} item={i} />)}</ul>
               </section>
             ))
           ) : (
-            <p className={`${EMPTY} mt-6`} data-testid="calendar-empty">Событий нет</p>
+            <p className={`${EMPTY} mt-6`} data-testid="calendar-empty"><T>Событий нет</T></p>
           )}
         </div>
         <aside className="hidden lg:block">
@@ -86,8 +87,8 @@ function EventRow({ item }: { item: CalendarItem }) {
         <span className="max-md:col-start-1 max-md:row-start-1"><When from={item.startsOn} to={item.endsOn} small /></span>
         <span className="flex min-w-0 flex-col items-start gap-1.5 max-md:col-span-2 max-md:row-start-2">
           <span className={`${FACE} pb-0.5 text-[1.25rem] leading-[1.18] break-words md:text-[1.4375rem]`} data-testid="calendar-title">{item.title}</span>
-          <span className="sr-only" data-testid="calendar-dates">{dateRange(item.startsOn, item.endsOn)}</span>
-          <span className="text-[0.9375rem] opacity-80" data-testid="calendar-category" data-category={item.category}>{noteOf(item)}</span>
+          <span className="sr-only" data-testid="calendar-dates"><T>{dateRange(item.startsOn, item.endsOn)}</T></span>
+          <span className="text-[0.9375rem] opacity-80" data-testid="calendar-category" data-category={item.category}><T>{noteOf(item)}</T></span>
         </span>
         <span className="relative flex items-center justify-end max-md:col-start-2 max-md:row-start-1 md:h-28 md:overflow-hidden md:rounded-[1rem]">
           <span className="absolute inset-0 hidden md:block"><ItemPhoto item={item} /></span>

@@ -5,6 +5,7 @@
 import Link from 'next/link';
 
 import { DIVISION_SPORT, DIVISIONS, type Division } from '@/shared/lib/divisions';
+import { T } from '@/shared/i18n/Site';
 
 import { INNER } from './court/courtStyles';
 
@@ -22,7 +23,7 @@ export function DivisionTabs({ current, href }: { current: Division; href: (d: D
             data-testid="division-tab"
             data-division={d}
           >
-            {DIVISION_SPORT[d]}
+            <T>{DIVISION_SPORT[d]}</T>
           </Link>
         ))}
       </nav>

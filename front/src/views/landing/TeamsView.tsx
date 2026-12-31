@@ -9,6 +9,7 @@
 import { db } from '@/server/db/client';
 import { nationalTeams, TEAM_KEYS, type Team, type TeamKey } from '@/server/site/teams';
 import { DIVISION_SPORT, type Division } from '@/shared/lib/divisions';
+import { T } from '@/shared/i18n/Site';
 
 import { INNER } from './court/courtStyles';
 import { EMPTY } from './landingStyles';
@@ -41,7 +42,7 @@ export function TeamsView({ team, q }: { team: Team; q: string }) {
     <SiteFrame testId="site-teams">
       {/* ✳ 25.12.2026 (просьба владельца продукта) вкладки «Национальная · Пара · Сурдо» и «Основная · Юношеская · Кадетская» на снимке
           сняты: команду выбирают в меню «Спортсмены» шапки, ✳ 28.12.2026 возраст — в «Фильтре» под снимком, выбранный — под заголовком. */}
-      <PageHero title={DIVISION_SPORT[team.division]} note={age && <span data-testid="team-age">{AGES.options.find(([v]) => v === age)?.[1]}</span>} />
+      <PageHero title={DIVISION_SPORT[team.division]} note={age && <span data-testid="team-age"><T>{AGES.options.find(([v]) => v === age)?.[1]}</T></span>} />
       <Toolbar>
         <HeroSearch action={base} q={q} placeholder="Поиск по имени" testId="team-search" submitTestId="team-search-submit" keep={{ team: age }} />
         <SiteFilterMenu groups={[AGES]} base={base} params={{ team: age, q: q || undefined }} testId="team-filter" />
@@ -49,12 +50,12 @@ export function TeamsView({ team, q }: { team: Team; q: string }) {
       <div className={`${INNER} flex flex-col gap-14 pt-9 md:gap-20 md:pt-14`} data-testid="team" data-team={team.key} data-division={team.division}>
         {sections.map((s) => (
           <section key={s.testId} aria-label={s.title} data-testid={s.testId}>
-            <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}>{s.title}</h2>
+            <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}><T>{s.title}</T></h2>
             <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 md:grid-cols-3 md:gap-x-4 md:gap-y-9 lg:grid-cols-4">{s.people.map((p) => <PersonCard key={p.id} p={p} tone={s.tone} testId={s.item} />)}</ul>
           </section>
         ))}
-        {q ? !sections.length && <p className={EMPTY} data-testid="team-empty">Ничего не найдено</p>
-          : !team.men.length && !team.women.length && <p className={EMPTY} data-testid="team-empty">Состав не объявлен</p>}
+        {q ? !sections.length && <p className={EMPTY} data-testid="team-empty"><T>Ничего не найдено</T></p>
+          : !team.men.length && !team.women.length && <p className={EMPTY} data-testid="team-empty"><T>Состав не объявлен</T></p>}
       </div>
     </SiteFrame>
   );

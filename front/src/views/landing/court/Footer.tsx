@@ -4,6 +4,7 @@
 import Link from 'next/link';
 
 import type { SiteSettings } from '@/server/site/settings';
+import { T } from '@/shared/i18n/Site';
 
 import { SOCIAL_LABEL, SocialIcon, socialsOf } from '../social';
 import { LOGO } from './parts';
@@ -24,25 +25,25 @@ export function Footer({ settings }: { settings: SiteSettings }) {
         <div className="flex flex-col justify-between gap-12">
           {/* eslint-disable-next-line @next/next/no-img-element -- знак из кита */}
           <img src={LOGO} alt="QAZ TABLE TENNIS" className="h-14 w-fit" />
-          <p className="m-0 max-w-sm text-[1.5rem] leading-[1.3] font-medium tracking-[-0.03em] text-balance text-sky-950" data-testid="footer-name">Федерация настольного тенниса Республики Казахстан</p>
+          <p className="m-0 max-w-sm text-[1.5rem] leading-[1.3] font-medium tracking-[-0.03em] text-balance text-sky-950" data-testid="footer-name"><T>Федерация настольного тенниса Республики Казахстан</T></p>
         </div>
-        <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}>Спорт</span>{SPORT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
-        <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}>Федерация</span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950">{l}</Link>)}</nav>
+        <nav aria-label="Спорт" className={list}><span className={FOOT_TITLE}><T>Спорт</T></span>{SPORT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950"><T>{l}</T></Link>)}</nav>
+        <nav aria-label="Федерация" className={list}><span className={FOOT_TITLE}><T>Федерация</T></span>{ABOUT.map(([h, l]) => <Link key={h} href={h} className="hover:text-sky-950"><T>{l}</T></Link>)}</nav>
         <div className={list}>
-          <span className={FOOT_TITLE}>Контакты</span>
+          <span className={FOOT_TITLE}><T>Контакты</T></span>
           {address && <span>{address}</span>}
           {phones.map((p) => <a key={p} href={`tel:${p.replace(/[^+\d]/g, '')}`}>{p}</a>)}
           {email && <a href={`mailto:${email}`}>{email}</a>}
-          <Link href="/contacts" className="mt-3 flex h-12 w-fit items-center rounded-full bg-(--pv-accent) text-(--pv-on) px-6 font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)]">Написать</Link>
+          <Link href="/contacts" className="mt-3 flex h-12 w-fit items-center rounded-full bg-(--pv-accent) text-(--pv-on) px-6 font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--pv-accent)_84%,black)]"><T>Написать</T></Link>
         </div>
       </div>
       {/* Соцсети — значками в нижней строке ✳ 20.12.2026 (просьба владельца продукта). */}
       <div className="mt-10 flex flex-col items-center gap-5 border-t border-sky-950/12 pt-6 text-center text-[0.8125rem] text-neutral-600 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:text-left">
-        <span className="max-lg:order-last">© {new Date().getFullYear()} Федерация настольного тенниса Республики Казахстан</span>
+        <span className="max-lg:order-last">© {new Date().getFullYear()} <T>Федерация настольного тенниса Республики Казахстан</T></span>
         <span className="flex gap-1 max-lg:order-first" data-testid="footer-social">
           {links.map((k) => <a key={k} href={settings.social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL_LABEL[k]} title={SOCIAL_LABEL[k]} className="flex size-11 items-center justify-center rounded-full text-sky-950 outline-sky-950 transition-colors hover:text-(--pv-hover) focus-visible:outline-2"><SocialIcon name={k} className="size-7" /></a>)}
         </span>
-        <Link href="/privacy" className="hover:text-sky-950 lg:justify-self-end">Политика конфиденциальности</Link>
+        <Link href="/privacy" className="hover:text-sky-950 lg:justify-self-end"><T>Политика конфиденциальности</T></Link>
       </div>
     </footer>
   );

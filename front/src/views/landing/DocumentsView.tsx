@@ -16,6 +16,7 @@ import type { DocumentItem, DocumentsPage } from '@/server/site/documents';
 import { DIVISION_LABEL, type Division } from '@/shared/lib/divisions';
 import { DOCUMENT_CATEGORY_LABEL, documentsHref, type DocumentCategory } from '@/shared/lib/siteMedia';
 import { FileBadge, fileLabel, FolderBody, type DocumentFolder, type FolderCard } from '@/shared/ui/DocumentParts';
+import { T } from '@/shared/i18n/Site';
 
 import { hrefWith } from './calendarParts';
 import { CenterStrip } from './CenterStrip';
@@ -68,18 +69,18 @@ function DocumentRow({ d }: { d: DocumentItem }) {
             )}
           </p>
           <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem] text-neutral-700" data-testid="doc-item-meta">
-            <span className={`rounded-[0.5rem] px-2 py-0.5 text-[0.75rem] font-semibold ${DIVISION_BADGE[d.division]}`} data-testid="doc-item-division">{DIVISION_LABEL[d.division]}</span>
-            {DOCUMENT_CATEGORY_LABEL[d.category]}
+            <span className={`rounded-[0.5rem] px-2 py-0.5 text-[0.75rem] font-semibold ${DIVISION_BADGE[d.division]}`} data-testid="doc-item-division"><T>{DIVISION_LABEL[d.division]}</T></span>
+            <T>{DOCUMENT_CATEGORY_LABEL[d.category]}</T>
             <span className="md:hidden">
               {' · '}
-              {newsDate(d.publishedOn)}
+              <T>{newsDate(d.publishedOn)}</T>
               {file && ' · ' + file}
             </span>
           </p>
           {d.versions.length > 0 && (
             <details className="group mt-2 text-[0.8125rem]" data-testid="doc-item-history">
               <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium [&::-webkit-details-marker]:hidden">
-                Прежние версии · {d.versions.length}
+                <T>Прежние версии · {d.versions.length}</T>
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
               </summary>
               <ul className="m-0 mt-2 list-none border-l-2 border-sky-950/20 p-0 pl-3">
@@ -92,7 +93,7 @@ function DocumentRow({ d }: { d: DocumentItem }) {
                     ) : (
                       <span>{v.fileName}</span>
                     )}
-                    <span className="tabular-nums">до {newsDate(v.replacedAt.slice(0, 10))}</span>
+                    <span className="tabular-nums"><T>{newsDate(v.replacedAt.slice(0, 10))}</T></span>
                   </li>
                 ))}
               </ul>
@@ -102,7 +103,7 @@ function DocumentRow({ d }: { d: DocumentItem }) {
       </div>
       <span className="hidden text-[0.9375rem] text-neutral-700 tabular-nums md:block">{file}</span>
       <time dateTime={d.publishedOn} className="hidden text-[0.9375rem] text-neutral-700 md:block">
-        {newsDate(d.publishedOn)}
+        <T>{newsDate(d.publishedOn)}</T>
       </time>
       {d.url && (
         <a
@@ -160,13 +161,13 @@ export function DocumentsView({ page, filter }: { page: DocumentsPage; filter: D
           </CenterStrip>
         )}
         <section>
-          <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}>{filter.category ? DOCUMENT_CATEGORY_LABEL[filter.category] : 'Все документы'}</h2>
+          <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}><T>{filter.category ? DOCUMENT_CATEGORY_LABEL[filter.category] : 'Все документы'}</T></h2>
           {page.documents.length ? (
             <ul className="m-0 list-none overflow-hidden rounded-[1.5rem] bg-white p-0 text-sky-950 [&>li:first-child]:border-t-0" data-testid="docs-list">
               {page.documents.map((d) => <DocumentRow key={d.id} d={d} />)}
             </ul>
           ) : (
-            <p className={EMPTY} data-testid="docs-empty">{filtered ? 'По отбору документов нет' : 'Документов пока нет'}</p>
+            <p className={EMPTY} data-testid="docs-empty"><T>{filtered ? 'По отбору документов нет' : 'Документов пока нет'}</T></p>
           )}
         </section>
       </div>

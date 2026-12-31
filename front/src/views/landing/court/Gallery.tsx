@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { Head } from './courtKit';
 import { FILL, HEAD_LINK, INNER, WIDE } from './courtStyles';
 import type { DesignProps } from './parts';
+import { T } from '@/shared/i18n/Site';
 
 type Album = DesignProps['data']['media']['albums'][number];
 
@@ -159,7 +160,7 @@ export function Gallery({ data }: DesignProps) {
   };
   return (
     <section className="pt-16 md:pt-28" data-testid="preview-gallery">
-      <div className={INNER}><Head title="Галерея"><Link href="/gallery" className={HEAD_LINK}>Все альбомы</Link></Head></div>
+      <div className={INNER}><Head title="Галерея"><Link href="/gallery" className={HEAD_LINK}><T>Все альбомы</T></Link></Head></div>
       <div
         ref={box}
         {...handlers}

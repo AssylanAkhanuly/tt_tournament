@@ -8,6 +8,7 @@
 import { hallPhoto } from '@/shared/lib/hallPhoto';
 import type { CalendarItem } from '@/server/site/calendarModel';
 import { DIVISION_SPORT, isDivision } from '@/shared/lib/divisions';
+import { T } from '@/shared/i18n/Site';
 
 import { CalendarFilter } from './CalendarMonths';
 import { byMonth, monthLabel, noteOf, type Params } from './calendarParts';
@@ -30,7 +31,7 @@ export function CompetitionsListView({ items, params, month: picked, regions }: 
   const filtered = Object.values(params).some(Boolean);
   return (
     <SiteFrame testId="site-competitions-list">
-      <PageHero title="Соревнования" note={isDivision(params.division) ? <span data-testid="competitions-team">{DIVISION_SPORT[params.division]}</span> : undefined} />
+      <PageHero title="Соревнования" note={isDivision(params.division) ? <span data-testid="competitions-team"><T>{DIVISION_SPORT[params.division]}</T></span> : undefined} />
       <Toolbar>
         <HeroSearch action={BASE} q={params.q ?? ''} placeholder="Название соревнования" testId="competitions-search" keep={{ ...params, q: undefined, page: undefined, month }} />
         <CalendarFilter
@@ -48,7 +49,7 @@ export function CompetitionsListView({ items, params, month: picked, regions }: 
           <div className="flex flex-col gap-14 pt-9 md:gap-20 md:pt-14">
             {months.map(([ym, rows]) => (
               <section key={ym || 'none'} data-testid="competitions-month" data-month={ym}>
-                <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}>{ym ? monthLabel(ym) : 'Дата уточняется'}</h2>
+                <h2 className={`${HEADING} m-0 mb-5 md:mb-8`}><T>{ym ? monthLabel(ym) : 'Дата уточняется'}</T></h2>
                 <ul className="m-0 grid list-none gap-x-4 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-4">
                   {rows.map((i) => (
                     <li key={i.key}>
@@ -60,7 +61,7 @@ export function CompetitionsListView({ items, params, month: picked, regions }: 
             ))}
           </div>
         ) : (
-          <p className={`${EMPTY} mt-6`} data-testid="competitions-empty">{filtered ? 'По отбору соревнований нет' : 'Соревнований нет'}</p>
+          <p className={`${EMPTY} mt-6`} data-testid="competitions-empty"><T>{filtered ? 'По отбору соревнований нет' : 'Соревнований нет'}</T></p>
         )}
       </div>
     </SiteFrame>

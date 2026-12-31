@@ -7,18 +7,19 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { dateTile } from '../format';
+import { T } from '@/shared/i18n/Site';
 
 export type EventState = 'upcoming' | 'live' | 'finished' | 'cancelled';
 
 /** Дата крупно: «19–20 дек», «30 янв – 2 февр». */
 export function When({ from, to, small = false }: { from: string | null; to: string | null; small?: boolean }) {
   const [a, b] = [dateTile(from), dateTile(to)];
-  if (!a) return <span className="text-[1rem]">Дата уточняется</span>;
+  if (!a) return <span className="text-[1rem]"><T>Дата уточняется</T></span>;
   const range = b && to !== from;
   return (
     <span className="flex items-baseline gap-1.5 whitespace-nowrap">
       <span className={`leading-none font-medium tracking-[-0.06em] tabular-nums ${small ? 'text-[2.125rem] md:text-[2.375rem]' : 'text-[2.75rem] xl:text-[3.375rem]'}`}>{a.day}{range && `–${b.day}`}</span>
-      <span className="text-[1rem]">{range && b.month !== a.month ? `${a.month} – ${b.month}` : a.month}</span>
+      <span className="text-[1rem]"><T>{range && b.month !== a.month ? `${a.month} – ${b.month}` : a.month}</T></span>
     </span>
   );
 }
@@ -43,12 +44,12 @@ export function EventBadge({ state, startsAt = null, className = '' }: { state: 
     };
   }, [counting]);
   if (state !== 'upcoming')
-    return <span className={`${BADGE} ${className} ${state === 'live' ? 'bg-(--pv-second) text-(--pv-on-second)' : state === 'cancelled' ? 'bg-qtt-coral text-sky-950' : 'bg-white text-sky-950'}`} data-testid={state === 'cancelled' ? 'calendar-cancelled' : 'calendar-status'} data-status={state}>{LABEL[state]}</span>;
+    return <span className={`${BADGE} ${className} ${state === 'live' ? 'bg-(--pv-second) text-(--pv-on-second)' : state === 'cancelled' ? 'bg-qtt-coral text-sky-950' : 'bg-white text-sky-950'}`} data-testid={state === 'cancelled' ? 'calendar-cancelled' : 'calendar-status'} data-status={state}><T>{LABEL[state]}</T></span>;
   const left = startsAt && now !== null ? new Date(startsAt).getTime() - now : 0;
   if (left <= 0) return null;
   const m = Math.ceil(left / MIN);
   const [d, h] = [Math.floor(m / 1440), Math.floor((m % 1440) / 60)];
-  return <span className={`${BADGE} ${className} bg-white text-sky-950`} data-testid="event-countdown">{d ? `Через ${d} д ${h} ч` : `Через ${h} ч ${m % 60} мин`}</span>;
+  return <span className={`${BADGE} ${className} bg-white text-sky-950`} data-testid="event-countdown"><T>{d ? `Через ${d} д ${h} ч` : `Через ${h} ч ${m % 60} мин`}</T></span>;
 }
 
 export function EventCard({ href, title, note, from, to, startsAt, photo, state, testId, category, compact = false }: {

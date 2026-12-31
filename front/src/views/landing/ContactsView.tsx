@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 
 import { FeedbackForm } from '@/features/site-feedback/FeedbackForm';
 import type { SiteSettings } from '@/server/site/settings';
+import { T } from '@/shared/i18n/Site';
 
 import { INNER } from './court/courtStyles';
 import { CARD, FACE } from './landingStyles';
@@ -26,7 +27,7 @@ const LINKED = 'w-fit decoration-1 underline-offset-4 outline-offset-4 outline-c
 function Row({ label, children, testId }: { label: string; children: ReactNode; testId: string }) {
   return (
     <div className="flex flex-col gap-1.5 border-t border-current/25 py-5 first:border-t-0 first:pt-0" data-testid={testId}>
-      <span className="text-[0.9375rem] opacity-85">{label}</span>
+      <span className="text-[0.9375rem] opacity-85"><T>{label}</T></span>
       <div className={`flex flex-col ${VALUE}`}>{children}</div>
     </div>
   );
@@ -51,7 +52,7 @@ export function ContactsView({ settings }: { settings: SiteSettings }) {
                 {contacts.address && <Row label="Адрес" testId="contacts-address"><span>{contacts.address}</span></Row>}
               </div>
             ) : (
-              <p className="m-0" data-testid="contacts-empty">Контакты не указаны</p>
+              <p className="m-0" data-testid="contacts-empty"><T>Контакты не указаны</T></p>
             )}
             {keys.length > 0 && (
               <ul className="m-0 -ml-2.5 flex list-none flex-wrap p-0" data-testid="contacts-social">
@@ -64,7 +65,7 @@ export function ContactsView({ settings }: { settings: SiteSettings }) {
             )}
           </section>
           <section id="feedback" className={`${CARD} flex min-w-0 scroll-mt-28 flex-col gap-6 p-6 md:p-9`} aria-labelledby="feedback-title">
-            <h2 id="feedback-title" className={`${HEADING} m-0`}>Написать нам</h2>
+            <h2 id="feedback-title" className={`${HEADING} m-0`}><T>Написать нам</T></h2>
             <FeedbackForm />
           </section>
         </div>

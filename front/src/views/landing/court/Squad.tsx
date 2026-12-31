@@ -10,6 +10,7 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
 
 import type { LandingAthlete } from '@/server/site/landing';
+import { T } from '@/shared/i18n/Site';
 
 import { PersonCard } from '../PersonCard';
 import type { Person } from '../teamPeople';
@@ -28,7 +29,7 @@ export function Squad({ athletes }: { athletes: LandingAthlete[] }) {
   const people = mixed(shown.filter((a) => a.sex !== 'f'), shown.filter((a) => a.sex === 'f'));
   return (
     <section className={`${INNER} pt-14 md:pt-24`} data-testid="site-squad">
-      <Head title="Сборная"><Link href="/teams" className={HEAD_LINK}>Весь состав</Link></Head>
+      <Head title="Сборная"><Link href="/teams" className={HEAD_LINK}><T>Весь состав</T></Link></Head>
       <Swiper modules={[A11y, Keyboard]} slidesPerView="auto" spaceBetween={16} keyboard={{ enabled: true, onlyInViewport: true }} a11y={{ slideLabelMessage: '' }} grabCursor>
         {people.map((a) => (
           <SwiperSlide key={a.id} className="!w-[62vw] !max-w-[17.5rem]">

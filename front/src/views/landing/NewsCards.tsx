@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import type { NewsCard } from '@/server/site/news';
+import { T } from '@/shared/i18n/Site';
 
 import { Cover } from './court/Cover';
 import { coverOf } from './court/parts';
@@ -11,7 +12,7 @@ import { FACE, FOCUS } from './landingStyles';
    дата, заголовок и анонс; рядом с ней три строки со снимком; обычная — снимок и текст под ним. Текста поверх обложек нет:
    обложки часто афиши, и афиша видна целиком (`Cover`). */
 
-const When = ({ iso }: { iso: string }) => <time dateTime={iso} className="text-[0.875rem] opacity-80">{newsDate(iso)}</time>;
+const When = ({ iso }: { iso: string }) => <time dateTime={iso} className="text-[0.875rem] opacity-80"><T>{newsDate(iso)}</T></time>;
 const HOVER = 'decoration-1 underline-offset-4 group-hover:underline';
 
 export function NewsCardItem({ n }: { n: NewsCard }) {

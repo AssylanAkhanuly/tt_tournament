@@ -12,6 +12,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { SiteSearch } from '@/shared/ui/siteField';
+import { T } from '@/shared/i18n/Site';
 
 import { FILL, INNER } from './court/courtStyles';
 
@@ -62,8 +63,8 @@ export function PageHero({ title, kicker, note, photo, soft = false, long = fals
         <div className="flex flex-col gap-6 px-5 pt-10 pb-6 md:px-10 md:pt-12 md:pb-9 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="flex min-w-0 flex-col items-start gap-3">
             {kicker}
-            <h1 className={`m-0 font-medium text-balance break-words ${long ? 'max-w-[60rem] text-[1.75rem] leading-[1.1] tracking-[-0.04em] md:text-[2.75rem]' : 'text-[2.375rem] leading-[1.04] tracking-[-0.05em] md:text-[4rem]'}`} data-testid="site-page-title">{title}</h1>
-            {note && <div className="text-[1rem] md:text-[1.125rem]">{note}</div>}
+            <h1 className={`m-0 font-medium text-balance break-words ${long ? 'max-w-[60rem] text-[1.75rem] leading-[1.1] tracking-[-0.04em] md:text-[2.75rem]' : 'text-[2.375rem] leading-[1.04] tracking-[-0.05em] md:text-[4rem]'}`} data-testid="site-page-title"><T>{title}</T></h1>
+            {note && <div className="text-[1rem] md:text-[1.125rem]"><T>{note}</T></div>}
           </div>
           {children}
         </div>
@@ -74,7 +75,7 @@ export function PageHero({ title, kicker, note, photo, soft = false, long = fals
 
 /** Строка «назад» над заголовком. */
 export function BackLink({ href, children, testId }: { href: string; children: ReactNode; testId?: string }) {
-  return <Link href={href} className="inline-flex h-9 w-fit items-center rounded-full border border-white/70 bg-white/10 px-4 text-[0.875rem] font-medium text-white outline-offset-2 outline-white backdrop-blur-sm transition-colors hover:bg-white hover:text-sky-950 focus-visible:outline-2" data-testid={testId}>{children}</Link>;
+  return <Link href={href} className="inline-flex h-9 w-fit items-center rounded-full border border-white/70 bg-white/10 px-4 text-[0.875rem] font-medium text-white outline-offset-2 outline-white backdrop-blur-sm transition-colors hover:bg-white hover:text-sky-950 focus-visible:outline-2" data-testid={testId}><T>{children}</T></Link>;
 }
 
 /** Полоса поиска и отбора под снимком. */

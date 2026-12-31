@@ -10,6 +10,7 @@
 import Link from 'next/link';
 
 import type { AlbumCard, AlbumPage, VideoCard } from '@/server/site/gallery';
+import { T } from '@/shared/i18n/Site';
 
 import { newsDate } from './format';
 import { PhotoGrid, VideoTile } from './GalleryClient';
@@ -28,7 +29,7 @@ function AlbumTile({ a }: { a: AlbumCard }) {
           {a.cover && <img src={a.cover} alt="" loading="lazy" className={`${FILL} object-[50%_35%] transition-transform duration-500 group-hover:scale-[1.03]`} />}
         </span>
         <span className="flex flex-col gap-1.5">
-          <span className="text-[0.875rem] text-neutral-700"><time dateTime={a.eventOn}>{newsDate(a.eventOn)}</time> · {a.photos} фото</span>
+          <span className="text-[0.875rem] text-neutral-700"><time dateTime={a.eventOn}><T>{newsDate(a.eventOn)}</T></time> · <T>{a.photos} фото</T></span>
           <span className={`${FACE} line-clamp-3 pb-0.5 text-[1.25rem] leading-[1.2] decoration-1 underline-offset-4 group-hover:underline md:text-[1.375rem]`} data-testid="album-card-title">{a.title}</span>
         </span>
       </Link>
@@ -55,17 +56,17 @@ export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: n
                 <nav aria-label="Страницы" className="mt-12 flex items-center justify-center gap-5 text-[1rem]" data-testid="gallery-pages">
                   {props.page > 1 ? (
                     <Link href={pageHref(props.page - 1)} className={LIGHT_BUTTON} data-testid="gallery-prev">
-                      Новее
+                      <T>Новее</T>
                     </Link>
                   ) : (
                     <span className="w-24" />
                   )}
                   <span className="tabular-nums">
-                    {props.page} из {props.pages}
+                    <T>{props.page} из {props.pages}</T>
                   </span>
                   {props.page < props.pages ? (
                     <Link href={pageHref(props.page + 1)} className={LIGHT_BUTTON} data-testid="gallery-next">
-                      Старее
+                      <T>Старее</T>
                     </Link>
                   ) : (
                     <span className="w-24" />
@@ -75,7 +76,7 @@ export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: n
             </>
           ) : (
             <p className={EMPTY} data-testid="gallery-empty">
-              Альбомов пока нет
+              <T>Альбомов пока нет</T>
             </p>
           )
         ) : props.videos.length ? (
@@ -86,7 +87,7 @@ export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: n
           </ul>
         ) : (
           <p className={EMPTY} data-testid="gallery-empty">
-            Видео пока нет
+            <T>Видео пока нет</T>
           </p>
         )}
       </div>
@@ -97,9 +98,9 @@ export function GalleryView(props: { view: 'photo'; albums: AlbumCard[]; page: n
 export function AlbumView({ album }: { album: AlbumPage }) {
   const note = (
     <span className="flex flex-wrap gap-x-2">
-      <time dateTime={album.eventOn} data-testid="album-date">{newsDate(album.eventOn)}</time>
+      <time dateTime={album.eventOn} data-testid="album-date"><T>{newsDate(album.eventOn)}</T></time>
       <span aria-hidden>·</span>
-      <span data-testid="album-count">{album.items.length} фото</span>
+      <span data-testid="album-count"><T>{album.items.length} фото</T></span>
       {album.tournament && (
         <>
           <span aria-hidden>·</span>
@@ -110,7 +111,7 @@ export function AlbumView({ album }: { album: AlbumPage }) {
   );
   return (
     <SiteFrame testId="site-album">
-      <PageHero title={album.title} note={note} kicker={<BackLink href="/gallery">Все альбомы</BackLink>} photo={album.items[0]?.url} long />
+      <PageHero title={album.title} note={note} kicker={<BackLink href="/gallery"><T>Все альбомы</T></BackLink>} photo={album.items[0]?.url} long />
       {album.description && <p className={`${INNER} m-0 max-w-[54rem] pt-8 text-[1.125rem] leading-[1.6] whitespace-pre-line`}>{album.description}</p>}
       <div className="pt-4"><PhotoGrid photos={album.items} title={album.title} /></div>
     </SiteFrame>

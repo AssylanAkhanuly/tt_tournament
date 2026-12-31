@@ -3,6 +3,9 @@
 Движок — **i18next + react-i18next** (RU/KK/EN), общий с приложением (Expo).
 Ресурсы — JSON по локалям: `locales/{ru,kk,en}/<namespace>.json`.
 
+Сайт федерации ✳ (31.12.2026) — `Site.tsx` (`<T>`, `useSiteText`) и `siteText.ts`; словари `locales/{kk,en}/site.json`, ключ — русская
+строка. Устройство — SITE.md «Языки».
+
 Проводка ✳ (14.12.2026 — сделана: `config.ts` без детектора, язык — `localStorage`, включает `shared/ui/I18nRoot`
 после загрузки; namespace `player` — кабинет спортсмена; переводы kk/en — наши, на проверку федерации). Исходный план:
 1. `config.ts` — инициализация i18next + `LanguageDetector` (`localStorage`/`navigator`).

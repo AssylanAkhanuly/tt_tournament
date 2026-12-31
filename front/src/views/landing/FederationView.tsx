@@ -1,4 +1,5 @@
 import type { LeaderCard } from '@/server/site/leaders';
+import { T } from '@/shared/i18n/Site';
 
 import { FILL, INNER } from './court/courtStyles';
 import { EMPTY, FACE } from './landingStyles';
@@ -45,7 +46,7 @@ export function FederationView({ leaders }: { leaders: LeaderCard[] }) {
               <Photo l={head} className="aspect-[5/6] md:aspect-auto md:min-h-[36rem] md:w-[42%]" />
               <div className="flex min-w-0 flex-1 flex-col gap-7 p-6 md:p-10 lg:p-12">
                 <div className="flex flex-col gap-3">
-                  {head.position && <span className="text-[1.0625rem]" data-testid="leader-position">{head.position}</span>}
+                  {head.position && <span className="text-[1.0625rem]" data-testid="leader-position"><T>{head.position}</T></span>}
                   <h2 className="m-0 text-[2.375rem] leading-[1.02] font-medium tracking-[-0.05em] break-words md:text-[3.75rem]" data-testid="leader-name">{head.lastName}{head.firstName && <span className="mt-2 block text-[1.5rem] leading-[1.15] tracking-[-0.03em] md:text-[2rem]">{head.firstName}</span>}</h2>
                 </div>
                 {head.bio && <Bio bio={head.bio} />}
@@ -53,18 +54,18 @@ export function FederationView({ leaders }: { leaders: LeaderCard[] }) {
             </li>
           </ul>
         ) : (
-          <p className={EMPTY} data-testid="leaders-empty">Сведений о руководстве пока нет</p>
+          <p className={EMPTY} data-testid="leaders-empty"><T>Сведений о руководстве пока нет</T></p>
         )}
         {rest.length > 0 && (
           <section>
-            <h2 className={`${HEADING} m-0 mb-6 md:mb-9`}>Члены руководства</h2>
+            <h2 className={`${HEADING} m-0 mb-6 md:mb-9`}><T>Члены руководства</T></h2>
             <ul className="m-0 grid list-none gap-x-4 gap-y-9 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map((l) => (
                 <li key={l.id} className="grid grid-cols-[8rem_minmax(0,1fr)] gap-4 sm:flex sm:flex-col" data-testid="leader-card">
                   <Photo l={l} className="aspect-[4/5] rounded-[1.375rem]" />
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <h3 className={`${FACE} m-0 text-[1.375rem] leading-[1.15] text-balance break-words`} data-testid="leader-name">{l.lastName} {l.firstName}</h3>
-                    {l.position && <span className="text-[1rem] text-neutral-700" data-testid="leader-position">{l.position}</span>}
+                    {l.position && <span className="text-[1rem] text-neutral-700" data-testid="leader-position"><T>{l.position}</T></span>}
                     {l.bio && <p className="m-0 mt-1 line-clamp-4 text-[0.9375rem] leading-[1.45] text-neutral-700" title={l.bio} data-testid="leader-bio">{l.bio}</p>}
                   </div>
                 </li>

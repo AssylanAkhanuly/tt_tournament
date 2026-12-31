@@ -16,6 +16,7 @@ import 'swiper/css';
 
 import type { BannerVideo } from '@/server/site/banners';
 import { youtubeEmbedUrl } from '@/shared/lib/siteMedia';
+import { T } from '@/shared/i18n/Site';
 
 import { FILL } from './courtStyles';
 
@@ -47,10 +48,10 @@ function Body({ s, first }: { s: Slide; first: boolean }) {
       <span className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-sky-950)_82%,transparent),transparent_62%)] md:bg-[linear-gradient(to_top_right,color-mix(in_srgb,var(--color-sky-950)_88%,transparent),transparent_52%)]" aria-hidden />
       <div className="absolute inset-x-5 bottom-7 flex flex-col items-start gap-5 md:inset-x-12 md:bottom-12 md:gap-7">
         <div className="flex max-w-[44rem] flex-col gap-3 md:gap-4">
-          <Title className="m-0 text-[2.125rem] leading-[1.04] font-medium tracking-[-0.05em] text-balance text-white md:text-[3.625rem]">{s.title}</Title>
-          {s.note && <p className="m-0 text-[1.0625rem] text-white md:text-[1.3125rem]">{s.note}</p>}
+          <Title className="m-0 text-[2.125rem] leading-[1.04] font-medium tracking-[-0.05em] text-balance text-white md:text-[3.625rem]"><T>{s.title}</T></Title>
+          {s.note && <p className="m-0 text-[1.0625rem] text-white md:text-[1.3125rem]"><T>{s.note}</T></p>}
         </div>
-        {s.href && <Link href={s.href} className="inline-flex h-12 items-center rounded-full bg-white px-6 text-[0.9375rem] font-medium text-sky-950 outline-offset-4 outline-white transition-colors hover:bg-neutral-100 focus-visible:outline-2 md:h-13 md:px-7 md:text-[1rem]">{s.label ?? 'Подробнее'}</Link>}
+        {s.href && <Link href={s.href} className="inline-flex h-12 items-center rounded-full bg-white px-6 text-[0.9375rem] font-medium text-sky-950 outline-offset-4 outline-white transition-colors hover:bg-neutral-100 focus-visible:outline-2 md:h-13 md:px-7 md:text-[1rem]"><T>{s.label ?? 'Подробнее'}</T></Link>}
       </div>
     </>
   );

@@ -21,6 +21,7 @@ import { useMemo, useState } from 'react';
 
 import type { CompetitionMatch } from '@/server/site/competition';
 import { SideAvatar } from '@/shared/ui/SideAvatar';
+import { T } from '@/shared/i18n/Site';
 
 import { clock, dayOf, dayTab } from './format';
 import { SUBHEADING } from './SiteFrame';
@@ -91,7 +92,7 @@ function MatchItem({ m, sides, onWatch }: { m: CompetitionMatch; sides: Sides; o
       data-finished={String(m.finished)}
       data-live={String(m.live)}
     >
-      {meta && <span className="truncate text-[0.8125rem] text-neutral-700 md:hidden">{meta}</span>}
+      {meta && <span className="truncate text-[0.8125rem] text-neutral-700 md:hidden"><T>{meta}</T></span>}
       <span className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-3">
           <Player name={m.player1} id={m.player1Id} won={m.winner === 1} sides={sides} />
@@ -101,14 +102,14 @@ function MatchItem({ m, sides, onWatch }: { m: CompetitionMatch; sides: Sides; o
         <span className="hidden min-w-0 shrink-0 flex-col items-end gap-1 text-right text-sm md:flex">
           {m.live ? (
             <>
-              <span>{table ?? m.label}</span>
-              <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[0.75rem] leading-none font-semibold text-(--pv-on-second)">Идёт</span>
+              <span><T>{table ?? m.label}</T></span>
+              <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[0.75rem] leading-none font-semibold text-(--pv-on-second)"><T>Идёт</T></span>
             </>
           ) : (
             <>
-              <span className="max-w-48 truncate text-neutral-700">{m.label}</span>
-              {table && <span className="text-neutral-700">{table}</span>}
-              {m.walkover && <span className="text-neutral-700">неявка</span>}
+              <span className="max-w-48 truncate text-neutral-700"><T>{m.label}</T></span>
+              {table && <span className="text-neutral-700"><T>{table}</T></span>}
+              {m.walkover && <span className="text-neutral-700"><T>неявка</T></span>}
             </>
           )}
         </span>
@@ -118,9 +119,9 @@ function MatchItem({ m, sides, onWatch }: { m: CompetitionMatch; sides: Sides; o
         {/* Телефон: состояние с краю, как FT / Q4 / время у образца. */}
         <span className="flex w-12 shrink-0 justify-end text-right text-xs md:hidden">
           {m.live ? (
-            <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[0.75rem] leading-none font-semibold text-(--pv-on-second)">Идёт</span>
+            <span className="rounded-full bg-(--pv-second) px-2.5 py-1 text-[0.75rem] leading-none font-semibold text-(--pv-on-second)"><T>Идёт</T></span>
           ) : m.finished ? (
-            <span className="text-neutral-700">{m.walkover ? 'неявка' : 'Итог'}</span>
+            <span className="text-neutral-700"><T>{m.walkover ? 'неявка' : 'Итог'}</T></span>
           ) : (
             <span className="text-sm font-semibold tabular-nums">{m.at ? clock(m.at) : '—'}</span>
           )}
@@ -137,7 +138,7 @@ function MatchItem({ m, sides, onWatch }: { m: CompetitionMatch; sides: Sides; o
             <span className="flex size-4 items-center justify-center rounded-full bg-white text-sky-950">
               <Play className="size-2.5 fill-current" aria-hidden />
             </span>
-            Смотреть
+            <T>Смотреть</T>
           </button>
         </span>
       )}
@@ -149,10 +150,10 @@ function Block({ title, testId, matches, sides, onWatch, onTable }: { title: str
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
       <div className="flex items-center justify-between gap-3 px-1">
-        <h3 className={`${SUBHEADING} m-0`}>{title}</h3>
+        <h3 className={`${SUBHEADING} m-0`}><T>{title}</T></h3>
         {onTable && (
           <button type="button" onClick={onTable} className="inline-flex items-center gap-0.5 cursor-pointer border-0 bg-transparent p-0 text-[0.9375rem] font-medium text-sky-950 md:hidden">
-            Таблица
+            <T>Таблица</T>
             <ChevronRight className="size-4" aria-hidden />
           </button>
         )}
@@ -224,11 +225,11 @@ export function CompetitionSchedule({
             >
               {tab ? (
                 <>
-                  <span className="text-[0.9375rem] font-semibold">{tab.weekday}</span>
-                  <span className="text-[0.8125rem] opacity-80">{tab.date}</span>
+                  <span className="text-[0.9375rem] font-semibold"><T>{tab.weekday}</T></span>
+                  <span className="text-[0.8125rem] opacity-80"><T>{tab.date}</T></span>
                 </>
               ) : (
-                <span className="py-1.5 text-[0.875rem] font-medium">Без времени</span>
+                <span className="py-1.5 text-[0.875rem] font-medium"><T>Без времени</T></span>
               )}
             </button>
           );
@@ -236,7 +237,7 @@ export function CompetitionSchedule({
       </div>
       {!list.length && (
         <p className="m-0 py-10 text-center text-neutral-700" data-testid="competition-day-empty">
-          Матчей нет
+          <T>Матчей нет</T>
         </p>
       )}
       {blocks.map((b, i) => (

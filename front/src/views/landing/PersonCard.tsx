@@ -4,6 +4,7 @@
 import Link from 'next/link';
 
 import { placeholderFigure } from '@/shared/lib/figure';
+import { T } from '@/shared/i18n/Site';
 
 import { FOCUS } from './landingStyles';
 import type { Person } from './teamPeople';
@@ -26,12 +27,12 @@ export function PersonCard({ p, tone, testId, as: Tag = 'li' }: { p: Person; ton
         <img src={p.figure || p.photo || placeholderFigure(p.id, p.sex)} alt="" loading="lazy" className={`-z-10 transition-transform duration-500 group-hover:scale-[1.04] ${!p.figure && p.photo ? 'absolute inset-0 size-full object-cover object-top' : 'absolute inset-x-0 bottom-0 mx-auto h-[94%] w-full object-contain object-bottom'} ${p.figure || p.photo ? '' : 'opacity-60 brightness-0 invert'}`} data-testid="team-athlete-photo" data-photo={p.figure ? 'figure' : p.photo ? 'photo' : 'none'} />
         <span className="absolute inset-x-2 bottom-2 flex flex-col items-center gap-0.5 rounded-[1.0625rem] bg-sky-950/60 px-2 py-2.5 text-center backdrop-blur-md md:px-3 md:py-3">
           <span className="text-[1rem] leading-[1.15] font-medium tracking-[-0.025em] text-balance md:text-[1.1875rem]" data-testid="team-athlete-surname">{shortOf(p.name)}</span>
-          {p.role && <span className="text-[0.8125rem] leading-[1.25] text-balance text-white/90 md:text-[0.875rem]" data-testid="team-role">{p.role}</span>}
+          {p.role && <span className="text-[0.8125rem] leading-[1.25] text-balance text-white/90 md:text-[0.875rem]" data-testid="team-role"><T>{p.role}</T></span>}
         </span>
       </span>
       {p.achievements.length > 0 && (
         <span className="flex flex-col gap-1.5" data-testid="team-achievements">
-          {p.achievements.slice(0, ACHIEVEMENTS).map((a) => <span key={a.tournamentId} className="text-[0.9375rem] leading-[1.35] text-neutral-700" data-testid="team-achievement" data-place={a.place}><b className="font-semibold text-sky-950">{a.place} место</b> · {a.tournament}{a.year && `, ${a.year}`}</span>)}
+          {p.achievements.slice(0, ACHIEVEMENTS).map((a) => <span key={a.tournamentId} className="text-[0.9375rem] leading-[1.35] text-neutral-700" data-testid="team-achievement" data-place={a.place}><b className="font-semibold text-sky-950"><T>{a.place} место</T></b> · {a.tournament}{a.year && `, ${a.year}`}</span>)}
         </span>
       )}
     </>

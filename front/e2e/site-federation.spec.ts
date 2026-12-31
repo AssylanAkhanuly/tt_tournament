@@ -334,3 +334,18 @@ test('технический админ: в меню — только разде
   await page.waitForURL((url) => url.pathname === '/login');
   expect((await page.request.get('/api/site/feedback/')).status()).toBe(403);
 });
+
+test('язык сайта: выбор в шапке переводит страницу и держится при переходе', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/contacts');
+  await expect(page.getByTestId('site-page-title')).toHaveText('Контакты');
+  await page.getByTestId('site-lang').click();
+  await page.getByTestId('site-lang-kk').click();
+  await expect(page.getByTestId('site-page-title')).toHaveText('Байланыс');
+  await page.goto('/calendar');
+  await expect(page.getByTestId('site-page-title')).toHaveText('Күнтізбе');
+  await page.getByTestId('site-lang').click();
+  await page.getByTestId('site-lang-en').click();
+  await expect(page.getByTestId('site-page-title')).toHaveText('Calendar');
+  await expect(page.getByTestId('site-login')).toHaveText('Sign in');
+});

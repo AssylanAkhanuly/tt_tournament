@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { hallPhoto } from '@/shared/lib/hallPhoto';
 import type { LandingBanner } from '@/server/site/banners';
+import { T } from '@/shared/i18n/Site';
 
 import { newsDate } from '../format';
 import { VideoTile } from '../GalleryClient';
@@ -21,6 +22,7 @@ import { HeroSlides, type Slide } from './HeroSlides';
 import { LiveScores } from './LiveScores';
 import { coverOf, days, IMG, type DesignProps } from './parts';
 import { PagePartners } from './PagePartners';
+import { useNewsOf } from '../useNewsOf';
 import { Squad } from './Squad';
 import { THEMES, themeStyle } from './themes';
 
@@ -40,26 +42,27 @@ function heroSlides(banners: LandingBanner[], next: DesignProps['data']['sport']
 const MORE_NEWS = 4;
 const RING = 'outline-offset-4 outline-(--pv-accent) focus-visible:outline-2';
 
-function News({ news }: { news: DesignProps['data']['news'] }) {
+function News({ news: ru }: { news: DesignProps['data']['news'] }) {
+  const { items: news } = useNewsOf({ items: ru, count: ru.length });
   if (!news.length) return null;
   const [lead, ...rest] = news;
   return (
     <section className={`${INNER} pt-14 md:pt-24`} data-testid="preview-news">
-      <Head title="Новости"><Link href="/news" className={HEAD_LINK}>Все новости</Link></Head>
+      <Head title="Новости"><Link href="/news" className={HEAD_LINK}><T>Все новости</T></Link></Head>
       <Link href={`/news/${lead.slug}`} className={`${RING} group flex flex-col overflow-hidden rounded-[1.75rem] bg-(--pv-accent) text-(--pv-on) md:flex-row`} data-testid="preview-lead">
         <Cover src={coverOf(lead.slug, lead.cover)} eager className="aspect-square md:w-[44%] lg:w-[32.5rem]" />
         <span className="flex min-w-0 flex-1 flex-col gap-5 p-6 md:p-8 lg:p-12">
-          <span className="text-[0.9375rem]">{newsDate(lead.publishedOn)}</span>
+          <span className="text-[0.9375rem]"><T>{newsDate(lead.publishedOn)}</T></span>
           <span className="line-clamp-5 pb-1.5 text-[1.875rem] leading-[1.07] font-medium tracking-[-0.045em] text-balance lg:text-[2.875rem] xl:text-[3.25rem]" data-testid="preview-news-title">{lead.title}</span>
           {lead.lead && <span className="line-clamp-3 max-w-[36rem] text-[1rem] leading-[1.5] opacity-90 md:max-lg:hidden lg:text-[1.0625rem]">{lead.lead}</span>}
-          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white px-6 text-[0.9375rem] font-medium text-sky-950">Читать</span>
+          <span className="mt-auto inline-flex h-12 w-fit items-center gap-4 rounded-full bg-white px-6 text-[0.9375rem] font-medium text-sky-950"><T>Читать</T></span>
         </span>
       </Link>
       <div className="mt-5 grid gap-5 sm:mt-8 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4">
         {rest.slice(0, MORE_NEWS).map((n) => (
           <Link key={n.slug} href={`/news/${n.slug}`} className={`${RING} group flex items-center gap-4 rounded-[1.25rem] text-sky-950 sm:flex-col sm:items-stretch`} data-testid="preview-news-card">
             <Cover src={coverOf(n.slug, n.cover)} className="aspect-[4/3] w-36 rounded-[1rem] sm:w-full sm:rounded-[1.25rem]" />
-            <span className="flex min-w-0 flex-col gap-1.5"><span className="text-[0.875rem] text-neutral-700">{newsDate(n.publishedOn)}</span><span className="line-clamp-3 text-[1.0625rem] leading-[1.28] font-medium tracking-[-0.02em] decoration-1 underline-offset-4 group-hover:underline sm:text-[1.1875rem]">{n.title}</span></span>
+            <span className="flex min-w-0 flex-col gap-1.5"><span className="text-[0.875rem] text-neutral-700"><T>{newsDate(n.publishedOn)}</T></span><span className="line-clamp-3 text-[1.0625rem] leading-[1.28] font-medium tracking-[-0.02em] decoration-1 underline-offset-4 group-hover:underline sm:text-[1.1875rem]">{n.title}</span></span>
           </Link>
         ))}
       </div>
@@ -74,7 +77,7 @@ function Videos({ videos }: { videos: DesignProps['data']['media']['videos'] }) 
   if (!videos.length) return null;
   return (
     <section className={`${INNER} pt-16 md:pt-28`} data-testid="site-videos">
-      <Head title="Видео"><Link href="/videos" className={HEAD_LINK}>Все видео</Link></Head>
+      <Head title="Видео"><Link href="/videos" className={HEAD_LINK}><T>Все видео</T></Link></Head>
       <ul className="m-0 grid list-none gap-x-4 gap-y-9 p-0 sm:grid-cols-2 lg:grid-cols-3">{videos.slice(0, VIDEOS).map((v) => <VideoTile key={v.id} video={v} />)}</ul>
     </section>
   );

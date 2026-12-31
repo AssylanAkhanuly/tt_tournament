@@ -26,6 +26,7 @@ import { SiteSearch } from './siteField';
 import { FLOAT_BAR, useUnderHeader } from './useUnderHeader';
 import { SortIcon, TablePagination } from './table';
 import { Loading } from './Loading';
+import { T } from '@/shared/i18n/Site';
 
 export type DataColumn<T> = {
   id: string;
@@ -236,7 +237,7 @@ export function DataTable<T>({
             <Loading />
           ) : (
             <p className="py-6 text-center text-[0.8125rem] text-neutral-500" data-testid="table-empty">
-              {empty}
+              {site ? <T>{empty}</T> : empty}
             </p>
           )
         ) : (
@@ -267,7 +268,7 @@ export function DataTable<T>({
                               'inline-flex min-w-0 items-center gap-1 ' + (c.align === 'right' ? 'w-full justify-end' : '')
                             }
                           >
-                            <span className="truncate">{c.label}</span>
+                            <span className="truncate">{site ? <T>{c.label}</T> : c.label}</span>
                             {sortable && (
                               <SortIcon
                                 dir={sortDirection === 'ascending' ? 'asc' : sortDirection === 'descending' ? 'desc' : false}
@@ -285,7 +286,7 @@ export function DataTable<T>({
                       <Loading />
                     ) : (
                       <p className="py-6 text-center text-[0.8125rem] text-neutral-500" data-testid="table-empty">
-                        {empty}
+                        {site ? <T>{empty}</T> : empty}
                       </p>
                     )
                   }

@@ -26,6 +26,7 @@ import type { Competition, CompetitionAlbum, CompetitionVideo } from '@/server/s
 import { CompetitionSchedule } from './CompetitionSchedule';
 import { dateRange, newsDate } from './format';
 import { SiteBracket, SitePlacings } from '@/widgets/bracket/SiteBracket';
+import { T } from '@/shared/i18n/Site';
 import { FILL, INNER } from './court/courtStyles';
 import { CARD, FACE, FOCUS } from './landingStyles';
 import { BackLink, PageHero } from './PageHero';
@@ -74,7 +75,7 @@ function Albums({ albums }: { albums: CompetitionAlbum[] }) {
               {/* eslint-disable-next-line @next/next/no-img-element -- обложка из хранилища или со старого сайта */}
               {a.cover && <img src={a.cover} alt="" className={`${FILL} transition-transform duration-500 group-hover:scale-[1.03]`} />}
             </span>
-            <span className="flex flex-col gap-1"><span className="text-[0.875rem] text-neutral-700">{newsDate(a.eventOn)}</span><span className={`${FACE} text-[1.25rem] leading-[1.2]`}>{a.title}</span></span>
+            <span className="flex flex-col gap-1"><span className="text-[0.875rem] text-neutral-700"><T>{newsDate(a.eventOn)}</T></span><span className={`${FACE} text-[1.25rem] leading-[1.2]`}>{a.title}</span></span>
           </a>
         </li>
       ))}
@@ -119,7 +120,7 @@ function Video({ v }: { v: CompetitionVideo }) {
             <span className="absolute top-1/2 left-1/2 flex size-14 -translate-1/2 items-center justify-center rounded-full bg-white text-sky-950">
               <Play className="size-6 fill-current" aria-hidden />
             </span>
-            {v.isLive && <span className={`absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[0.875rem] leading-none font-semibold text-(--pv-on-second)`}>В эфире</span>}
+            {v.isLive && <span className={`absolute top-3 left-3 rounded-full bg-(--pv-second) px-3.5 py-2 text-[0.875rem] leading-none font-semibold text-(--pv-on-second)`}><T>В эфире</T></span>}
           </button>
         )}
       </div>
@@ -169,10 +170,10 @@ function Groups({ c }: { c: Competition }) {
         <table key={g.name} className="w-full border-collapse overflow-hidden rounded-[1.375rem] bg-white text-[0.9375rem]" data-testid="competition-group">
           <thead>
             <tr className="text-left">
-              <th className="px-4 py-3.5 text-[1.125rem] font-medium tracking-[-0.02em]">Группа {g.name}</th>
-              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-700" title="Победы">В</th>
-              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-700" title="Поражения">П</th>
-              <th className="w-12 px-2 py-2.5 text-center font-medium text-neutral-700" title="Очки">О</th>
+              <th className="px-4 py-3.5 text-[1.125rem] font-medium tracking-[-0.02em]"><T>Группа {g.name}</T></th>
+              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-700" title="Победы"><T>В</T></th>
+              <th className="w-10 px-1 py-2.5 text-center font-medium text-neutral-700" title="Поражения"><T>П</T></th>
+              <th className="w-12 px-2 py-2.5 text-center font-medium text-neutral-700" title="Очки"><T>О</T></th>
             </tr>
           </thead>
           <tbody>
@@ -245,19 +246,19 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
         title={c.name}
         long
         photo={hallPhoto(c.id)}
-        kicker={<BackLink href="/competitions">Все соревнования</BackLink>}
+        kicker={<BackLink href="/competitions"><T>Все соревнования</T></BackLink>}
         note={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-            <span data-testid="competition-dates">{dateRange(c.startsOn, c.endsOn)}</span>
-            <span className={`rounded-full px-3.5 py-2 text-[0.9375rem] leading-none font-semibold ${status.tone}`} data-testid="competition-status" data-status={c.status}>{status.label}</span>
-            {SITE_CATEGORY_LABEL[c.siteCategory]}
+            <span data-testid="competition-dates"><T>{dateRange(c.startsOn, c.endsOn)}</T></span>
+            <span className={`rounded-full px-3.5 py-2 text-[0.9375rem] leading-none font-semibold ${status.tone}`} data-testid="competition-status" data-status={c.status}><T>{status.label}</T></span>
+            <T>{SITE_CATEGORY_LABEL[c.siteCategory]}</T>
           </span>
         }
       >
-        {c.startsOn && <a href={`/competitions/${c.id}/calendar.ics`} download className={`${GLASS} ${GLASS_OFF} w-fit`} data-testid="competition-ics">Добавить в календарь</a>}
+        {c.startsOn && <a href={`/competitions/${c.id}/calendar.ics`} download className={`${GLASS} ${GLASS_OFF} w-fit`} data-testid="competition-ics"><T>Добавить в календарь</T></a>}
       </PageHero>
       <div className={INNER}>
-        {c.cancelReason !== null && <p className="m-0 mt-4 rounded-[1.25rem] bg-qtt-coral px-6 py-4 text-[1.0625rem] font-medium" data-testid="competition-cancelled">Соревнование отменено{c.cancelReason ? `: ${c.cancelReason}` : ''}</p>}
+        {c.cancelReason !== null && <p className="m-0 mt-4 rounded-[1.25rem] bg-qtt-coral px-6 py-4 text-[1.0625rem] font-medium" data-testid="competition-cancelled"><T>Соревнование отменено</T>{c.cancelReason ? `: ${c.cancelReason}` : ''}</p>}
         {/* Разряды турнира ✳ (30.12.2026): у каждого своя страница. */}
         {c.events.length > 1 && (
           <div className="mt-6 md:mt-8" data-testid="competition-events">
@@ -269,7 +270,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
           <div className="sticky top-14 z-20 -mx-3 bg-(--pv-page)/92 px-3 py-3 backdrop-blur-md xl:top-18 md:-mx-8 md:px-8 md:py-4">
             <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Разделы соревнования">
               {tabs.map((t) => (
-                <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => open(t)} className={`${PILL} cursor-pointer border-0 ${t === tab ? PILL_ON : PILL_OFF}`} data-testid="competition-tab" data-tab={t}>{TAB_LABEL[t]}</button>
+                <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => open(t)} className={`${PILL} cursor-pointer border-0 ${t === tab ? PILL_ON : PILL_OFF}`} data-testid="competition-tab" data-tab={t}><T>{TAB_LABEL[t]}</T></button>
               ))}
             </div>
           </div>
@@ -283,12 +284,12 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
                 </p>
               )}
               <section className="flex flex-col gap-4" data-testid="competition-conditions">
-                <h2 className={`${HEADING} m-0`}>Условия</h2>
+                <h2 className={`${HEADING} m-0`}><T>Условия</T></h2>
                 <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4">
                   {facts.map(([k, v]) => (
                     <div key={k} className="flex flex-col gap-1.5 rounded-[1.25rem] bg-white p-4 md:p-5" data-testid="competition-fact" data-field={k}>
-                      <dt className="text-[0.9375rem] text-neutral-700">{k}</dt>
-                      <dd className="m-0 text-[1.125rem] leading-[1.25] font-medium tracking-[-0.02em] break-words md:text-[1.25rem]">{v}</dd>
+                      <dt className="text-[0.9375rem] text-neutral-700"><T>{k}</T></dt>
+                      <dd className="m-0 text-[1.125rem] leading-[1.25] font-medium tracking-[-0.02em] break-words md:text-[1.25rem]"><T>{v}</T></dd>
                     </div>
                   ))}
                 </dl>
