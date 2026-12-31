@@ -25,6 +25,13 @@ describe('перевод сайта', () => {
     expect(siteText('Фильтр · 2', 'kk')).toBe('Сүзгі · 2');
   });
 
+  it('«Рейтинг» — раздел и число спортсмена', () => {
+    expect(siteText('Рейтинг', 'en')).toBe('Rankings');
+    expect(siteText('Рейтинг', 'en', 'число')).toBe('Rating');
+    expect(siteText('Год', 'en', 'число')).toBe('Year');
+    expect(siteText('Рейтинг', 'ru', 'число')).toBe('Рейтинг');
+  });
+
   it('словари — с одними и теми же строками', () => {
     expect(Object.keys(kk).sort()).toEqual(Object.keys(en).sort());
   });

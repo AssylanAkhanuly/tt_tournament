@@ -21,7 +21,7 @@ import { PhoneMenu } from './PhoneMenu';
 import { T } from '@/shared/i18n/Site';
 
 /** Крупнее — там, где хватает ширины ✳ 28.12.2026 (просьба владельца продукта: «шапку больше»). */
-const BIG = 'xl:h-13 xl:px-5 xl:text-[1.0625rem]';
+const BIG = 'xl:h-13 xl:px-5 xl:max-[88rem]:px-2.5 xl:text-[1.0625rem]';
 const LINK = 'h-10 items-center rounded-[0.75rem] px-4 lg:max-xl:px-2 text-[0.875rem] font-medium outline-offset-2 outline-current transition-colors duration-300 focus-visible:outline-2';
 /** Текущий раздел — вместе с его подстраницами («Новости» — это «Федерация», «Календарь» — «Соревнования»). */
 function here(href: string, path: string): boolean {

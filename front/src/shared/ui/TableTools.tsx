@@ -72,7 +72,7 @@ export function TableTools({
 }) {
   const tr = useSiteText();
   // На сайте подписи отбора — на языке сайта; наружу уходит прежнее русское значение: по нему отбирают.
-  const groups = site ? raw.map((g) => ({ ...g, label: tr(g.label), items: g.items.map(tr), active: tr(g.active), onPick: (v: string) => g.onPick(g.items.find((i) => tr(i) === v) ?? v) })) : raw;
+  const groups = site ? raw.map((g) => ({ ...g, label: tr(g.label), items: g.items.map((v) => tr(v)), active: tr(g.active), onPick: (v: string) => g.onPick(g.items.find((i) => tr(i) === v) ?? v) })) : raw;
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
   // Какой вид панели открыт: список, отбор или вид действия (по его id).

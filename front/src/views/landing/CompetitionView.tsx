@@ -288,7 +288,7 @@ export function CompetitionView({ c, tab: asked }: { c: Competition; tab?: strin
                 <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4">
                   {facts.map(([k, v]) => (
                     <div key={k} className="flex flex-col gap-1.5 rounded-[1.25rem] bg-white p-4 md:p-5" data-testid="competition-fact" data-field={k}>
-                      <dt className="text-[0.9375rem] text-neutral-700"><T>{k}</T></dt>
+                      <dt className="text-[0.9375rem] text-neutral-700"><T sense="число">{k}</T></dt>
                       <dd className="m-0 text-[1.125rem] leading-[1.25] font-medium tracking-[-0.02em] break-words md:text-[1.25rem]"><T>{v}</T></dd>
                     </div>
                   ))}

@@ -68,12 +68,13 @@ const PATTERNS: [RegExp, Record<To, string>][] = [
   [/^до ([\d,]+)$/i, { kk: '$1 дейін', en: 'up to $1' }],
 ];
 
-/** Перевести строку сайта: словарь, образец с числом, дата; составная — по частям « · », « – » и «, ». */
-export function siteText(s: string, lang: Lang): string {
+/** Перевести строку сайта: словарь, образец с числом, дата; составная — по частям « · », « – » и «, ».
+    `sense` — значение слова, когда их два: «Рейтинг» — раздел и «Рейтинг|число» — у спортсмена. */
+export function siteText(s: string, lang: Lang, sense?: string): string {
   if (lang === 'ru' || !/[а-яё]/i.test(s)) return s;
   const pad = /^(\s*)([\s\S]*?)(\s*)$/.exec(s)!;
   const text = pad[2];
-  const hit = WORDS[lang][text] ?? date(text, lang);
+  const hit = (sense && WORDS[lang][`${text}|${sense}`]) || (WORDS[lang][text] ?? date(text, lang));
   if (hit !== null && hit !== undefined) return pad[1] + (/^[А-ЯЁ]/.test(text) ? cap(hit) : hit) + pad[3];
   for (const [re, to] of PATTERNS) if (re.test(text)) return pad[1] + text.replace(re, to[lang]) + pad[3];
   if (text.includes(' · ')) return pad[1] + text.split(' · ').map((p) => siteText(p, lang)).join(' · ') + pad[3];

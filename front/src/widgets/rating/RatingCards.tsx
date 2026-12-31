@@ -10,6 +10,7 @@
 
 import type { RatingProfile } from '@/entities/rating';
 import { num2 } from '@/entities/rating';
+import { useSiteText } from '@/shared/i18n/Site';
 import { placeholderFigure } from '@/shared/lib/figure';
 import { PlayerCard, PlayerFigure } from '@/shared/ui/PlayerCard';
 
@@ -23,6 +24,9 @@ function split(name: string): { surname: string; rest: string } {
 export type RatingCardData = { userId: string; name: string; value: number | null; region: string; birthYear: number | null; sex: string; photo?: string | null; /** Снимок «в рост» без фона — вместо аватара ✳ (12.12.2026). */ figure?: string | null };
 
 export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card', site = false }: { r: RatingCardData; place: number; onOpen: () => void; testId?: string; site?: boolean }) {
+  // Язык — только на сайте: кабинеты, кроме спортсмена, по-русски.
+  const siteText = useSiteText();
+  const tr = (v: string, sense?: string) => (site ? siteText(v, sense) : v);
   const { surname, rest } = split(r.name);
   return (
     <PlayerCard
@@ -30,10 +34,10 @@ export function RatingPlayerCard({ r, place, onOpen, testId = 'rating-card', sit
       place={place}
       surname={surname}
       rest={rest}
-      region={r.region}
+      region={tr(r.region)}
       facts={[
-        { label: 'Рейтинг', value: r.value !== null ? num2(r.value) : '—', testId: 'rating-value' },
-        { label: 'Год', value: r.birthYear ? String(r.birthYear) : '—' },
+        { label: tr('Рейтинг', 'число'), value: r.value !== null ? num2(r.value) : '—', testId: 'rating-value' },
+        { label: tr('Год'), value: r.birthYear ? String(r.birthYear) : '—' },
       ]}
       onPress={onOpen}
       site={site}

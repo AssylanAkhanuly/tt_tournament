@@ -17,14 +17,14 @@ const current = (): Lang => (i18n.language === 'kk' || i18n.language === 'en' ? 
 /** Пока часть страницы оживает, язык — русский, как у разметки сервера: браузер оживляет её кусками, и язык мог смениться раньше. */
 export const useSiteLang = (): Lang => useSyncExternalStore(subscribe, current, () => 'ru');
 
-export function useSiteText(): (s: string) => string {
+export function useSiteText(): (s: string, sense?: string) => string {
   const lang = useSiteLang();
-  return (s) => siteText(s, lang);
+  return (s, sense) => siteText(s, lang, sense);
 }
 
-/** Переводит текст; разметку внутри не трогает. */
-export function T({ children }: { children: ReactNode }) {
+/** Переводит текст; разметку внутри не трогает. `sense` — значение слова (`siteText`). */
+export function T({ children, sense }: { children: ReactNode; sense?: string }) {
   const t = useSiteText();
   const parts = Children.toArray(children);
-  return parts.every((p) => typeof p === 'string' || typeof p === 'number') ? <>{t(parts.join(''))}</> : <>{children}</>;
+  return parts.every((p) => typeof p === 'string' || typeof p === 'number') ? <>{t(parts.join(''), sense)}</> : <>{children}</>;
 }

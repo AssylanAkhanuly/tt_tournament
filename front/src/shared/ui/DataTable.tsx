@@ -268,7 +268,7 @@ export function DataTable<T>({
                               'inline-flex min-w-0 items-center gap-1 ' + (c.align === 'right' ? 'w-full justify-end' : '')
                             }
                           >
-                            <span className="truncate">{site ? <T>{c.label}</T> : c.label}</span>
+                            <span className="truncate">{site ? <T sense="число">{c.label}</T> : c.label}</span>
                             {sortable && (
                               <SortIcon
                                 dir={sortDirection === 'ascending' ? 'asc' : sortDirection === 'descending' ? 'desc' : false}

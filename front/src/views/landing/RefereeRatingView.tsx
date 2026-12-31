@@ -39,7 +39,7 @@ function Card({ r }: { r: PublicReferee }) {
       rest={rest.join(' ')}
       region={tr(r.region)}
       facts={[
-        { label: tr('Рейтинг'), value: pointsText(r.total), testId: 'public-referee-total' },
+        { label: tr('Рейтинг', 'число'), value: pointsText(r.total), testId: 'public-referee-total' },
         { label: tr('Категория'), value: r.category?.replace(/^Судья\s+/i, '') ?? '—' },
       ]}
       site
