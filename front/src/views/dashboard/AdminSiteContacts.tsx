@@ -132,7 +132,7 @@ function ContactsForm({ initial }: { initial: SiteSettings }) {
         </section>
         <section className="flex flex-col gap-4">
           <h2 className="m-0 text-[15px] font-semibold">История федерации</h2>
-          <Field k="history" label="Текст" placeholder="Абзацы — через пустую строку" multiline rows={10} {...p} />
+          <Field k="history" label="Текст" placeholder="Абзацы — через пустую строку. ## Раздел, ### 1952 — Событие, 1. Пункт списка" multiline rows={10} {...p} />
         </section>
         <section className="flex flex-col gap-4">
           <h2 className="m-0 text-[15px] font-semibold">Социальные сети</h2>
