@@ -66,6 +66,7 @@ const COMMANDS: Record<string, { help: string; run: Command }> = {
   link_news_languages: { help: '[--dry-run] — свести перенесённые русские и казахские новости в одну', run: async (x, a, _f, out) => (await import('../src/server/commands/linkNewsLanguages')).linkNewsLanguages(x, a, out) },
   import_live_site: { help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — новости и документы с живого старого сайта, которых нет в дампе', run: async (x, a, _f, out) => (await import('../src/server/commands/importLiveSite')).importLiveSite(x, a, out) },
   import_old_calendar: { help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — календарь старого сайта в календарь нового', run: async (x, a, _f, out) => (await import('../src/server/commands/importOldCalendar')).importOldCalendar(x, a, out) },
+  import_old_results: { help: '[--origin https://ttfrk.kz] [--cache <папка>] [--dry-run] — протоколы страницы «Результаты» старого сайта в «Документы»', run: async (x, a, _f, out) => (await import('../src/server/commands/importOldResults')).importOldResults(x, a, out) },
   copy_old_site_files: { help: '[--limit 300] [--media <папка public старого сайта>] [--cache <папка>] [--dry-run] — снимки и файлы старого сайта в своё хранилище, порцией', run: async (x, a, _f, out) => (await import('../src/server/commands/copyOldSiteFiles')).copyOldSiteFiles(x, a, out) },
   import_old_site_federation: {
     help: '[--media <папка public старого сайта>] [--dry-run] — руководство, партнёры и контакты старого сайта (недостающее, без перезаписи)',
